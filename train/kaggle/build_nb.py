@@ -26,7 +26,7 @@ md("""
 **준비 (한 번만)**
 1. 오른쪽 **Settings**: Accelerator는 **GPU T4 x2**, Internet **On**.
 2. **Input → Upload → New Dataset**: `train.jsonl`, `eval.jsonl` 두 파일을 올린다. 파일은 `train/out/`(또는 프로젝트 파일 `taloric-train/`)에 있다.
-3. (선택) 기본 모델은 로그인 없이 받을 수 있는 `unsloth` 복사본이다. `meta-llama`를 쓰려면 Add-ons → Secrets에 `HF_TOKEN`을 넣는다.
+3. **Add-ons → Secrets**에서 `HF_TOKEN`을 이 노트북에 **연결(Attach)** 한다. 이미 등록돼 있어도 노트북마다 연결해야 읽힌다. 기본 모델은 로그인 없이 받을 수 있는 `unsloth` 복사본이라 없어도 돌아가지만, 있으면 받는 속도 제한이 덜하다. 토큰 값은 화면에 출력하지 않는다.
 
 **순서** — 아래 `MODE`를 바꿔 가며 위에서 아래로 돌린다. 한 번에 한 모드만.
 
@@ -59,9 +59,10 @@ import json, os, torch
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 try:
     from kaggle_secrets import UserSecretsClient
-    os.environ["HF_TOKEN"] = UserSecretsClient().get_secret("HF_TOKEN")
+    os.environ["HF_TOKEN"] = UserSecretsClient().get_secret("HF_TOKEN")   # 값은 출력하지 않는다
+    print("HF_TOKEN: 연결됨")
 except Exception:
-    pass
+    print("HF_TOKEN: 연결 안 됨 (Add-ons → Secrets에서 Attach). 없어도 기본 모델은 받을 수 있어요.")
 json.dump({"mode": MODE, "model": MODEL, "epochs": EPOCHS, "eff_batch": EFF_BATCH, "lr": LR, "rank": RANK, "alpha": ALPHA,
            "max_len": MAX_LEN, "time_budget_h": TIME_BUDGET_H, "n_eval": N_EVAL, "compare_base": COMPARE_BASE,
            "resume_from": RESUME_FROM}, open("config.json", "w"))
