@@ -185,29 +185,55 @@
 
   var REPLY = '시제품이라 아직 진짜 답변은 연결되지 않았어요. 화면과 대화 기록 저장이 잘 되는지만 확인할 수 있어요.';
 
-  function typeReply(c) {
+  // text 를 타자처럼 보여 준 뒤, extra 가 있으면 잠깐 뒤에 이어서 보여 주고 저장한다 (아재개그의 답 공개용)
+  function typeReply(c, text, extra) {
+    text = text || REPLY;
     var node = addBubble('bot', '');
     var bubble = node.firstChild;
-    var text = REPLY;
-    var done = function () {
+    var finish = function (full) {
       node.classList.remove('typing');
-      bubble.textContent = text;
-      c.messages.push({ role: 'bot', text: text, ts: Date.now() });
+      bubble.textContent = full;
+      c.messages.push({ role: 'bot', text: full, ts: Date.now() });
       c.updated = Date.now();
       save();
       renderHistory();
       scrollDown();
     };
-    if (reduceMotion) { done(); return; }
+    var reveal = function () {
+      if (!extra) { finish(text); return; }
+      if (reduceMotion) { finish(text + '\n\n' + extra); return; }
+      bubble.textContent = text;
+      timers.push(setTimeout(function () { finish(text + '\n\n' + extra); }, 1600));
+    };
+    if (reduceMotion) { reveal(); return; }
     node.classList.add('typing');
     var i = 0;
     (function step() {
       i = Math.min(text.length, i + 2);
       bubble.textContent = text.slice(0, i);
       scrollDown();
-      if (i >= text.length) { timers.push(setTimeout(done, 80)); return; }
+      if (i >= text.length) { timers.push(setTimeout(reveal, 80)); return; }
       timers.push(setTimeout(step, 28));
     })();
+  }
+
+  // 개그 은행에서 한 개를 꺼내 답한다. 개그 부탁은 모델을 부르지 않는다.
+  var replySeq = 0;
+  function replyWithJoke(c, asked) {
+    var seq = ++replySeq;
+    var J = window.TaloricJokes;
+    var go = function (j) {
+      if (seq !== replySeq || activeId !== c.id) return;
+      if (asked) {
+        if (j) typeReply(c, j.q, '답: ' + j.a);
+        else typeReply(c, '오늘은 준비된 개그가 없어요. 다음에 다시 불러 주세요.');
+      } else {
+        typeReply(c, REPLY, j ? '덤으로 아재개그 하나!\n' + j.q + '\n답: ' + j.a : null);
+      }
+    };
+    if (!J) { go(null); return; }
+    if (!asked && Math.random() >= J.rate) { go(null); return; }
+    J.load().then(function () { go(J.pick(!asked)); });
   }
 
   function send() {
@@ -238,7 +264,7 @@
     c.messages.forEach(function (m) { addBubble(m.role, m.text); });
     scrollDown();
     renderHistory();
-    typeReply(c);
+    replyWithJoke(c, !!(window.TaloricJokes && TaloricJokes.isRequest(text)));
   }
 
   // ---- 입력창 ----
@@ -288,6 +314,18 @@
     renderHistory();
     closeMenu();
   });
+
+  // ---- 아재개그 나이대 (로그인 없이 스스로 고르기) ----
+  var ageKid = $('ageKid'), ageTeen = $('ageTeen');
+  function paintAge() {
+    var J = window.TaloricJokes;
+    var kid = !J || J.getAudience() === 'kid';
+    ageKid.setAttribute('aria-pressed', String(kid));
+    ageTeen.setAttribute('aria-pressed', String(!kid));
+  }
+  ageKid.addEventListener('click', function () { if (window.TaloricJokes) TaloricJokes.setAudience('kid'); paintAge(); });
+  ageTeen.addEventListener('click', function () { if (window.TaloricJokes) TaloricJokes.setAudience('teen'); paintAge(); });
+  paintAge();
 
   // ---- 모바일 서랍 ----
   function openDrawer() {

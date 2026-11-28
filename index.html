@@ -24,6 +24,13 @@
       </button>
       <div class="menu" id="settingsMenu" role="menu" hidden>
         <p class="menu-note">대화는 이 브라우저에만 저장돼요.</p>
+        <div class="menu-group" role="group" aria-label="아재개그 나이대">
+          <p class="menu-note">아재개그 나이대</p>
+          <div class="seg">
+            <button class="seg-btn" id="ageKid" type="button" aria-pressed="true">만 12세 이하</button>
+            <button class="seg-btn" id="ageTeen" type="button" aria-pressed="false">만 13세 이상</button>
+          </div>
+        </div>
         <button class="menu-item" id="clearAll" type="button" role="menuitem">지난 대화 모두 지우기</button>
       </div>
     </div>
@@ -57,6 +64,7 @@
   </main>
 </div>
 <noscript><p style="color:#b5e61d;padding:24px">이 페이지는 자바스크립트가 필요해요.</p></noscript>
+<script src="js/jokes.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>
