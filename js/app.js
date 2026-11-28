@@ -156,6 +156,7 @@
 
   function showThread() {
     cancelTyping();
+    if (window.TaloricFolderUI) TaloricFolderUI.cancel();   // 진행 중이던 폴더 작업과 승인 카드는 대화를 옮기면 닫는다
     thread.textContent = '';
     var c = activeId && find(activeId);
     if (!c || !c.messages.length) {
@@ -236,9 +237,11 @@
     J.load().then(function () { go(J.pick(!asked)); });
   }
 
+  var busyNow = false;   // 폴더 도구를 쓰는 AI가 일하는 중이면 다음 말은 기다린다
+
   function send() {
     var text = input.value.replace(/\s+$/, '');
-    if (!text.trim()) return;
+    if (!text.trim() || busyNow) return;
     text = text.slice(0, MAX_TEXT);
     var c = activeId && find(activeId);
     if (!c) {
@@ -264,6 +267,7 @@
     c.messages.forEach(function (m) { addBubble(m.role, m.text); });
     scrollDown();
     renderHistory();
+    if (window.TaloricFolderUI && TaloricFolderUI.active()) { TaloricFolderUI.handle(c); return; }
     replyWithJoke(c, !!(window.TaloricJokes && TaloricJokes.isRequest(text)));
   }
 
@@ -271,7 +275,7 @@
   function autosize() {
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 168) + 'px';
-    sendBtn.disabled = !input.value.trim();
+    sendBtn.disabled = !input.value.trim() || busyNow;
   }
 
   input.addEventListener('input', autosize);
@@ -360,6 +364,20 @@
     showThread();
     renderHistory();
   });
+
+  // 폴더 도구(folder-ui.js)가 쓰는 창구
+  function persist(c, role, text) {
+    if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
+    c.messages.push({ role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() });
+    c.updated = Date.now();
+    save();
+  }
+  window.TaloricApp = {
+    thread: thread, empty: empty, addBubble: addBubble, scrollDown: scrollDown, renderHistory: renderHistory,
+    setBusy: function (b) { busyNow = !!b; autosize(); },
+    persistBot: function (c, text) { persist(c, 'bot', text); },
+    persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
+  };
 
   load();
   showThread();
