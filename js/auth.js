@@ -70,8 +70,16 @@
     return getClient().then(function (c) { return c.auth.signOut(); }).then(function () { handle('SIGNED_OUT', null); });
   }
 
+  // 서버에 요청할 때 붙이는 로그인 토큰. 로그인 안 했으면 빈 글자.
+  function token() {
+    if (!state.signedIn) return Promise.resolve('');
+    return getClient().then(function (c) { return c.auth.getSession(); }).then(function (r) {
+      return r && r.data && r.data.session ? r.data.session.access_token : '';
+    }).catch(function () { return ''; });
+  }
+
   window.TaloricAuth = {
-    init: init, login: login, logout: logout,
+    init: init, login: login, logout: logout, token: token,
     state: function () { return state; },
     onChange: function (f) { listeners.push(f); }
   };

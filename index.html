@@ -6,7 +6,7 @@
 <title>Taloric</title>
 <meta name="description" content="Taloric 채팅">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co https://ff-ai.frenchfries777mc.workers.dev https://taloric-backup.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
@@ -47,9 +47,14 @@
     </section>
 
     <form class="composer" id="composer" autocomplete="off">
+      <div class="folder-bar" id="folderBar" hidden><button class="folder-chip" id="folderChip" type="button" aria-haspopup="true"></button></div>
+      <div class="folder-panel" id="folderPanel" role="dialog" aria-label="폴더 설정" hidden></div>
       <div class="pill">
         <button class="icon-btn plus" id="newBtn" type="button" aria-label="새 대화" title="새 대화">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg>
+        </button>
+        <button class="icon-btn folder" id="folderBtn" type="button" aria-label="폴더 연결" title="폴더 연결">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         </button>
         <label class="sr-only" for="input">메시지</label>
         <textarea id="input" rows="1" maxlength="4000" placeholder="메시지를 입력하세요"></textarea>
@@ -61,8 +66,14 @@
   </main>
 </div>
 <noscript><p style="color:#b5e61d;padding:24px">이 페이지는 자바스크립트가 필요해요.</p></noscript>
+<script src="js/config.js" defer></script>
 <script src="js/jokes.js" defer></script>
 <script src="js/auth.js" defer></script>
+<script src="js/folder-core.js" defer></script>
+<script src="js/folder.js" defer></script>
+<script src="js/backup.js" defer></script>
+<script src="js/agent.js" defer></script>
 <script src="js/app.js" defer></script>
+<script src="js/folder-ui.js" defer></script>
 </body>
 </html>

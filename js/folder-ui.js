@@ -1,0 +1,222 @@
+/* 폴더 연결 버튼, 승인 카드(바뀌는 줄 미리보기), 되돌리기 패널, 그리고 채팅과 TaloricAgent 를 잇는 부분. (TaloricFolderUI)
+   화면에 넣는 글은 전부 textContent 로만 넣는다(파일 내용이나 AI의 글이 HTML 로 해석되지 않게). */
+(function () {
+  'use strict';
+  var F = window.TaloricFolder, Core = window.TaloricFolderCore, App = window.TaloricApp;
+  var $ = function (id) { return document.getElementById(id); };
+  var btn = $('folderBtn'), bar = $('folderBar'), chip = $('folderChip'), panel = $('folderPanel');
+  if (!btn || !App) return;
+
+  var running = null;          // {abort, c}
+  var pendingApprovals = [];   // 풀어야 할 승인 카드
+  var cards = new Map();       // prep → 카드 DOM
+  var MAX_ROWS = 400;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function kb(n) { return n < 1024 ? n + 'B' : (n / 1024).toFixed(1) + 'KB'; }
+  function ago(t) { var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? '방금' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : Math.floor(s / 86400) + '일 전'; }
+  function signedIn() { return !!(window.TaloricBackup && TaloricBackup.available()); }
+  function backupWhere() { return signedIn() ? '서버에 30일 동안' : '이 폴더의 .taloric-backup 안에'; }
+
+  // ---- 연결 표시 ----
+  function paint() {
+    var on = F.connected();
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-label', on ? '폴더 설정' : '폴더 연결');
+    btn.title = on ? '연결된 폴더: ' + F.name() : '폴더 연결';
+    bar.hidden = !on;
+    chip.textContent = on ? '📁 ' + F.name() + (F.mode() === 'virtual' ? ' (읽기 전용)' : '') : '';
+    if (!on) panel.hidden = true;
+  }
+
+  function systemNote(text, cls) {
+    var n = App.addBubble('bot', text);
+    if (cls) n.classList.add(cls);
+    App.thread.hidden = false; App.empty.hidden = true;
+    App.scrollDown();
+    return n;
+  }
+
+  function connect() {
+    return F.pick().then(function () {
+      paint();
+      var virt = F.mode() === 'virtual';
+      systemNote('📁 "' + F.name() + '" 폴더를 연결했어요.\n' +
+        (virt ? '이 브라우저는 폴더에 직접 쓸 수 없어서 읽기만 돼요. 만들거나 고친 파일은 다운로드로 내려가요. (폴더에 직접 쓰려면 PC의 크롬이나 엣지를 써 주세요)'
+              : '이 안의 글자 파일을 읽고, 만들고, 고칠 수 있어요. 파일을 쓰기 전에는 항상 바뀌는 내용을 먼저 보여 드리고 허락을 받아요.'), 'info');
+    }, function (e) {
+      if (e && e.name === 'AbortError') return;
+      systemNote('폴더를 연결하지 못했어요. ' + (e && e.message ? e.message : ''), 'err');
+    });
+  }
+
+  // ---- 패널 ----
+  function drawPanel() {
+    panel.textContent = '';
+    var head = el('div', 'fp-head');
+    head.appendChild(el('b', null, '📁 ' + F.name()));
+    var x = el('button', 'fp-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.onclick = function () { panel.hidden = true; };
+    head.appendChild(x);
+    panel.appendChild(head);
+    panel.appendChild(el('p', 'fp-note', F.mode() === 'virtual'
+      ? '이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요.'
+      : '고치기 전에 항상 먼저 보여 드려요. 덮어쓸 때의 옛 파일은 ' + backupWhere() + ' 보관해요' + (signedIn() ? ' (내 계정에서만 볼 수 있어요).' : '. 로그인하면 서버에 보관해요.')));
+    var acts = el('div', 'fp-acts');
+    var other = el('button', 'fp-btn', '다른 폴더 고르기'); other.type = 'button'; other.onclick = function () { panel.hidden = true; connect(); };
+    var off = el('button', 'fp-btn', '연결 끊기'); off.type = 'button'; off.onclick = function () { cancel(); F.disconnect(); paint(); };
+    acts.appendChild(other); acts.appendChild(off);
+    panel.appendChild(acts);
+    var rec = F.mode() === 'real' ? F.recent().filter(function (e) { return e.folder === F.name(); }) : [];
+    panel.appendChild(el('h3', 'fp-h', '최근 변경'));
+    if (!rec.length) panel.appendChild(el('p', 'fp-note', '아직 없어요.'));
+    rec.forEach(function (en) {
+      var row = el('div', 'fp-row');
+      row.appendChild(el('span', 'fp-path', en.path));
+      row.appendChild(el('span', 'fp-meta', (en.kind === 'create' ? '새 파일 · ' : '덮어씀 · ') + ago(en.t)));
+      var u = el('button', 'fp-btn small', '되돌리기'); u.type = 'button';
+      u.onclick = function () { doUndo(en, u, row); };
+      row.appendChild(u);
+      panel.appendChild(row);
+    });
+  }
+
+  function doUndo(entry, button, host) {
+    button.disabled = true; button.textContent = '되돌리는 중…';
+    return F.undo(entry, { server: window.TaloricBackup }).then(function () {
+      button.textContent = '되돌렸어요';
+      var m = '↩️ 되돌렸어요: ' + entry.path;
+      App.persistNote && App.persistNote(m);
+      if (host && host.classList.contains('ap-done')) host.dataset.state = 'undone';
+    }, function (e) {
+      button.disabled = false; button.textContent = '되돌리기';
+      var msg = el('div', 'fp-err', e && e.message ? e.message : '되돌리지 못했어요');
+      (host || panel).appendChild(msg);
+    });
+  }
+
+  chip.addEventListener('click', function () { panel.hidden = !panel.hidden; if (!panel.hidden) drawPanel(); });
+  btn.addEventListener('click', function () {
+    if (F.connected()) { panel.hidden = !panel.hidden; if (!panel.hidden) drawPanel(); return; }
+    connect();
+  });
+
+  // ---- 승인 카드 ----
+  function renderDiff(diff) {
+    var pre = el('div', 'diff'), rows = Core.fold(diff.ops, 2), n = 0;
+    rows.forEach(function (o) {
+      if (n >= MAX_ROWS) return;
+      n++;
+      if (o.t === '~') { pre.appendChild(el('div', 'dl gap', '… ' + o.n + '줄 그대로 …')); return; }
+      var line = el('div', 'dl ' + (o.t === '+' ? 'add' : o.t === '-' ? 'del' : 'ctx'));
+      line.appendChild(el('span', 'dm', o.t === ' ' ? ' ' : o.t));
+      line.appendChild(el('span', 'dt', o.s === '' ? ' ' : o.s));
+      pre.appendChild(line);
+    });
+    if (rows.length > MAX_ROWS) pre.appendChild(el('div', 'dl gap', '… ' + (rows.length - MAX_ROWS) + '줄 더 있어요 …'));
+    return pre;
+  }
+
+  function approve(prep, reason) {
+    return new Promise(function (resolve) {
+      var node = el('div', 'msg bot'), b = el('div', 'bubble approve');
+      node.appendChild(b);
+      var head = el('div', 'ap-head');
+      head.appendChild(el('b', 'ap-path', prep.path));
+      head.appendChild(el('span', 'ap-tag ' + (prep.exists ? 'over' : 'new'), prep.exists ? '덮어쓰기' : '새 파일'));
+      b.appendChild(head);
+      if (reason) b.appendChild(el('div', 'ap-why', '이유: ' + reason));
+      b.appendChild(el('div', 'ap-stat', '+' + prep.diff.add + (prep.exists ? '  −' + prep.diff.del : '') + '줄 · ' + kb(prep.bytes) + (prep.diff.approx ? ' · 많이 달라서 줄 단위 비교를 줄였어요' : '')));
+      b.appendChild(renderDiff(prep.diff));
+      var notes = [];
+      if (prep.createsDirs) notes.push('새 폴더도 만들어요.');
+      if (prep.exists) notes.push('덮어쓰기 전에 옛 파일을 ' + backupWhere() + ' 보관해요.');
+      if (F.mode() === 'virtual') notes.push('이 브라우저에서는 다운로드로 내려가요.');
+      if (notes.length) b.appendChild(el('div', 'ap-note', notes.join(' ')));
+      var row = el('div', 'ap-btns');
+      var ok = el('button', 'fp-btn pri', F.mode() === 'virtual' ? '다운로드' : '저장'), no = el('button', 'fp-btn', '거절');
+      ok.type = no.type = 'button';
+      row.appendChild(ok); row.appendChild(no); b.appendChild(row);
+      function done(yes) {
+        var i = pendingApprovals.indexOf(entry); if (i >= 0) pendingApprovals.splice(i, 1);
+        row.remove();
+        b.dataset.state = yes ? 'saving' : 'rejected';
+        if (!yes) { b.appendChild(el('div', 'ap-status', '거절했어요. 아무것도 바꾸지 않았어요.')); App.persistNote && App.persistNote('거절했어요: ' + prep.path); }
+        else b.appendChild(el('div', 'ap-status', '저장하는 중…'));
+        resolve(yes);
+      }
+      var entry = { resolve: done };
+      pendingApprovals.push(entry);
+      ok.onclick = function () { done(true); };
+      no.onclick = function () { done(false); };
+      cards.set(prep, b);
+      App.thread.appendChild(node);
+      App.scrollDown();
+      ok.focus({ preventScroll: true });
+    });
+  }
+
+  function wrote(entry, prep) {
+    var b = cards.get(prep); cards.delete(prep);
+    if (!b) return;
+    var st = b.querySelector('.ap-status');
+    if (st) st.remove();
+    b.classList.add('ap-done'); b.dataset.state = 'saved';
+    var line = el('div', 'ap-status ok', entry.mode === 'virtual' ? '✅ 내려받았어요. 원래 폴더로 직접 옮겨 주세요.' : '✅ 저장했어요.');
+    b.appendChild(line);
+    App.persistNote && App.persistNote('저장했어요: ' + prep.path + (prep.exists ? ' (덮어씀)' : ' (새 파일)'));
+    if (entry.mode === 'real') {
+      var u = el('button', 'fp-btn small', '되돌리기'); u.type = 'button';
+      u.onclick = function () { doUndo(entry, u, b); };
+      line.appendChild(document.createTextNode(' '));
+      line.appendChild(u);
+    }
+    App.scrollDown();
+  }
+
+  // ---- 채팅과 연결 ----
+  function active() { return F.connected(); }
+  function busy() { return !!running; }
+
+  function cancel() {
+    if (running) { running.abort.abort(); }
+    pendingApprovals.slice().forEach(function (p) { p.resolve(false); });
+    pendingApprovals = [];
+  }
+
+  function handle(c) {
+    var ac = new AbortController(), node = null, text = '';
+    running = { abort: ac, c: c };
+    App.setBusy(true);
+    var ui = {
+      wait: function () {
+        if (!node) { node = App.addBubble('bot', ''); node.classList.add('typing'); App.scrollDown(); }
+      },
+      stream: function (t) {
+        if (!node) ui.wait();
+        text = t; node.classList.remove('typing'); node.firstChild.textContent = t; App.scrollDown();
+      },
+      endBubble: function () {
+        if (node) {
+          node.classList.remove('typing');
+          if (!text.trim()) node.remove(); else App.persistBot(c, text);
+        }
+        node = null; text = '';
+      },
+      approve: approve, wrote: wrote
+    };
+    return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal }).then(function () {}, function (e) {
+      if (node) { node.remove(); node = null; }
+      if (e && e.code === 'stop') return;
+      systemNote(TaloricAgent.errorText(e), 'err');
+    }).then(function () {
+      running = null; App.setBusy(false); App.renderHistory();
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!panel.hidden && !panel.contains(e.target) && e.target !== chip && !btn.contains(e.target) && !e.target.closest('.fp-btn')) panel.hidden = true;
+  });
+
+  paint();
+  window.TaloricFolderUI = { active: active, busy: busy, handle: handle, cancel: cancel, connect: connect, paint: paint };
+})();
