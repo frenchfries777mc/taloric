@@ -1,0 +1,324 @@
+(function () {
+  'use strict';
+
+  var KEY = 'taloric.v1.convos';
+  var MAX_CONVOS = 100;
+  var MAX_MSGS = 200;
+  var MAX_TEXT = 4000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var app = $('app'), history = $('history'), settingsBtn = $('settingsBtn'),
+      settingsMenu = $('settingsMenu'), clearAll = $('clearAll'), scrim = $('scrim'),
+      burger = $('burger'), stage = $('stage'), empty = $('empty'), thread = $('thread'),
+      composer = $('composer'), newBtn = $('newBtn'), input = $('input'), sendBtn = $('sendBtn');
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- 저장소 (localStorage가 막혀 있어도 이 탭에서는 동작) ----
+  var convos = [];
+  var activeId = null;
+  var memoryOnly = false;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data)) return;
+      convos = data.filter(function (c) {
+        return c && typeof c.id === 'string' && Array.isArray(c.messages);
+      }).map(function (c) {
+        return {
+          id: c.id,
+          title: typeof c.title === 'string' ? c.title : '새 대화',
+          updated: Number(c.updated) || 0,
+          messages: c.messages.filter(function (m) {
+            return m && (m.role === 'user' || m.role === 'bot') && typeof m.text === 'string';
+          }).map(function (m) { return { role: m.role, text: m.text.slice(0, MAX_TEXT), ts: Number(m.ts) || 0 }; })
+        };
+      });
+    } catch (e) { memoryOnly = true; }
+  }
+
+  function save() {
+    convos.sort(function (a, b) { return b.updated - a.updated; });
+    if (convos.length > MAX_CONVOS) convos.length = MAX_CONVOS;
+    try { localStorage.setItem(KEY, JSON.stringify(convos)); }
+    catch (e) { memoryOnly = true; }
+  }
+
+  function uid() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function find(id) {
+    for (var i = 0; i < convos.length; i++) if (convos[i].id === id) return convos[i];
+    return null;
+  }
+
+  // ---- 사이드바 ----
+  function dayStart(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+
+  function groupOf(t) {
+    var today = dayStart(Date.now());
+    if (t >= today) return '오늘';
+    if (t >= today - 86400000) return '어제';
+    return '이전';
+  }
+
+  var confirmTimer = null;
+
+  function renderHistory() {
+    history.textContent = '';
+    var list = convos.filter(function (c) { return c.messages.length > 0; })
+      .sort(function (a, b) { return b.updated - a.updated; });
+    if (!list.length) {
+      var p = document.createElement('p');
+      p.className = 'none';
+      p.textContent = '아직 지난 대화가 없어요.';
+      history.appendChild(p);
+      return;
+    }
+    var last = null;
+    list.forEach(function (c) {
+      var g = groupOf(c.updated);
+      if (g !== last) {
+        var h = document.createElement('h2');
+        h.textContent = g;
+        history.appendChild(h);
+        last = g;
+      }
+      var row = document.createElement('div');
+      row.className = 'conv' + (c.id === activeId ? ' active' : '');
+
+      var open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'conv-open';
+      open.textContent = c.title;
+      open.title = c.title;
+      if (c.id === activeId) open.setAttribute('aria-current', 'true');
+      open.addEventListener('click', function () { openConvo(c.id); closeDrawer(); });
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'conv-del';
+      del.setAttribute('aria-label', '대화 삭제: ' + c.title);
+      del.textContent = '×';
+      del.addEventListener('click', function () {
+        if (del.classList.contains('confirm')) {
+          removeConvo(c.id);
+          return;
+        }
+        resetConfirms();
+        del.classList.add('confirm');
+        del.textContent = '삭제?';
+        confirmTimer = setTimeout(resetConfirms, 3000);
+      });
+
+      row.appendChild(open);
+      row.appendChild(del);
+      history.appendChild(row);
+    });
+  }
+
+  function resetConfirms() {
+    clearTimeout(confirmTimer);
+    var btns = history.querySelectorAll('.conv-del.confirm');
+    for (var i = 0; i < btns.length; i++) { btns[i].classList.remove('confirm'); btns[i].textContent = '×'; }
+    clearAll.classList.remove('confirm');
+    clearAll.textContent = '지난 대화 모두 지우기';
+  }
+
+  function removeConvo(id) {
+    convos = convos.filter(function (c) { return c.id !== id; });
+    save();
+    if (activeId === id) { activeId = null; showThread(); }
+    renderHistory();
+  }
+
+  // ---- 대화 화면 ----
+  var timers = [];
+  function cancelTyping() { timers.forEach(clearTimeout); timers = []; }
+
+  function addBubble(role, text) {
+    var m = document.createElement('div');
+    m.className = 'msg ' + role;
+    var b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = text;
+    m.appendChild(b);
+    thread.appendChild(m);
+    return m;
+  }
+
+  function scrollDown() { stage.scrollTop = stage.scrollHeight; }
+
+  function showThread() {
+    cancelTyping();
+    thread.textContent = '';
+    var c = activeId && find(activeId);
+    if (!c || !c.messages.length) {
+      empty.hidden = false;
+      thread.hidden = true;
+      return;
+    }
+    empty.hidden = true;
+    thread.hidden = false;
+    c.messages.forEach(function (m) { addBubble(m.role, m.text); });
+    scrollDown();
+  }
+
+  function openConvo(id) {
+    activeId = id;
+    showThread();
+    renderHistory();
+    input.focus({ preventScroll: true });
+  }
+
+  function newConvo() {
+    activeId = null;
+    showThread();
+    renderHistory();
+    input.focus({ preventScroll: true });
+  }
+
+  var REPLY = '시제품이라 아직 진짜 답변은 연결되지 않았어요. 화면과 대화 기록 저장이 잘 되는지만 확인할 수 있어요.';
+
+  function typeReply(c) {
+    var node = addBubble('bot', '');
+    var bubble = node.firstChild;
+    var text = REPLY;
+    var done = function () {
+      node.classList.remove('typing');
+      bubble.textContent = text;
+      c.messages.push({ role: 'bot', text: text, ts: Date.now() });
+      c.updated = Date.now();
+      save();
+      renderHistory();
+      scrollDown();
+    };
+    if (reduceMotion) { done(); return; }
+    node.classList.add('typing');
+    var i = 0;
+    (function step() {
+      i = Math.min(text.length, i + 2);
+      bubble.textContent = text.slice(0, i);
+      scrollDown();
+      if (i >= text.length) { timers.push(setTimeout(done, 80)); return; }
+      timers.push(setTimeout(step, 28));
+    })();
+  }
+
+  function send() {
+    var text = input.value.replace(/\s+$/, '');
+    if (!text.trim()) return;
+    text = text.slice(0, MAX_TEXT);
+    var c = activeId && find(activeId);
+    if (!c) {
+      c = { id: uid(), title: '', updated: Date.now(), messages: [] };
+      convos.unshift(c);
+      activeId = c.id;
+    }
+    cancelTyping();
+    if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
+    if (!c.title) {
+      var t = text.replace(/\s+/g, ' ').trim();
+      c.title = t.length > 30 ? t.slice(0, 30) + '…' : t;
+    }
+    c.messages.push({ role: 'user', text: text, ts: Date.now() });
+    c.updated = Date.now();
+    save();
+    input.value = '';
+    autosize();
+    empty.hidden = true;
+    thread.hidden = false;
+    // 진행 중이던 답변 버블이 있으면 다시 그린 뒤 이어 붙인다
+    thread.textContent = '';
+    c.messages.forEach(function (m) { addBubble(m.role, m.text); });
+    scrollDown();
+    renderHistory();
+    typeReply(c);
+  }
+
+  // ---- 입력창 ----
+  function autosize() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 168) + 'px';
+    sendBtn.disabled = !input.value.trim();
+  }
+
+  input.addEventListener('input', autosize);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      send();
+    }
+  });
+  composer.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+  newBtn.addEventListener('click', function () { newConvo(); });
+
+  // ---- 설정 메뉴 ----
+  function closeMenu() {
+    settingsMenu.hidden = true;
+    settingsBtn.setAttribute('aria-expanded', 'false');
+    resetConfirms();
+  }
+  settingsBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var open = settingsMenu.hidden;
+    settingsMenu.hidden = !open;
+    settingsBtn.setAttribute('aria-expanded', String(open));
+    if (!open) resetConfirms();
+  });
+  settingsMenu.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', function () { if (!settingsMenu.hidden) closeMenu(); });
+  clearAll.addEventListener('click', function () {
+    if (!clearAll.classList.contains('confirm')) {
+      resetConfirms();
+      clearAll.classList.add('confirm');
+      clearAll.textContent = '정말 지울까요? 한 번 더 누르세요';
+      confirmTimer = setTimeout(resetConfirms, 3000);
+      return;
+    }
+    convos = [];
+    activeId = null;
+    save();
+    showThread();
+    renderHistory();
+    closeMenu();
+  });
+
+  // ---- 모바일 서랍 ----
+  function openDrawer() {
+    app.classList.add('drawer');
+    scrim.hidden = false;
+    burger.setAttribute('aria-expanded', 'true');
+  }
+  function closeDrawer() {
+    app.classList.remove('drawer');
+    scrim.hidden = true;
+    burger.setAttribute('aria-expanded', 'false');
+  }
+  burger.addEventListener('click', openDrawer);
+  scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!settingsMenu.hidden) { closeMenu(); settingsBtn.focus(); return; }
+    if (app.classList.contains('drawer')) { closeDrawer(); burger.focus(); }
+  });
+
+  // 다른 탭에서 바뀐 기록 반영
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY) return;
+    load();
+    if (activeId && !find(activeId)) activeId = null;
+    showThread();
+    renderHistory();
+  });
+
+  load();
+  showThread();
+  renderHistory();
+  autosize();
+})();
