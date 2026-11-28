@@ -53,7 +53,8 @@ button { font: inherit; color: inherit; }
 .main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .stage { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
 .empty { margin: auto; padding: 24px; display: grid; place-items: center; }
-.empty img { width: min(46vmin, 320px); height: auto; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
+/* 캐릭터에 검은 칸이 있어 검은 배경에서는 묻히므로 밝은 판을 깐다 */
+.empty img { box-sizing: border-box; width: min(46vmin, 336px); height: auto; padding: 8px; background: var(--text); border-radius: 12%; image-rendering: pixelated; }
 .thread { width: min(780px, 100%); margin: 0 auto; padding: 28px 20px 12px; }
 .msg { display: flex; margin: 14px 0; }
 .msg.user { justify-content: flex-end; }
@@ -82,7 +83,7 @@ button { font: inherit; color: inherit; }
   .burger { display: inline-grid; position: absolute; z-index: 5; top: 8px; left: 8px; border: 2px solid var(--green); background: #000; }
   .composer { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
   .thread { padding-top: 60px; }
-  .empty img { width: min(60vw, 280px); }
+  .empty img { width: min(80vw, 272px); padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none !important; }
