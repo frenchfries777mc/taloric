@@ -317,12 +317,27 @@
 
   // ---- 아재개그 나이대 (로그인 없이 스스로 고르기) ----
   var ageKid = $('ageKid'), ageTeen = $('ageTeen');
+  var loginBtn = $('loginBtn'), acctNote = $('acctNote');
+  var NOTE_DEFAULT = acctNote.textContent;
   function paintAge() {
-    var J = window.TaloricJokes;
+    var J = window.TaloricJokes, A = window.TaloricAuth;
     var kid = !J || J.getAudience() === 'kid';
+    var st = A ? A.state() : { signedIn: false, band: null, note: '' };
+    var locked = !!st.band;   // 계정에서 읽은 나이대는 여기서 바꾸지 못하게 잠근다
     ageKid.setAttribute('aria-pressed', String(kid));
     ageTeen.setAttribute('aria-pressed', String(!kid));
+    ageKid.disabled = locked;
+    ageTeen.disabled = locked;
+    loginBtn.textContent = st.signedIn ? '로그아웃' : 'Google로 로그인';
+    acctNote.textContent = st.signedIn ? (st.note || '로그인됨') : NOTE_DEFAULT;
   }
+  loginBtn.addEventListener('click', function () {
+    var A = window.TaloricAuth;
+    if (!A) return;
+    var go = A.state().signedIn ? A.logout() : A.login();
+    go.catch(function () { acctNote.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
+  });
+  if (window.TaloricAuth) { TaloricAuth.onChange(paintAge); TaloricAuth.init(); }
   ageKid.addEventListener('click', function () { if (window.TaloricJokes) TaloricJokes.setAudience('kid'); paintAge(); });
   ageTeen.addEventListener('click', function () { if (window.TaloricJokes) TaloricJokes.setAudience('teen'); paintAge(); });
   paintAge();
