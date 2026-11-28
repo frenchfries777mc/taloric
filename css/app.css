@@ -94,3 +94,6 @@ button { font: inherit; color: inherit; }
   .sidebar { transition: none !important; }
   .msg.bot.typing .bubble::after { animation: none; }
 }
+.seg-btn[disabled] { opacity: .5; cursor: default; }
+.seg-btn[disabled]:hover { background: none; }
+.seg-btn[disabled][aria-pressed="true"]:hover { background: var(--lime); }

@@ -6,7 +6,7 @@
 <title>Taloric</title>
 <meta name="description" content="Taloric 채팅">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co https://people.googleapis.com; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
@@ -24,6 +24,10 @@
       </button>
       <div class="menu" id="settingsMenu" role="menu" hidden>
         <p class="menu-note">대화는 이 브라우저에만 저장돼요.</p>
+        <div class="menu-group">
+          <button class="menu-item" id="loginBtn" type="button" role="menuitem">Google로 로그인</button>
+          <p class="menu-note" id="acctNote">로그인하면 나이대를 계정에서 읽어요. 생년월일은 저장하지 않아요.</p>
+        </div>
         <div class="menu-group" role="group" aria-label="아재개그 나이대">
           <p class="menu-note">아재개그 나이대</p>
           <div class="seg">
@@ -65,6 +69,7 @@
 </div>
 <noscript><p style="color:#b5e61d;padding:24px">이 페이지는 자바스크립트가 필요해요.</p></noscript>
 <script src="js/jokes.js" defer></script>
+<script src="js/auth.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>
