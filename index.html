@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taloric</title>
+<meta name="description" content="Taloric 채팅">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="사이드바">
+    <div class="brand">
+      <img src="assets/logo-green-360.png" srcset="assets/logo-green-360.png 1x, assets/logo-green-720.png 2x" width="168" height="52" alt="Taloric">
+    </div>
+    <nav class="history" id="history" aria-label="지난 대화"></nav>
+    <div class="side-foot">
+      <button class="icon-btn gear" id="settingsBtn" type="button" aria-label="설정" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>
+      </button>
+      <div class="menu" id="settingsMenu" role="menu" hidden>
+        <p class="menu-note">대화는 이 브라우저에만 저장돼요.</p>
+        <button class="menu-item" id="clearAll" type="button" role="menuitem">지난 대화 모두 지우기</button>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main class="main">
+    <button class="icon-btn burger" id="burger" type="button" aria-label="사이드바 열기" aria-controls="sidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+
+    <section class="stage" id="stage" aria-live="polite" aria-label="대화">
+      <div class="empty" id="empty">
+        <img src="assets/character-512.png" width="320" height="320" alt="Taloric 캐릭터">
+      </div>
+      <div class="thread" id="thread" hidden></div>
+    </section>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="pill">
+        <button class="icon-btn plus" id="newBtn" type="button" aria-label="새 대화" title="새 대화">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg>
+        </button>
+        <label class="sr-only" for="input">메시지</label>
+        <textarea id="input" rows="1" maxlength="4000" placeholder="메시지를 입력하세요"></textarea>
+        <button class="icon-btn send" id="sendBtn" type="submit" aria-label="보내기" disabled>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 2.5a1.4 1.4 0 0 1 1 .42l7.2 7.4a1.4 1.4 0 0 1-1 2.38H15v7.8a1.4 1.4 0 0 1-1.4 1.4h-3.2A1.4 1.4 0 0 1 9 20.5v-7.8H4.8a1.4 1.4 0 0 1-1-2.38L11 2.92a1.4 1.4 0 0 1 1-.42z"/></svg>
+        </button>
+      </div>
+    </form>
+  </main>
+</div>
+<noscript><p style="color:#b5e61d;padding:24px">이 페이지는 자바스크립트가 필요해요.</p></noscript>
+<script src="js/app.js" defer></script>
+</body>
+</html>
