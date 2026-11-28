@@ -315,6 +315,18 @@
     closeMenu();
   });
 
+  // ---- 아재개그 나이대 (로그인 없이 스스로 고르기) ----
+  var ageKid = $('ageKid'), ageTeen = $('ageTeen');
+  function paintAge() {
+    var J = window.TaloricJokes;
+    var kid = !J || J.getAudience() === 'kid';
+    ageKid.setAttribute('aria-pressed', String(kid));
+    ageTeen.setAttribute('aria-pressed', String(!kid));
+  }
+  ageKid.addEventListener('click', function () { if (window.TaloricJokes) TaloricJokes.setAudience('kid'); paintAge(); });
+  ageTeen.addEventListener('click', function () { if (window.TaloricJokes) TaloricJokes.setAudience('teen'); paintAge(); });
+  paintAge();
+
   // ---- 모바일 서랍 ----
   function openDrawer() {
     app.classList.add('drawer');
