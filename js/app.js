@@ -588,6 +588,22 @@
   });
   composer.addEventListener('submit', function (e) { e.preventDefault(); send(); });
   newBtn.addEventListener('click', function () { newConvo(); closeDrawer(); });
+
+  // ---- 사이드바 접기/펴기(컴퓨터 화면): 접은 상태는 이 브라우저에 기억한다. 폰은 서랍이라 접기 버튼이 없다 ----
+  var foldBtn = $('foldBtn'), SB_KEY = 'taloric.v1.sidebar';
+  function setRail(on, remember) {
+    app.classList.toggle('railed', !!on);
+    if (foldBtn) {
+      foldBtn.setAttribute('aria-expanded', String(!on));
+      foldBtn.setAttribute('aria-label', on ? '사이드바 펼치기' : '사이드바 접기');
+      foldBtn.title = on ? '사이드바 펼치기' : '사이드바 접기';
+    }
+    if (remember) { try { localStorage.setItem(SB_KEY, on ? 'rail' : 'open'); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ } }
+  }
+  if (foldBtn) {
+    foldBtn.addEventListener('click', function () { setRail(!app.classList.contains('railed'), true); });
+    try { setRail(localStorage.getItem(SB_KEY) === 'rail', false); } catch (e) { /* 기본: 펼침 */ }
+  }
   if (window.TaloricAttach) TaloricAttach.onChange(autosize);
 
   // ---- 설정 창(js/settings.js 가 열고 닫는다) ----
