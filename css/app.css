@@ -465,6 +465,8 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .fb-btn, .fb-chip { padding: 1px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }
 .fb-btn:hover:not(:disabled), .fb-chip:hover:not(:disabled) { color: inherit; background: rgba(34, 177, 76, .16); }
 .fb-btn.on, .fb-chip.on { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
+.fb-btn { display: inline-flex; align-items: center; padding: 2px 7px; }
+.fb-ico { display: block; width: 16px; height: 16px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
 .fb-btn:disabled, .fb-chip:disabled { cursor: default; opacity: .6; }
 .fb-btn:focus-visible, .fb-chip:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .fb-note { min-width: 5em; }
