@@ -533,3 +533,9 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .panel-view { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-left: 2px solid rgba(34, 177, 76, .5); min-width: 0; }
 .panel-vt { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .panel-vo { margin: 0; overflow-wrap: anywhere; }
+
+/* 새 알림 「띵!」: 손 흔드는 캐릭터 (js/watch.js) */
+.ding-toast { position: fixed; left: 16px; bottom: 16px; z-index: 30; display: flex; gap: 8px; align-items: center; padding: 6px 14px 6px 6px; border: 1px solid var(--lime); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; animation: ding-in .25s steps(3); }
+.ding-toast:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+@keyframes ding-in { from { transform: translateY(10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ding-toast { animation: none; } }
