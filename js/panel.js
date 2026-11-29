@@ -98,7 +98,7 @@
     return ag.disagreements ? ag.answered + '개 AI의 답이 서로 달라요 (' + ag.disagreements + '곳)' : ag.answered + '개 AI가 같은 내용으로 답했어요';
   }
 
-  var SEAT_NAMES = { haiku: 'Haiku', gemma: 'Gemma 4', taloric: 'taloric', gemini: 'Gemini', glm: 'GLM', qwen: 'Qwen (내 기기)' };
+  var SEAT_NAMES = { haiku: 'Haiku', gemma: 'Gemma 4', taloric: 'taloric', gemini: 'Gemini', pollinations: 'Pollinations', llm7: 'LLM7', glm: 'GLM', qwen: 'Qwen (내 기기)' };
   var SEAT_ART = ['haiku', 'gemini', 'gemma', 'taloric'];   // 그림이 있는 자리(js/sprite-frames.js)
   var ERR_TEXT = { timeout: '시간 초과', limit: '한도 도달', gone: '쉬는 중', private: '개인정보처럼 보여 보내지 않았어요', fail: '못 답했어요', empty: '빈 답' };
 
@@ -118,7 +118,7 @@
       if (started) { body.hidden = !body.hidden; btn.setAttribute('aria-expanded', String(!body.hidden)); return; }
       if (store(CONSENT_KEY) === '1') return go();
       body.hidden = false; body.textContent = '';
-      body.appendChild(el('p', 'panel-note', '질문이(그리고 있으면 사이트 자료가) Google Gemini와 Cloudflare의 AI에게도 전달돼요. 기억, 파일, 사진은 보내지 않아요. ' + GEMINI_NOTICE));
+      body.appendChild(el('p', 'panel-note', '질문이(그리고 있으면 사이트 자료가) Google Gemini, Pollinations, LLM7, Cloudflare의 AI에게도 전달돼요. 기억, 파일, 사진은 보내지 않아요. ' + GEMINI_NOTICE));
       var ok = el('button', 'panel-btn', '이해했어요, 시작'); ok.type = 'button';
       ok.addEventListener('click', function () { store(CONSENT_KEY, '1'); go(); });
       body.appendChild(ok);
@@ -254,7 +254,7 @@
     sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', '항상 회의로 답하기');
     t.appendChild(b); t.appendChild(note); row.appendChild(t); row.appendChild(sw);
     box.appendChild(el('p', null, '답 아래 「여러 AI에게 물어보기」를 누르면 같은 질문을 여러 AI에게 동시에 물어보고 비교해 줘요. 로그인한 사용자만 하루 10번까지 쓸 수 있어요.'));
-    box.appendChild(el('p', 'panel-warn', '질문과 사이트 자료가 Google Gemini와 Cloudflare의 AI에게도 전달돼요. ' + GEMINI_NOTICE + ' 기억, 파일, 사진은 보내지 않아요.'));
+    box.appendChild(el('p', 'panel-warn', '질문과 사이트 자료가 Google Gemini, Pollinations, LLM7, Cloudflare의 AI에게도 전달돼요. ' + GEMINI_NOTICE + ' 기억, 파일, 사진은 보내지 않아요.'));
     box.appendChild(row);
     function paint() { var on = store(AUTO_KEY) === '1'; sw.setAttribute('aria-checked', String(on)); note.textContent = on ? '켜져 있어요. 새 답마다 자동으로 회의해요(횟수가 빨리 줄어요).' : '꺼져 있어요. 버튼을 누를 때만 회의해요.'; }
     sw.addEventListener('click', function () { store(AUTO_KEY, store(AUTO_KEY) === '1' ? '0' : '1'); paint(); });
