@@ -44,6 +44,8 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   ok(w.length === 2 && w[0].license === 'CC BY-SA 4.0' && w[1].license === undefined, '위키백과 주소만 통과, 라이선스는 짧은 글자만: ' + JSON.stringify(w));
   const dd = K.sources([R({ title: '나무', url: 'https://opendict.korean.go.kr/dictionary/view?sense_no=368281', license: '우리말샘, CC BY-SA 2.0 KR' }), R({ title: '가짜', url: 'https://opendict.korean.go.kr/dictionary/view?sense_no=1&x=<s>' }), R({ title: '가짜2', url: 'https://opendict.korean.go.kr.evil.example/dictionary/view?sense_no=1' })]);
   ok(dd.length === 1 && dd[0].kind === 'dict' && dd[0].license === '우리말샘, CC BY-SA 2.0 KR', '우리말샘 뜻풀이 주소만 통과: ' + JSON.stringify(dd));
+  const cd = K.sources([R({ title: 'Array.map', url: 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/map', license: 'MDN Contributors, CC BY-SA 2.5' }), R({ title: 'useState', url: 'https://ko.react.dev/reference/react/useState', license: 'React, CC BY 4.0' }), R({ title: '가짜1', url: 'https://developer.mozilla.org.evil.example/ko/docs/x' }), R({ title: '가짜2', url: 'https://developer.mozilla.org/en-US/docs/x' }), R({ title: '가짜3', url: 'https://ko.react.dev/x?a=<s>' }), R({ title: '가짜4', url: 'https://ko.react.dev.evil.example/x' })]);
+  ok(cd.length === 2 && cd[0].kind === 'doc' && cd[1].kind === 'doc' && cd[0].license === 'MDN Contributors, CC BY-SA 2.5' && cd[1].license === 'React, CC BY 4.0', 'MDN ko, React ko 주소만 통과: ' + JSON.stringify(cd));
   ok(K.block([R({ title: '수학', url: 'https://ko.wikipedia.org/wiki/x', license: 'CC BY-SA 4.0' })]).includes('license="CC BY-SA 4.0"') && !K.block([R({ license: '"><x' })]).includes('license='), '자료 글에 라이선스 표시, 이상한 값은 무시');
 
   // stripSources: 답 끝의 "출처:" 줄만 지운다
