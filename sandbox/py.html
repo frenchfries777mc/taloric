@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn.jsdelivr.net; img-src 'none'; style-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Taloric 계산 샌드박스 (파이썬)</title>
+<!-- sandbox/js.html 과 같은 격리 문서(불투명 출처, 작업자). 다른 점: Pyodide(파이썬)를 cdn.jsdelivr.net 에서 받아야 해서 그 주소 하나만 CSP 에 열었다.
+     이 문서는 파이썬을 쓸 때만 열리고, JS 샌드박스는 계속 네트워크가 0 이다. Pyodide 를 다 불러온 다음에는 작업자 안의 fetch 같은 이름을 지운다.
+     표준 라이브러리만 쓴다(numpy 같은 꾸러미는 받지 않는다). -->
+<script>
+(function () {
+  'use strict';
+  var MAXOUT = 20000, PY = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var SRC = '(' + function (PY) {
+    var MAX = 20000, py = null, lines = [], size = 0;
+    var post = self.postMessage.bind(self), load = self.importScripts.bind(self);
+    function add(s) { s = String(s); if (size < MAX) { lines.push(s); size += s.length + 1; } }
+    function lock() {
+      ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'Worker', 'SharedWorker', 'BroadcastChannel'].forEach(function (n) {
+        try { Object.defineProperty(self, n, { value: undefined, configurable: false, writable: false }); } catch (e) { try { self[n] = undefined; } catch (e2) { /* CSP 가 막는다 */ } }
+      });
+    }
+    self.onmessage = async function (e) {
+      var d = e.data;
+      try {
+        if (d.k === 'init') {
+          load(PY + 'pyodide.js');
+          py = await self.loadPyodide({ indexURL: PY });
+          py.setStdout({ batched: add }); py.setStderr({ batched: add });
+          lock();
+          post({ k: 'ready' });
+          return;
+        }
+        lines = []; size = 0;
+        var g = py.globals.get('dict')();
+        try {
+          var r = await py.runPythonAsync(String(d.code), { globals: g });
+          var ret = '';
+          if (r !== undefined && r !== null) { ret = String(r); if (r && typeof r.destroy === 'function') r.destroy(); }
+          post({ k: 'res', ok: true, out: lines.join('\n'), ret: ret });
+        } finally { g.destroy(); }
+      } catch (x) {
+        var msg = String(x && x.message || x);
+        post({ k: d.k === 'init' ? 'initfail' : 'res', ok: false, err: msg.split('\n').slice(-6).join('\n'), out: lines.join('\n') });
+      }
+    };
+  } + ')(' + JSON.stringify(PY) + ');';
+
+  var url = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })), w = null, ready = false, pending = null;
+  var cut = function (s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; };
+  function start() {
+    if (w) return;
+    try { w = new Worker(url); } catch (e) { parent.postMessage({ k: 'initfail', err: '작업자를 만들 수 없어요' }, '*'); return; }
+    w.onmessage = function (e) {
+      var d = e.data || {};
+      if (d.k === 'ready') { ready = true; parent.postMessage({ k: 'ready' }, '*'); if (pending) { var p = pending; pending = null; run(p); } }
+      else if (d.k === 'initfail') parent.postMessage({ k: 'initfail', err: cut(d.err, 500) }, '*');
+      else if (d.k === 'res' && cur) { var c = cur; cur = null; parent.postMessage({ k: 'res', id: c.id, ok: d.ok === true, out: cut(d.out, MAXOUT), ret: cut(d.ret, MAXOUT), err: cut(d.err, 2000), ms: Date.now() - c.t0 }, '*'); }
+    };
+    w.onerror = function (e) { parent.postMessage({ k: 'initfail', err: String(e && e.message || '오류') }, '*'); };
+    w.postMessage({ k: 'init' });
+  }
+  var cur = null;
+  function run(m) {
+    if (!ready) { pending = m; start(); return; }
+    cur = { id: m.id, t0: Date.now() };
+    w.postMessage({ k: 'run', code: m.code });
+  }
+  addEventListener('message', function (ev) {
+    var m = ev.data;
+    if (ev.source !== parent || !m) return;
+    if (m.k === 'warm') start();
+    else if (m.k === 'run' && typeof m.code === 'string' && typeof m.id === 'number') run(m);
+  });
+  parent.postMessage({ k: 'loaded' }, '*');
+})();
+</script>
