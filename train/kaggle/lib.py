@@ -19,7 +19,14 @@ def find_file(name, hint=""):
         hits = glob.glob(pat, recursive=True)
         if hits:
             return sorted(hits)[0]
-    raise FileNotFoundError(name + " 을(를) 찾지 못했어요. 카글 노트북에 데이터셋으로 추가했는지 확인해 주세요.")
+    seen = []
+    for root, _dirs, files in os.walk("/kaggle/input"):
+        seen.append(root + "  (" + ", ".join(sorted(files)[:8]) + ")")
+        if len(seen) >= 20:
+            break
+    where = "\n".join(seen) if seen else "(/kaggle/input 이 비어 있어요: 노트북 오른쪽 Input에 데이터셋이 하나도 안 붙어 있어요)"
+    raise FileNotFoundError(name + " 을(를) 찾지 못했어요.\n지금 /kaggle/input 안에 있는 것:\n" + where +
+                            "\n→ 오른쪽 Input → Upload → New Dataset 으로 train.jsonl, eval.jsonl 을 올리고 이 노트북에 붙여 주세요.")
 
 
 def read_jsonl(path):
