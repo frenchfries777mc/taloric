@@ -34,7 +34,13 @@
           updated: Number(c.updated) || 0,
           messages: c.messages.filter(function (m) {
             return m && (m.role === 'user' || m.role === 'bot') && typeof m.text === 'string';
-          }).map(function (m) { return { role: m.role, text: m.text.slice(0, MAX_TEXT), ts: Number(m.ts) || 0 }; })
+          }).map(function (m) {
+            var o = { role: m.role, text: m.text.slice(0, MAX_TEXT), ts: Number(m.ts) || 0 };
+            // 붙였던 사진과 파일은 이름만 남긴다(내용은 저장하지 않는다)
+            if (Array.isArray(m.files)) o.files = m.files.filter(function (f) { return f && typeof f.name === 'string'; }).slice(0, 8)
+              .map(function (f) { return { name: f.name.slice(0, 80), kind: f.kind === 'image' ? 'image' : 'text' }; });
+            return o;
+          })
         };
       });
     } catch (e) { memoryOnly = true; }
@@ -141,12 +147,27 @@
   var timers = [];
   function cancelTyping() { timers.forEach(clearTimeout); timers = []; }
 
-  function addBubble(role, text) {
+  // msg 는 저장된 메시지(붙인 사진과 파일 이름 칩을 그릴 때만 쓴다)
+  function addBubble(role, text, msg) {
     var m = document.createElement('div');
     m.className = 'msg ' + role;
     var b = document.createElement('div');
     b.className = 'bubble';
-    b.textContent = text;
+    if (msg && msg.files && msg.files.length) {
+      var row = document.createElement('div');
+      row.className = 'atts';
+      msg.files.forEach(function (f, i) {
+        var chip = document.createElement('span'), full = msg.att && msg.att[i] && msg.att[i].name === f.name ? msg.att[i] : null;
+        chip.className = 'att-chip';
+        if (full && full.thumb) { var im = document.createElement('img'); im.className = 'att-thumb'; im.src = full.thumb; im.alt = ''; chip.appendChild(im); }
+        else { var ic = document.createElement('span'); ic.textContent = f.kind === 'image' ? '🖼' : '📄'; chip.appendChild(ic); }
+        var nm = document.createElement('span'); nm.className = 'att-name'; nm.textContent = f.name; nm.title = f.name;
+        chip.appendChild(nm);
+        row.appendChild(chip);
+      });
+      b.appendChild(row);
+      if (text) b.appendChild(document.createTextNode(text));
+    } else b.textContent = text;
     m.appendChild(b);
     thread.appendChild(m);
     return m;
@@ -166,7 +187,7 @@
     }
     empty.hidden = true;
     thread.hidden = false;
-    c.messages.forEach(function (m) { addBubble(m.role, m.text); });
+    c.messages.forEach(function (m) { addBubble(m.role, m.text, m); });
     scrollDown();
   }
 
@@ -243,8 +264,9 @@
   var busyNow = false;   // 폴더 도구를 쓰는 AI가 일하는 중이면 다음 말은 기다린다
 
   function send() {
+    var A = window.TaloricAttach, att = A ? A.items() : [];
     var text = input.value.replace(/\s+$/, '');
-    if (!text.trim() || busyNow) return;
+    if ((!text.trim() && !att.length) || busyNow || (A && A.busy())) return;
     text = text.slice(0, MAX_TEXT);
     var c = activeId && find(activeId);
     if (!c) {
@@ -255,10 +277,17 @@
     cancelTyping();
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     if (!c.title) {
-      var t = text.replace(/\s+/g, ' ').trim();
+      var t = (text.trim() ? text : att[0].name).replace(/\s+/g, ' ').trim();
       c.title = t.length > 30 ? t.slice(0, 30) + '…' : t;
     }
-    c.messages.push({ role: 'user', text: text, ts: Date.now() });
+    var msg = { role: 'user', text: text, ts: Date.now() };
+    if (att.length) {
+      msg.files = att.map(function (f) { return { name: f.name, kind: f.kind }; });
+      // 내용은 저장하지 않고 이 탭의 메모리에만 둔다(enumerable 이 아니라 JSON 으로 저장되지 않는다)
+      Object.defineProperty(msg, 'att', { value: att, writable: true, enumerable: false });
+      A.clear();
+    }
+    c.messages.push(msg);
     c.updated = Date.now();
     save();
     input.value = '';
@@ -267,10 +296,11 @@
     thread.hidden = false;
     // 진행 중이던 답변 버블이 있으면 다시 그린 뒤 이어 붙인다
     thread.textContent = '';
-    c.messages.forEach(function (m) { addBubble(m.role, m.text); });
+    c.messages.forEach(function (m) { addBubble(m.role, m.text, m); });
     scrollDown();
     renderHistory();
-    if (window.TaloricFolderUI && TaloricFolderUI.active()) { TaloricFolderUI.handle(c); return; }
+    // 폴더가 연결됐거나 사진·파일을 붙였으면 진짜 AI 요청(agent.step)으로 보낸다
+    if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active())) { TaloricFolderUI.handle(c); return; }
     replyWithJoke(c, !!(window.TaloricJokes && TaloricJokes.isRequest(text)));
   }
 
@@ -278,7 +308,8 @@
   function autosize() {
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 168) + 'px';
-    sendBtn.disabled = !input.value.trim() || busyNow;
+    var A = window.TaloricAttach;
+    sendBtn.disabled = (!input.value.trim() && !(A && A.count())) || busyNow || !!(A && A.busy());
   }
 
   input.addEventListener('input', autosize);
@@ -289,7 +320,8 @@
     }
   });
   composer.addEventListener('submit', function (e) { e.preventDefault(); send(); });
-  newBtn.addEventListener('click', function () { newConvo(); });
+  newBtn.addEventListener('click', function () { newConvo(); closeDrawer(); });
+  if (window.TaloricAttach) TaloricAttach.onChange(autosize);
 
   // ---- 설정 메뉴 ----
   function closeMenu() {

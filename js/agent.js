@@ -14,7 +14,7 @@
     rate: '요청이 너무 많아요. 조금 뒤에 다시 해 주세요.',
     busy: 'AI가 지금 바빠요. 조금 뒤에 다시 해 주세요.',
     off: 'AI가 지금 꺼져 있어요.',
-    bad: '서버가 아직 폴더 도구를 받을 준비가 안 됐어요. (Worker에 agent.step 작업이 필요해요)',
+    bad: '서버가 아직 이 요청을 받을 준비가 안 됐어요. (Worker에 agent.step 작업이 필요하고, 사진은 사진을 받는 업데이트도 필요해요)',
     steps: '한 번에 너무 많은 단계를 거쳤어요. 요청을 나눠서 해 주세요.',
     big: '대화나 파일이 너무 길어요. 새 대화에서 다시 해 주세요.',
     refusal: 'AI가 이 요청에는 답하지 않았어요.',
@@ -98,22 +98,36 @@
     }
   }
 
+  // content 는 글자 또는 블록 배열. 둘을 이어 붙인다.
+  function joinContent(a, b) {
+    if (typeof a === 'string' && typeof b === 'string') return a + '\n\n' + b;
+    var arr = function (x) { return typeof x === 'string' ? [{ type: 'text', text: x }] : x; };
+    return arr(a).concat(arr(b));
+  }
+
   // 화면에 저장된 대화(role user/bot) → 서버로 보낼 메시지. 역할이 번갈아 가도록 합치고 user 로 시작한다.
+  // 붙인 사진과 파일은 방금 보낸 말에만 실어 보내고(m.att, 이 탭의 메모리에만 있다), 지난 말에는 파일 이름만 남긴다.
   function history(list, ctxLine) {
-    var out = [];
-    list.slice(-HISTORY).forEach(function (m) {
-      var role = m.role === 'bot' ? 'assistant' : 'user', text = String(m.text || '').slice(0, MSG_CHARS);
-      if (!text) return;
-      if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n\n' + text;
-      else out.push({ role: role, content: text });
+    var out = [], A = window.TaloricAttach, recent = list.slice(-HISTORY), last = recent[recent.length - 1];
+    recent.forEach(function (m) {
+      var role = m.role === 'bot' ? 'assistant' : 'user', text = String(m.text || '').slice(0, MSG_CHARS), content = text;
+      if (m.files && m.files.length) {
+        if (m === last && m.att && m.att.length && A && A.blocks) content = A.blocks(text, m.att);
+        else content = (text ? text + '\n\n' : '') + '[붙였던 파일: ' + m.files.map(function (f) { return f.name; }).join(', ') + ']';
+      }
+      if (!content || !content.length) return;
+      if (out.length && out[out.length - 1].role === role) out[out.length - 1].content = joinContent(out[out.length - 1].content, content);
+      else out.push({ role: role, content: content });
     });
     while (out.length && out[0].role !== 'user') out.shift();
     if (!out.length || out[out.length - 1].role !== 'user') throw new Error('보낼 메시지가 없어요');
-    out[out.length - 1].content = ctxLine + '\n\n' + out[out.length - 1].content;
+    var lastMsg = out[out.length - 1];
+    lastMsg.content = typeof lastMsg.content === 'string' ? ctxLine + '\n\n' + lastMsg.content : [{ type: 'text', text: ctxLine }].concat(lastMsg.content);
     return out;
   }
 
   function context() {
+    if (!F.connected()) return '[연결된 폴더 없음: 폴더 도구는 쓸 수 없어요]';
     return '[연결된 폴더: ' + F.name() + (F.mode() === 'virtual' ? ' (이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요)' : '') + ']';
   }
 

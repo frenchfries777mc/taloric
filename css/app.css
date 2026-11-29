@@ -137,3 +137,24 @@ button { font: inherit; color: inherit; }
 .ap-status.ok { color: var(--lime); }
 .bubble.approve[data-state="rejected"] { border-color: #666; color: var(--muted); }
 .bubble.approve[data-state="undone"] { border-color: #666; }
+
+/* 새 대화 버튼(사이드바) */
+.side-new { padding: 0 14px 6px; }
+.side-new-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; background: none; border: 1px solid var(--green); border-radius: 10px; color: var(--lime); font-size: 14px; cursor: pointer; }
+.side-new-btn:hover { background: rgba(34, 177, 76, .14); }
+
+/* 사진·파일 붙이기 */
+.drop-hint { position: absolute; z-index: 8; inset: 8px; display: grid; place-items: center; border: 2px dashed var(--lime); border-radius: 18px; background: rgba(0, 0, 0, .82); color: var(--lime); font-size: 18px; pointer-events: none; }
+.attach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: min(920px, 100%); margin: 0 auto 6px; padding: 0 10px; }
+.att-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 4px 3px 8px; border: 1px solid var(--green); border-radius: 14px; font-size: 13px; }
+.att-thumb { flex: none; width: 28px; height: 28px; margin-left: -4px; object-fit: cover; border-radius: 8px; }
+.att-name { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-cut { flex: none; font-size: 11px; color: #e8b04a; }
+.att-x { flex: none; width: 22px; height: 22px; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.att-x:hover { color: var(--lime); background: rgba(181, 230, 29, .12); }
+.att-wait { font-size: 13px; color: var(--muted); }
+.att-err { flex-basis: 100%; font-size: 13px; color: #ff9d8a; }
+.bubble .atts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.bubble .atts:last-child { margin-bottom: 0; }
+.bubble .att-chip { padding-right: 8px; background: rgba(0, 0, 0, .25); }
+.bubble .att-thumb { width: 44px; height: 44px; margin-left: -4px; }
