@@ -3,6 +3,7 @@
      <script src="https://(Taloric 주소)/embed/ask-taloric.js" defer></script>
    - 버튼을 누르면 Taloric 이 새 탭으로 열리고, 고른 글(1,000자까지)과 이 페이지의 제목, 주소(쿼리 없이)가 주소 조각(#ask=…)으로 넘어간다.
      주소 조각은 서버로 가지 않는다. 이 스크립트는 아무것도 저장하거나 어디로 보내지 않는다.
+   - 끄기: 사용자가 끌 수 있다(localStorage 'taloric.askbtn' = '0', 또는 TaloricAskButton.setEnabled(false)). 사이트 설정에 스위치를 달 때 쓴다.
    - 입력칸, 글 입력창, 편집 영역 안의 선택에는 안 뜬다. 일부 영역에서는 끄려면 그 안쪽에 data-no-taloric 을 붙인다.
    - 선택 사항(script 태그의 data- 속성): data-taloric="https://…/" Taloric 주소(기본: 이 스크립트 주소의 한 단계 위),
      data-selector="main, article" 이 안의 글에서만 뜬다, data-label="묻기" 버튼 글자. */
@@ -31,6 +32,10 @@
   if (!doc) return;
   if (root.__taloricAskLoaded) return;
   root.__taloricAskLoaded = true;
+  // 사이트 쪽 스위치: 사용자가 끄면 버튼이 안 뜬다(이 브라우저에만 저장). 사이트 설정 화면에서 root.TaloricAskButton.setEnabled(false) 로 끈다.
+  var SW = 'taloric.askbtn';
+  function isOn() { try { return root.localStorage.getItem(SW) !== '0'; } catch (e) { return true; } }
+  root.TaloricAskButton = { enabled: isOn, setEnabled: function (v) { try { root.localStorage.setItem(SW, v ? '1' : '0'); } catch (e) { /* 무시 */ } if (!v) hide(); } };
 
   var me = doc.currentScript, opt = function (k) { return me && me.getAttribute('data-' + k) || ''; };
   var base = opt('taloric');
@@ -68,6 +73,7 @@
   }
 
   function place() {
+    if (!isOn()) return hide();
     var sel = root.getSelection && root.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return hide();
     var t = cap(sel.toString());
