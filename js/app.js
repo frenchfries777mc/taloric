@@ -136,7 +136,7 @@
     var btns = history.querySelectorAll('.conv-del.confirm');
     for (var i = 0; i < btns.length; i++) { btns[i].classList.remove('confirm'); btns[i].textContent = '×'; }
     clearAll.classList.remove('confirm');
-    clearAll.textContent = '지난 대화 모두 지우기';
+    clearAll.textContent = '지우기';
   }
 
   function removeConvo(id) {
@@ -426,11 +426,19 @@
   function closeMenu() { if (window.TaloricSettings) TaloricSettings.close(); }   // 내 기억 화면이 열기 전에 설정 창을 닫는 창구
   document.addEventListener('settings:open', function () { closeDrawer(); });   // 폰에서는 서랍을 먼저 닫는다
   document.addEventListener('settings:close', resetConfirms);
+  // 알림 감시와 폴더는 원래 자리(사이드바, 입력창)에 있는 화면을 설정 창에서 대신 열어 준다
+  var watchOpen = $('watchOpen'), folderOpen = $('folderOpen'), watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');
+  document.addEventListener('settings:open', function () {
+    watchOpen.disabled = !watchBtnEl || watchBtnEl.hidden;
+    $('watchOpenNote').textContent = watchOpen.disabled ? '지금은 쓸 수 없어요.' : '한 번 확인하는 간격은 최소 6시간이에요.';
+  });
+  watchOpen.addEventListener('click', function () { closeMenu(); if (watchBtnEl) watchBtnEl.click(); });
+  folderOpen.addEventListener('click', function () { closeMenu(); if (folderBtnEl) folderBtnEl.click(); });
   clearAll.addEventListener('click', function () {
     if (!clearAll.classList.contains('confirm')) {
       resetConfirms();
       clearAll.classList.add('confirm');
-      clearAll.textContent = '정말 지울까요? 한 번 더 누르세요';
+      clearAll.textContent = '정말 지울까요?';
       confirmTimer = setTimeout(resetConfirms, 3000);
       return;
     }
@@ -448,7 +456,7 @@
   function paintAcct() {
     var A = window.TaloricAuth;
     var on = !!(A && A.state().signedIn);
-    loginBtn.textContent = on ? '로그아웃' : 'Google로 로그인';
+    loginBtn.textContent = on ? '로그아웃' : '로그인';
     acctNote.textContent = on ? '로그인됨' : NOTE_DEFAULT;
   }
   loginBtn.addEventListener('click', function () {

@@ -377,8 +377,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.click('#settingsBtn');
   ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
   ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
-  ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width <= 560; }), '가운데 뜨는 창');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsCard h3')].map((h) => h.textContent).join(',') === '화면,계정,기억,대화'), '구역: 화면, 계정, 기억, 대화');
+  ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width === 720; }), '가운데 뜨는 창');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,계정과 대화,기억,알림 감시,폴더' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 계정과 대화, 기억, 알림 감시, 폴더(내용은 한 번에 하나)');
+  await page.focus('#tab-paneLook'); await page.keyboard.press('ArrowDown');
+  ok(await page.evaluate(() => document.activeElement.id === 'tab-paneAcct' && !document.getElementById('paneAcct').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭');
+  await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement.id === 'tab-paneFolder'), 'End 로 마지막 탭'); await page.keyboard.press('Home');
+  ok(await page.evaluate(() => document.activeElement.id === 'tab-paneLook'), 'Home 으로 첫 탭');
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Tab 이 창 안에서만 돈다'); }
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Shift+Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Shift+Tab 도 창 안에서만'); }
   await page.keyboard.press('Escape');
@@ -387,11 +391,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isHidden(), '바깥을 누르면 닫힘');
   await page.click('#settingsBtn'); await page.click('#settingsClose');
   ok(await page.locator('#settingsModal').isHidden(), '닫기 버튼');
-  await page.click('#settingsBtn'); await page.click('#settingsCard .modal-head h2');
+  await page.click('#settingsBtn'); await page.click('#settingsCard .dh h2');
   ok(await page.locator('#settingsModal').isVisible(), '창 안을 눌러도 닫히지 않음');
-  await page.click('#memBtn');
+  await page.click('#tab-paneMem'); await page.click('#memBtn');
   ok(await page.locator('#settingsModal').isHidden() && await page.locator('#memPanel').isVisible(), '내 기억을 누르면 설정 창이 닫히고 기억 화면이 열림');
   await page.keyboard.press('Escape'); await page.click('#settingsBtn');
+  await page.click('#tab-paneLook');
   // 테마
   ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.fs === 'm'), '기본은 어둡게·보통');
   const bgOf = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -422,6 +427,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.evaluate(() => document.querySelector('input[name="theme"]:checked').value === 'light' && document.querySelector('input[name="fontsize"]:checked').value === 'l'), '창을 열면 현재 값이 골라져 있음');
   // 대화 지우기는 창 안에서 두 번 눌러야 하고, 지우면 창이 닫힌다
   ok(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') && JSON.parse(localStorage.getItem('taloric.v1.convos')).length > 0), '지울 대화가 있다');
+  await page.click('#tab-paneAcct');
   await page.click('#clearAll'); ok(await page.locator('#settingsModal').isVisible() && /정말/.test(await page.textContent('#clearAll')), '첫 클릭은 확인만');
   await page.click('#clearAll');
   ok(await page.locator('#settingsModal').isHidden() && await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos')).length === 0), '두 번째 클릭에 지우고 창이 닫힘');
