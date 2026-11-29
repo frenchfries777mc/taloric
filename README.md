@@ -46,6 +46,10 @@ node test/intent-goals.test.js         # 크롬에서 확인 카드, 설정 '목
 node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴더는 브라우저 OPFS, AI 응답은 가짜). 한글 파일 이름을 보므로 LANG=C.UTF-8 로 돌린다
 ```
 
+## 선택한 글 묻기
+
+사이트 글에서 글을 고르면 "Taloric에게 묻기" 버튼이 뜨고, 고른 글(1,000자까지)을 Taloric 이 먼저 읽고 답한다. 사이트 페이지에 스크립트 한 줄(`embed/ask-taloric.js`)을 붙이면 켜지고, 붙이지 않으면 아무것도 달라지지 않는다. 사용자가 카드를 보고 보내기를 눌러야 가고, 고른 글은 읽을 글로만 쓰이며 저장하지 않는다. 설정 > "선택한 글 묻기"에서 끈다(기본 켜짐). 자세한 내용과 한계: `docs/ask-selection.md`. 시험: `node test/ask-selection.test.js`, `node test/ask-selection-browser.test.js`.
+
 ## 큰 작업 확인 ("이렇게 이해했어요")
 
 `js/intent.js`. 폴더 파일 고치기, 파일 만들기, 감시 만들기, 여러 단계 일처럼 크거나 되돌리기 번거로운 부탁은 바로 시작하지 않고, 먼저 **"이렇게 이해했어요" 카드**(사용자가 쓴 첫 문장 + 한 줄 설명 + [맞아요] [수정])를 보여 주고 허락을 받는다.
