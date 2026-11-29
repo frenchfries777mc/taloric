@@ -68,6 +68,13 @@ function client(o) {
       if (!Number.isFinite(n) || n <= 0) throw new Error('DB 크기를 못 읽었어요');
       return n;
     },
+    // 사장님이 위키백과 추가로 승인한 서고 후보(0010 kb_gap_review). 승인한 순서대로.
+    approvedGaps() {
+      return call('kb_gap_review?select=key,topic,question&status=eq.wikipedia&order=decided_at,key&limit=200', { method: 'GET' });
+    },
+    markGapsAdded(keys) {
+      return call('rpc/kb_gap_mark_added', { method: 'POST', body: JSON.stringify({ p_keys: keys }) });
+    },
     recordRun(source, summary) {
       return call('kb_sync_runs', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ source, summary }) });
     }

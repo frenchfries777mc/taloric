@@ -385,14 +385,46 @@ export function shapeOverview(raw, env) {
   out.usage = pick2(raw.usage, ['today_calls', 'today_micro', 'month_calls', 'month_micro']);
   return out;
 }
+// 평가 대시보드(/admin/feedback)와 서고 후보 결정(/admin/gaps): 관리자 확인은 overview 와 같다. 쓰는 것은 사장님의 결정(질문 묶음 번호, 상태, 고른 글 제목)뿐이다.
+const GAP_STATUS = ['wikipedia', 'hub', 'dismissed'];
+const cleanLine = (v, max) => (typeof v === 'string' ? [...v.replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('') : '');
+// DB 가 돌려준 약한 주제·서고 후보를 화면에 맞게 다듬는다(숫자와 짧은 글만. 사용자 번호는 DB 가 주지도 않는다).
+export function shapeInsights(raw) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const dec = raw.decided && typeof raw.decided === 'object' ? raw.decided : {};
+  return {
+    admin: true, ready: true, at: new Date().toISOString(),
+    reasons: Object.fromEntries(FB_REASONS.map((k) => [k, n0(raw.reasons && raw.reasons[k])])),
+    topics: (Array.isArray(raw.topics) ? raw.topics : []).slice(0, 8).map((t) => ({ topic: cleanLine(t && t.topic, 60), down: n0(t && t.down), up: n0(t && t.up), topReason: FB_REASONS.includes(t && t.top_reason) ? t.top_reason : null })),
+    gaps: (Array.isArray(raw.gaps) ? raw.gaps : []).slice(0, 100).map((g) => ({
+      key: cleanLine(g && g.key, FB_Q), question: cleanLine(g && g.question, FB_Q), asks: n0(g && g.asks), users: n0(g && g.users), down: n0(g && g.down), nodata: n0(g && g.nodata),
+      top: g && g.top_score != null ? unit(Number(g.top_score)) : null, lastAt: typeof (g && g.last_at) === 'string' ? g.last_at : null,
+      status: GAP_STATUS.includes(g && g.status) ? g.status : null, topic: cleanLine(g && g.topic, 100) || null,
+      reasons: Object.fromEntries(['wrong', 'source', 'declined', 'other'].map((k) => [k, n0(g && g.reasons && g.reasons[k])]))
+    })).filter((g) => g.key),
+    decided: Object.fromEntries(['wikipedia', 'hub', 'dismissed', 'added'].map((k) => [k, n0(dec[k])]))
+  };
+}
 async function adminApi(req, env, parts) {
-  if (req.method !== 'GET') return reply(req, { error: 'method' }, 405);
-  if (parts.length !== 2 || parts[1] !== 'overview') return reply(req, { error: 'not found' }, 404);
+  const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps'].includes(sub);
+  if (req.method !== (sub === 'gaps' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
+  if (!known) return reply(req, { error: 'not found' }, 404);
   const ids = adminIds(env);
   if (!ids.length) return reply(req, { error: 'not found' }, 404);   // 설정 전에는 아무에게도 열리지 않는다
   const uid = await authUser(req, env);
   if (!uid) return reply(req, { error: 'auth' }, 401);
   if (!ids.includes(uid.toLowerCase())) return reply(req, { error: 'not found' }, 404);   // 관리자가 아니면 있는지도 알려 주지 않는다
+  if (sub === 'feedback') {
+    let raw; try { raw = await rest(env, 'rpc/kb_feedback_insights', { method: 'POST', body: { p_limit: 30 } }); } catch (e) { if (e && e.status === 404) return reply(req, { admin: true, ready: false }); throw e; }   // 0010 SQL 전에는 ready:false
+    return reply(req, shapeInsights(raw));
+  }
+  if (sub === 'gaps') {
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    const key = cleanLine(b.key, FB_Q), status = b.status === 'reset' ? 'reset' : GAP_STATUS.includes(b.status) ? b.status : '', topic = cleanLine(b.topic, 100);
+    if (!key || !status || (status === 'wikipedia' && !topic)) return reply(req, { error: 'bad' }, 400);
+    try { return reply(req, await rest(env, 'rpc/kb_gap_decide', { method: 'POST', body: { p_key: key, p_status: status, p_topic: topic || null } })); }
+    catch (e) { if (e && e.status === 404) return reply(req, { error: 'not ready' }, 409); throw e; }
+  }
   if (new URL(req.url).searchParams.get('probe') === '1') return reply(req, { admin: true });
   const raw = await rest(env, 'rpc/kb_admin_stats', { method: 'POST', body: {} });
   return reply(req, shapeOverview(raw, env));
