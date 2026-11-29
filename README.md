@@ -36,6 +36,7 @@ node test/folder-core.test.js          # 경로 검사, 줄 비교, 인코딩
 node worker/backup/worker.test.mjs     # 백업 Worker (R2와 로그인은 가짜)
 node test/attach.test.js               # 사진·파일 붙이기의 순수 함수
 node test/spinner.test.js              # 답 기다리는 회전 표시(- \ | /)
+node test/theme.test.js                # 테마·글자 크기 저장과 복원
 node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴더는 브라우저 OPFS, AI 응답은 가짜)
 ```
 
@@ -79,3 +80,10 @@ node test/knowledge-client.test.js      # 자료 글 만들기, 출처 고르기
 node test/markdown.test.js              # 답변 마크다운 렌더러(굵게, 목록, 코드, https 링크만, HTML은 글자로)
 node test/browser.test.js               # 크롬에서 출처 표시, 저장, 검색 실패까지 전체 흐름
 ```
+
+## 설정 창
+
+사이드바의 톱니를 누르면 화면 위에 설정 창이 따로 뜬다(폰에서는 전체 화면). 닫기 버튼, Esc, 바깥 누르기로 닫는다. 구역은 화면(테마: 어둡게/밝게/기기 설정 따라, 글자 크기: 작게/보통/크게/아주 크게), 계정, 대화 순서다. 고른 값은 이 브라우저에만 저장된다. 기본은 어둡게·보통이다.
+
+- `js/theme.js`: 테마와 글자 크기 저장. `<head>`에서 먼저 실행해 깜빡임을 막는다. html 의 `data-theme`, `data-fs` 속성을 바꾸고 색은 `css/app.css` 의 변수로만 쓴다.
+- `js/settings.js`: 창 열고 닫기, Tab 가두기, 스크롤 잠금. 다른 기능은 `TaloricSettings.addSection('제목')` 이 돌려주는 상자에 항목을 넣으면 된다(예: 실험 기능).

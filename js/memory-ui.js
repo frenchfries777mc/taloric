@@ -105,7 +105,7 @@
   }
   function close() { panel.hidden = true; confirmAll = false; }
   btn.addEventListener('click', function (e) { e.stopPropagation(); if (panel.hidden) open(); else close(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { close(); btn.focus(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { close(); (btn.offsetParent ? btn : $('settingsBtn')).focus(); } });
   if (window.TaloricAuth) TaloricAuth.onChange(function () { if (!panel.hidden) { draw(); if (M.signedIn()) M.load().then(draw, fail); } else if (M.signedIn()) M.load().catch(function () {}); });
   // 이미 로그인된 채로 열렸으면 켜짐 여부를 한 번 서버에서 확인한다(힌트가 틀렸을 때를 바로잡는다)
   setTimeout(function () { if (M.available() && M.signedIn()) M.load().catch(function () {}); }, 1500);
