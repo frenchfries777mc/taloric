@@ -96,7 +96,7 @@ export function pick(rows, o) {
     const n = perDoc.get(r.doc_id) || 0;
     if (n >= PER_DOC || out.length >= k) return;
     perDoc.set(r.doc_id, n + 1);
-    out.push({ id: r.doc_id, title: String(r.title || ''), url: String(r.url || ''), category: String(r.category || ''), lang: String(r.lang || ''), heading: String(r.heading || ''), license: String(r.license || '').slice(0, 30), text: String(r.text || '').slice(0, TEXT_MAX), score: Math.round(r.score * 1000) / 1000 });
+    out.push({ id: r.doc_id, title: String(r.title || ''), url: String(r.url || ''), category: String(r.category || ''), lang: String(r.lang || ''), heading: String(r.heading || ''), license: String(r.license || '').slice(0, 40), text: String(r.text || '').slice(0, TEXT_MAX), score: Math.round(r.score * 1000) / 1000 });
   });
   return out;
 }
