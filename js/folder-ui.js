@@ -243,6 +243,7 @@
             var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
             App.persistBot(c, text, found, docs, ev, act); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
             if (ev && App.addEvidence) App.addEvidence(node, ev);
+            if (evFound && !declined && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다)
           }
         }
         node = null; text = ''; found = null; evFound = null;
