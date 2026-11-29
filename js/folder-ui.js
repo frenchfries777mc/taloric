@@ -250,7 +250,13 @@
       },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },
-      approve: approve, wrote: wrote
+      approve: approve, wrote: wrote,
+      // 코드 계산 카드(js/runner.js): 계산하는 동안 "계산하는 중", 끝나면 결과. 코드는 "코드 보기"에서만 보인다
+      runStart: function (info) {
+        var Rn = window.TaloricRunner; if (!Rn) return null;
+        var rc = Rn.card(info); App.thread.appendChild(rc.el); App.scrollDown();
+        return { state: rc.state, done: function (res) { rc.done(res); App.persistNote && App.persistNote('계산했어요' + (info.purpose ? ': ' + info.purpose : '') + '\n' + Rn.format(res).slice(0, 400)); App.scrollDown(); } };
+      }
     };
     return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal }).then(function () {}, function (e) {
       if (status) { status.stop(); status = null; }
