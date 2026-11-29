@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs');
 const { runSync, summaryMarkdown, exitCode } = require('./lib/sync');
-const { embedTexts, MODEL } = require('./lib/embed');
+const { embedTexts, embedGemma, MODEL } = require('./lib/embed');
 const { client } = require('./lib/supabase');
 
 const DEFAULT_SOURCE = 'https://frenchfries777.com/ai/hub-content.json';
@@ -46,6 +46,7 @@ async function main() {
   const deps = {
     existing, model: MODEL,
     embed: (texts) => embedTexts(texts, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN }),
+    embed256: (texts) => embedGemma(texts, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
     upsert: (d, chunks) => sb.upsertDoc(d, chunks),
     remove: (ids) => sb.deleteDocs(ids)
   };

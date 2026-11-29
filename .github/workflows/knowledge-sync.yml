@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
       - name: 시험 (바깥에 접속하지 않는다)
-        run: node test/knowledge.test.js
+        run: node test/knowledge.test.js && node test/knowledge-256.test.js
       - name: 지식 올리기
         env:
           SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
