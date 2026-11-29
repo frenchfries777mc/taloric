@@ -1,0 +1,61 @@
+'use strict';
+// 실행: node test/sitewatch.test.js   (Playwright 크롬이 있어야 한다. 서버(Supabase)는 가짜로 바꿔 끼운다)
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => {
+  const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+});
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+(async () => {
+  await new Promise((r) => srv.listen(0, r));
+  const url = 'http://localhost:' + srv.address().port + '/';
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url);
+  const tabs = () => page.evaluate(() => Array.from(document.querySelectorAll('#settingsTabs button')).map((b) => b.textContent));
+  ok(!(await tabs()).includes('사이트 소식'), '로그인 전에는 사이트 소식 탭이 없다');
+
+  // 가짜 서버를 끼우고 sitewatch.js 를 다시 실행한다
+  await page.evaluate(() => {
+    window.__rpc = [];
+    const topics = [{ topic: 'beaconfall', label: 'Beaconfall', doc_count: 264 }, { topic: 'new-games', label: '새 게임 공개', doc_count: 0 }, { topic: 'tools', label: '도구', doc_count: 120 }];
+    const subs = [{ topic: 'tools' }];
+    const q = (rows) => { const o = { select: () => o, order: () => o, then: (res) => res({ data: rows, error: null }) }; return o; };
+    window.__fail = null;
+    TaloricAuth.state = () => ({ signedIn: true });
+    TaloricAuth.client = () => Promise.resolve({
+      from: (t) => q(t === 'taloric_site_topics' ? topics : subs),
+      rpc: (name, args) => { window.__rpc.push([name, args]); return Promise.resolve(window.__fail ? { error: { message: window.__fail } } : { error: null }); }
+    });
+  });
+  await page.addScriptTag({ url: url + 'js/sitewatch.js?again=1' });
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('#settingsTabs button')).some((b) => b.textContent === '사이트 소식'));
+  ok(true, '로그인하고 표가 있으면 사이트 소식 탭이 생김');
+  await page.click('#settingsBtn');
+  await page.click('#settingsTabs button:has-text("사이트 소식")');
+  const rows = await page.$$eval('.pane:not([hidden]) .sw', (b) => b.map((x) => [x.getAttribute('aria-label'), x.getAttribute('aria-checked')]));
+  ok(rows.length === 3 && rows[0][0].startsWith('새 게임 공개'), '새 게임 공개가 맨 위: ' + JSON.stringify(rows));
+  ok(rows.find((r) => r[0].startsWith('도구'))[1] === 'true' && rows.find((r) => r[0].startsWith('Beaconfall'))[1] === 'false', '구독한 주제만 켜져 있음');
+  ok((await page.textContent('.pane:not([hidden]) .sw-count')).includes('1 / 8'), '개수 표시');
+
+  await page.click('.pane:not([hidden]) .sw[aria-label^="Beaconfall"]');
+  await page.waitForFunction(() => document.querySelector('.pane:not([hidden]) .sw[aria-label^="Beaconfall"]').getAttribute('aria-checked') === 'true');
+  ok(JSON.stringify(await page.evaluate(() => window.__rpc[0])) === JSON.stringify(['taloric_site_subscribe', { p_topic: 'beaconfall', p_on: true }]), '켜면 서버 함수를 부름');
+  ok((await page.textContent('.pane:not([hidden]) .sw-count')).includes('2 / 8'), '개수가 늘어남');
+
+  await page.evaluate(() => { window.__fail = 'taloric_limit'; });
+  await page.click('.pane:not([hidden]) .sw[aria-label^="새 게임"]');
+  await page.waitForFunction(() => /8곳까지/.test(document.querySelector('.pane:not([hidden]) .wp-msg').textContent));
+  ok(await page.getAttribute('.pane:not([hidden]) .sw[aria-label^="새 게임"]', 'aria-checked') === 'false', '한도를 넘으면 켜지지 않고 안내함');
+
+  ok(errors.length === 0, '화면 오류 없음: ' + errors.join(' | '));
+  await browser.close(); srv.close();
+  console.log('sitewatch ok (' + n + ')');
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -99,12 +99,13 @@
     try { if (localStorage.getItem(DAY_KEY) === today()) return; } catch (e) { /* 저장이 막혀 있으면 이번 방문에서만 */ }
     var since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
     db().then(function (c) {
-      return c.from('taloric_notifications').select('title,body,url').eq('kind', 'change').is('read_at', null).gte('created_at', since).order('created_at', { ascending: false }).limit(1);
+      return c.from('taloric_notifications').select('kind,title,body,url').in('kind', ['change', 'site']).is('read_at', null).gte('created_at', since).order('created_at', { ascending: false }).limit(1);
     }).then(function (r) {
       if (r.error || !r.data || !r.data.length) return;
       var n = r.data[0];
       try { localStorage.setItem(DAY_KEY, today()); } catch (e) { /* 무시 */ }
-      T.botSay('감시 알림', '지켜보던 페이지에서 알려 드릴 게 있어요.\n\n' + n.title + '\n' + n.body + (safeHttp(n.url) ? '\n(' + host(n.url) + ')' : '') + '\n\n"감시와 알림"에서 자세히 볼 수 있어요.');
+      var site = n.kind === 'site';
+      T.botSay(site ? '사이트 소식' : '감시 알림', (site ? '구독한 소식이 올라왔어요.' : '지켜보던 페이지에서 알려 드릴 게 있어요.') + '\n\n' + n.title + '\n' + n.body + (safeHttp(n.url) ? '\n(' + host(n.url) + ')' : '') + '\n\n"감시와 알림"에서 자세히 볼 수 있어요.');
     }).catch(function () { /* 조용히 넘어간다 */ });
   }
 
