@@ -20,13 +20,15 @@ put('c/unknown-file.md', '# 모르는 파일\n\n## x\n\n' + LONG);   // 목록�
 put('d/crownenvoy-guide.md', '# 크라운\n\n## 큰 절\n\n' + Array.from({ length: 80 }, (_, i) => '문단 ' + i + ' ' + LONG).join('\n\n') + '\n');
 put('e/stickseum-1.1-character-data.md', '# 스틱\n\n## 키 abc\n\nsk-abcdefghijklmnopqrstuvwxyz0123456789 ' + LONG + '\n');
 put('f/kitchendefense-guide-2026-11-29.md', '# 주방\n\n## 8. 종합 공략 (추정)\n\n' + '이 부분은 (추정) 입니다. ' + LONG + '\n');
+put('g/IRONLINE_AI_REFERENCE.md', '# 아이언라인\n\n## 3. 무기 5종\n\n' + LONG + '\n');
+put('g/ironline_data.json', '{"x":1}');
 const plan = () => C.run({ dir: tmp });
 const mkDeps = (o) => { const up = []; return { up, deps: { existing: new Set(), embed256: async (xs) => xs.map(() => [0.5, 0.5, 0.5, 0.5]), upsert: async (d, c) => { up.push({ d, c }); }, dbBytes: async () => 150 * MB, lib: L, ...(o || {}) } }; };
 
 (async () => {
   await t('sections ignores # inside code fences', () => { const s = L.sections('# t\n\n## a\nx\n```\n## 가짜\n```\n## b\ny', 2); assert.deepStrictEqual(s.map((x) => x.title), ['', 'a', 'b']); });
   await t('reads only known files, once each, per game', async () => {
-    const p = await plan(); assert.deepStrictEqual(p.files.map((f) => f.game).sort(), ['crownenvoy', 'isleport', 'kitchendefense', 'stickseum']);
+    const p = await plan(); assert.deepStrictEqual(p.files.map((f) => f.game).sort(), ['crownenvoy', 'ironline', 'isleport', 'kitchendefense', 'stickseum']);
     assert.ok(p.items.every((x) => !/모르는 파일/.test(x.title)));
   });
   await t('docs: game name in title, game page url, own-material license, category source', async () => {
