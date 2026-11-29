@@ -2,10 +2,13 @@
 // 배포: supabase functions deploy taloric-watch --no-verify-jwt   (인증은 아래 x-taloric-cron 비밀 헤더로 한다)
 // 비밀값: TALORIC_CRON_SECRET, ANTHROPIC_API_KEY  (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 자동으로 들어온다)
 // 선택: TALORIC_OFF=1(끄기), TALORIC_BATCH(20), TALORIC_DAILY_USD(0.5), TALORIC_USER_JUDGE_PER_DAY(20), TALORIC_USER_NOTIF_PER_DAY(10)
+// 예약(같은 tick 에 얹혀 돈다): TALORIC_SCHED_OFF=1(끄기), TALORIC_SCHED_BATCH(10), TALORIC_SCHED_DAILY_USD(0.2), TALORIC_USER_SCHED_PER_DAY(5)
+//   「지금 한 번 해 보기」는 브라우저가 로그인 토큰(Authorization: Bearer)으로 이 함수를 부른다. 허용 출처: TALORIC_ORIGINS(쉼표로 구분, 기본 taloric., tlrc., 본 사이트)
 // 사이트 소식(같은 tick 에 얹혀 돈다): TALORIC_SITE_OFF=1(끄기), TALORIC_SITE_DAILY_USD(0.05), TALORIC_HUB_URL(허브 파일 주소), TALORIC_SITE_FORCE=1(글이 20% 넘게 줄어도 받아들임)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { runTick, makeFetcher } from '../_shared/process.js';
 import { callHaiku, parseSiteSummary } from '../_shared/judge.js';
+import { runSchedTick, runPreview, parseAnswer, DEFAULTS as SCHED_DEFAULTS } from '../_shared/sched.js';
 import { runSiteTick, fetchHub, DEFAULT_HUB_URL } from '../_shared/site.js';
 
 const env = (k: string) => Deno.env.get(k) || '';
@@ -51,6 +54,39 @@ function makeStore(sb: ReturnType<typeof createClient>) {
       return { calls: data ? Number(data.calls) : 0, micro: data ? Number(data.micro) : 0 };
     },
     async addUsage(day: string, user: string, calls: number, micro: number) { ok(await sb.rpc('taloric_usage_add', { p_day: day, p_user: user, p_calls: calls, p_micro: micro })); },
+    // ---- 예약 ----
+    async claimSched(n: number) { const { data, error } = await sb.rpc('taloric_sched_claim', { p_limit: n }); if (error) throw error; return data || []; },
+    async finishSched(run: string, status: string, result: string | null, sources: unknown[], hash: string | null, cost: number, err: string | null, retryMin: number | null) {
+      const { data, error } = await sb.rpc('taloric_sched_finish', { p_run: run, p_status: status, p_result: result, p_sources: sources || [], p_hash: hash, p_cost: Math.round(cost || 0), p_error: err, p_retry_min: retryMin });
+      if (error) throw error;
+      return String(data || '');
+    },
+    async releaseSched(id: string) { ok(await sb.from('taloric_schedules').update({ claimed_at: null }).eq('id', id)); },
+    async getSkill(user: string, id: string) {
+      if (!/^[0-9a-fA-F-]{36}$/.test(id)) return null;
+      const { data, error } = await sb.from('taloric_skills').select('name,body,example').eq('id', id).eq('user_id', user).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    // 감시가 받아 둔 허브 글 스냅샷에서 낱말이 들어간 글을 찾는다(낱말은 글자·숫자만 남겨서 필터 문법을 못 깨게 한다)
+    async searchDocs(terms: string[]) {
+      const t = terms.map((x) => x.replace(/[^0-9a-zA-Z가-힣]/g, '')).filter(Boolean).slice(0, 6);
+      if (!t.length) return [];
+      const { data, error } = await sb.from('taloric_site_docs').select('id,title,url,text').or(t.map((x) => `title.ilike.%${x}%`).concat(t.map((x) => `text.ilike.%${x}%`)).join(',')).limit(30);
+      if (error) throw error;
+      return data || [];
+    },
+    async countRunsToday(user: string, since: string) {
+      const { count, error } = await sb.from('taloric_sched_runs').select('id', { count: 'exact', head: true }).eq('user_id', user).gte('created_at', since).neq('status', 'skipped');
+      if (error) throw error;
+      return count || 0;
+    },
+    async addPreviewRun(user: string, slot: string) {
+      const { data, error } = await sb.from('taloric_sched_runs').insert({ user_id: user, schedule_id: null, slot, status: 'preview' }).select('id').single();
+      if (error) throw error;
+      return data.id as string;
+    },
+    async finishPreview(id: string, cost: number, err: string | null) { ok(await sb.from('taloric_sched_runs').update({ cost_micro: Math.round(cost || 0), error: err ? String(err).slice(0, 300) : null, finished_at: new Date().toISOString() }).eq('id', id)); },
     async countNotificationsToday(user: string, since: string) {
       const { count, error } = await sb.from('taloric_notifications').select('id', { count: 'exact', head: true }).eq('user_id', user).eq('kind', 'change').gte('created_at', since);
       if (error) throw error;
@@ -106,17 +142,56 @@ function makeSiteStore(sb: ReturnType<typeof createClient>, base: ReturnType<typ
   };
 }
 
+const DEFAULT_ORIGINS = 'https://taloric.frenchfries777.com,https://tlrc.frenchfries777.com,https://frenchfries777.com';
+function corsFor(req: Request): Record<string, string> {
+  const o = req.headers.get('origin') || '';
+  const ok = (env('TALORIC_ORIGINS') || DEFAULT_ORIGINS).split(',').map((x) => x.trim()).filter(Boolean).includes(o);
+  return ok ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS', vary: 'origin' } : { vary: 'origin' };
+}
+
 Deno.serve(async (req: Request) => {
-  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const cors = corsFor(req);
+  const reply = (o: unknown, status = 200) => { const r = json(o, status); for (const [k, v] of Object.entries(cors)) r.headers.set(k, v); return r; };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return reply({ error: 'method' }, 405);
   const secret = env('TALORIC_CRON_SECRET');
-  if (!secret || !same(req.headers.get('x-taloric-cron') || '', secret)) return json({ error: 'auth' }, 401);
-  if (env('TALORIC_OFF')) return json({ ok: true, off: true });
+  const cron = req.headers.get('x-taloric-cron') || '';
+  const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') || '');
 
   const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !key) return json({ error: 'config' }, 500);
+  if (!url || !key) return reply({ error: 'config' }, 500);
   const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const apiKey = env('ANTHROPIC_API_KEY');
   const resolve = await makeResolver();
+  const generate = (p: { system: string; user: string }) => (apiKey ? callHaiku({ apiKey, system: p.system, user: p.user, parse: parseAnswer, maxTokens: SCHED_DEFAULTS.maxTokens }) : Promise.resolve({ ok: false, reason: 'key' }));
+  const schedConfig = {
+    batch: Math.min(50, Math.max(1, Math.floor(num('TALORIC_SCHED_BATCH', 10)))),
+    schedDailyMicro: Math.round(num('TALORIC_SCHED_DAILY_USD', 0.2) * 1e6),
+    globalDailyMicro: Math.round(num('TALORIC_DAILY_USD', 0.5) * 1e6),
+    userRunsPerDay: Math.floor(num('TALORIC_USER_SCHED_PER_DAY', 5)),
+    deadlineMs: 30_000
+  };
+
+  // 「지금 한 번 해 보기」: 로그인한 사람이 저장하지 않은 예약 내용을 한 번 실행해 본다(크론 비밀 헤더 없이, 로그인 토큰으로만)
+  if (!cron && bearer) {
+    if (env('TALORIC_OFF') || env('TALORIC_SCHED_OFF')) return reply({ ok: false, error: '지금은 예약을 쓸 수 없어요.', code: 'off' });
+    const { data: u, error: ue } = await sb.auth.getUser(bearer[1]);
+    if (ue || !u || !u.user) return reply({ error: 'auth' }, 401);
+    let body: { preview?: Record<string, unknown> } = {};
+    try { body = await req.json(); } catch (_e) { return reply({ error: 'body' }, 400); }
+    if (!body || !body.preview || typeof body.preview !== 'object') return reply({ error: 'body' }, 400);
+    try {
+      const store = makeStore(sb);
+      const r = await runPreview(u.user.id, body.preview, { store, generate, fetchUrl: makeFetcher({ fetch: globalThis.fetch, resolve }), config: schedConfig });
+      return reply(r);
+    } catch (e) {
+      console.error('[taloric-sched] preview failed', String((e as Error)?.message || e));
+      return reply({ ok: false, error: '지금은 해 보지 못했어요. 잠시 뒤에 다시 해 주세요.', code: 'internal' }, 500);
+    }
+  }
+
+  if (!secret || !same(cron, secret)) return reply({ error: 'auth' }, 401);
+  if (env('TALORIC_OFF')) return reply({ ok: true, off: true });
 
   try {
     const store = makeStore(sb);
@@ -135,21 +210,29 @@ Deno.serve(async (req: Request) => {
         log: (...a: unknown[]) => console.error('[taloric-site]', ...a)
       });
     }
+    // 예약: 때가 된 것만 꺼내서(없으면 DB 질문 한 번으로 끝) 한 번씩 실행한다. 실패해도 감시에는 영향이 없다.
+    let sched: unknown = { off: true };
+    if (!env('TALORIC_SCHED_OFF')) {
+      try {
+        sched = await runSchedTick({ store, generate, fetchUrl: makeFetcher({ fetch: globalThis.fetch, resolve }), config: schedConfig, log: (...a: unknown[]) => console.error('[taloric-sched]', ...a) });
+      } catch (e) { console.error('[taloric-sched] tick failed', String((e as Error)?.message || e)); sched = { error: true }; }
+    }
     const stats = await runTick({
       store,
       fetchUrl: makeFetcher({ fetch: globalThis.fetch, resolve }),
       judge: (p: { system: string; user: string }) => (apiKey ? callHaiku({ apiKey, system: p.system, user: p.user }) : Promise.resolve({ ok: false, reason: 'key' })),
       config: {
         batch: Math.min(100, Math.max(1, Math.floor(num('TALORIC_BATCH', 20)))),
+        deadlineMs: 70_000,
         globalDailyMicro: Math.round(num('TALORIC_DAILY_USD', 0.5) * 1e6),
         userJudgePerDay: Math.floor(num('TALORIC_USER_JUDGE_PER_DAY', 20)),
         userNotifPerDay: Math.floor(num('TALORIC_USER_NOTIF_PER_DAY', 10))
       },
       log: (...a: unknown[]) => console.error('[taloric-watch]', ...a)
     });
-    return json({ ok: true, resolver: resolve ? 'on' : 'off', stats, site });
+    return reply({ ok: true, resolver: resolve ? 'on' : 'off', stats, site, sched });
   } catch (e) {
     console.error('[taloric-watch] tick failed', String((e as Error)?.message || e));
-    return json({ error: 'tick' }, 500);
+    return reply({ error: 'tick' }, 500);
   }
 });

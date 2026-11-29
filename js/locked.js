@@ -10,7 +10,7 @@
   var ITEMS = [
     { id: 'projNav', label: '프로젝트', resume: 'projects', reason: '프로젝트는 로그인하면 쓸 수 있어요.' },
     { id: 'meetNav', label: 'AI 회의', resume: 'meeting', reason: 'AI 회의는 로그인하면 쓸 수 있어요.', need: function () { return !!(window.TaloricPanel && TaloricPanel.enabled()); } },
-    { id: 'watchBtn', label: '감시와 알림', resume: 'watch', reason: '감시와 알림은 로그인하면 쓸 수 있어요.' }
+    { id: 'watchBtn', label: '감시와 예약', resume: 'watch', reason: '감시와 예약은 로그인하면 쓸 수 있어요.' }
   ];
   var want = {}, forcing = false, locked = false;
 

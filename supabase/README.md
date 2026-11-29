@@ -124,3 +124,23 @@ tick (5분마다)
 - **한도**: 목표 12개, 목표당 단계 12개와 연결 8개(트리거 `taloric_goal_guard`). 바꾸려면 그 함수의 숫자와 `js/goals.js`의 `LIMITS`를 같이 고쳐요.
 - **끄기**: 이 기능에 서버 크론이나 비용은 없어요(AI는 사용자가 누를 때만 ff-ai로 한 번). 사람마다 설정에서 끄거나, 전체를 멈추려면 SQL `update taloric_goal_settings set enabled = false;`.
 
+## 프롬프트 예약 (taloric-watch 안에서 같이 돌아요)
+
+사용자가 정한 프롬프트를 정한 시간(매일·평일·매주·한 번만)에 Haiku로 한 번 실행하고 결과를 알림함(`schedule`)과 대화로 알려 줘요. **새 크론도 새 함수도 없어요**: 기존 5분 tick에서 감시보다 먼저(30초 안) 돌아요.
+
+```
+pg_cron (5분마다) → Edge Function taloric-watch
+   ├ taloric_sched_claim(n)     때가 된 예약을 꺼냄 (for update skip locked + 10분 예약, (예약, 시각) 유일 키로 겹침 방지)
+   ├ 페이지 읽기(urlguard/safefetch/robots/extract, 같은 주소는 1시간 안에 한 번만) · 스킬 · 위키 키워드 찾기
+   ├ Haiku 한 번 → taloric_sched_finish()  결과 저장, 알림 1개, 다음 시각 계산, 실패 재시도·자동 쉬기
+   └ (기존) 감시 확인
+화면: js/schedule.js (예약 탭), 프로필 사진 고르기는 js/skills-ui.js 의 avatarPicker 를 스킬과 같이 써요
+```
+
+- **올리기**: `supabase/migrations/20261129700000_taloric_schedules.sql` 을 SQL Editor에서 실행하고, `supabase functions deploy taloric-watch --no-verify-jwt --project-ref kebsbuvuutilitwlvxzv` 로 함수를 다시 올려요. 크론·비밀 값은 그대로예요.
+- **「지금 한 번 해 보기」**: 화면이 로그인 표(Bearer)로 같은 함수에 `{preview}` 를 보내요(크론 비밀 헤더 없음, 표는 `auth.getUser` 로 확인, CORS는 taloric·tlrc·frenchfries777.com 만). 하루 5번 한도에 포함돼요.
+- **한도·예산**: 예약 3개, 프롬프트 1,000자, 주소 2개, 결과 3,000자, 사람당 하루 5번. 예약 예산 하루 $0.20 은 감시·사이트 소식과 합친 $0.5 안에 들어가요. 환경 변수: `TALORIC_SCHED_OFF`, `TALORIC_SCHED_DAILY_USD`, `TALORIC_USER_SCHED_PER_DAY`, `TALORIC_SCHED_BATCH`.
+- **실패**: 페이지 오류는 60분 뒤, AI 오류는 15분 뒤 다시 (최대 2번). 3번 연속 실패하면 쉬고 알림 1개. 안 읽은 예약 알림 14개가 쌓이면 쉬어요. 6시간 넘게 밀린 건 건너뛰어요(따라잡기 없음).
+- **설계에서 뺀 것**: 새 예약 하루 10번 제한과 30일 접속 없음 쉬기는 v1에 넣지 않았어요(예약 3개 + 하루 5번 + 안 읽은 14개 쉬기로 비용이 이미 막혀요). 위키는 키워드 찾기만이에요.
+- **시험**: `node --test supabase/functions/_shared/tests/sched.test.mjs`, SQL은 `supabase/tests/schedules.test.sql`(auth_stub → 감시 → 사이트 소식 → 예약 마이그레이션 순서로 넣은 뒤), 화면은 `node test/schedule.test.js` (Playwright).
+
