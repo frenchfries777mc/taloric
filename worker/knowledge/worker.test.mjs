@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { originOk, detectLang, pick, gameIntent, gameBias, gameRerank } from './worker.js';
+import w, { originOk, detectLang, pick, gameIntent, gameBias, gameRerank, addRevs } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -137,6 +137,20 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   ok(on.j.results[0].id === 'wiki/stickseum/characters' && on.j.top === 0.86, '게임 도우미 켜짐: 순서만 바뀌고 top 은 원래 점수: ' + JSON.stringify(on.j.results.map((r) => r.id)));
   ok(off.j.results[0].id === 'wiki/stickseum/getting-started', 'GAME_MODE=off 면 예전 순서');
   aiOut = { data: [vec] };
+}
+
+// addRevs: 글의 판 지문(content_hash 앞 10자)을 붙인다. 못 가져와도 검색은 그대로.
+{
+  const real = globalThis.fetch; let seen = null;
+  globalThis.fetch = async (url) => { seen = String(url); return new Response(JSON.stringify([{ id: 'wiki/a', content_hash: 'abcdef0123456789' }, { id: 'wiki/b', content_hash: 'zz zz' }]), { status: 200 }); };
+  const out = await addRevs(env, [{ id: 'wiki/a', score: 0.9 }, { id: 'wiki/a', score: 0.8 }, { id: 'wiki/b', score: 0.7 }, { id: 'wiki/"x', score: 0.6 }]);
+  ok(out[0].rev === 'abcdef0123' && out[1].rev === 'abcdef0123' && !('rev' in out[2]) && !('rev' in out[3]), 'rev 는 앞 10자, 이상한 값은 붙이지 않음');
+  ok(/kb_docs\?select=id,content_hash&id=in\.\(/.test(seen) && seen.includes('%22wiki%2Fx%22') && !seen.includes('%5C') && seen.split('wiki%2Fa').length === 2, '글 id 를 중복 없이 한 번에 묻고 따옴표는 지워서 보냄: ' + seen);
+  globalThis.fetch = async () => new Response('x', { status: 500 });
+  const same = [{ id: 'wiki/a', score: 0.9 }];
+  ok((await addRevs(env, same)) === same, 'DB 가 실패해도 결과를 그대로 돌려줌');
+  ok((await addRevs(env, [])).length === 0 && (await addRevs(env, null)) === null, '빈 입력');
+  globalThis.fetch = real;
 }
 
 console.log('worker/knowledge: ' + n + ' ok');
