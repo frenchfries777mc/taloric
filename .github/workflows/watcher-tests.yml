@@ -32,5 +32,10 @@ jobs:
         run: node test/status-phrases.test.js
       - name: AI 회의 모드 Worker 시험(/panel)
         run: node worker/knowledge/panel.test.mjs && node worker/knowledge/worker.test.mjs
+
+      - name: 큰 작업 확인과 목표 시험 (규칙, 프롬프트, AI 사용 막기, 서버 주고받기)
+        run: |
+          node test/intent.test.js
+          node test/goals.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done

@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'; img-src 'none'; style-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Taloric 계산 샌드박스 (JS)</title>
+<!-- 코드 실행기의 격리 문서(js/runner.js 가 sandbox="allow-scripts" 로 연다. same-origin 은 주지 않으므로 이 문서는 "불투명 출처"라서
+     쿠키, localStorage, 로그인 토큰, 부모 페이지에 닿지 못한다). 위 CSP 가 네트워크를 전부 막고, 코드는 실행마다 새 Web Worker 에서 돈다.
+     부모는 시간이 지나면 이 문서를 통째로 다시 불러 끝낸다. 여기서 부모로 보내는 값은 정해진 칸만(글자 수 상한 안에서) 다시 만들어 보낸다. -->
+<script>
+(function () {
+  'use strict';
+  var MAXOUT = 20000;
+  // 작업자 안에서 돌 코드. 네트워크 관련 이름은 CSP 말고도 한 번 더 지운다(브라우저마다 blob 작업자가 CSP 를 물려받는 방식이 달라서).
+  var SRC = '(' + function () {
+    var MAX = 20000;
+    ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'Worker', 'SharedWorker', 'BroadcastChannel'].forEach(function (n) {
+      try { Object.defineProperty(self, n, { value: undefined, configurable: false, writable: false }); } catch (e) { try { self[n] = undefined; } catch (e2) { /* 못 지워도 CSP 가 막는다 */ } }
+    });
+    var post = self.postMessage.bind(self);
+    var lines = [], size = 0;
+    function show(v) {
+      if (typeof v === 'string') return v;
+      try { var j = JSON.stringify(v); if (j !== undefined) return j; } catch (e) { /* 순환 등 */ }
+      try { return String(v); } catch (e) { return '[?]'; }
+    }
+    function add() {
+      var s = Array.prototype.map.call(arguments, show).join(' ');
+      if (size < MAX) { lines.push(s); size += s.length + 1; }
+    }
+    var con = { log: add, info: add, warn: add, error: add, debug: add };
+    self.onmessage = function (e) {
+      var AF = Object.getPrototypeOf(async function () {}).constructor;
+      var fn; try { fn = new AF('console', String(e.data.code)); } catch (x) { post({ ok: false, err: String(x && x.message || x), out: '' }); return; }
+      Promise.resolve().then(function () { return fn(con); }).then(function (r) {
+        post({ ok: true, out: lines.join('\n'), ret: r === undefined ? '' : show(r) });
+      }, function (x) {
+        post({ ok: false, err: String(x && x.message || x), out: lines.join('\n') });
+      });
+    };
+  } + ')();';
+
+  var url = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })), w = null;
+  var cut = function (s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; };
+  addEventListener('message', function (ev) {
+    var m = ev.data;
+    if (ev.source !== parent || !m || m.k !== 'run' || typeof m.code !== 'string' || typeof m.id !== 'number') return;
+    if (w) w.terminate();
+    var done = false, t0 = Date.now(), id = m.id;
+    function send(o) {
+      if (done) return; done = true;
+      parent.postMessage({ k: 'res', id: id, ok: o.ok === true, out: cut(o.out, MAXOUT), ret: cut(o.ret, MAXOUT), err: cut(o.err, 2000), ms: Date.now() - t0 }, '*');
+    }
+    try { w = new Worker(url); } catch (e) { send({ ok: false, err: '작업자를 만들 수 없어요' }); return; }
+    w.onmessage = function (e) { var d = e.data || {}; send(d); w.terminate(); w = null; };
+    w.onerror = function (e) { send({ ok: false, err: String(e && e.message || '오류') }); };
+    w.postMessage({ code: m.code });
+  });
+  parent.postMessage({ k: 'ready' }, '*');
+})();
+</script>
