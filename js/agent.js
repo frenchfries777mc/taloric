@@ -177,6 +177,7 @@
       if (!blocks.length) blocks.push({ type: 'text', text: '(빈 답)' });
       msgs.push({ role: 'assistant', content: blocks });
       if (!res.tools.length && found.sources.length && ui.sources) ui.sources(found.sources);
+      if (!res.tools.length && found.results && ui.evidence) ui.evidence(found);   // 근거 보기: 검색 결과 전체(점수와 자료 글 포함)
       ui.endBubble();
       if (!res.tools.length) { final = res.text; return { text: final, steps: step + 1 }; }
       var results = [];
