@@ -94,6 +94,13 @@ async function probe() {
   await show('allpages L4/ (ns 4)', L.EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level/4/', aplimit: '10' });
   await show('prefixsearch', L.EN, { action: 'query', list: 'prefixsearch', pssearch: 'Wikipedia:Vital articles/Level/4', pslimit: '10' });
   await show('links of Level/4', L.EN, { action: 'query', generator: 'links', titles: 'Wikipedia:Vital articles/Level/4', gpllimit: '15', gplnamespace: '4' });
+  try {
+    const pages = await L.vitalPages(api, 4);
+    console.log('## vitalPages(4): ' + pages.length + '개\n' + pages.slice(0, 60).join('\n'));
+    const one = pages.find((x) => /Level\/4\/Technology$/.test(x)) || pages[2];
+    const links = await L.pageLinks(api, one);
+    console.log('## pageLinks(' + one + '): ' + links.length + '개\n' + links.slice(0, 20).join(', '));
+  } catch (e) { console.log('## vitalPages 실패: ' + e.message); }
   await show('ko pageviews', L.KO, { action: 'query', prop: 'pageviews', pvipdays: '5', titles: '수학|물리학' });
   await show('ko extracts', L.KO, { action: 'query', prop: 'extracts', explaintext: '1', exlimit: 'max', exintro: '1', titles: '수학|물리학' });
 }
