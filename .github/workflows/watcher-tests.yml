@@ -61,6 +61,10 @@ jobs:
         run: |
           node test/chatsync.test.js
           node test/chatsync-browser.test.js
+      - name: 대화 공유 링크 시험 (비밀 값 가리기, 주소 조각, 미리보기, 받은 글 거르기; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/share.test.js
+          node test/share-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 
@@ -85,3 +89,8 @@ jobs:
           createdb chats
           psql -v ON_ERROR_STOP=1 -q -d chats -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql
           psql -v ON_ERROR_STOP=1 -d chats -f supabase/tests/chats.test.sql
+      - name: 대화 공유 링크 SQL 시험 (가리기, 내 대화만, 빼기, 로그인 없이 열기, 만료, 한도, 원본 삭제, 직접 접근 막힘)
+        run: |
+          createdb shares
+          psql -v ON_ERROR_STOP=1 -q -d shares -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql -f supabase/migrations/20261129600000_taloric_shares.sql
+          psql -v ON_ERROR_STOP=1 -d shares -f supabase/tests/shares.test.sql

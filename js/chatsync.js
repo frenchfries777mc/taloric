@@ -215,6 +215,8 @@
         setOwn(o); clearT(tDebounce); clearT(tRetry); uid = ''; st = null; avail = null;
       },
       dirty: function () { schedule(); },
+      // 바로 올린다(공유 링크를 만들기 직전: 서버에 이 대화의 최신 모습이 있어야 한다). 끝나면 돌려준다.
+      pushNow: function () { if (!uid || avail === false) return Promise.resolve(false); clearT(tDebounce); return run(false).then(function () { return true; }); },
       refresh: function (min) { if (uid && now() - lastPull >= (min == null ? 30000 : min)) run(true); },
       removed: function (id) { if (!uid || !st) return; st.d[id] = now(); delete st.s[id]; saveSt(); schedule(1000); },
       cleared: function () { if (!uid || !st) return; st.c = now(); st.d = {}; st.s = {}; saveSt(); schedule(1000); },
@@ -272,6 +274,7 @@
     LIMITS: LIMITS, redact: redact, rowOf: rowOf, rawOf: rawOf, mergeMessages: mergeMessages, plan: plan, create: create, attach: attach,
     // app.js 가 부르는 창구(계정 저장이 꺼져 있으면 아무 일도 안 한다)
     dirty: function () { if (live) live.dirty(); },
+    pushNow: function () { return live ? live.pushNow() : Promise.resolve(false); },
     removed: function (id) { if (live) live.removed(id); },
     cleared: function () { if (live) live.cleared(); },
     logout: function (A) { return live ? live.logout(A) : A.logout(); },
