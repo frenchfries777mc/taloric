@@ -68,7 +68,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.click('#newBtn');
   ok(await page.locator('.bubble.intent').count() === 0 && await page.locator('.msg.bot').count() === 0, '새 대화로 가면 카드가 닫힘');
   // 설정 스위치: 끄면 바로 시작
-  await page.click('#settingsBtn'); await page.click('#tab-paneIntent');
+  await page.click('#settingsBtn'); await page.click('#tab-g-tools');
   ok(await page.getAttribute('#intentSw', 'aria-checked') === 'true' && /켜져/.test(await page.textContent('#intentNote')), '설정: 기본은 켜짐');
   await page.click('#intentSw');
   ok(await page.getAttribute('#intentSw', 'aria-checked') === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.intent')) === '0' && /꺼져/.test(await page.textContent('#intentNote')), '끄면 저장');
@@ -76,7 +76,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await say(BIG);
   await waitReply();
   ok(await page.locator('.bubble.intent').count() === 0, '꺼져 있으면 큰 부탁도 바로 시작');
-  await page.click('#settingsBtn'); await page.click('#tab-paneIntent'); await page.click('#intentSw'); await page.keyboard.press('Escape');
+  await page.click('#settingsBtn'); await page.click('#tab-g-tools'); await page.click('#intentSw'); await page.keyboard.press('Escape');
   ok(await page.evaluate(() => localStorage.getItem('taloric.v1.intent')) === '1', '다시 켬');
   // 감시: 감시 화면을 열 수 있을 때만, 맞아요를 누르면 주소와 조건을 적어 둔다
   await page.click('#newBtn');
@@ -112,14 +112,14 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     TaloricAuth.client = () => Promise.resolve(window.__fake.client);
   });
   await page.addScriptTag({ url: url + 'js/goals-ui.js?again=1' });
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('#settingsTabs button')).some((b) => b.textContent === '목표'));
+  await page.waitForFunction(() => !!document.querySelector('#settingsPanes .pane[data-title="목표"]'));
   ok(true, '로그인하고 표가 있으면 목표 탭이 생김');
-  await page.click('#settingsBtn'); await page.click('#settingsTabs button:has-text("목표")');
-  const pane = '.pane:not([hidden])';
+  await page.click('#settingsBtn'); await page.click('#tab-g-memory');
+  const pane = '.pane[data-title="목표"]';
   ok(await page.getAttribute(pane + ' .sw', 'aria-checked') === 'false' && await page.locator(pane + ' .g-main').isHidden() && /꺼져 있어요/.test(await page.textContent(pane + ' .row .t span')), '기본은 꺼짐: 목록과 입력칸이 숨겨져 있다');
   ok(await page.evaluate(() => window.__fake.db.calls.filter((c) => /goals|steps|links/.test(c)).length === 0), '켜기 전에는 목표 표를 읽지 않는다');
   await page.click(pane + ' .sw');
-  await page.waitForFunction(() => document.querySelector('.pane:not([hidden]) .sw').getAttribute('aria-checked') === 'true');
+  await page.waitForFunction(() => document.querySelector('.pane[data-title="목표"] .sw').getAttribute('aria-checked') === 'true');
   ok(await page.evaluate(() => window.__fake.db.settings.enabled === true) && await page.locator(pane + ' .g-main').isVisible() && /아직 목표가 없어요/.test(await page.textContent(pane + ' .g-list')), '켜면 서버에 저장되고 입력칸이 보인다');
   // 직접 만들기(AI 없이)
   await page.fill(pane + ' .g-new .mem-input', '영어 회화 늘리기');
@@ -132,16 +132,16 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForSelector(pane + ' .g-step');
   await page.fill(pane + ' .g-add .mem-input', '주 1회 화상 수업');
   await page.click(pane + ' .g-add button:text-is("추가")');
-  await page.waitForFunction(() => document.querySelectorAll('.pane:not([hidden]) .g-step').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('.pane[data-title="목표"] .g-step').length === 2);
   await page.check(pane + ' .g-step:first-child input');
-  await page.waitForFunction(() => /1\/2/.test(document.querySelector('.pane:not([hidden]) .g-prog').textContent));
+  await page.waitForFunction(() => /1\/2/.test(document.querySelector('.pane[data-title="목표"] .g-prog').textContent));
   ok(await page.evaluate(() => window.__fake.db.steps.filter((s) => s.done).length) === 1, '체크하면 서버에도 저장');
   ok(await page.evaluate(() => document.activeElement.type === 'checkbox'), '체크한 뒤에도 키보드 위치가 남는다');
   // 단계 고치기
   await page.click(pane + ' .g-step:first-child button:has-text("고치기")');
   await page.fill(pane + ' .g-step .mem-input', '하루 15분 말하기');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => /하루 15분/.test(document.querySelector('.pane:not([hidden]) .g-steps').textContent));
+  await page.waitForFunction(() => /하루 15분/.test(document.querySelector('.pane[data-title="목표"] .g-steps').textContent));
   // 연결
   await page.click(pane + ' button:text-is("연결 추가")');
   await page.waitForSelector(pane + ' select');
@@ -149,8 +149,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(opts.join() === 'watch|w-1,site_topic|new-games', '연결할 수 있는 감시와 소식: ' + opts.join());
   await page.selectOption(pane + ' select', 'watch|w-1');
   await page.click(pane + ' .g-add button:text-is("연결")');
-  await page.waitForFunction(() => document.querySelectorAll('.pane:not([hidden]) .g-link').length === 1);
-  await page.waitForFunction(() => /지켜보는 중/.test(document.querySelector('.pane:not([hidden]) .g-link').textContent));
+  await page.waitForFunction(() => document.querySelectorAll('.pane[data-title="목표"] .g-link').length === 1);
+  await page.waitForFunction(() => /지켜보는 중/.test(document.querySelector('.pane[data-title="목표"] .g-link').textContent));
   ok(/감시: shop\.example\.com/.test(await page.textContent(pane + ' .g-link')), '연결된 감시의 지금 상태가 보인다: ' + await page.textContent(pane + ' .g-link'));
   // 다음 할 일 추천 (AI 1번)
   await page.evaluate(() => { TaloricGoals._resetAI(); window.__aiReply = '오늘은 10분 동안 소리 내어 읽어 보세요.'; });
@@ -159,27 +159,27 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.evaluate(() => window.__ai.length) === 1 && /소리 내어/.test(await page.textContent(pane + ' .g-sug-text')), '추천: AI 한 번');
   ok(await page.evaluate(() => window.__ai[0].includes('[완료] 하루 15분 말하기') && window.__ai[0].includes('감시: shop.example.com')), '추천 프롬프트에 진행과 연결 상태가 들어간다');
   await page.click(pane + ' button:text-is("다음 할 일 추천")');
-  await page.waitForFunction(() => /기다렸다가/.test(document.querySelector('.pane:not([hidden]) .g-sug').textContent));
+  await page.waitForFunction(() => /기다렸다가/.test(document.querySelector('.pane[data-title="목표"] .g-sug').textContent));
   ok(await page.evaluate(() => window.__ai.length) === 1, '15초 안에 또 누르면 AI를 부르지 않는다');
   await page.evaluate(() => { TaloricGoals._resetAI(); });
   await page.click(pane + ' button:text-is("다음 할 일 추천")');
   await page.waitForSelector(pane + ' .g-sug button:text-is("단계로 추가")');
   await page.click(pane + ' .g-sug button:text-is("단계로 추가")');
-  await page.waitForFunction(() => document.querySelectorAll('.pane:not([hidden]) .g-step').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('.pane[data-title="목표"] .g-step').length === 3);
   await shot('goals-tab');
   // AI 로 만들기
   await page.evaluate(() => { TaloricGoals._resetAI(); window.__aiReply = '{"steps":["기출문제 풀기","오답 정리하기","모의고사 보기"]}'; });
   await page.fill(pane + ' .g-new .mem-input', '자격증 시험 합격하기');
   await page.click(pane + ' .g-new button:has-text("AI가 단계 나누기")');
-  await page.waitForFunction(() => document.querySelectorAll('.pane:not([hidden]) .g-item').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('.pane[data-title="목표"] .g-item').length === 2);
   ok(await page.evaluate(() => window.__ai.length) === 3 && await page.evaluate(() => window.__fake.db.steps.filter((s) => /오답/.test(s.text)).length) === 1, 'AI로 단계 나누기');
   // 완료 표시, 지우기는 두 번 눌러야 한다
   await page.click(pane + ' .g-item:has-text("영어 회화") button:text-is("완료로 표시")');
-  await page.waitForFunction(() => document.querySelector('.pane:not([hidden]) .g-item.done'));
+  await page.waitForFunction(() => document.querySelector('.pane[data-title="목표"] .g-item.done'));
   await page.click(pane + ' .g-item.done button:text-is("지우기")');
   ok(/정말/.test(await page.textContent(pane + ' .g-item.done button.danger')) && await page.evaluate(() => window.__fake.db.goals.length) === 2, '첫 번째 누름은 확인만');
   await page.click(pane + ' .g-item.done button.danger');
-  await page.waitForFunction(() => document.querySelectorAll('.pane:not([hidden]) .g-item').length === 1);
+  await page.waitForFunction(() => document.querySelectorAll('.pane[data-title="목표"] .g-item').length === 1);
   await page.waitForFunction(() => window.__fake.db.goals.length === 1);   // 화면은 먼저 바뀌고 서버는 곧 따라온다
   ok(await page.evaluate(() => window.__fake.db.goals.length) === 1 && await page.evaluate(() => window.__fake.db.links.length) === 0 && await page.evaluate(() => window.__fake.db.steps.every((s) => window.__fake.db.goals.some((g) => g.id === s.goal_id))), '지우면 단계와 연결도 같이 사라진다');
   await page.keyboard.press('Escape');
@@ -206,9 +206,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await shot('goal-card');
   // 설정에서 지운 목표의 카드는 "이제 없어요"
   await page.evaluate(() => { TaloricGoals._resetAI(); });
-  await page.click('.goal-card button:text-is("목표 탭에서 보기")');
-  ok(await page.locator('#settingsModal').isVisible() && await page.evaluate(() => document.querySelector('#settingsTabs [aria-selected=true]').textContent) === '목표', '카드에서 목표 탭으로');
-  await page.click('.pane:not([hidden]) .g-item:has-text("게임 X") button.danger').catch(() => {});
+  await page.click('.goal-card button:text-is("설정에서 목표 보기")');
+  ok(await page.locator('#settingsModal').isVisible() && await page.evaluate(() => (() => { const p = document.querySelector('#settingsPanes .pane[data-title="목표"]'); return !!p && !p.hidden; })()), '카드에서 목표 항목으로');
+  await page.click('.pane[data-title="목표"] .g-item:has-text("게임 X") button.danger').catch(() => {});
   await page.keyboard.press('Escape');
   // 목표 만들기 실패(한도)와 AI 실패: 목표는 만들고 안내
   await page.evaluate(() => { TaloricGoals._resetAI(); window.__aiReply = '엉뚱한 답'; });
@@ -219,8 +219,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForSelector('.goal-card');
   ok(/단계를 나누지는 못했어요/.test((await botTexts()).join('|')) && await page.locator('.goal-card .g-step').count() === 0, 'AI 답을 못 읽으면 목표만 만들고 알린다');
   // 끄면 목표 부탁도 보통 대화로
-  await page.click('#settingsBtn'); await page.click('#settingsTabs button:has-text("목표")'); await page.click('.pane:not([hidden]) .sw');
-  await page.waitForFunction(() => document.querySelector('.pane:not([hidden]) .sw').getAttribute('aria-checked') === 'false');
+  await page.click('#settingsBtn'); await page.click('#tab-g-memory'); await page.click('.pane[data-title="목표"] .sw');
+  await page.waitForFunction(() => document.querySelector('.pane[data-title="목표"] .sw').getAttribute('aria-checked') === 'false');
   await page.keyboard.press('Escape');
   await page.click('#newBtn');
   await say('목표: 다시 해 보기 위한 공부');

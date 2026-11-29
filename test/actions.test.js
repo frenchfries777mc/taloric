@@ -58,7 +58,7 @@ const srv = http.createServer((q, r) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url);
-  const tabs = () => page.evaluate(() => Array.from(document.querySelectorAll('#settingsTabs button')).map((b) => b.textContent));
+  const tabs = () => page.evaluate(() => Array.from(document.querySelectorAll('#settingsPanes .pane')).map((p) => p.getAttribute('data-title')));
   ok((await tabs()).includes('활동 기록'), '로그인 전에도 활동 기록 탭이 있다(파일 카드·폴더 기록용)');
 
   // 1) 승인이 필요한 일: 승인 창 → 취소하면 아무 일도 안 한다
@@ -135,26 +135,26 @@ const srv = http.createServer((q, r) => {
   ok(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'taloric_action_log').length) === 1, '서버에는 서버 종류만 보낸다(파일 카드는 이 브라우저에만)');
   ok(await page.evaluate(() => (JSON.parse(localStorage.getItem('taloric.v1.actions')) || []).length) === 1, '파일 카드는 이 브라우저에 남는다');
   await page.click('#settingsBtn');
-  await page.click('#settingsTabs button:has-text("활동 기록")');
-  await page.waitForFunction(() => document.querySelectorAll('.pane:not([hidden]) .act-item').length === 2);
+  await page.click('#tab-g-memory');
+  await page.waitForFunction(() => document.querySelectorAll('.pane[data-title="활동 기록"] .act-item').length === 2);
   ok(true, '활동 기록 탭에 두 줄이 보인다');
-  const first = await page.textContent('.pane:not([hidden]) .act-item');
+  const first = await page.textContent('.pane[data-title="활동 기록"] .act-item');
   ok(first.includes('기억을 지웠어요') && first.includes('7일'), '기억은 7일 보관이라고 보여 준다');
-  await page.click('.pane:not([hidden]) .act-item >> nth=0 >> button');
+  await page.click('.pane[data-title="활동 기록"] .act-item >> nth=0 >> button');
   await page.waitForFunction(() => window.__memUndo === 1);
-  await page.waitForFunction(() => /되돌렸어요/.test(document.querySelector('.pane:not([hidden]) .act-item').textContent));
+  await page.waitForFunction(() => /되돌렸어요/.test(document.querySelector('.pane[data-title="활동 기록"] .act-item').textContent));
   ok(await page.evaluate(() => window.__calls.some((c) => c[0] === 'taloric_action_undone')), '되돌린 뒤 서버에 "되돌림"을 표시');
-  ok(await page.$('.pane:not([hidden]) .act-item >> nth=0 >> button') === null, '되돌린 줄에는 단추가 없다');
-  await page.click('.pane:not([hidden]) .act-item >> nth=1 >> button');
+  ok(await page.$('.pane[data-title="활동 기록"] .act-item >> nth=0 >> button') === null, '되돌린 줄에는 단추가 없다');
+  await page.click('.pane[data-title="활동 기록"] .act-item >> nth=1 >> button');
   await page.waitForFunction(() => window.__fileUndo === 1);
   ok(true, '로컬 기록도 되돌려진다');
 
   // 7) 기록 모두 지우기도 승인을 거친다
-  await page.click('.pane:not([hidden]) .row .btn.danger');
+  await page.click('.pane[data-title="활동 기록"] .row .btn.danger');
   await page.waitForSelector('.act-card');
   ok((await page.textContent('.act-card')).includes('모두 지울까요'), '기록 지우기도 승인 창');
   await page.click('.act-card .fp-btn.pri');
-  await page.waitForFunction(() => window.__rows.length === 0 && document.querySelectorAll('.pane:not([hidden]) .act-item').length === 0);
+  await page.waitForFunction(() => window.__rows.length === 0 && document.querySelectorAll('.pane[data-title="활동 기록"] .act-item').length === 0);
   ok(await page.evaluate(() => (JSON.parse(localStorage.getItem('taloric.v1.actions')) || []).length) === 0, '서버와 이 브라우저 기록이 모두 지워진다');
 
   ok(errors.length === 0, '화면 오류 없음: ' + errors.join(' | '));
