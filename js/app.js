@@ -683,11 +683,10 @@
     if (window.TaloricSettings) TaloricSettings.close();
   });
 
-  // ---- 로그인 (구글, Frenchfries777 계정). 로그인 여부와 닉네임·사진만 쓴다 ----
+  // ---- 로그인. 들어가는 화면은 하나(js/login-ui.js)고, 여기는 버튼과 이름·사진 표시만 맡는다 ----
   var loginBtn = $('loginBtn'), acctNote = $('acctNote'), loginTitle = $('loginTitle');
-  var ffRow = $('ffRow'), ffBtn = $('ffBtn'), ffForm = $('ffForm'), ffId = $('ffId'), ffPw = $('ffPw'), ffMsg = $('ffMsg'), ffGo = $('ffGo'), ffCancel = $('ffCancel');
   var acctWho = $('acctWho'), acctAv = $('acctAv'), acctName = $('acctName'), acctKind = $('acctKind');
-  var sideWho = $('sideWho'), sideAv = $('sideAv'), sideName = $('sideName');
+  var sideWho = $('sideWho'), sideAv = $('sideAv'), sideName = $('sideName'), sideLogin = $('sideLogin'), topLogin = $('topLogin');
   var NOTE_DEFAULT = acctNote.textContent, TITLE_DEFAULT = loginTitle.textContent;
 
   // 사진이 있으면 사진, 없거나 못 불러오면 닉네임 첫 글자를 사진 색 위에 얹는다
@@ -709,11 +708,12 @@
     var A = window.TaloricAuth, st = A ? A.state() : {};
     var on = !!st.signedIn;
     loginBtn.textContent = on ? '로그아웃' : '로그인';
+    loginBtn.classList.toggle('pri', !on);
     loginTitle.textContent = on ? '로그아웃' : TITLE_DEFAULT;
     acctNote.textContent = on ? '로그인됨' : NOTE_DEFAULT;
-    ffRow.hidden = on; if (on) closeFF();
     acctWho.hidden = !on || !st.name;
     sideWho.hidden = !on || !st.name;
+    sideLogin.hidden = on; topLogin.hidden = on;
     if (on && st.name) {
       acctName.textContent = st.name; sideName.textContent = st.name;
       acctKind.textContent = st.ff ? 'Frenchfries777 계정' : '로그인한 계정';
@@ -721,27 +721,14 @@
       paintAv(acctAv, st); paintAv(sideAv, st);
     }
   }
-  function openFF() { ffForm.hidden = false; ffBtn.setAttribute('aria-expanded', 'true'); ffMsg.textContent = ''; ffId.focus(); }
-  function closeFF() { ffForm.hidden = true; ffBtn.setAttribute('aria-expanded', 'false'); ffPw.value = ''; ffMsg.textContent = ''; }
-  function submitFF() {
-    var A = window.TaloricAuth;
-    if (!A || !A.loginFF) return;
-    ffGo.disabled = true; ffMsg.textContent = '확인하는 중이에요…';
-    A.loginFF(ffId.value, ffPw.value).then(function () {
-      ffPw.value = ''; ffId.value = ''; ffMsg.textContent = '';
-    }, function (e) { ffMsg.textContent = (e && e.message) || '로그인하지 못했어요.'; })
-      .then(function () { ffGo.disabled = false; });
-  }
+  function openLogin(reason) { if (window.TaloricLogin) TaloricLogin.open({ reason: reason || '' }); }
   loginBtn.addEventListener('click', function () {
     var A = window.TaloricAuth;
     if (!A) return;
-    var go = A.state().signedIn ? (window.TaloricChatSync ? TaloricChatSync.logout(A) : A.logout()) : A.login();
-    go.catch(function () { acctNote.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
+    if (A.state().signedIn) { (window.TaloricChatSync ? TaloricChatSync.logout(A) : A.logout()).catch(function () { acctNote.textContent = '로그아웃하지 못했어요. 잠시 뒤에 다시 해 주세요.'; }); return; }
+    openLogin();
   });
-  ffBtn.addEventListener('click', function () { if (ffForm.hidden) openFF(); else closeFF(); });
-  ffCancel.addEventListener('click', function () { closeFF(); ffBtn.focus(); });
-  ffGo.addEventListener('click', submitFF);
-  [ffId, ffPw].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitFF(); } }); });
+  [sideLogin, topLogin].forEach(function (b) { b.addEventListener('click', function () { closeDrawer(); openLogin(); }); });
   sideWho.addEventListener('click', function () { if (window.TaloricSettings) TaloricSettings.open(); });
   // ---- 계정 저장(js/chatsync.js)이 쓰는 창구: 서버에서 받은 대화를 같은 거름망으로 걸러 끼우고, 서버에서 사라진 대화를 치운다.
   // 지금 보는 대화는 답을 쓰는 동안 건드리지 않고 건너뛴다(건너뛴 번호를 돌려주면 다음에 다시 시도한다). 이 길로 바뀐 것은 다시 서버로 올리지 않는다(save(true)).
