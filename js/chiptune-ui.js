@@ -231,23 +231,9 @@
   }
   function dispose(box) { Array.prototype.forEach.call(box.children, function (c) { if (c._dispose) c._dispose(); }); }
 
-  // ---- 설정 창 스위치(index.html 의 #soundSw) ----
-  function mount() {
-    var sw = doc().getElementById('soundSw'), note = doc().getElementById('soundNote');
-    if (!sw) return;
-    function paint() {
-      var on = C.enabled();
-      sw.setAttribute('aria-checked', String(on));
-      if (note) note.textContent = on ? '켜져 있어요. 배경음악이나 효과음을 부탁하면 재생 카드로 만들어 줘요. 재생 단추를 누를 때만 소리가 나요.' : '꺼져 있어요. 소리 부탁을 해도 카드를 만들지 않아요(이미 만든 카드는 그대로 들을 수 있어요).';
-    }
-    sw.addEventListener('click', function () { C.setEnabled(!C.enabled()); paint(); });
-    paint();
-  }
-
   var api = { sync: sync, buildCard: buildCard };
   if (C) {
     root.TaloricSoundUI = api;
-    if (root.document) root.document.addEventListener('DOMContentLoaded', mount);
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

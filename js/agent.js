@@ -164,7 +164,7 @@
     var R = window.TaloricRunner, code = !local && R && R.enabled() ? '\n' + R.instruction() : '';
     // 소리 부탁(배경음악, 효과음)이면 8비트 소리 데이터 쓰는 법을 알려 준다. 판단은 이 기기의 규칙이라 AI 를 더 부르지 않는다.
     var CT = window.TaloricChiptune, sound = '';
-    if (!local && CT && CT.enabled() && list && list.length) {
+    if (!local && CT && list && list.length) {
       var lm = list[list.length - 1], pb = list.length > 1 ? list[list.length - 2] : null;
       if (lm && lm.role !== 'bot' && CT.wants(String(lm.text || ''), !!(pb && pb.snd && pb.snd.length))) sound = '\n' + CT.instruction();
     }
