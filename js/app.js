@@ -25,14 +25,18 @@
       if (!raw) return;
       var data = JSON.parse(raw);
       if (!Array.isArray(data)) return;
-      convos = data.filter(function (c) {
-        return c && typeof c.id === 'string' && Array.isArray(c.messages);
-      }).map(function (c) {
+      convos = data.filter(validConvo).map(cleanConvo);
+    } catch (e) { memoryOnly = true; }
+  }
+
+  function validConvo(c) { return c && typeof c.id === 'string' && Array.isArray(c.messages); }
+  // 저장소에서 읽은 대화와 계정에서 받은 대화(js/chatsync.js)가 같이 지나가는 거름망
+  function cleanConvo(c) {
         return {
           id: c.id,
           title: typeof c.title === 'string' ? c.title : '새 대화',
           meeting: c.meeting === true ? true : undefined,   // AI 회의 대화(js/meeting-ui.js)
-          projectId: typeof c.projectId === 'string' && GOAL_ID.test(c.projectId) ? c.projectId : undefined,   // 프로젝트 안의 대화(내용은 이 기기에만, 프로젝트 id 만 붙는다)
+          projectId: typeof c.projectId === 'string' && GOAL_ID.test(c.projectId) ? c.projectId : undefined,   // 프로젝트 안의 대화(프로젝트 id 만 붙는다. 자료 글은 대화에 없다)
           updated: Number(c.updated) || 0,
           memN: Number(c.memN) || 0,   // 기억 추출을 마친 메시지 수
           messages: c.messages.filter(function (m) {
@@ -60,11 +64,9 @@
             return o;
           })
         };
-      });
-    } catch (e) { memoryOnly = true; }
   }
 
-  function save() {
+  function save(quiet) {
     convos.sort(function (a, b) { return b.updated - a.updated; });
     if (convos.length > MAX_CONVOS) convos.length = MAX_CONVOS;
     try { localStorage.setItem(KEY, JSON.stringify(convos)); }
@@ -73,6 +75,7 @@
       if (shrinkDocs()) { try { localStorage.setItem(KEY, JSON.stringify(convos)); return; } catch (e2) { /* 아래에서 */ } }
       memoryOnly = true;
     }
+    if (!quiet && window.TaloricChatSync) TaloricChatSync.dirty();   // 로그인했다면 잠시 뒤 계정에도 저장(js/chatsync.js)
   }
 
   function shrinkDocs() {
@@ -178,6 +181,7 @@
 
   function removeConvo(id) {
     convos = convos.filter(function (c) { return c.id !== id; });
+    if (window.TaloricChatSync) TaloricChatSync.removed(id);
     save();
     if (activeId === id) { activeId = null; showThread(); }
     renderHistory();
@@ -587,7 +591,7 @@
   function editBack(c, msg, text) {
     var i = c.messages.lastIndexOf(msg);
     if (i >= 0) c.messages.splice(i, 1);
-    if (!c.messages.length) { convos = convos.filter(function (x) { return x !== c; }); if (activeId === c.id) activeId = null; }
+    if (!c.messages.length) { convos = convos.filter(function (x) { return x !== c; }); if (activeId === c.id) activeId = null; if (window.TaloricChatSync) TaloricChatSync.removed(c.id); }
     save();
     showThread();
     renderHistory();
@@ -666,6 +670,7 @@
     }
     convos = [];
     activeId = null;
+    if (window.TaloricChatSync) TaloricChatSync.cleared();
     save();
     showThread();
     renderHistory();
@@ -724,7 +729,7 @@
   loginBtn.addEventListener('click', function () {
     var A = window.TaloricAuth;
     if (!A) return;
-    var go = A.state().signedIn ? A.logout() : A.login();
+    var go = A.state().signedIn ? (window.TaloricChatSync ? TaloricChatSync.logout(A) : A.logout()) : A.login();
     go.catch(function () { acctNote.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
   });
   ffBtn.addEventListener('click', function () { if (ffForm.hidden) openFF(); else closeFF(); });
@@ -732,6 +737,34 @@
   ffGo.addEventListener('click', submitFF);
   [ffId, ffPw].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitFF(); } }); });
   sideWho.addEventListener('click', function () { if (window.TaloricSettings) TaloricSettings.open(); });
+  // ---- 계정 저장(js/chatsync.js)이 쓰는 창구: 서버에서 받은 대화를 같은 거름망으로 걸러 끼우고, 서버에서 사라진 대화를 치운다.
+  // 지금 보는 대화는 답을 쓰는 동안 건드리지 않고 건너뛴다(건너뛴 번호를 돌려주면 다음에 다시 시도한다). 이 길로 바뀐 것은 다시 서버로 올리지 않는다(save(true)).
+  function syncApply(ch) {
+    var skipped = [], changed = false, reshow = false;
+    (ch.upsert || []).forEach(function (raw) {
+      if (!validConvo(raw)) return;
+      var cc = cleanConvo(raw);
+      if (!cc.messages.length) return;
+      var cur = find(cc.id);
+      if (cur && cur.id === activeId && busyNow) { skipped.push(cc.id); return; }
+      cc.memN = cc.messages.length;   // 받은 대화는 이 기기에서 기억으로 다시 뽑지 않는다
+      if (cur) {
+        cur.title = cc.title; cur.meeting = cc.meeting; cur.projectId = cc.projectId; cur.updated = cc.updated; cur.memN = cc.memN;
+        cur.messages = TaloricChatSync.mergeMessages(cur.messages, cc.messages);
+        if (cur.id === activeId) reshow = true;
+      } else convos.push(cc);
+      changed = true;
+    });
+    (ch.drop || []).forEach(function (id) {
+      if (id === activeId && !ch.force) { skipped.push(id); return; }
+      var n = convos.length;
+      convos = convos.filter(function (c) { return c.id !== id; });
+      if (convos.length !== n) { changed = true; if (id === activeId) { activeId = null; reshow = true; } }
+    });
+    if (changed) { save(true); if (reshow) showThread(); renderHistory(); }
+    return skipped;
+  }
+  if (window.TaloricChatSync) TaloricChatSync.attach({ list: function () { return convos; }, apply: syncApply });
   if (window.TaloricAuth) { TaloricAuth.onChange(paintAcct); TaloricAuth.init(); }
   paintAcct();
 

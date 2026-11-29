@@ -68,7 +68,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   // ================= 목록 =================
   await page.click('#projNav');
   ok(await page.locator('#projView').isVisible() && await page.locator('#stage').isHidden() && await page.locator('#composer').isHidden(), '목록: 대화 영역과 입력창은 숨고 목록이 보인다');
-  ok((await page.textContent('#projView h1')) === '프로젝트' && /0 \/ 5개/.test(await page.textContent('#projView .pj-foot')) && /대화는 이 기기에만/.test(await page.textContent('#projView .pj-foot')), '목록 머리글과 안내');
+  ok((await page.textContent('#projView h1')) === '프로젝트' && /0 \/ 5개/.test(await page.textContent('#projView .pj-foot')) && !/이 기기에만/.test(await page.textContent('#projView .pj-foot')), '목록 머리글과 안내(대화가 이 기기에만 있다는 말은 없다)');
   ok(await page.locator('#projNav.active').count() === 1, '메뉴 항목이 눌린 모양');
   await shot(page, 'projects-list-empty');
   // ================= 만들기 =================
