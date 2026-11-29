@@ -75,5 +75,6 @@ node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴�
 ```
 node worker/knowledge/worker.test.mjs   # 검색 Worker (Workers AI와 Supabase는 가짜)
 node test/knowledge-client.test.js      # 자료 글 만들기, 출처 고르기, 검색 실패 처리
+node test/markdown.test.js              # 답변 마크다운 렌더러(굵게, 목록, 코드, https 링크만, HTML은 글자로)
 node test/browser.test.js               # 크롬에서 출처 표시, 저장, 검색 실패까지 전체 흐름
 ```
