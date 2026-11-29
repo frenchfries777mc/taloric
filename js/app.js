@@ -450,14 +450,54 @@
     if (window.TaloricSettings) TaloricSettings.close();
   });
 
-  // ---- 구글 로그인 (로그인 여부만 쓴다) ----
-  var loginBtn = $('loginBtn'), acctNote = $('acctNote');
-  var NOTE_DEFAULT = acctNote.textContent;
+  // ---- 로그인 (구글, Frenchfries777 계정). 로그인 여부와 닉네임·사진만 쓴다 ----
+  var loginBtn = $('loginBtn'), acctNote = $('acctNote'), loginTitle = $('loginTitle');
+  var ffRow = $('ffRow'), ffBtn = $('ffBtn'), ffForm = $('ffForm'), ffId = $('ffId'), ffPw = $('ffPw'), ffMsg = $('ffMsg'), ffGo = $('ffGo'), ffCancel = $('ffCancel');
+  var acctWho = $('acctWho'), acctAv = $('acctAv'), acctName = $('acctName'), acctKind = $('acctKind');
+  var sideWho = $('sideWho'), sideAv = $('sideAv'), sideName = $('sideName');
+  var NOTE_DEFAULT = acctNote.textContent, TITLE_DEFAULT = loginTitle.textContent;
+
+  // 사진이 있으면 사진, 없거나 못 불러오면 닉네임 첫 글자를 사진 색 위에 얹는다
+  function paintAv(box, st) {
+    box.textContent = '';
+    box.style.background = st.bg || '';
+    var F = window.TaloricFF, init = F ? F.initial(st.name) : '?';
+    function letter() { box.textContent = init; box.style.background = st.bg || ''; box.style.color = st.color || ''; }
+    if (st.avatar) {
+      var img = document.createElement('img');
+      img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', function () { box.textContent = ''; letter(); });
+      img.src = st.avatar;
+      box.appendChild(img);
+    } else letter();
+  }
+
   function paintAcct() {
-    var A = window.TaloricAuth;
-    var on = !!(A && A.state().signedIn);
+    var A = window.TaloricAuth, st = A ? A.state() : {};
+    var on = !!st.signedIn;
     loginBtn.textContent = on ? '로그아웃' : '로그인';
+    loginTitle.textContent = on ? '로그아웃' : TITLE_DEFAULT;
     acctNote.textContent = on ? '로그인됨' : NOTE_DEFAULT;
+    ffRow.hidden = on; if (on) closeFF();
+    acctWho.hidden = !on || !st.name;
+    sideWho.hidden = !on || !st.name;
+    if (on && st.name) {
+      acctName.textContent = st.name; sideName.textContent = st.name;
+      acctKind.textContent = st.ff ? 'Frenchfries777 계정' : '로그인한 계정';
+      sideWho.setAttribute('aria-label', st.name + ' 계정 설정');
+      paintAv(acctAv, st); paintAv(sideAv, st);
+    }
+  }
+  function openFF() { ffForm.hidden = false; ffBtn.setAttribute('aria-expanded', 'true'); ffMsg.textContent = ''; ffId.focus(); }
+  function closeFF() { ffForm.hidden = true; ffBtn.setAttribute('aria-expanded', 'false'); ffPw.value = ''; ffMsg.textContent = ''; }
+  function submitFF() {
+    var A = window.TaloricAuth;
+    if (!A || !A.loginFF) return;
+    ffGo.disabled = true; ffMsg.textContent = '확인하는 중이에요…';
+    A.loginFF(ffId.value, ffPw.value).then(function () {
+      ffPw.value = ''; ffId.value = ''; ffMsg.textContent = '';
+    }, function (e) { ffMsg.textContent = (e && e.message) || '로그인하지 못했어요.'; })
+      .then(function () { ffGo.disabled = false; });
   }
   loginBtn.addEventListener('click', function () {
     var A = window.TaloricAuth;
@@ -465,6 +505,11 @@
     var go = A.state().signedIn ? A.logout() : A.login();
     go.catch(function () { acctNote.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
   });
+  ffBtn.addEventListener('click', function () { if (ffForm.hidden) openFF(); else closeFF(); });
+  ffCancel.addEventListener('click', function () { closeFF(); ffBtn.focus(); });
+  ffGo.addEventListener('click', submitFF);
+  [ffId, ffPw].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitFF(); } }); });
+  sideWho.addEventListener('click', function () { if (window.TaloricSettings) TaloricSettings.open(); });
   if (window.TaloricAuth) { TaloricAuth.onChange(paintAcct); TaloricAuth.init(); }
   paintAcct();
 

@@ -81,7 +81,24 @@ button { font: inherit; color: inherit; }
 .conv:hover .conv-del, .conv:focus-within .conv-del, .conv-del.confirm { opacity: 1; }
 .conv-del:hover { color: var(--lime); }
 .conv-del.confirm { width: auto; padding: 0 8px; font-size: .75rem; color: var(--on-fill); background: var(--fill); }
-.side-foot { padding: 10px 14px 14px; }
+.side-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px 14px; }
+.side-foot .gear { margin-left: auto; }
+/* 로그인한 사람의 사진과 닉네임 */
+.av { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: var(--surface); color: #fff; font-size: .8rem; font-weight: 700; }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.who { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 10px 4px 4px; background: none; border: 0; border-radius: 999px; color: inherit; font: inherit; cursor: pointer; }
+.who:hover { background: var(--hover); }
+.who[hidden] { display: none; }
+.who-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
+.acct-who .av { width: 40px; height: 40px; font-size: 1rem; }
+.acct-who[hidden] + .row { border-top: 0; }
+.ff-form { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 12px; }
+.ff-form[hidden] { display: none; }
+.ff-form label { font-size: .8125rem; color: var(--muted); }
+.ff-form .mem-input { flex: none; }
+.ff-msg { min-height: 1.2em; margin: 2px 0 0; font-size: .8rem; color: var(--lime); overflow-wrap: anywhere; }
+.ff-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ff-new { margin-left: auto; font-size: .8125rem; color: var(--muted); }
 
 /* buttons */
 .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--lime); cursor: pointer; }
