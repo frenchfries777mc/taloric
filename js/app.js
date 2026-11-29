@@ -580,7 +580,7 @@
     var G = window.TaloricGoalsUI, I = window.TaloricIntent, g = G && G.detect(text);
     if (g) return g;   // 목표 만들기는 AI를 한 번 부르니 끄는 스위치와 상관없이 항상 먼저 묻는다
     if (!I || !I.enabled()) return null;
-    return I.check(text, { folder: !!(window.TaloricFolderUI && TaloricFolderUI.active()), watch: !!(watchBtnEl && !watchBtnEl.hidden) });
+    return I.check(text, { folder: !!(window.TaloricFolderUI && TaloricFolderUI.active()), watch: watchReady() });
   }
   function confirmPlan(c, msg, text, plan, go) {
     var h = TaloricIntent.ask({ thread: thread, scroll: scrollDown }, plan);
@@ -608,9 +608,11 @@
     input.setSelectionRange(input.value.length, input.value.length);
   }
   // 감시: 감시 화면을 열고 주소와 조건을 미리 적어 둔다(만들기는 사용자가 "감시 시작"을 눌러야 한다)
+  // 감시 단추는 로그인 전에도 자물쇠가 붙어 보이므로(js/locked.js), "쓸 수 있는가"는 보이는 것만으로 알 수 없다
+  function watchReady() { return !!(watchBtnEl && !watchBtnEl.hidden && !watchBtnEl.classList.contains('locked')); }
   function fillWatch(c, plan, text) {
     var panel = $('watchPanel'), u = $('wUrl'), t = $('wIntent');
-    if (!watchBtnEl || watchBtnEl.hidden || !panel || !u || !t) return false;
+    if (!watchReady() || !panel || !u || !t) return false;
     u.value = plan.url; t.value = text.slice(0, 300);
     closeDrawer();
     persist(c, 'bot', '감시 화면에 주소와 조건을 적어 뒀어요. 맞는지 보고 "감시 시작"을 눌러 주세요.');
@@ -662,7 +664,7 @@
   // 알림 감시와 폴더는 원래 자리(사이드바, 입력창)에 있는 화면을 설정 창에서 대신 열어 준다
   var watchOpen = $('watchOpen'), folderOpen = $('folderOpen'), watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');
   document.addEventListener('settings:open', function () {
-    watchOpen.disabled = !watchBtnEl || watchBtnEl.hidden;
+    watchOpen.disabled = !watchReady();
     $('watchOpenNote').textContent = watchOpen.disabled ? '지금은 쓸 수 없어요.' : '한 번 확인하는 간격은 최소 6시간이에요.';
   });
   watchOpen.addEventListener('click', function () { closeMenu(); if (watchBtnEl) watchBtnEl.click(); });

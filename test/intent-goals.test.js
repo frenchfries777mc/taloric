@@ -84,7 +84,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await say(WATCH);
   await waitReply();
   ok(await page.locator('.bubble.intent').count() === 0, '감시를 만들 수 없으면(로그인 전) 묻지 않는다');
-  await page.evaluate(() => { document.getElementById('watchBtn').hidden = false; });
+  await page.evaluate(() => { window.__st = TaloricAuth.state; TaloricAuth.state = () => Object.assign({}, window.__st(), { signedIn: true }); TaloricLocked.sync(); document.getElementById('watchBtn').hidden = false; });
   await page.click('#newBtn');
   await say(WATCH);
   await page.waitForSelector('.bubble.intent');
@@ -92,7 +92,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.click('.bubble.intent button.pri');
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent.includes('감시 시작')));
   ok(await page.inputValue('#wUrl') === 'https://shop.example.com/item/1' && (await page.inputValue('#wIntent')).includes('5만원'), '감시 화면에 주소와 조건이 적힘');
-  await page.evaluate(() => { document.getElementById('watchBtn').hidden = true; });
+  await page.evaluate(() => { document.getElementById('watchBtn').hidden = true; TaloricAuth.state = window.__st; TaloricLocked.sync(); });
 
   // ============================ 목표 ============================
   await page.click('#newBtn');

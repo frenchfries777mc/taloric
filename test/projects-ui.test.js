@@ -43,7 +43,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   // ================= 로그인 전, 표가 없을 때: 아무것도 안 나온다 =================
   const p0 = await open({ viewport: { width: 1100, height: 800 } }, {}, false);
   await p0.waitForTimeout(300);
-  ok(await p0.locator('#projNav').isHidden() && await p0.locator('#sideProjects').isHidden(), '로그인 전: 프로젝트 메뉴 없음');
+  ok(await p0.locator('#projNav.locked').isVisible() && await p0.locator('#sideProjects').isHidden(), '로그인 전: 프로젝트 메뉴는 잠긴 모습, 사이드바 묶음은 없음');
   ok(await p0.evaluate(() => !document.querySelector('#settingsPanes .pane[data-title="프로젝트"]')), '로그인 전: 설정 탭 없음');
   await p0.close();
   const p1 = await open({ viewport: { width: 1100, height: 800 } }, { missing: true });
@@ -61,7 +61,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   ok(await page.getAttribute(pane + ' .sw', 'aria-checked') === 'false' && /꺼져 있어요/.test(await page.textContent(pane + ' .row .t span')), '설정 탭: 꺼짐');
   ok(/Anthropic|AI\(Haiku\)/.test(await page.textContent(pane)) && /AI 회의의 다른 AI에게는 보내지 않아요/.test(await page.textContent(pane)) && /0\.7원/.test(await page.textContent(pane)), '설정 탭: 비용과 개인정보 안내');
   await page.click(pane + ' .sw');
-  await page.waitForFunction(() => document.getElementById('projNav') && !document.getElementById('projNav').hidden);
+  await page.waitForFunction(() => document.getElementById('projNav') && (!document.getElementById('projNav').hidden && !document.getElementById('projNav').classList.contains('locked')) && !document.getElementById('projNav').classList.contains('locked'));
   ok(await page.evaluate(() => window.__fake.db.settings.enabled === true), '켜면 서버에 저장');
   await page.click('#settingsClose');
 
@@ -197,7 +197,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   await page.waitForFunction(() => document.getElementById('projNav').hidden);
   ok(await page.locator('#projView').isHidden() && await page.locator('#sideProjects').isHidden() && await page.evaluate(() => window.__fake.db.projects.length === 5), '끄면 메뉴와 화면이 사라지고 서버 데이터는 그대로');
   await page.click(pane + ' .sw');
-  await page.waitForFunction(() => !document.getElementById('projNav').hidden);
+  await page.waitForFunction(() => (!document.getElementById('projNav').hidden && !document.getElementById('projNav').classList.contains('locked')));
   await page.click(pane + ' .g-wipe button'); await page.click(pane + ' .g-wipe button');
   await page.waitForFunction(() => window.__fake.db.projects.length === 0);
   ok(true, '전부 지우기(두 번 눌러야)');
@@ -205,7 +205,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
 
   // ================= 폰 화면 =================
   const ph = await open({ viewport: { width: 390, height: 780 } }, { enabled: true });
-  await ph.waitForFunction(() => !document.getElementById('projNav').hidden);
+  await ph.waitForFunction(() => (!document.getElementById('projNav').hidden && !document.getElementById('projNav').classList.contains('locked')));
   await ph.click('#burger'); await ph.waitForTimeout(350);
   ok(await ph.locator('#projNav').isVisible(), '폰: 서랍에 프로젝트 메뉴');
   await ph.click('#projNav'); await ph.waitForTimeout(350);
