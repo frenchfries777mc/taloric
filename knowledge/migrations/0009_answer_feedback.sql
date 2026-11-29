@@ -71,7 +71,7 @@ $$;
 revoke execute on function public.kb_feedback_stats() from public, anon, authenticated;
 grant execute on function public.kb_feedback_stats() to service_role;
 
--- 관리자 대시보드 숫자 함수: 0006 에 답변 평가와 기억 정리(0008)를 더한 것. 표가 없는 DB 에서도 오류 없이 돈다(to_regclass).
+-- 관리자 대시보드 숫자 함수: 0006 에 답변 평가와 기억 정리(0008)를 더한 것. 이 파일이 kb_admin_stats 의 가장 새 정의다(나중에 숫자를 더 넣을 때는 이 정의에서 시작한다). 표가 없는 DB 에서도 오류 없이 돈다(to_regclass).
 create or replace function public.kb_admin_stats()
 returns jsonb
 language plpgsql
