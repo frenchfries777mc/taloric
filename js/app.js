@@ -816,7 +816,7 @@
   if (window.TaloricSprite) {
     TaloricSprite.setReduce(reduceMotion);
     var emptyChar = $('emptyChar');   // 빈 화면의 큰 캐릭터도 가끔 눈을 깜빡인다(모션 줄이기면 가만히)
-    if (emptyChar) TaloricSprite.mount(emptyChar, function () { return 'idle'; }, 16);
+    if (emptyChar) TaloricSprite.mount(emptyChar, function () { return TaloricSprite.greeting(); }, 16);   // 아침·밤에는 시간대 인사 모습
   }
 
   // 감시 알림이 먼저 말을 걸 때 쓰는 문 (설정에서 켠 사람에게만 js/watch.js 가 부른다). 하던 대화가 있으면 화면은 바꾸지 않고 기록에만 넣는다.

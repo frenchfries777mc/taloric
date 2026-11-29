@@ -3,9 +3,9 @@
 // 글자: G 초록, K 라임, L 검정, B 진한 초록, R 분홍, 나머지는 COL 에 있는 색. . 은 비어 있음. TICKS 는 한 프레임이 머무는 틱 수(sprite.js 의 한 틱 = 140ms), STILL 은 모션 줄이기일 때 보여 줄 프레임.
 (function (root) {
   var DATA = {
-    COL: {"Y": "#3d4a42", "C": "#54c7b5", "M": "#91dda1", "N": "#78d7ff", "V": "#9b6a3a", "O": "#467e96", "Q": "#f5b301", "S": "#4cb0a9", "D": "#8f6bff"},
-    TICKS: {"search": 2, "think": 3, "code": 2, "sound": 2},
-    STILL: {"search": 1, "think": 1, "code": 3, "sound": 1},
+    COL: {"Y": "#3d4a42", "C": "#54c7b5", "M": "#91dda1", "N": "#78d7ff", "V": "#9b6a3a", "O": "#467e96", "Q": "#f5b301", "S": "#4cb0a9", "D": "#8f6bff", "T": "#ff8a3d", "W": "#2b3a8f"},
+    TICKS: {"search": 2, "think": 3, "code": 2, "sound": 2, "morning": 5, "night": 6},
+    STILL: {"search": 1, "think": 1, "code": 3, "sound": 1, "morning": 1, "night": 0},
     FRAMES: {
       search: [
         ["...GGG....GGG...", "...GGG....GGG...", "....KG....GK....", "GGLLKGGGGGGKLLGG", "G.YYY.KKKKKKKKKG", "GYCCMYLLLLLKGGGG", ".YNCMY....LKG...", ".YNCMY....LKG...", "..YYYVB...LKG...", "...GKLV...LKG...", "GGGGKLLVLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
@@ -30,6 +30,14 @@
         ["...GGG....GGG...", "...GGG....GGG...", "...LKG....GKL...", "GGLGLGGGGGGLGLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG.DD", "...GKLB..BLKG.D.", "...GKL.BB.LKGDD.", "...GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
         [".DD.............", ".D.GGG....GGG...", "DD.GGG....GGG...", "...LKG....GKL...", "GGLGLGGGGGGLGLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "...GKL.BB.LKG...", "...GKL.BB.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
         ["...GGG....GGG...", "...GGG....GGG...", "...LKG....GKL...", "GGLGLGGGGGGLGLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", ".DDGKL....LKG...", ".D.GKLB..BLKG...", "DD.GKL.BB.LKG...", "...GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
+      ],
+      morning: [
+        ["...GGG....GGG.Q.", "...GGG....GGGQTQ", "....KG....GK..Q.", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "...GKL.BB.LKG...", "...GKL.BB.LKG...", "...GKL.BB.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
+        ["...GGG....GGGQ.Q", "G..GGG....GGG.Q.", "G..LKG....GKLQ.Q", "GGLGLGGGGGGLGLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "...GKLB..BLKG...", "...GKL.BB.LKG...", "...GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
+      ],
+      night: [
+        ["DD.GGG...QGGG.QQ", ".D.GGG.WW.GGGQ..", ".DD.KGWWWWGK..QQ", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL.BB.LKG...", "...GKL..B.LKG...", "...GKL.B..LKG...", "...GKL.BB.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
+        ["DD.GGGQ...GGG.QQ", ".D.GGG.WW.GGGQ..", ".DD.KGWWWWGK..QQ", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "...GKL....LKG...", "...GKL.BB.LKG...", "...GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
       ],
     }
   };
