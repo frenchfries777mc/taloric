@@ -251,7 +251,7 @@
               Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
-            if (evFound && !declined && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다)
+            if (!act && !docs && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다). 자료가 없는 답에도 붙는다(아이디어 모으기)
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
           }
         }

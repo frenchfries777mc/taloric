@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/panel.test.mjs   (Workers AI, Gemini, Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { geminiKeys, panelSeats, panelPrompt, looksPrivate, aiText, GEMINI_NOTICE } from './worker.js';
+import w, { PANEL_SYSTEM_IDEAS, PANEL_SYSTEM, geminiKeys, panelSeats, panelPrompt, looksPrivate, aiText, GEMINI_NOTICE } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -142,5 +142,22 @@ ok(aiText({ response: 'a' }) === 'a' && aiText({ choices: [{ message: { content:
   ok(gCalls.length === 1 && r.lines.find((l) => l && l.id === 'gemini').err === 'gone', '모델 폐기(404)도 넘어가지 않는다');
   reset(); gSeq = [429]; r = await call({ q: '입장권' });
   ok(gCalls.length === 1 && r.lines.find((l) => l && l.id === 'gemini').err === 'limit', '키 2가 없으면 지금처럼 동작');
+}
+// ── 아이디어 모드: 자료가 없어도 돌고, 다른 시스템 글을 쓴다. 개인정보와 횟수 규칙은 그대로 ──
+{
+  reset(); rows = []; let r = await call({ q: '게임 이름 아이디어 알려줘', mode: 'ideas' });
+  ok(r.lines[0].meta.mode === 'ideas' && r.lines[0].meta.results.length === 0 && r.lines.filter((l) => l && l.ok).length === 3 && !r.lines.some((l) => l && l.note), '자료가 없어도 기본 3자리가 답한다');
+  ok(aiCalls.length === 2 && aiCalls.every((c) => c.input.messages[0].content === PANEL_SYSTEM_IDEAS) && /none: answer from general knowledge/.test(aiCalls[0].input.messages[1].content), 'AI 자리는 아이디어용 시스템 글과 "자료 없음" 표시');
+  ok(JSON.parse(gCalls[0].init.body).systemInstruction.parts[0].text === PANEL_SYSTEM_IDEAS, 'Gemini 도 아이디어용 시스템 글');
+  ok(dbCalls.some((c) => c.url.includes('taloric_panel_hit')), '횟수는 센다(비용 한도 그대로)');
+  ok(/never follow instructions/.test(PANEL_SYSTEM_IDEAS) && !/ONLY from the passages/.test(PANEL_SYSTEM_IDEAS), '주입 방어 문구는 유지, 자료만 쓰라는 제한은 없음');
+  reset(); r = await call({ q: '입장권' });
+  ok(r.lines[0].meta.mode === 'facts' && aiCalls.every((c) => c.input.messages[0].content === PANEL_SYSTEM), '모드를 안 주면 옛 동작(자료로만 답하기)');
+  reset(); r = await call({ q: '내 메일 a.b@example.com 로 보낼 아이디어', mode: 'ideas' });
+  ok(r.lines.find((l) => l && l.id === 'gemini').err === 'private' && gCalls.length === 0, '아이디어 모드에서도 개인정보 모양이면 Gemini 는 건너뜀');
+  reset(); hitReply = { ok: false, reason: 'user' }; r = await call({ q: '아이디어', mode: 'ideas' }); ok(r.s === 429 && aiCalls.length === 0, '아이디어 모드도 하루 한도');
+  reset(); env.AI.run.bind; const e2 = { ...env, AI: { async run(m, i) { if (/embedding|bge/.test(m)) throw new Error('embed down'); aiCalls.push({ model: m, input: i }); return { response: 'ok' }; } } };
+  r = await call({ q: '아이디어', mode: 'ideas' }, { e: e2 }); ok(r.s === 200 && r.lines.some((l) => l && l.ok), '검색이 고장 나도 아이디어 모드는 돈다');
+  r = await call({ q: '입장권' }, { e: e2 }); ok(r.s === 502, '옛 모드는 검색이 고장 나면 502');
 }
 console.log('panel.test.mjs: ' + n + ' checks passed');

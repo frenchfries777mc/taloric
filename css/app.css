@@ -502,3 +502,8 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .fb-note { min-width: 5em; }
 .fb-why { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
 .fb-l { color: var(--muted); }
+.panel-sec { margin: 6px 0 0; color: var(--lime); font-weight: 700; }
+.panel-claim.star .panel-sym { color: var(--warn); }
+.panel-view { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-left: 2px solid rgba(34, 177, 76, .5); min-width: 0; }
+.panel-vt { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.panel-vo { margin: 0; overflow-wrap: anywhere; }
