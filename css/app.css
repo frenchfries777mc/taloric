@@ -203,6 +203,10 @@ button { font: inherit; color: inherit; }
 .in-quote { margin: 6px 0 2px; overflow-wrap: anywhere; }
 .in-desc { margin: 0; font-size: .8125rem; color: var(--muted); }
 .bubble.intent[data-state="ok"] { border-color: var(--green); }
+.bubble.intent[data-state="bad"] { border-color: var(--err); }
+.ap-status.bad { color: var(--err); }
+.ba-pick { display: block; margin-top: 8px; max-width: 100%; padding: 6px 8px; background: none; color: inherit; border: 1px solid var(--green); border-radius: 8px; font: inherit; font-size: .875rem; }
+.ba-pick option { background: var(--bg, #000); color: inherit; }
 /* 출처 카드: 종류 아이콘 + 종류 이름 + 제목(2줄) + 라이선스 */
 .sources.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; width: 100%; max-width: 640px; margin-top: 10px; }
 .card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; color: inherit; text-decoration: none; }

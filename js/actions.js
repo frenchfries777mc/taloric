@@ -26,6 +26,8 @@
     'memory.delete':    { risk: 'delete',    approve: true,  undo: true,  days: 7,  title: '기억 지우기' },
     'memory.clear':     { risk: 'delete',    approve: true,  undo: true,  days: 7,  title: '기억 모두 지우기' },
     'memory.compact':   { risk: 'overwrite', approve: true,  undo: true,  days: 7,  title: '기억 정리하기' },   // 기억 정리(압축) 기능이 쓸 자리
+    'ui.theme':         { risk: 'low',       approve: false, undo: true,  days: 30, title: '화면 테마 바꾸기', local: true },   // 카드의 [실행]이 승인이라 따로 묻지 않는다(js/browser-actions.js)
+    'ui.fontsize':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '글자 크기 바꾸기', local: true },
     'file.create':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '파일 카드 만들기', local: true },
     'folder.write':     { risk: 'files',     approve: 'own', undo: true,  days: 30, title: '폴더에 파일 저장', local: true },
     'actions.clear':    { risk: 'delete',    approve: true,  undo: false, days: 0,  title: '활동 기록 지우기', log: false }   // 기록을 지우는 일은 기록에 남기지 않는다
