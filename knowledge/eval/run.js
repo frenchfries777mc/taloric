@@ -1,4 +1,4 @@
-// 검색 평가 실행기. 질문 200개(questions.jsonl)를 두 임베딩 방식으로 검색해 표로 비교한다.
+// 검색 평가 실행기. 질문 200개(questions.jsonl)와 게임 질문 12개(questions-game.jsonl)를 두 임베딩 방식으로 검색해 표로 비교한다.
 //   bge-m3 1024   : 지금 서비스와 같다(DB에 있는 벡터를 kb_match 로 검색)
 //   gemma 768/512/256/128 : embeddinggemma-2 로 모든 조각을 새로 임베딩해 메모리에서 검색한다(DB는 건드리지 않는다)
 // 쓰기 작업은 없다. 필요한 환경변수: SUPABASE_URL, SUPABASE_SERVICE_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
@@ -96,6 +96,25 @@ async function db256Rank(questions, o) {
   return out;
 }
 
+// 게임 도우미(worker/knowledge/worker.js 의 gameRerank)를 같은 순위표에 얹어 본다. 점수 값은 그대로, 순서만 바뀐다.
+async function gameModeRank(questions, rankings) {
+  const { gameRerank } = await import('../../worker/knowledge/worker.js');
+  const out = {};
+  questions.forEach((q) => { out[q.id] = gameRerank(rankings[q.id] || [], q.q); });
+  return out;
+}
+
+// 게임 도우미가 1등 글을 바꾼 질문(앞쪽 몇 개)을 표 아래에 붙일 글로 만든다.
+function top1Changes(questions, before, after) {
+  const L = [];
+  questions.forEach((q) => {
+    const a = (before[q.id] || [])[0], b = (after[q.id] || [])[0];
+    if (!a || !b || a.doc_id === b.doc_id) return;
+    L.push('- `' + q.id + '` (' + q.type + ') ' + q.q.replace(/\n/g, ' ').slice(0, 60) + ' : `' + a.doc_id + '` → `' + b.doc_id + '`' + (q.gold ? ' (정답 `' + q.gold + '`)' : ' (자료 없어야 함)'));
+  });
+  return L;
+}
+
 async function gemmaRanks(questions, chunks, o) {
   const qv = await gemmaEmbed(questions.map((q) => 'task: search result | query: ' + q.q), o);
   const cv = await gemmaEmbed(chunks.map((c) => 'title: ' + c.title + ' | text: ' + (c.heading ? c.heading + '\n' : '') + String(c.text).slice(0, 6000)), o);
@@ -111,15 +130,22 @@ async function main(argv, env, deps) {
   const only = arg('--only', 'both'), outFile = arg('--out', 'eval-result.json'), maxChunks = Number(arg('--max-chunks', 0)) || 0;
   ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'].forEach((k) => { if (!env[k]) throw new Error(k + ' 환경변수가 없어요'); });
   const o = { fetch: deps.fetch || fetch, url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY, accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, wait: deps.wait, retries: deps.retries, concurrency: deps.concurrency, batch: deps.batch };
-  const questions = loadQuestions(arg('--questions', path.join(__dirname, 'questions.jsonl')));
+  // 기본 질문 200개 + 게임 도우미 확인용 질문(questions-game.jsonl). make-questions.js 가 questions.jsonl 을 다시 만들어도 남도록 따로 둔다.
+  const qFile = arg('--questions', null);
+  const questions = qFile ? loadQuestions(qFile) : loadQuestions(path.join(__dirname, 'questions.jsonl')).concat(loadQuestions(path.join(__dirname, 'questions-game.jsonl')));
   const results = [];
+  let gameNotes = [];
   if (only === 'bge' || only === 'both') {
     log('bge-m3: 질문 ' + questions.length + '개 검색 중…');
     results.push({ name: 'bge-m3 1024', ev: evaluate(questions, await bgeRank(questions, o)) });
   }
   if (only === 'db256') {
     log('DB 256 열: 질문 ' + questions.length + '개 검색 중…');
-    results.push({ name: 'DB gemma 256 (실제 열)', ev: evaluate(questions, await db256Rank(questions, o)) });
+    const base256 = await db256Rank(questions, o);
+    results.push({ name: 'DB gemma 256 (실제 열)', ev: evaluate(questions, base256) });
+    const game256 = await gameModeRank(questions, base256);
+    results.push({ name: 'DB gemma 256 + 게임 도우미', ev: evaluate(questions, game256) });
+    gameNotes = top1Changes(questions, base256, game256);
     if (!arg('--no-bge')) results.push({ name: 'bge-m3 1024 (실제 열)', ev: evaluate(questions, await bgeRank(questions, o)) });
   }
   if (only === 'gemma' || only === 'both') {
@@ -130,13 +156,14 @@ async function main(argv, env, deps) {
     const ranks = await gemmaRanks(questions, chunks, Object.assign({}, o, { onProgress: (i, n) => { if (i - last >= 100 || i === n) { last = i; log('  ' + i + '/' + n); } } }));
     DIMS.forEach((d) => results.push({ name: 'gemma ' + d, ev: evaluate(questions, ranks['gemma ' + d]) }));
   }
-  const md = markdown(results, { when: new Date().toISOString().slice(0, 10), note: 'gemma 128~512 는 768 벡터의 앞부분만 잘라 길이를 맞춘 것(Matryoshka). 정답 글은 번역본도 같은 글로 셈.' });
+  let md = markdown(results, { when: new Date().toISOString().slice(0, 10), note: 'gemma 128~512 는 768 벡터의 앞부분만 잘라 길이를 맞춘 것(Matryoshka). 정답 글은 번역본도 같은 글로 셈.' });
+  if (only === 'db256') md += '\n\n### 게임 도우미가 1등 글을 바꾼 질문 (' + gameNotes.length + '개)\n\n' + (gameNotes.slice(0, 40).join('\n') || '없음');
   fs.writeFileSync(outFile, JSON.stringify({ results, md }, null, 1));
   if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, md + '\n');
   log(md);
   return { results, md };
 }
 
-module.exports = { extractVectors, gemmaEmbed, shrink, rankAll, loadChunks, bgeRank, db256Rank, gemmaRanks, loadQuestions, main, DIMS };
+module.exports = { gameModeRank, top1Changes, extractVectors, gemmaEmbed, shrink, rankAll, loadChunks, bgeRank, db256Rank, gemmaRanks, loadQuestions, main, DIMS };
 
 if (require.main === module) main(process.argv.slice(2), process.env).catch((e) => { console.error(String(e && e.message || e).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });

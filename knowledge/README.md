@@ -76,3 +76,14 @@ Actions → knowledge-eval → Run workflow 를 누르면 지금 검색(bge-m3 1
    - DB 가 500MB 의 85% 에 닿으면 멈춘다. 넣은 뒤 70% 를 넘을 것 같으면 `over_cap` 을 켜야 시작한다.
    - 이어 돌려도 된다(이미 넣은 글은 건너뜀). 허브 동기화(knowledge-sync)는 허브 분류(wiki, site, game)만 보므로 위키백과 글을 지우지 않는다.
 - 위키백과 글은 CC BY-SA 4.0 이다. 각 글에 license 와 판 번호(revision)를 저장하고, 원문 주소를 출처로 보여 준다.
+
+## 게임 도우미 (worker/knowledge)
+
+게임 질문(게임 이름이나 공략·조작·규칙·직업·보스 같은 낱말이 든 질문)이면 검색 결과의 **순서만** 보정한다. 어느 글이 들어오는지(`MIN_SCORE_256`)와 돌려주는 `score` 는 그대로다.
+
+- 게임 위키 글(`wiki/<게임>/…`): +0.02, 질문에 나온 게임의 글이면 +0.02 더
+- 그 게임들의 `getting-started`(시작하기): −0.05. 패치 기록·출시일·버전 글은 그대로
+- 질문에 시작·처음·설치·가입·로그인이 있으면 아무것도 안 건드린다(시작하기를 묻는 질문이니까)
+- 게임 이름은 `worker.js` 의 `GAME_NAMES` 에 있다. 새 게임이 생기면 여기에 한 줄 추가한다.
+- 끄기: Worker 변수 `GAME_MODE=off`. 값은 평가 표로 맞춘다: Actions → knowledge-eval → `only` = `db256` 이면 "DB gemma 256 + 게임 도우미" 줄이 따로 나오고, 1등이 바뀐 질문 목록이 표 아래에 붙는다. 게임 질문 12개는 `eval/questions-game.jsonl`(종류 G).
+
