@@ -183,6 +183,11 @@
           <p>연결한 폴더의 파일만 읽고, 고치기 전에는 항상 물어봐요.</p>
           <div class="row"><div class="t"><b>연결된 폴더</b><span>폴더를 고르거나 연결을 바꿔요.</span></div><button class="btn" id="folderOpen" type="button">열기</button></div>
         </section>
+        <section class="pane" id="paneFiles" data-title="파일 만들기" role="tabpanel">
+          <h4>파일 만들기</h4>
+          <p>문서, 코드, 표를 부탁하면 AI가 대화 안에 파일 카드로 만들어 줘요. 카드에서 내용을 보고, 복사하고, 내려받을 수 있어요. 자동으로 내려받지는 않아요.</p>
+          <div class="row"><div class="t"><b>파일 카드로 받기</b><span id="filesNote"></span></div><button class="sw" id="filesSw" type="button" role="switch" aria-checked="true" aria-label="파일 카드로 받기"></button></div>
+        </section>
       </div>
     </div>
   </div>
@@ -197,6 +202,7 @@
 <script src="js/folder.js" defer></script>
 <script src="js/backup.js" defer></script>
 <script src="js/markdown.js" defer></script>
+<script src="js/artifact.js" defer></script>
 <script src="js/knowledge.js" defer></script>
 <script src="js/local-model.js" defer></script>
 <script src="js/memory.js" defer></script>
