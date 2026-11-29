@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { embedTexts } = require('../lib/embed');
+const { embedTexts, embedGemma, extractVectors } = require('../lib/embed');
 const { evaluate, markdown } = require('./metrics');
 
 const GEMMA = '@cf/google/embeddinggemma-2';
@@ -18,47 +18,7 @@ function loadQuestions(file) {
   return fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
 }
 
-// 여러 모양의 임베딩 응답에서 벡터 목록만 꺼낸다: {data:[{embedding}|[...]]}, {result:{data}}, base64 는 쓰지 않는다.
-function extractVectors(j) {
-  const d = (j && j.result && j.result.data) || (j && j.data) || (j && j.result && Array.isArray(j.result) ? j.result : null);
-  if (!Array.isArray(d)) return null;
-  const out = d.map((x) => Array.isArray(x) ? x : (x && Array.isArray(x.embedding) ? x.embedding : null));
-  return out.every(Boolean) ? out : null;
-}
-
-async function gemmaEmbed(texts, o) {
-  const f = o.fetch || fetch, batch = o.batch || 16, retries = o.retries == null ? 4 : o.retries, wait = o.wait == null ? 1500 : o.wait, conc = o.concurrency || 4;
-  const url = 'https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(o.accountId) + '/ai/run/' + GEMMA;
-  const parts = [];
-  for (let i = 0; i < texts.length; i += batch) parts.push(texts.slice(i, i + batch));
-  const out = new Array(parts.length);
-  let next = 0;
-  async function one(part) {
-    let lastErr;
-    for (let a = 0; a <= retries; a++) {
-      try {
-        const r = await f(url, { method: 'POST', headers: { authorization: 'Bearer ' + o.token, 'content-type': 'application/json' }, body: JSON.stringify({ input: part, dimensions: 768 }) });
-        if (r.status === 429 || r.status >= 500) throw new Error('HTTP ' + r.status);
-        const j = await r.json().catch(() => null);
-        if (!r.ok || !j || j.success === false) throw Object.assign(new Error('gemma 임베딩 실패 HTTP ' + r.status + ' ' + JSON.stringify((j && j.errors) || '').slice(0, 200)), { fatal: true });
-        const v = extractVectors(j);
-        if (!v || v.length !== part.length) throw Object.assign(new Error('gemma 응답 모양이 달라요: ' + JSON.stringify(j).slice(0, 200)), { fatal: true });
-        v.forEach((x) => { if (x.length !== 768) throw Object.assign(new Error('gemma 차원이 768 이 아니에요(' + x.length + ')'), { fatal: true }); });
-        return v;
-      } catch (e) {
-        lastErr = e;
-        if (e.fatal) throw e;
-        await sleep(wait * Math.pow(2, a));
-      }
-    }
-    throw new Error('gemma 임베딩 재시도 끝: ' + (lastErr && lastErr.message));
-  }
-  async function worker() {
-    while (true) { const i = next++; if (i >= parts.length) return; out[i] = await one(parts[i]); if (o.onProgress) o.onProgress(i + 1, parts.length); }
-  }
-  await Promise.all(Array.from({ length: Math.min(conc, parts.length) }, worker));
-  return [].concat.apply([], out);
-}
+const gemmaEmbed = (texts, o) => embedGemma(texts, Object.assign({}, o, { dimensions: 768 }));
 
 // 앞 d개만 남기고 길이를 1로 맞춘다(Matryoshka)
 function shrink(v, d) {

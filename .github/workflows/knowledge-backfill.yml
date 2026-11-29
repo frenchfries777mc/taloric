@@ -1,0 +1,41 @@
+name: knowledge-backfill
+
+# 기존 조각에 embeddinggemma-2 256차원 벡터를 채운다(0002 SQL을 실행한 뒤에 한 번). 빈 것만 채우므로 다시 돌려도 안전하고, 기존 검색은 안 건드린다.
+# 먼저 dry_run(기본)으로 비어 있는 조각 수를 보고, 괜찮으면 dry_run 을 끄고 돌린다.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '시험 실행: 비어 있는 조각 수만 세고 DB는 안 바꾼다'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-sync
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/knowledge.test.js && node test/knowledge-eval.test.js && node test/knowledge-256.test.js
+      - name: 채우기
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          IN_DRY: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
+          node knowledge/backfill256.js "${args[@]}"

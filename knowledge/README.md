@@ -55,3 +55,13 @@
 `questions.jsonl` 의 질문 200개(한국어 80, 다른 언어 40, 학습용 50, 숨은 명령 30; 그중 35개는 자료가 없어야 하는 질문)로 검색 품질을 잰다. `make-questions.js` 가 `eval.jsonl` 에서 만든다.
 Actions → knowledge-eval → Run workflow 를 누르면 지금 검색(bge-m3 1024차원)과 embeddinggemma-2(768/512/256/128차원)를 같은 질문으로 비교한 표가 Summary 에 나온다. DB는 읽기만 한다. gemma 쪽은 조각 약 1만 5천 개를 새로 임베딩하므로 몇 분 걸리고 비용은 몇 센트 이하다.
 표에서 볼 것: 정답 글이 5등 안에 드는 비율, 그리고 "자료가 없어야 하는 질문"의 1등 점수 분포로 정하는 기준 점수(MIN_SCORE).
+
+## 256차원으로 옮기기 (embeddinggemma-2)
+
+평가 결과에 따라 검색을 bge-m3 1024차원에서 embeddinggemma-2 256차원으로 옮긴다. 검색이 멈추지 않게 **새 열을 옆에 만들고** 나중에 전환한다.
+
+1. (이 PR) `migrations/0002_embedding_256.sql` 을 Supabase SQL Editor 에서 실행한다. 지우는 문장이 없다. 새 열 `embedding256`, 함수 `kb_match256`, `kb_set_embeddings256` 이 생긴다. 기존 검색은 그대로다.
+2. Actions → **knowledge-backfill** → Run workflow. 먼저 시험 실행(기본)으로 빈 조각 수를 보고, `dry_run` 을 끄고 한 번 더. 이어서 돌려도 안전하다(빈 것만 채운다).
+3. 이 단계부터 매일 동기화(knowledge-sync)가 새 글을 두 벡터로 같이 저장한다.
+4. (다음 PR) Worker 를 gemma 256 + `kb_match256` 으로 전환하고, 새 열로 평가를 다시 돌려 기준 점수(MIN_SCORE)를 정한다.
+5. (그 다음) 확인 뒤 1024 열을 지운다(0003). 그때 DB 용량이 크게 줄어든다.

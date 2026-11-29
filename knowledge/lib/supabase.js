@@ -30,6 +30,27 @@ function client(o) {
       for (let i = 0; i < ids.length; i += 100) n += Number(await call('rpc/kb_delete_docs', { method: 'POST', body: JSON.stringify({ p_ids: ids.slice(i, i + 100) }) })) || 0;
       return n;
     },
+    // 256차원 벡터가 아직 없는 조각 (한 번에 limit 개, id 순)
+    pendingChunks256(limit) {
+      return call('kb_chunks?select=id,doc_id,heading,text&embedding256=is.null&order=id&limit=' + (limit || 500), { method: 'GET' });
+    },
+    async docTitles(ids) {
+      const m = new Map();
+      for (let i = 0; i < ids.length; i += 50) {
+        const q = ids.slice(i, i + 50).map((x) => '"' + String(x).replace(/"/g, '\\"') + '"').join(',');
+        (await call('kb_docs?select=id,title&id=in.(' + encodeURIComponent(q) + ')', { method: 'GET' })).forEach((r) => m.set(r.id, r.title));
+      }
+      return m;
+    },
+    async countChunks256() {
+      const r = await f(base + '/rest/v1/kb_chunks?select=id&embedding256=is.null', { method: 'HEAD', headers: { ...headers, prefer: 'count=exact' } });
+      const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
+      if (!r.ok || !m) throw new Error('조각 수를 못 셌어요 HTTP ' + r.status);
+      return Number(m[1]);
+    },
+    setEmbeddings256(rows) {
+      return call('rpc/kb_set_embeddings256', { method: 'POST', body: JSON.stringify({ p: rows }) });
+    },
     recordRun(source, summary) {
       return call('kb_sync_runs', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ source, summary }) });
     }

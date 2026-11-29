@@ -58,4 +58,9 @@ function embedInput(doc, chunk) {
   return doc.title + (chunk.heading ? ' > ' + chunk.heading : '') + '\n' + chunk.text;
 }
 
-module.exports = { MAX, clean, pieces, chunkDoc, embedInput };
+// embeddinggemma 용 문서 글(평가에서 쓴 것과 같은 모양)
+function embedInputG(doc, chunk) {
+  return 'title: ' + doc.title + ' | text: ' + (chunk.heading ? chunk.heading + '\n' : '') + String(chunk.text).slice(0, 6000);
+}
+
+module.exports = { MAX, clean, pieces, chunkDoc, embedInput, embedInputG };
