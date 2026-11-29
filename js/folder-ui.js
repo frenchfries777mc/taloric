@@ -184,20 +184,31 @@
   }
 
   function handle(c) {
-    var ac = new AbortController(), node = null, text = '', found = null;
+    var ac = new AbortController(), node = null, text = '', found = null, status = null, cat = 'wiki', mem = false, searchDone = false;
     running = { abort: ac, c: c };
     App.setBusy(true);
     var ui = {
       wait: function () {
         if (!node) {
           node = App.addBubble('bot', ''); node.classList.add('typing');
-          // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 위키에서 찾는 중이라고 알린다
-          node.firstChild.setAttribute('data-label', window.TaloricKnowledge && TaloricKnowledge.enabled() ? '위키에서 찾는 중…' : '생각하는 중…');
+          // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 재미있는 문구를 돌리고(js/status-phrases.js), 아니면 '생각하는 중…'
+          if (window.TaloricStatus && window.TaloricKnowledge && TaloricKnowledge.enabled()) {
+            if (!searchDone && window.TaloricMemory && TaloricMemory.want && TaloricMemory.want()) mem = true;   // 검색 전에는 기억을 읽는 중일 수 있다
+            status = TaloricStatus.attach(node.firstChild, { category: cat, memory: mem, reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
+          } else node.firstChild.setAttribute('data-label', window.TaloricKnowledge && TaloricKnowledge.enabled() ? '위키에서 찾는 중…' : '생각하는 중…');
           App.scrollDown();
         }
       },
+      // 검색이 끝났다: 1등 자료의 종류에 맞는 문구로 바꾸고, 기억을 읽지 않았으면 기억 문구는 뺀다
+      searched: function (r) {
+        var K = window.TaloricKnowledge; searchDone = true;
+        cat = window.TaloricStatus && K ? TaloricStatus.categoryOf(r && r.results, K.kindOf) : 'wiki';
+        mem = !!(r && r.memories > 0);
+        if (status) { status.setCategory(cat); status.setMemory(mem); }
+      },
       stream: function (t) {
         if (!node) ui.wait();
+        if (status) { status.stop(); status = null; }
         text = t; node.classList.remove('typing'); node.classList.add('live');
         // AI가 파일을 만들면(<taloric-file>) 글에서 떼어 카드로 보여 준다
         var P = window.TaloricArtifact ? TaloricArtifact.parse(t, false) : { text: t, files: [] };
@@ -207,6 +218,7 @@
         App.scrollDown();
       },
       endBubble: function () {
+        if (status) { status.stop(); status = null; }
         if (node) {
           node.classList.remove('typing', 'live');
           var P = window.TaloricArtifact ? TaloricArtifact.parse(text, true) : { text: text, files: [] };
@@ -230,6 +242,7 @@
       approve: approve, wrote: wrote
     };
     return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal }).then(function () {}, function (e) {
+      if (status) { status.stop(); status = null; }
       if (node) { node.remove(); node = null; }
       if (e && e.code === 'stop') return;
       systemNote(TaloricAgent.errorText(e), 'err');
