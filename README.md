@@ -123,6 +123,8 @@ node test/knowledge-client.test.js      # 자료 글 만들기, 출처 고르기
 node worker/knowledge/admin.test.mjs    # 관리자 대시보드 서버 쪽(관리자 확인, 숫자만 돌려주기)
 node worker/knowledge/memory.test.mjs   # 대화 기억 서버 쪽(저장, 거르기, 사용자 분리, 기억 정리와 되돌리기)
 node test/memory.test.js                # 대화 기억 화면 쪽(글 만들기, 사실 뽑기, 정리 묶음 읽기)
+node worker/knowledge/feedback.test.mjs # 답변 평가 서버 쪽(거르기, 사용자 분리, 하루 한도, 끄기)
+node test/feedback.test.js              # 답변 평가 화면 쪽(👍/👎 누르기, 취소, 실패 처리)
 node test/admin.test.js                 # 관리자 대시보드 화면(설정 탭 붙이고 떼기)
 node test/markdown.test.js              # 답변 마크다운 렌더러(굵게, 목록, 코드, https 링크만, HTML은 글자로)
 node test/browser.test.js               # 크롬에서 출처 표시, 저장, 검색 실패까지 전체 흐름
@@ -152,6 +154,16 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 - **개인정보**: 보관함과 정리 기록은 서비스 키만 읽는다(로그인 사용자도 직접 못 읽음). 합쳐진 기억을 지우거나 "전체 지우기"를 하면 그 원본도 같이 지워지고, 계정을 지워도 같다.
 - SQL: `knowledge/migrations/0008_memory_compaction.sql` (여러 번 실행해도 안전, 지우는 문장 없음). 이 SQL 을 돌리기 전에 Worker 만 올려도 기억은 그대로 동작하고 정리 스위치는 안 보인다.
 
+## 답변 평가 (👍/👎)
+
+로그인한 사용자에게만, 답 아래에 작은 👍/👎가 보인다(`js/feedback.js`). 👎를 누르면 이유 칩(틀림, 출처 이상, 너무 김, 모른다고만 함, 기타)이 나오고 안 골라도 된다. 같은 단추를 다시 누르면 취소한다.
+
+- **저장하는 것**: 평가, 이유, 그 질문 한 줄(300자, 연락처·긴 번호·비밀 값이 보이면 질문은 빼고 평가만 저장), AI에게 넘긴 자료의 글 번호와 점수(최대 5개), 자료를 읽고 답했는지(ok/none/declined/failed), 1등 점수와 기준선. **대화 전체와 답 내용은 보내지도 저장하지도 않는다.** 표는 `kb_feedback`(`knowledge/migrations/0009_answer_feedback.sql`), 사용자와 답 번호당 한 줄이라 다시 누르면 그 줄을 고친다.
+- **동의**: 설정 > 답변 평가에 무엇이 저장되는지 적어 두었고 스위치는 기본 켜짐(평가만)이다. 끄면 단추가 사라지고 서버(`kb_feedback_settings.share`)도 받지 않는다. "내가 남긴 평가 지우기"로 전부 지울 수 있다. 계정을 지우면 같이 지워진다.
+- **누가 읽나**: 쓰기는 Worker(`POST /feedback`, 서비스 키)만 한다. 로그인한 사용자는 자기 행을 읽고 지울 수만 있다(own-rows RLS). 하루 200표까지.
+- **관리자 대시보드**: 설정 > 관리자에 "답변 평가"(전체·최근 7일, 만족 %, 👎 이유별, 자료 상태별, 👎 많은 자료 5개)와 기억 자동 정리 횟수가 숫자로만 나온다. 질문 글은 대시보드에 나오지 않는다. `kb_admin_stats()` 는 0009 가 0006 을 대체해 넓혔다(같은 함수를 다시 만든다).
+- 서버가 준비되기 전(0009 SQL 이나 Worker 를 아직 안 올렸을 때)에는 단추가 아예 안 보인다. 브라우저가 탭마다 한 번 `GET /feedback` 으로 물어 보고, 실패하면 2분 뒤에 다시 물어 본다.
+
 ## 관리자 대시보드
 
 운영 상태(DB 크기와 70%·85% 선, 지식 라이브러리 글·조각 수, 위키백과 넣기 진행, 최근 동기화, 검색 평가 점수, 대화 기억·감시 사용 수)를 한 곳에서 본다. **읽기 전용이고 숫자만** 보여 준다(다른 사람의 기억 내용, 감시 주소, 알림 내용은 읽지 않는다).
@@ -163,7 +175,7 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 
 켜는 순서(Frenchfries777가 직접):
 
-1. Supabase 대시보드 > SQL Editor 에 `knowledge/migrations/0006_admin_stats.sql` 내용을 붙여 넣고 Run.
+1. Supabase 대시보드 > SQL Editor 에 `knowledge/migrations/0006_admin_stats.sql` 내용을 붙여 넣고 Run. (답변 평가를 쓰려면 이어서 `0009_answer_feedback.sql` 도 돌린다. 0009 가 이 함수를 더 넓게 다시 만든다.)
 2. Supabase 대시보드 > Authentication > Users 에서 내 계정 줄의 UID(`xxxxxxxx-xxxx-…`)를 복사.
 3. Cloudflare 대시보드 > Workers > `taloric-knowledge` > Settings > Variables 에 `ADMIN_USER_IDS` = 방금 복사한 UID 를 추가(여러 명이면 쉼표로). 선택: `WIKI_TARGET_DOCS` = 위키백과 목표 글 수(예: 20000)를 넣으면 진행률이 나온다.
 4. Worker 코드(`worker/knowledge/worker.js`)를 다시 올린다(대시보드에 붙여 넣기 또는 `wrangler deploy`).
