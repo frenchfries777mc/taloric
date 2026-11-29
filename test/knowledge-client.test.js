@@ -32,6 +32,13 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   ok(K.sources([R({ title: 'X', url: 'https://frenchfries777.com/x', score: 0.9 }), R({ title: 'Y', url: 'https://frenchfries777.com/y' })]).length === 2, '점수 없는 결과는 유지');
   ok(K.declines('자료에서 찾지 못했어요.') && K.declines('그건 잘 모르겠어요') && !K.declines('방향키로 움직여요.'), '모른다는 답 감지');
   ok(K.sources(null).length === 0, '빈 입력');
+  // 출처 종류: 카드 아이콘에 쓴다
+  const kk = (o) => K.sources([R(o)])[0].kind;
+  ok(kk({}) === 'site', '종류 기본은 사이트 위키');
+  ok(kk({ id: 'wiki/stickseum/guide' }) === 'game' && kk({ id: 'wiki/crownenvoy/x' }) === 'game' && kk({ id: 'wiki/account/community' }) === 'site', '게임 위키 글은 게임, 그 밖은 사이트 위키');
+  ok(kk({ category: '게임', id: 'game/stickseum/card', url: 'https://frenchfries777.com/games/stickseum/' }) === 'game', '게임 소개는 게임');
+  ok(kk({ category: '사이트 안내', id: 'tools/code/card', url: 'https://frenchfries777.com/tools/code/' }) === 'tool' && kk({ category: '사이트 안내', id: 'site/about', url: 'https://frenchfries777.com/about/' }) === 'site', '도구 안내는 도구, 그 밖의 안내는 사이트');
+  ok(kk({ category: 'Wikipedia', url: 'https://ko.wikipedia.org/wiki/x', license: 'CC BY-SA 4.0' }) === 'wp', '위키백과는 wp');
   // 위키백과 주소와 라이선스
   const w = K.sources([R({ title: '수학', url: 'https://ko.wikipedia.org/wiki/%EC%88%98%ED%95%99', license: 'CC BY-SA 4.0' }), R({ title: '가짜1', url: 'https://ko.wikipedia.org.evil.example/wiki/x', license: 'CC' }), R({ title: '가짜2', url: 'http://ko.wikipedia.org/wiki/x' }), R({ title: '가짜3', url: 'https://en.wikipedia.org/wiki/x' }), R({ title: '가짜4', url: 'https://ko.wikipedia.org/w/index.php?x=1' }), R({ title: '나쁜 라이선스', url: 'https://ko.wikipedia.org/wiki/b', license: '<script>alert(1)</script>' })]);
   ok(w.length === 2 && w[0].license === 'CC BY-SA 4.0' && w[1].license === undefined, '위키백과 주소만 통과, 라이선스는 짧은 글자만: ' + JSON.stringify(w));

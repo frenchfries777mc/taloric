@@ -41,7 +41,7 @@
               .map(function (f) { return { name: f.name.slice(0, 80), kind: f.kind === 'image' ? 'image' : 'text' }; });
             // 답 아래 출처(제목과 이 사이트 주소만 다시 불러온다)
             if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && SRC_URL.test(x.url); }).slice(0, 5)
-              .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; return y; });
+              .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
             return o;
           })
         };
@@ -173,34 +173,81 @@
     } else if (role === 'bot' && text && window.TaloricMarkdown) TaloricMarkdown.render(b, text);   // 답변의 마크다운(굵게, 목록, 코드, 링크)을 안전하게 그린다
     else b.textContent = text;
     m.appendChild(b);
+    if (role === 'bot') addAvatar(m);
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
+    else if (role === 'bot' && msg && unknownLike(text, false)) markUnknown(m);   // 저장된 "모르겠어요" 답은 다시 열어도 같은 표정
     thread.appendChild(m);
     return m;
   }
 
-  // 답 아래 출처 줄. 이 사이트와 한국어 위키백과 글의 주소만 링크로 만든다. 위키백과 글은 라이선스 이름(CC BY-SA 4.0)도 같이 보인다.
+  // 말풍선 옆 작은 캐릭터(js/sprite.js). 말풍선 아래 첫 칸(bubble)은 그대로 두고 따로 얹어서, 다른 코드가 node.firstChild 를 말풍선으로 써도 된다.
+  function avatarState(m) {
+    var b = m.firstChild;
+    if (m.classList.contains('typing') && b && !b.textContent) return 'think';
+    return m.classList.contains('unknown') ? 'unknown' : 'idle';
+  }
+  function addAvatar(m) {
+    if (!window.TaloricSprite) return;
+    var av = document.createElement('span');
+    av.className = 'spr sm';
+    m.classList.add('av');
+    m.appendChild(av);
+    TaloricSprite.mount(av, function () { return avatarState(m); }, 1.75);
+  }
+  // 근거를 못 찾아 "모르겠어요"라고 답한 짧은 답: 점선 말풍선과 ? 표정. 출처가 붙은 답이나 긴 답은 해당하지 않는다.
+  function unknownLike(text, hasSources) {
+    var K = window.TaloricKnowledge, t = String(text || '');
+    return !!(K && !hasSources && t.length <= 200 && K.declines(t));
+  }
+  function markUnknown(m) { m.classList.add('info', 'unknown'); }
+
+  // 답 아래 출처 카드. 이 사이트와 한국어 위키백과 글의 주소만 링크로 만든다. 카드에는 종류 아이콘과 종류 이름, 제목, 라이선스(위키백과는 CC BY-SA 4.0)가 보인다.
   var SRC_URL = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/)/, SRC_LIC = /^[A-Za-z0-9 .\-]{1,30}$/;
+  var SRC_KINDS = ['site', 'game', 'tool', 'wp'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia' };
+  var KIND_ICON = {
+    site: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+    game: '<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".9" fill="currentColor"/><circle cx="18.3" cy="14" r=".9" fill="currentColor"/>',
+    tool: '<path d="M14.7 6.3a4 4 0 0 1-5.3 5.3L4 17l3 3 5.4-5.4a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    wp: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'
+  };
+  function srcKind(s) {
+    if (SRC_KINDS.indexOf(s.kind) >= 0) return s.kind;
+    return /^https:\/\/ko\.wikipedia\.org\//.test(String(s.url)) ? 'wp' : 'site';   // 종류가 안 적힌 옛 기록은 주소로 가린다
+  }
+  function kindIcon(kind) {
+    var NS = 'http://www.w3.org/2000/svg', box = document.createElement('span'), svg = document.createElementNS(NS, 'svg');
+    box.className = 'ic';
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '18'); svg.setAttribute('height', '18');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.9');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = KIND_ICON[kind];   // 위의 고정 문자열만 넣는다
+    box.appendChild(svg);
+    return box;
+  }
   function addSources(node, sources) {
     var row = document.createElement('div');
-    row.className = 'sources';
-    var lab = document.createElement('span');
-    lab.className = 'sources-label';
-    lab.textContent = '출처';
-    row.appendChild(lab);
+    row.className = 'sources cards';
     sources.forEach(function (s) {
       if (!s || !SRC_URL.test(String(s.url))) return;
-      var a = document.createElement('a');
-      a.className = 'source-chip';
+      var kind = srcKind(s), a = document.createElement('a');
+      a.className = 'source-chip card t-' + kind;
       a.href = s.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = String(s.title || s.url).slice(0, 60);
       var lic = typeof s.license === 'string' && SRC_LIC.test(s.license) ? s.license : '';
       a.title = String(s.title || s.url) + (lic ? ' (' + lic + ')' : '');
-      if (lic) { var sm = document.createElement('small'); sm.className = 'source-license'; sm.textContent = lic; a.appendChild(sm); }
+      var top = document.createElement('span'), kn = document.createElement('span'), tt = document.createElement('span'), ft = document.createElement('span'), l1 = document.createElement('span'), l2 = document.createElement('span');
+      top.className = 'top'; kn.className = 'kind'; kn.textContent = KIND_NAME[kind];
+      top.appendChild(kindIcon(kind)); top.appendChild(kn);
+      tt.className = 'ttl'; tt.textContent = String(s.title || s.url).slice(0, 60);
+      ft.className = 'lic';
+      if (lic) l1.textContent = lic; else { l1.className = 'none'; l1.textContent = '자체 자료'; }
+      l2.textContent = '↗'; l2.setAttribute('aria-hidden', 'true');
+      ft.appendChild(l1); ft.appendChild(l2);
+      a.appendChild(top); a.appendChild(tt); a.appendChild(ft);
       row.appendChild(a);
     });
-    if (row.children.length > 1) node.appendChild(row);
+    if (row.children.length) node.appendChild(row);
   }
 
   function renderBot(b, t) { if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
@@ -248,7 +295,7 @@
     var node = addBubble('bot', '');
     var bubble = node.firstChild;
     var finish = function () {
-      node.classList.remove('typing');
+      node.classList.remove('live');
       bubble.textContent = full;
       c.messages.push({ role: 'bot', text: full, ts: Date.now() });
       c.updated = Date.now();
@@ -257,7 +304,7 @@
       scrollDown();
     };
     if (reduceMotion) { finish(); return; }
-    node.classList.add('typing');
+    node.classList.add('live');   // 글을 쓰는 동안은 끝에 깜빡이는 블록 커서가 붙는다
     var shown = '', k = 0;
     (function next() {
       if (k >= segs.length) { timers.push(setTimeout(finish, 80)); return; }
@@ -444,19 +491,20 @@
   function persist(c, role, text, sources) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
-    if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { var y = { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; return y; });
+    if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { var y = { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
     c.messages.push(m);
     c.updated = Date.now();
     save();
   }
   window.TaloricApp = {
-    closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, scrollDown: scrollDown, renderHistory: renderHistory,
+    closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
     persistBot: function (c, text, sources) { persist(c, 'bot', text, sources); },
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 
   if (window.TaloricSpinner) TaloricSpinner.watch(thread, reduceMotion);
+  if (window.TaloricSprite) TaloricSprite.setReduce(reduceMotion);
 
   // 감시 알림이 먼저 말을 걸 때 쓰는 문 (설정에서 켠 사람에게만 js/watch.js 가 부른다). 하던 대화가 있으면 화면은 바꾸지 않고 기록에만 넣는다.
   window.TaloricChat = {
