@@ -44,9 +44,12 @@ async function continued(api, base, params, pick) {
   return out;
 }
 
-// "Wikipedia:Vital articles/Level/4/Technology/Foo" 들
+// 진짜 목록 쪽: "Wikipedia:Vital articles/Level 4/Technology" 처럼 띄어쓰기 쓴 이름(옛 "Level/4/..." 이름은 전부 리다이렉트라서 nonredirects 만 본다).
+// 알림·보관·삭제 목록 같은 관리용 쪽은 뺀다.
+const SKIP = /Article alerts|\/Archive|\/Removed|\/Draft|\/Talk|\/Assessment|\/Log|\/Proposals|\/Sandbox|\/$/i;
 async function vitalPages(api, level) {
-  return continued(api, EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level/' + level + '/', aplimit: 'max', apfilterredir: 'nonredirects' }, (j) => (j.query && j.query.allpages || []).map((p) => p.title));
+  const all = await continued(api, EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level ' + level + '/', aplimit: 'max', apfilterredir: 'nonredirects' }, (j) => (j.query && j.query.allpages || []).map((p) => p.title));
+  return all.filter((t) => !SKIP.test(t));
 }
 
 // 한 쪽에서 본문 링크로 걸린 문서(이름공간 0)
@@ -54,9 +57,9 @@ async function pageLinks(api, title) {
   return continued(api, EN, { action: 'query', generator: 'links', titles: title, gpllimit: 'max', gplnamespace: '0', prop: 'info' }, (j) => (j.query && j.query.pages || []).filter((p) => !p.missing).map((p) => p.title));
 }
 
-const TOPICS = { 'people': 'people', 'history': 'history', 'geography': 'geography', 'arts': 'arts', 'philosophy and religion': 'philosophy', 'everyday life': 'everyday', 'society and social sciences': 'society', 'biological and health sciences': 'bio', 'physical sciences': 'physical', 'technology': 'tech', 'mathematics': 'math' };
+const TOPICS = { 'biology and health sciences': 'bio', 'people': 'people', 'history': 'history', 'geography': 'geography', 'arts': 'arts', 'philosophy and religion': 'philosophy', 'everyday life': 'everyday', 'society and social sciences': 'society', 'biological and health sciences': 'bio', 'physical sciences': 'physical', 'technology': 'tech', 'mathematics': 'math' };
 function topicOf(pageTitle) {
-  const m = /Vital articles\/Level\/\d(?:\/([^/]+))?/.exec(pageTitle || '');
+  const m = /Vital articles\/Level[ /]\d(?:\/([^/]+))?/.exec(pageTitle || '');
   const k = m && m[1] ? m[1].toLowerCase() : '';
   return TOPICS[k] || (k ? k.replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '').slice(0, 20) || 'other' : 'other');
 }
