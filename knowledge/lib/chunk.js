@@ -10,24 +10,39 @@ function clean(s) {
     .replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// 표(| 로 시작하는 줄들)가 여러 조각에 걸치면, 아랫 조각은 열 이름 줄이 없어 숫자만 남는다.
+// 그래서 표의 머리글 줄(+ 구분 줄)을 기억해 두었다가 표 중간에서 새로 시작하는 조각 앞에 다시 붙인다(머리글이 200자 넘으면 붙이지 않는다).
+const HDR_MAX = 200;
+const isRow = (ln) => /^\s*\|.*\|\s*$/.test(ln);
+const isSep = (ln) => /^\s*\|[\s:|-]+\|\s*$/.test(ln) && /-/.test(ln);
+
 // 긴 글은 줄 단위로, 한 줄이 너무 길면 문장 단위로 MAX 안으로 나눈다
 function pieces(text, max) {
   max = max || MAX;
-  const lines = [];
-  text.split('\n').forEach((ln) => {
+  const src = text.split('\n');
+  const lines = [];   // { t: 줄, hdr: 이 줄이 속한 표의 머리글(표 본문 줄일 때만) }
+  let hdr = '';
+  src.forEach((ln, i) => {
+    let own = '';
+    if (isRow(ln)) {
+      if (isSep(ln)) own = '';
+      else if (!hdr && i + 1 < src.length && isSep(src[i + 1])) hdr = ln + '\n' + src[i + 1];   // 이 줄이 표 머리글
+      else if (hdr) own = hdr;                                                                    // 표 본문 줄
+    } else hdr = '';
     while (ln.length > max) {
       let cut = Math.max(ln.lastIndexOf('. ', max), ln.lastIndexOf('다. ', max), ln.lastIndexOf('。', max));
       if (cut < 80) cut = max; else cut += 1;
-      lines.push(ln.slice(0, cut).trim());
+      lines.push({ t: ln.slice(0, cut).trim(), hdr: own });
       ln = ln.slice(cut).trim();
     }
-    lines.push(ln);
+    lines.push({ t: ln, hdr: own });
   });
   const out = [];
   let cur = '';
-  lines.forEach((ln) => {
-    if (cur && (cur + '\n' + ln).length > max) { out.push(cur.trim()); cur = ''; }
-    cur += (cur ? '\n' : '') + ln;
+  lines.forEach((l) => {
+    if (cur && (cur + '\n' + l.t).length > max) { out.push(cur.trim()); cur = ''; }
+    if (!cur && l.hdr && l.hdr.length <= HDR_MAX) cur = l.hdr;   // 표 중간에서 새 조각이 시작되면 머리글을 먼저 붙인다
+    cur += (cur ? '\n' : '') + l.t;
   });
   if (cur.trim()) out.push(cur.trim());
   return out.filter((p) => p.length >= 25);
