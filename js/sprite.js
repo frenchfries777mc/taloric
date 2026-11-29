@@ -1,24 +1,20 @@
 'use strict';
 // 캐릭터 표정: assets/character-16.png 의 16x16 도트 그림에서 눈과 가운데 화면만 바꿔 그린다.
-//   idle(기본: 가끔 깜빡), wait(대기: 가운데 커서가 깜빡), think(생각 중: 눈을 가늘게, 가운데에서 - \ | / 가 돈다), unknown(모르겠어요: 눈이 짝짝이, 머리 위 ?)
+//   idle(기본: 가끔 깜빡), wait(대기: 가운데 커서가 깜빡), unknown(모르겠어요: 눈이 짝짝이, 머리 위 ?)
+//   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 돋보기), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표)
 //   답 신뢰도 표정(근거 보기의 신뢰도와 같은 값): happy(근거 충분: 웃는 눈과 웃는 화면), tilt(일부 추측: 눈 높이가 달라 갸웃, 비스듬한 화면), shy(모름: 눈을 내리깔고 볼이 붉음)
 // 말풍선 옆 작은 아바타로 쓰고, 상태는 mount 에 넘긴 함수가 돌려준다(말풍선 상태가 바뀌면 다음 틱에 표정이 바뀐다).
 (function (root) {
+  var FR = (typeof module === 'object' && module.exports) ? require('./sprite-frames.js') : (root.TaloricSpriteFrames || { COL: {}, TICKS: {}, STILL: {}, FRAMES: {} });
   var BASE = ['...GGG....GGG...', '...GGG....GGG...', '..LLKG....GKLL..', 'GGLLKGGGGGGKLLGG', 'GGKKKKKKKKKKKKKG', 'GGGGKLLLLLLKGGGG', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', 'GGGGKLLLLLLKGGGG', 'GGKKKKKKKKKKKKKG', 'GGGGKGGGGGGKGGGG', '...GKG....GKG...', '...GKG....GKG...', '...GGG....GGG...'];
   var COL = { G: '#22b14c', K: '#b5e61d', L: '#000000', B: '#0f7a2f', R: '#ff8fa3' };
-  var STATES = ['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy'];
+  var STATES = ['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy', 'search', 'code', 'sound'];
+  Object.keys(FR.COL).forEach(function (k) { COL[k] = FR.COL[k]; });
   // 신뢰도 표정은 화면 읽기 프로그램에도 알린다(그림 자체는 aria-hidden)
   var FACE_LABEL = { happy: '근거 충분', tilt: '일부 추측', shy: '모름' };
   // 신뢰도 수준(evidence.js 의 high/part/none)을 표정으로
   var FACE_OF = { high: 'happy', part: 'tilt', none: 'shy' };
   var MS = 140;
-  // 가운데 화면(4x4)에서 도는 모양: - \ | /
-  var SPIN = [
-    [[6, 7], [7, 7], [8, 7], [9, 7], [6, 8], [7, 8], [8, 8], [9, 8]],
-    [[6, 6], [7, 7], [8, 8], [9, 9], [6, 7], [7, 8], [8, 9]],
-    [[7, 6], [8, 6], [7, 7], [8, 7], [7, 8], [8, 8], [7, 9], [8, 9]],
-    [[9, 6], [8, 7], [7, 8], [6, 9], [9, 7], [8, 8], [7, 9]]
-  ];
   var TILT = [[6, 9], [7, 8], [8, 8], [9, 7]];
   var WAVE = [[6, 8], [7, 9], [8, 8], [9, 9]];
 
@@ -31,13 +27,16 @@
     var blink = !reduce && (f % 24) === 23;
     if (state === 'idle') return blink ? 'b' : 'o';
     if (state === 'wait') return (blink ? 'b' : 'o') + ((reduce || (f % 8) < 5) ? 'c' : '-');
-    if (state === 'think') return String(((f % 4) + 4) % 4);
+    var fr = FR.FRAMES[state];
+    if (fr) return reduce ? String(FR.STILL[state] || 0) : String(Math.floor(f / (FR.TICKS[state] || 2)) % fr.length);   // 일하는 상태: 프레임 번호(모션 줄이기면 정해 둔 한 장)
     return state === 'unknown' ? 'u' : 'f';   // happy, tilt, shy 는 움직이지 않는 한 모양
   }
 
   // 글자 열 16줄(G 초록, K 라임, L 검정, B 진한 초록, . 비어 있음)
   function grid(state, v) {
     state = okState(state);
+    var fr = FR.FRAMES[state];
+    if (fr) return fr[Number(v) || 0].slice();
     var g = BASE.map(function (r) { return r.split(''); });
     var set = function (x, y, c) { g[y][x] = c; };
     var lidL = function () { set(2, 2, '.'); set(3, 2, '.'); };
@@ -46,7 +45,6 @@
       if (v.charAt(0) === 'b') { lidL(); lidR(); }
     }
     if (state === 'wait' && v.charAt(1) === 'c') [[7, 7], [8, 7], [7, 8], [8, 8]].forEach(function (p) { set(p[0], p[1], 'B'); });
-    if (state === 'think') { lidL(); lidR(); SPIN[Number(v) || 0].forEach(function (p) { set(p[0], p[1], 'B'); }); }
     if (state === 'unknown') { lidR(); WAVE.forEach(function (p) { set(p[0], p[1], 'B'); }); }
     if (state === 'happy') {   // 웃는 눈 ^ ^ 과 웃는 화면 ◡
       [[2, 2], [13, 2]].forEach(function (p) { set(p[0], p[1], '.'); });

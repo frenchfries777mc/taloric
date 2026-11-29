@@ -4,7 +4,7 @@ const assert = require('assert');
 const S = require('../js/sprite.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy', '표정 7종(기본 4 + 신뢰도 3)');
+ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy,search,code,sound', '표정 7종(기본 4 + 신뢰도 3) + 일하는 상태 3종(생각 중은 기본 4에 포함)');
 ok(S.BASE.length === 16 && S.BASE.every((r) => r.length === 16), '16x16');
 const diff = (a, b) => { let d = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (a[y][x] !== b[y][x]) d++; return d; };
 const idle = S.grid('idle', 'o');
@@ -12,20 +12,34 @@ ok(diff(idle, S.BASE) === 0, '기본은 원본 그대로');
 ok(diff(S.grid('idle', 'b'), S.BASE) === 4 && S.grid('idle', 'b')[2].slice(2, 4) === '..' && S.grid('idle', 'b')[2].slice(12, 14) === '..', '깜빡임은 눈 윗줄만 지움');
 const wait = S.grid('wait', 'oc');
 ok(diff(wait, S.BASE) === 4 && wait[7][7] === 'B' && wait[8][8] === 'B' && diff(S.grid('wait', 'o-'), S.BASE) === 0, '대기: 가운데 커서가 깜빡');
-const frames = [0, 1, 2, 3].map((i) => S.grid('think', String(i)));
-ok(new Set(frames.map((g) => g.join(''))).size === 4, '생각 중: 가운데에서 네 모양(- \\ | /)이 돈다');
-ok(frames.every((g) => g[2].slice(2, 4) === '..' && g[2].slice(12, 14) === '..'), '생각 중: 눈을 가늘게');
+// 일하는 상태 4가지(search, think, code, sound): 각각 서로 다른 4프레임이고, 16x16에 들어가는 글자만 쓴다
+const work = ['search', 'think', 'code', 'sound'];
+work.forEach((st) => {
+  const fr = [0, 1, 2, 3].map((i) => S.grid(st, String(i)));
+  ok(new Set(fr.map((g) => g.join(''))).size === 4, st + ': 네 프레임이 모두 다름');
+  ok(fr.every((g) => g.length === 16 && g.every((r) => r.length === 16 && /^[.A-Z]+$/.test(r))), st + ': 16x16');
+  ok(fr.every((g) => g.join('').split('').every((c) => c === '.' || S.COL[c])), st + ': 쓰는 글자마다 색이 있음');
+  ok(fr.every((g) => g.join('') !== S.BASE.join('')), st + ': 기본 모습과 다름');
+  ok(S.svgInner(st, '2').includes('<rect') && !S.svgInner(st, '2').includes('undefined'), st + ': 그림 만들기');
+  // 프레임 번호: 틱이 지나면 다음 프레임, 한 바퀴 돌면 처음으로, 모션 줄이기면 정해 둔 한 장에서 안 움직임
+  const seq = []; for (let f = 0; f < 40; f++) seq.push(S.variant(st, f, false));
+  ok(new Set(seq).size === 4 && seq[0] === '0' && seq.every((v, i) => i === 0 || v === seq[i - 1] || Number(v) === (Number(seq[i - 1]) + 1) % 4), st + ': 0,1,2,3 순서로 반복');
+  const still = new Set(); for (let f = 0; f < 40; f++) still.add(S.variant(st, f, true));
+  ok(still.size === 1, st + ': 모션 줄이기면 한 장');
+});
+ok(S.grid('think', '1').join('') !== S.grid('think', '0').join('') && S.grid('think', '0')[7][6] === 'B', '생각 중: 화면에서 - \\ | / 가 도는 것은 그대로');
+ok(S.grid('code', '0')[6][9] === 'L' && S.grid('code', '0')[6][6] === 'K', '코드 실행 중: 검은 화면에 라임 코드 줄');
 const unk = S.grid('unknown', 'u');
 ok(unk[2].slice(2, 4) === 'LL' && unk[2].slice(12, 14) === '..' && unk[8][6] === 'B' && unk[9][7] === 'B', '모르겠어요: 눈이 짝짝이, 가운데는 물결');
 // 눈과 가운데 화면 밖은 어떤 표정에서도 원본과 같다
 const inside = (x, y) => (y <= 3 && (x <= 4 || x >= 11)) || (x >= 6 && x <= 9 && y >= 6 && y <= 9) || (y === 5 && (x === 1 || x === 2 || x === 13 || x === 14));
-['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy'].forEach((st) => ['o', 'b', 'oc', 'bc', '0', '2', 'u', 'f'].forEach((v) => {
+['idle', 'wait', 'unknown', 'happy', 'tilt', 'shy'].forEach((st) => ['o', 'b', 'oc', 'bc', '0', '2', 'u', 'f'].forEach((v) => {
   const g = S.grid(st, v);
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!inside(x, y)) assert.strictEqual(g[y][x], S.BASE[y][x]);
 }));
 n++;
 ok(S.variant('idle', 23, false) === 'b' && S.variant('idle', 22, false) === 'o' && S.variant('idle', 23, true) === 'o', '깜빡임은 24틱에 한 번, 모션 줄이기면 없음');
-ok(S.variant('think', 5, false) === '1' && S.variant('think', 5, true) === '0', '생각 중 모양 번호, 모션 줄이기면 첫 모양');
+ok(S.variant('think', 5, false) === '1' && S.variant('think', 5, true) === '1', '생각 중 모양 번호(3틱마다), 모션 줄이기면 정해 둔 한 장');
 ok(S.svgInner('idle', 'o').includes('<rect') && !S.svgInner('idle', 'o').includes('undefined'), '그림 만들기');
 ok(S.variant('nope', 0, false) === S.variant('idle', 0, false), '모르는 표정은 기본으로');
 // 신뢰도 표정: 세 가지가 서로 다르고, 신뢰도 수준과 1:1로 이어진다
