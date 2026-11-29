@@ -35,7 +35,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           IN_ONLY: ${{ inputs.only }}
-        run: node knowledge/eval/run.js --only "${IN_ONLY:-both}" --out eval-result.json
+        run: node knowledge/eval/run.js --only "${IN_ONLY:-both}" --out eval-result.json --record
       - uses: actions/upload-artifact@v4
         with:
           name: eval-result

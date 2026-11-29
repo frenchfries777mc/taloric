@@ -5,6 +5,7 @@
 // 하는 일은 검색과 사용자 기억 저장이다. AI 답변은 부르지 않는다(검색 결과는 어떤 모델에도 그대로 쓸 수 있는 JSON 이다).
 // 공개 글(visibility = public)만 돌려주고, 서비스 키는 이 Worker 안에만 있다.
 // 기억(/memory, 선택 변수 MEM_MIN_SCORE 기본 0.55, SUPABASE_PUBLISHABLE_KEY): 로그인 토큰을 Supabase 에 물어 확인한 사용자 번호로만 읽고 쓴다(요청 본문의 사용자 번호는 쓰지 않는다).
+// 관리자 대시보드(/admin/overview, 읽기 전용, 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 ADMIN_USER_IDS 에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
 // 이 파일 하나로 올라가게 두었다(대시보드에 붙여 넣어도 된다).
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
@@ -214,6 +215,55 @@ export async function recallMemories(env, uid, qVec, minScore) {
   return out.slice(0, MEM_PINS + 3);
 }
 
+// ---- 관리자 대시보드 (읽기 전용) ----
+export const adminIds = (env) => String((env && env.ADMIN_USER_IDS) || '').split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter((x) => UUID.test(x));
+const MB_ = 1048576;
+const n0 = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
+// 실행 기록의 요약에서 숫자·참거짓·짧은 글만 남긴다(긴 목록이나 안쪽 객체는 버린다).
+export function slimSummary(s) {
+  const o = {};
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return o;
+  Object.keys(s).slice(0, 40).forEach((k) => { const v = s[k]; if (typeof v === 'number' && Number.isFinite(v)) o[k] = v; else if (typeof v === 'boolean') o[k] = v; else if (typeof v === 'string') o[k] = v.slice(0, 120); else if (Array.isArray(v)) o[k + 'Count'] = v.length; });
+  return o;
+}
+// DB 가 돌려준 숫자 묶음을 화면에 맞게 다듬는다(순수 함수라 따로 시험한다).
+export function shapeOverview(raw, env) {
+  raw = raw || {};
+  const limitMb = Math.max(num(env && env.DB_LIMIT_MB, 500), 1), bytes = n0(raw.db_bytes), pct = Math.round(bytes / (limitMb * MB_) * 1000) / 10;
+  const pend = raw.pending && typeof raw.pending === 'object' ? raw.pending : {};
+  const cats = (Array.isArray(raw.docs) ? raw.docs : []).slice(0, 30).map((d) => ({ category: String(d.category || '').slice(0, 20), docs: n0(d.docs), chunks: n0(d.chunks), pending: n0(pend[d.category]), lastSync: typeof d.last_sync === 'string' ? d.last_sync : null }));
+  const sum = (k) => cats.reduce((a, c) => a + c[k], 0);
+  const wiki = cats.find((c) => c.category === 'wikipedia'), target = Math.floor(num(env && env.WIKI_TARGET_DOCS, 0));
+  const out = {
+    admin: true, at: new Date().toISOString(),
+    db: { bytes, mb: Math.round(bytes / MB_ * 10) / 10, limitMb, pct, level: pct >= 85 ? 'stop' : pct >= 70 ? 'plan' : 'ok' },
+    library: { docs: sum('docs'), chunks: sum('chunks'), pending: sum('pending'), categories: cats },
+    wikipedia: wiki ? { docs: wiki.docs, chunks: wiki.chunks, pending: wiki.pending, target: target || null, pct: target ? Math.min(Math.round(wiki.docs / target * 1000) / 10, 100) : null, lastSync: wiki.lastSync } : null,
+    runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(0, 8).map((r) => ({ at: typeof r.at === 'string' ? r.at : null, source: String(r.source || '').slice(0, 120), summary: slimSummary(r.summary) })),
+    users: n0(raw.users)
+  };
+  const ev = raw.eval && raw.eval.summary;
+  if (ev && Array.isArray(ev.results)) out.eval = { at: typeof raw.eval.at === 'string' ? raw.eval.at : null, results: ev.results.slice(0, 8).map((x) => ({ name: String(x.name || '').slice(0, 60), n: n0(x.n), hit1: x.hit1 == null ? null : n0(x.hit1), hit5: x.hit5 == null ? null : n0(x.hit5), mrr: x.mrr == null ? null : n0(x.mrr), auc: x.auc == null ? null : n0(x.auc) })) };
+  else out.eval = null;
+  const pick2 = (o, keys) => { if (!o || typeof o !== 'object') return null; const r = {}; keys.forEach((k) => { r[k] = n0(o[k]); }); return r; };
+  out.memory = pick2(raw.memory, ['users_on', 'users_with_items', 'items', 'auto_items']);
+  out.watcher = pick2(raw.watcher, ['users', 'watches', 'active', 'paused', 'unreadable', 'notifications', 'unread']);
+  out.usage = pick2(raw.usage, ['today_calls', 'today_micro', 'month_calls', 'month_micro']);
+  return out;
+}
+async function adminApi(req, env, parts) {
+  if (req.method !== 'GET') return reply(req, { error: 'method' }, 405);
+  if (parts.length !== 2 || parts[1] !== 'overview') return reply(req, { error: 'not found' }, 404);
+  const ids = adminIds(env);
+  if (!ids.length) return reply(req, { error: 'not found' }, 404);   // 설정 전에는 아무에게도 열리지 않는다
+  const uid = await authUser(req, env);
+  if (!uid) return reply(req, { error: 'auth' }, 401);
+  if (!ids.includes(uid.toLowerCase())) return reply(req, { error: 'not found' }, 404);   // 관리자가 아니면 있는지도 알려 주지 않는다
+  if (new URL(req.url).searchParams.get('probe') === '1') return reply(req, { admin: true });
+  const raw = await rest(env, 'rpc/kb_admin_stats', { method: 'POST', body: {} });
+  return reply(req, shapeOverview(raw, env));
+}
+
 async function readBody(req) {
   if (parseInt(req.headers.get('content-length') || '0', 10) > 4000) return { err: 413 };
   try { const b = await req.json(); return b && typeof b === 'object' ? { b } : { err: 400 }; } catch (e) { return { err: 400 }; }
@@ -316,15 +366,19 @@ export default {
     if (!originOk(origin, env)) return new Response(JSON.stringify({ error: 'origin' }), { status: 403, headers: { 'content-type': 'application/json' } });
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
     const isMemory = parts[0] === 'memory';
-    if (!isMemory && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
-    if (!isMemory && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.AI || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return reply(req, { error: 'off' }, 503);
+    const isAdmin = parts[0] === 'admin';
+    if (!isMemory && !isAdmin && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isAdmin && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
 
+    if (isAdmin) {
+      try { return await adminApi(req, env, parts); } catch (e) { return reply(req, { error: 'admin' }, 502); }
+    }
     if (isMemory) {
       try { return await memoryApi(req, env, parts); } catch (e) { return reply(req, { error: 'memory' }, 502); }
     }
