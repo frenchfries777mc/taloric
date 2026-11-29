@@ -110,3 +110,13 @@ tick (5분마다)
 | `TALORIC_SITE_FORCE` | 없음 | `1` 이면 파일 속 글이 20% 넘게 줄어도 받아들임 |
 
 시험: `node --test supabase/functions/_shared/tests/*.test.mjs` (사이트 소식은 `site.test.mjs`), 화면은 `node test/sitewatch.test.js` (Playwright).
+
+## 목표 (설정 > 목표)
+
+감시와 별개라서 먼저 적용할 것이 없어요(감시 연결을 쓰려면 감시 표가 있어야 해요). 함수 배포도 필요 없어요: 화면이 Supabase에 직접 읽고 써요(행 단위 보안: 내 행만).
+
+- **올리기**: SQL Editor에 `supabase/migrations/20261129020000_taloric_goals.sql` 전체를 붙여 넣고 Run. 여러 번 실행해도 안전하고 데이터를 지우는 문장이 없어요. 표 4개(`taloric_goal_settings`, `taloric_goals`, `taloric_goal_steps`, `taloric_goal_links`)와 함수 2개만 만들어요.
+- **확인**: `select tablename, rowsecurity from pg_tables where tablename like 'taloric_goal%' order by 1;` 이 4줄 모두 `rowsecurity = true` 면 돼요. 사이트를 새로고침하고 로그인하면 설정에 **목표** 탭이 생겨요(기본은 꺼짐).
+- **한도**: 목표 12개, 목표당 단계 12개와 연결 8개(트리거 `taloric_goal_guard`). 바꾸려면 그 함수의 숫자와 `js/goals.js`의 `LIMITS`를 같이 고쳐요.
+- **끄기**: 이 기능에 서버 크론이나 비용은 없어요(AI는 사용자가 누를 때만 ff-ai로 한 번). 사람마다 설정에서 끄거나, 전체를 멈추려면 SQL `update taloric_goal_settings set enabled = false;`.
+
