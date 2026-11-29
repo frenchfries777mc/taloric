@@ -48,3 +48,9 @@
 @media (max-width: 760px) {
   .wp-inner { padding-top: 64px; }
 }
+
+/* 설정 > 사이트 소식 */
+.sw-count { margin: 12px 0 4px; color: var(--muted); font-size: .8125rem; }
+.sw-empty, .sw-help { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+.sw-help { margin: 14px 0; }
+.sw[disabled] { opacity: .5; cursor: default; }
