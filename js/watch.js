@@ -3,8 +3,8 @@
 
   // 감시와 알림 화면. 로그인한 사람에게만, 서버(Supabase)에 감시 표가 준비돼 있을 때만 단추가 나타난다.
   // 모든 글자는 textContent 로만 넣는다(알림 글에는 웹페이지에서 온 글자가 섞여 있을 수 있어서).
-  var A = window.TaloricAuth;
-  if (!A) return;
+  var A = window.TaloricAuth, Act = window.TaloricActions;
+  if (!A || !Act) return;   // 승인 창과 활동 기록(js/actions.js)이 없으면 지우기·만들기를 막아 둔다
 
   var LIMIT = 5;                       // 서버가 지키는 값과 같게 (taloric_watch_limit)
   var WATCH_COLS = 'id,url,intent,status,unreadable_reason,last_checked_at,last_change_at,created_at';
@@ -16,7 +16,7 @@
       notifsEl = $('wNotifs'), listEl = $('wList'), readAll = $('wReadAll'), proactive = $('wProactive');
   if (!btn || !panel) return;
 
-  var available = false, watches = [], notifs = [], timers = { badge: null, panel: null }, confirmTimer = null;
+  var available = false, watches = [], notifs = [], timers = { badge: null, panel: null };
 
   function db() { return A.client(); }
   function signedIn() { return !!A.state().signedIn; }
@@ -138,12 +138,6 @@
     return '지켜보는 중 · 마지막 확인 ' + ago(w.last_checked_at) + (w.last_change_at ? ' · 마지막 알림 ' + ago(w.last_change_at) : '');
   }
 
-  function resetConfirm() {
-    clearTimeout(confirmTimer);
-    var b = listEl.querySelectorAll('.wp-btn.confirm');
-    for (var i = 0; i < b.length; i++) { b[i].classList.remove('confirm'); b[i].textContent = '삭제'; }
-  }
-
   function act(promise, okText) {
     return promise.then(function (r) {
       if (r && r.error) { say(errText(r.error), true); return; }
@@ -151,6 +145,29 @@
       return load();
     }).catch(function (e) { say(errText(e), true); });
   }
+
+  function check(r) { if (r && r.error) throw r.error; return r; }
+
+  // 활동 기록에서 되돌리기 (새로고침 뒤에도 되도록 저장된 내용만 쓴다)
+  function after() { if (!panel.hidden) load(); }
+  function rpcErr(r) { if (r && r.error) throw new Error(errText(r.error)); return r; }
+  Act.register('watch.create', { undo: function (e) {
+    return db().then(function (c) { return c.rpc('taloric_delete_watch', { p_id: e.after && e.after.id }); }).then(rpcErr).then(after);
+  } });
+  Act.register('watch.delete', { undo: function (e) {
+    var b = e.before || {};
+    if (!b.url || !b.intent) return Promise.reject(new Error('되돌릴 내용이 없어요.'));
+    return db().then(function (c) {
+      return c.rpc('taloric_create_watch', { p_url: b.url, p_intent: b.intent }).then(rpcErr).then(function (r) {
+        return b.status === 'paused' && r.data ? c.rpc('taloric_set_watch_state', { p_id: r.data, p_action: 'pause' }) : r;
+      });
+    }).then(after);
+  } });
+  Act.register('watch.state', { undo: function (e) {
+    var a = e.after || {};
+    if (!a.id || (a.action !== 'pause' && a.action !== 'resume')) return Promise.reject(new Error('되돌릴 내용이 없어요.'));
+    return db().then(function (c) { return c.rpc('taloric_set_watch_state', { p_id: a.id, p_action: a.action === 'pause' ? 'resume' : 'pause' }); }).then(rpcErr).then(after);
+  } });
 
   function renderWatches() {
     listEl.textContent = '';
@@ -171,19 +188,22 @@
         return b;
       }
       var rpc = function (action) { return db().then(function (c) { return c.rpc('taloric_set_watch_state', { p_id: w.id, p_action: action }); }); };
-      if (w.status === 'active') add('일시정지', function () { act(rpc('pause')); });
-      if (w.status === 'paused') add('다시 시작', function () { act(rpc('resume')); });
+      // 멈추기와 다시 시작은 가벼운 일이라 바로 하고, 방금 한 일 아래에 "되돌리기"가 뜬다
+      function toggleState(action) {
+        Act.run({ kind: 'watch.state', label: (action === 'pause' ? '감시를 멈췄어요: ' : '감시를 다시 시작했어요: ') + host(w.url),
+          before: { id: w.id, action: action === 'pause' ? 'resume' : 'pause' }, after: { id: w.id, action: action },
+          act: function () { return rpc(action).then(check); } }).then(function () { return load(); }, function (e) { say(errText(e), true); });
+      }
+      if (w.status === 'active') add('일시정지', function () { toggleState('pause'); });
+      if (w.status === 'paused') add('다시 시작', function () { toggleState('resume'); });
       if (w.status === 'unreadable') add('지금 다시 확인', function () { act(rpc('recheck'), '다시 확인할게요. 5분 안에 결과를 알려 드려요.'); });
-      var del = add('삭제', function () {
-        if (!del.classList.contains('confirm')) {
-          resetConfirm();
-          del.classList.add('confirm');
-          del.textContent = '정말 삭제?';
-          confirmTimer = setTimeout(resetConfirm, 3000);
-          return;
-        }
-        act(db().then(function (c) { return c.rpc('taloric_delete_watch', { p_id: w.id }); }), '지웠어요.');
-      });
+      add('삭제', function () {
+        Act.run({ kind: 'watch.delete', label: '감시를 지웠어요: ' + host(w.url), before: { url: w.url, intent: w.intent, status: w.status },
+          preview: { title: '이 감시를 지울까요?', rows: [['주소', w.url], ['알릴 조건', w.intent], ['상태', statusText(w)]],
+            note: '이 감시로 받은 알림도 함께 사라져요. 되돌리면 같은 주소와 조건으로 감시를 새로 만들어요(지난 알림은 돌아오지 않고, 감시가 ' + LIMIT + '개로 꽉 차 있으면 만들 수 없어요).', okLabel: '지우기' },
+          act: function () { return db().then(function (c) { return c.rpc('taloric_delete_watch', { p_id: w.id }); }).then(check); } })
+          .then(function (r) { if (r.ok) say('지웠어요.'); return load(); }, function (e) { say(errText(e), true); });
+      }, 'danger');
       li.appendChild(row);
       listEl.appendChild(li);
     });
@@ -221,7 +241,6 @@
     panel.hidden = true;
     btn.setAttribute('aria-expanded', 'false');
     clearInterval(timers.panel);
-    resetConfirm();
   }
 
   btn.addEventListener('click', function () { if (panel.hidden) openPanel(); else closePanel(); });
@@ -248,14 +267,18 @@
     if (!ok) { say('http나 https로 시작하는 웹 주소를 넣어 주세요.', true); return; }
     if (!t) { say('언제 알려 드릴지 한 줄로 적어 주세요.', true); return; }
     submit.disabled = true;
-    say('만드는 중…');
-    db().then(function (c) { return c.rpc('taloric_create_watch', { p_url: u, p_intent: t }); }).then(function (r) {
-      submit.disabled = false;
-      if (r.error) { say(errText(r.error), true); return; }
-      urlIn.value = ''; intentIn.value = '';
-      say('만들었어요. 5분 안에 첫 확인을 하고 알림함에 알려 드려요.');
-      load();
-    }).catch(function (er) { submit.disabled = false; say(errText(er), true); });
+    say('');
+    Act.run({ kind: 'watch.create', label: '감시를 만들었어요: ' + host(u),
+      preview: { title: '이 페이지를 지켜볼까요?', rows: [['주소', u], ['알릴 조건', t], ['확인 간격', '6시간 이상마다 (첫 확인은 5분 안에)'], ['개수', (watches.length + 1) + ' / ' + LIMIT]],
+        note: 'Taloric 서버가 이 주소를 읽어요(읽기만 하고, 로그인이 필요한 곳은 못 읽어요). 바뀐 곳이 있으면 AI가 조건에 맞는지 판단해서 비용이 조금 들어요.', okLabel: '만들기' },
+      act: function () { say('만드는 중…'); return db().then(function (c) { return c.rpc('taloric_create_watch', { p_url: u, p_intent: t }); }).then(check).then(function (r) { return { after: { id: r.data, url: u, intent: t } }; }); } })
+      .then(function (r) {
+        submit.disabled = false;
+        if (r.cancelled) { say(''); return; }
+        urlIn.value = ''; intentIn.value = '';
+        say('만들었어요. 5분 안에 첫 확인을 하고 알림함에 알려 드려요.');
+        load();
+      }, function (er) { submit.disabled = false; say(errText(er), true); });
   });
 
   proactive.addEventListener('change', function () {
