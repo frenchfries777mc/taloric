@@ -245,18 +245,27 @@
             if (docs) TaloricArtifact.sync(node, P.files, true);
             if (!found && !docs && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
             var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
-            var saved = App.persistBot(c, text, found, docs, ev, act); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
+            var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
+            var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
             if (docs && saved && Act) docs.forEach(function (d, i) {   // 만든 파일 카드마다 기록(되돌리기 = 카드와 저장된 내용 지우기). 토스트는 마지막 한 번만
-              Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: saved.conv, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
+              Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
+            if (evFound && !declined && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다)
+            if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
           }
         }
         node = null; text = ''; found = null; evFound = null;
       },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },
-      approve: approve, wrote: wrote
+      approve: approve, wrote: wrote,
+      // 코드 계산 카드(js/runner.js): 계산하는 동안 "계산하는 중", 끝나면 결과. 코드는 "코드 보기"에서만 보인다
+      runStart: function (info) {
+        var Rn = window.TaloricRunner; if (!Rn) return null;
+        var rc = Rn.card(info); App.thread.appendChild(rc.el); App.scrollDown();
+        return { state: rc.state, done: function (res) { rc.done(res); App.persistNote && App.persistNote('계산했어요' + (info.purpose ? ': ' + info.purpose : '') + '\n' + Rn.format(res).slice(0, 400)); App.scrollDown(); } };
+      }
     };
     return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal }).then(function () {}, function (e) {
       if (status) { status.stop(); status = null; }

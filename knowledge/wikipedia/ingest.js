@@ -125,7 +125,8 @@ if (require.main === module) {
     const sum = await ingest(plan, {
       api, existing,
       embed256: (t) => embedGemma(t, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
-      upsert: (d, c) => sb.upsertDoc(d, c), dbBytes: () => sb.dbBytes(), log: console.log
+      upsert: async (d, c) => { for (let a = 0; ; a++) { try { return await sb.upsertDoc(d, c); } catch (e) { if (a >= 3 || !/57014|timeout|HTTP 5\d\d/.test(String(e.message))) throw e; await new Promise((r) => setTimeout(r, 4000 * (a + 1))); } } },
+      dbBytes: () => sb.dbBytes(), log: console.log
     }, { dryRun: a.includes('--dry-run'), approve: arg('--approve', ''), overCap: a.includes('--over-cap'), maxDocs: Number(arg('--max-docs', 0)) || 0 });
     const md = summaryMd(sum, plan.hash);
     console.log(md);
