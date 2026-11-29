@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/watch.css">
+<link rel="stylesheet" href="css/goals.css">
 <script src="js/theme.js"></script>
 </head>
 <body>
@@ -188,6 +189,12 @@
           <p>문서, 코드, 표를 부탁하면 AI가 대화 안에 파일 카드로 만들어 줘요. 카드에서 내용을 보고, 복사하고, 내려받을 수 있어요. 자동으로 내려받지는 않아요.</p>
           <div class="row"><div class="t"><b>파일 카드로 받기</b><span id="filesNote"></span></div><button class="sw" id="filesSw" type="button" role="switch" aria-checked="true" aria-label="파일 카드로 받기"></button></div>
         </section>
+        <section class="pane" id="paneCode" data-title="코드 계산" role="tabpanel">
+          <h4>코드 계산</h4>
+          <p>정확한 계산이 필요하면 AI가 짧은 코드를 써서 이 브라우저 안의 격리된 곳에서 돌려요. 인터넷, 내 파일, 로그인 정보에는 닿지 못하고 5초가 지나면 멈춰요. 대화에는 계산 결과가 카드로 뜨고, "코드 보기"를 누르면 코드가 보여요.</p>
+          <div class="row"><div class="t"><b>코드로 계산하기</b><span id="codeNote"></span></div><button class="sw" id="codeSw" type="button" role="switch" aria-checked="true" aria-label="코드로 계산하기"></button></div>
+          <div class="row"><div class="t"><b>파이썬도 쓰기</b><span id="codePyNote"></span></div><button class="sw" id="codePySw" type="button" role="switch" aria-checked="false" aria-label="파이썬도 쓰기"></button></div>
+        </section>
         <section class="pane" id="paneEvidence" data-title="근거 보기" role="tabpanel">
           <h4>근거 보기</h4>
           <p>답 아래 "근거 보기"를 누르면 AI가 읽은 자료 조각, 비슷한 정도 점수, 라이선스를 볼 수 있어요. 자료를 못 찾았을 때는 "자료 없이 답함"으로 알려 줘요.</p>
@@ -196,12 +203,18 @@
           <div class="row"><div class="t"><b>이전 답과 달라요 알림</b><span id="diffNote"></span></div><button class="sw" id="diffSw" type="button" role="switch" aria-checked="true" aria-label="이전 답과 달라요 알림"></button></div>
           <div class="row"><div class="t"><b>근거 약한 문장 점검</b><span id="chkNote"></span></div><button class="sw" id="chkSw" type="button" role="switch" aria-checked="false" aria-label="근거 약한 문장 점검"></button></div>
         </section>
+        <section class="pane" id="paneIntent" data-title="큰 작업 확인" role="tabpanel">
+          <h4>큰 작업 확인</h4>
+          <p>폴더를 고치거나 파일을 만드는 것처럼 큰 부탁은, 시작하기 전에 "이렇게 이해했어요"를 먼저 보여 드리고 [맞아요]를 받아요. 짧은 질문과 대화에는 나오지 않아요. 이 확인은 AI를 부르지 않는 간단한 규칙으로 해서 돈이 들지 않아요.</p>
+          <div class="row"><div class="t"><b>큰 부탁은 먼저 확인하기</b><span id="intentNote"></span></div><button class="sw" id="intentSw" type="button" role="switch" aria-checked="true" aria-label="큰 부탁은 먼저 확인하기"></button></div>
+        </section>
       </div>
     </div>
   </div>
 </div>
 <noscript><p style="color:#b5e61d;padding:24px">이 페이지는 자바스크립트가 필요해요.</p></noscript>
 <script src="js/config.js" defer></script>
+<script src="js/runner.js" defer></script>
 <script src="js/settings.js" defer></script>
 <script src="js/jokes.js" defer></script>
 <script src="js/ffaccount.js" defer></script>
@@ -217,6 +230,8 @@
 <script src="js/activity.js" defer></script>
 <script src="js/local-model.js" defer></script>
 <script src="js/memory.js" defer></script>
+<script src="js/intent.js" defer></script>
+<script src="js/goals.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
 <script src="js/spinner.js" defer></script>
@@ -228,6 +243,7 @@
 <script src="js/activity-ui.js" defer></script>
 <script src="js/watch.js" defer></script>
 <script src="js/sitewatch.js" defer></script>
+<script src="js/goals-ui.js" defer></script>
 <script src="js/admin.js" defer></script>
 </body>
 </html>
