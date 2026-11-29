@@ -2,7 +2,7 @@
 //   bge-m3 1024   : 지금 서비스와 같다(DB에 있는 벡터를 kb_match 로 검색)
 //   gemma 768/512/256/128 : embeddinggemma-2 로 모든 조각을 새로 임베딩해 메모리에서 검색한다(DB는 건드리지 않는다)
 // 쓰기 작업은 없다. 필요한 환경변수: SUPABASE_URL, SUPABASE_SERVICE_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
-// 사용: node knowledge/eval/run.js [--only bge|gemma|both] [--out 파일] [--max-chunks N(시험용)]
+// 사용: node knowledge/eval/run.js [--only bge|gemma|both|db256] [--out 파일] [--max-chunks N(시험용)]
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -78,6 +78,24 @@ async function bgeRank(questions, o) {
   return out;
 }
 
+// 새 256 열을 DB 에서 직접 검색한다(Worker 와 같은 길: 질문은 gemma 로 256 으로 만들고 kb_match256)
+async function db256Rank(questions, o) {
+  const vecs = await embedGemma(questions.map((q) => 'task: search result | query: ' + q.q), Object.assign({}, o, { dimensions: 256 }));
+  const out = {};
+  let next = 0;
+  async function worker() {
+    while (true) {
+      const i = next++; if (i >= questions.length) return;
+      const r = await o.fetch(String(o.url).replace(/\/+$/, '') + '/rest/v1/rpc/kb_match256', { method: 'POST', headers: { apikey: o.key, authorization: 'Bearer ' + o.key, 'content-type': 'application/json' }, body: JSON.stringify({ query_embedding: '[' + vecs[i].join(',') + ']', match_count: TOP }) });
+      const t = await r.text();
+      if (!r.ok) throw new Error('kb_match256 → HTTP ' + r.status + ' ' + t.slice(0, 200));
+      out[questions[i].id] = JSON.parse(t).map((x) => ({ doc_id: x.doc_id, text: x.text, score: x.score }));
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, worker));
+  return out;
+}
+
 async function gemmaRanks(questions, chunks, o) {
   const qv = await gemmaEmbed(questions.map((q) => 'task: search result | query: ' + q.q), o);
   const cv = await gemmaEmbed(chunks.map((c) => 'title: ' + c.title + ' | text: ' + (c.heading ? c.heading + '\n' : '') + String(c.text).slice(0, 6000)), o);
@@ -99,6 +117,11 @@ async function main(argv, env, deps) {
     log('bge-m3: 질문 ' + questions.length + '개 검색 중…');
     results.push({ name: 'bge-m3 1024', ev: evaluate(questions, await bgeRank(questions, o)) });
   }
+  if (only === 'db256') {
+    log('DB 256 열: 질문 ' + questions.length + '개 검색 중…');
+    results.push({ name: 'DB gemma 256 (실제 열)', ev: evaluate(questions, await db256Rank(questions, o)) });
+    if (!arg('--no-bge')) results.push({ name: 'bge-m3 1024 (실제 열)', ev: evaluate(questions, await bgeRank(questions, o)) });
+  }
   if (only === 'gemma' || only === 'both') {
     log('gemma: 조각 내려받는 중…');
     const chunks = await loadChunks(o, maxChunks);
@@ -114,6 +137,6 @@ async function main(argv, env, deps) {
   return { results, md };
 }
 
-module.exports = { extractVectors, gemmaEmbed, shrink, rankAll, loadChunks, bgeRank, gemmaRanks, loadQuestions, main, DIMS };
+module.exports = { extractVectors, gemmaEmbed, shrink, rankAll, loadChunks, bgeRank, db256Rank, gemmaRanks, loadQuestions, main, DIMS };
 
 if (require.main === module) main(process.argv.slice(2), process.env).catch((e) => { console.error(String(e && e.message || e).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });

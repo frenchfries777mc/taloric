@@ -8,8 +8,11 @@ binding = "AI"
 
 [vars]
 SUPABASE_URL = "https://kebsbuvuutilitwlvxzv.supabase.co"
-# 이 점수 아래의 조각은 버린다(1.0 = 똑같음). 평가 질문으로 맞춘 뒤 고친다.
+# 검색 엔진: bge(기존 bge-m3 1024) 또는 gemma256(embeddinggemma-2 256). 256 열을 채운 뒤에만 gemma256 으로 바꾼다. 문제가 생기면 bge 로 되돌린다.
+ENGINE = "bge"
+# 이 점수 아래의 조각은 버린다(1.0 = 똑같음). 엔진마다 점수 눈금이 달라서 따로 둔다. 평가 질문으로 맞춘 값이다.
 MIN_SCORE = "0.45"
+MIN_SCORE_256 = "0.80"
 # 한 사람(주소)이 1분에 보낼 수 있는 검색 수
 RATE_PER_MIN = "30"
 # Taloric 이 올라가는 주소가 frenchfries777.com 이나 github.io 가 아니면 쉼표로 구분해서 넣는다

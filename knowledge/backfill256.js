@@ -20,9 +20,15 @@ async function backfill(deps, opt) {
     const titles = await deps.titles(Array.from(new Set(rows.map((r) => r.doc_id))));
     const vecs = await deps.embed(rows.map((r) => embedInputG({ title: titles.get(r.doc_id) || r.doc_id }, { heading: r.heading, text: r.text })));
     if (vecs.length !== rows.length) throw new Error('임베딩 개수가 달라요');
-    for (let i = 0; i < rows.length; i += 100) {
-      const part = rows.slice(i, i + 100).map((r, k) => ({ id: r.id, embedding: '[' + vecs[i + k].join(',') + ']' }));
-      const n = await deps.save(part);
+    for (let i = 0; i < rows.length; i += 50) {
+      const part = rows.slice(i, i + 50).map((r, k) => ({ id: r.id, embedding: '[' + vecs[i + k].join(',') + ']' }));
+      let n;
+      for (let a = 0; ; a++) {   // 시간 제한(statement timeout)이나 일시 오류는 늦춰서 3번까지 다시
+        try { n = await deps.save(part); break; } catch (e) {
+          if (a >= 3 || !/HTTP (5\d\d|429)/.test(String(e && e.message))) throw e;
+          await new Promise((r) => setTimeout(r, (opt.wait == null ? 3000 : opt.wait) * Math.pow(2, a)));
+        }
+      }
       if (Number(n) !== part.length) { sum.errors.push('저장된 줄 수가 달라요: ' + n + '/' + part.length); throw new Error(sum.errors[sum.errors.length - 1]); }
     }
     sum.filled += rows.length; sum.rounds++;
