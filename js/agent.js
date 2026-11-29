@@ -134,6 +134,7 @@
   // 붙인 사진과 파일은 방금 보낸 말에만 실어 보내고(m.att, 이 탭의 메모리에만 있다), 지난 말에는 파일 이름만 남긴다.
   function history(list, ctxLine, extra) {
     var out = [], A = window.TaloricAttach, recent = list.slice(-HISTORY), last = recent[recent.length - 1];
+    var lastSnd = null; recent.forEach(function (m) { if (m.role === 'bot' && m.snd && m.snd.length) lastSnd = m; });
     recent.forEach(function (m) {
       var role = m.role === 'bot' ? 'assistant' : 'user', text = String(m.text || '').slice(0, MSG_CHARS), content = text;
       if (m.files && m.files.length) {
@@ -142,6 +143,8 @@
       }
       // 앞서 AI가 만든 파일은 카드로만 저장돼 있으니, 고쳐 달라는 부탁에 쓰도록 내용을 다시 붙여 보낸다
       if (m.role === 'bot' && m.docs && m.docs.length && window.TaloricArtifact && typeof content === 'string') content += TaloricArtifact.toBlocks(m.docs);
+      // 앞서 만든 8비트 소리(곡, 효과음)도 데이터로 다시 붙인다. 가장 최근 것에는 숫자 점검 결과도 붙인다("박자가 빠르다" 같은 부탁을 숫자로 판단하게)
+      if (m.role === 'bot' && m.snd && m.snd.length && window.TaloricChiptune && typeof content === 'string') content += TaloricChiptune.toBlocks(m.snd, m === lastSnd);
       if (!content || !content.length) return;
       if (out.length && out[out.length - 1].role === role) out[out.length - 1].content = joinContent(out[out.length - 1].content, content);
       else out.push({ role: role, content: content });
@@ -154,12 +157,18 @@
   }
 
   // local 이면(브라우저 안 작은 모델) 파일 만들기 안내는 붙이지 않는다
-  function context(local) {
+  function context(local, list) {
     var base = !F.connected() ? '[연결된 폴더 없음: 폴더 도구는 쓸 수 없어요]'
       : '[연결된 폴더: ' + F.name() + (F.mode() === 'virtual' ? ' (이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요)' : '') + ']';
     var A = window.TaloricArtifact;
     var R = window.TaloricRunner, code = !local && R && R.enabled() ? '\n' + R.instruction() : '';
-    return (!local && A && A.enabled() ? base + '\n' + A.instruction() : base) + code;
+    // 소리 부탁(배경음악, 효과음)이면 8비트 소리 데이터 쓰는 법을 알려 준다. 판단은 이 기기의 규칙이라 AI 를 더 부르지 않는다.
+    var CT = window.TaloricChiptune, sound = '';
+    if (!local && CT && list && list.length) {
+      var lm = list[list.length - 1], pb = list.length > 1 ? list[list.length - 2] : null;
+      if (lm && lm.role !== 'bot' && CT.wants(String(lm.text || ''), !!(pb && pb.snd && pb.snd.length))) sound = '\n' + CT.instruction();
+    }
+    return (!local && A && A.enabled() ? base + '\n' + A.instruction() : base) + code + sound;
   }
 
   // 질문을 검색에 알맞은 짧은 검색어로 다듬는다(서버 AI, 도구 없이 한 번). 실패하면 원래 질문 그대로 검색한다.
@@ -195,7 +204,7 @@
     if (opts.skill && ui.skillUsed) ui.skillUsed(opts.skill);   // 스킬을 썼다는 걸 답 밑에 보여 주도록 알린다(js/skills.js plan)
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
     var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
-    var msgs = history(opts.messages, context(local), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block].filter(Boolean).join('\n\n')), final = '';
+    var msgs = history(opts.messages, context(local, opts.messages), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();

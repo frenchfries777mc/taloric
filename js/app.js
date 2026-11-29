@@ -44,6 +44,8 @@
               .map(function (f) { return { name: f.name.slice(0, 80), kind: f.kind === 'image' ? 'image' : 'text' }; });
             // AI가 만든 파일 카드(이름과 내용). 불러올 때도 이름과 크기를 다시 걸러낸다
             if (m.role === 'bot' && Array.isArray(m.docs) && window.TaloricArtifact) { var dd = TaloricArtifact.toDocs(m.docs); if (dd.length) o.docs = dd; }
+            // AI가 만든 소리 카드(8비트 소리 데이터). 불러올 때 다시 엄격하게 검사한다
+            if (m.role === 'bot' && Array.isArray(m.snd) && window.TaloricChiptune) { var sn = TaloricChiptune.sanitizeSaved(m.snd); if (sn.length) o.snd = sn; }
             // 답 아래 출처(제목과 이 사이트 주소만 다시 불러온다)
             if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && SRC_URL.test(x.url); }).slice(0, 5)
               .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
@@ -213,6 +215,10 @@
     if (role === 'bot' && msg && msg.docs && msg.docs.length && window.TaloricArtifact) {   // 저장된 파일 카드
       b.hidden = !text;
       TaloricArtifact.sync(m, msg.docs, true);
+    }
+    if (role === 'bot' && msg && msg.snd && msg.snd.length && window.TaloricSoundUI) {   // 저장된 소리 카드
+      b.hidden = !text;
+      TaloricSoundUI.sync(m, msg.snd.map(function (d) { return { doc: d, done: true }; }), true, { onChange: function (i, d) { setSnd(msg, i, d); } });
     }
     if (role === 'bot' && msg && msg.goalId && window.TaloricGoalsUI) TaloricGoalsUI.card(m, msg.goalId);   // 목표 체크리스트 카드(내용은 서버에서)
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
@@ -770,6 +776,13 @@
     save();
     return m;
   }
+  // 소리 카드: 만든 데이터를 답에 붙이거나(idx 없음), 사용자가 카드에서 고친 데이터로 바꾼다(idx 번째)
+  function setSnd(msg, idx, d) {
+    if (!msg) return;
+    if (typeof idx !== 'number') { if (Array.isArray(d) && d.length) msg.snd = d; else delete msg.snd; }
+    else if (msg.snd && msg.snd[idx]) msg.snd[idx] = d;
+    save();
+  }
   // 파일 카드 하나를 지운다(활동 기록의 되돌리기). 내용도 비우고, 보이는 대화면 다시 그린다. 지울 게 없으면 false.
   function removeDoc(convId, ts, name) {
     var c = find(convId), hit = false;
@@ -786,7 +799,7 @@
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources, docs, evidence, act, meta, skills) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta, skills); }, removeDoc: removeDoc,
+    persistBot: function (c, text, sources, docs, evidence, act, meta, skills) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta, skills); }, removeDoc: removeDoc, setSnd: setSnd,
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
     // 프로젝트 화면이 쓰는 창구: 대화 목록(내용 없이), 열린 대화, 대화 열기, 프로젝트 페이지에서 새 대화 자리 만들기
