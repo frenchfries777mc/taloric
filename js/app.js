@@ -39,6 +39,9 @@
             // 붙였던 사진과 파일은 이름만 남긴다(내용은 저장하지 않는다)
             if (Array.isArray(m.files)) o.files = m.files.filter(function (f) { return f && typeof f.name === 'string'; }).slice(0, 8)
               .map(function (f) { return { name: f.name.slice(0, 80), kind: f.kind === 'image' ? 'image' : 'text' }; });
+            // 답 아래 출처(제목과 이 사이트 주소만 다시 불러온다)
+            if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && /^https:\/\/(www\.)?frenchfries777\.com\//.test(x.url); }).slice(0, 5)
+              .map(function (x) { return { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; });
             return o;
           })
         };
@@ -169,8 +172,31 @@
       if (text) b.appendChild(document.createTextNode(text));
     } else b.textContent = text;
     m.appendChild(b);
+    if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
     thread.appendChild(m);
     return m;
+  }
+
+  // 답 아래 출처 줄. 이 사이트(https://frenchfries777.com/)의 주소만 링크로 만든다.
+  function addSources(node, sources) {
+    var row = document.createElement('div');
+    row.className = 'sources';
+    var lab = document.createElement('span');
+    lab.className = 'sources-label';
+    lab.textContent = '출처';
+    row.appendChild(lab);
+    sources.forEach(function (s) {
+      if (!s || !/^https:\/\/(www\.)?frenchfries777\.com\//.test(String(s.url))) return;
+      var a = document.createElement('a');
+      a.className = 'source-chip';
+      a.href = s.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = String(s.title || s.url).slice(0, 60);
+      a.title = String(s.title || s.url);
+      row.appendChild(a);
+    });
+    if (row.children.length > 1) node.appendChild(row);
   }
 
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
@@ -300,8 +326,11 @@
     scrollDown();
     renderHistory();
     // 폴더가 연결됐거나 사진·파일을 붙였으면 진짜 AI 요청(agent.step)으로 보낸다
-    if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active())) { TaloricFolderUI.handle(c); return; }
-    replyWithJoke(c, !!(window.TaloricJokes && TaloricJokes.isRequest(text)));
+    var jokeAsk = !!(window.TaloricJokes && TaloricJokes.isRequest(text));
+    // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
+    var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
+    if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge)) { TaloricFolderUI.handle(c); return; }
+    replyWithJoke(c, jokeAsk);
   }
 
   // ---- 입력창 ----
@@ -401,16 +430,18 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
-  function persist(c, role, text) {
+  function persist(c, role, text, sources) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
-    c.messages.push({ role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() });
+    var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
+    if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { return { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; });
+    c.messages.push(m);
     c.updated = Date.now();
     save();
   }
   window.TaloricApp = {
-    thread: thread, empty: empty, addBubble: addBubble, scrollDown: scrollDown, renderHistory: renderHistory,
+    thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text) { persist(c, 'bot', text); },
+    persistBot: function (c, text, sources) { persist(c, 'bot', text, sources); },
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 
