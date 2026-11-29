@@ -30,6 +30,8 @@ jobs:
         run: node --test supabase/functions/_shared/tests/*.test.mjs
       - name: 내 활동으로 답하기 시험
         run: node test/activity.test.js
+      - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
+        run: node test/match-review.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)

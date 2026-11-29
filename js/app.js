@@ -205,6 +205,7 @@
       if (text) b.appendChild(document.createTextNode(text));
     } else if (role === 'bot' && text && window.TaloricMarkdown) TaloricMarkdown.render(b, text);   // 답변의 마크다운(굵게, 목록, 코드, 링크)을 안전하게 그린다
     else b.textContent = text;
+    if (role === 'user' && msg && msg.quote && window.TaloricAsk) TaloricAsk.bubble(b, msg.quote);   // 사이트에서 고른 글
     m.appendChild(b);
     if (role === 'bot') addAvatar(m);
     if (role === 'bot' && msg && msg.docs && msg.docs.length && window.TaloricArtifact) {   // 저장된 파일 카드
@@ -460,6 +461,9 @@
       Object.defineProperty(msg, 'att', { value: att, writable: true, enumerable: false });
       A.clear();
     }
+    // 사이트에서 고른 글이 카드로 붙어 있으면 이 말에 싣는다(이 탭의 메모리에만, 저장 안 함)
+    var pickQ = window.TaloricAsk && !att.length ? (TaloricAsk.enabled() ? TaloricAsk.take() : (TaloricAsk.drop(), null)) : null;
+    if (pickQ) Object.defineProperty(msg, 'quote', { value: pickQ, writable: true, enumerable: false });
     c.messages.push(msg);
     c.updated = Date.now();
     save();

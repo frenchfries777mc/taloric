@@ -8,5 +8,7 @@ window.TALORIC_CONFIG = {
   // "AI 회의 모드"(여러 AI에게 같은 질문). 켜짐(2026-11-29, 서버 Worker 와 키 준비 뒤). false 로 바꾸면 버튼도 설정도 없다. 켜기 전에 knowledge Worker 에 /panel 이 올라가 있어야 한다(README)
   panel: { enabled: true },
   // 코드 계산(js/runner.js). ff-ai Worker 에 run_code 도구가 올라가 배포된 뒤에 enabled 를 true 로 바꾼다. python 을 false 로 하면 파이썬 스위치가 아예 안 나온다.
+  // 사이트 글에서 고른 글을 받아 묻기(js/ask-selection.js, embed/ask-taloric.js). false 로 하면 받는 쪽이 통째로 꺼진다.
+  askSelection: { enabled: true },
   codeRunner: { enabled: false, python: true }
 };
