@@ -123,7 +123,9 @@
       body.appendChild(ok);
     });
     function go() { started = true; btn.disabled = true; btn.textContent = 'AI 회의 중…'; body.hidden = false; btn.setAttribute('aria-expanded', 'true'); run(box, btn, body, node, ctx); }
-    if (store(AUTO_KEY) === '1' && store(CONSENT_KEY) === '1') go();
+    // 회의 대화(ctx.auto)는 답마다 자동으로 시작한다. 처음 한 번은 전달 안내를 먼저 보여 주고 동의하면 시작한다.
+    if (ctx.auto) { if (store(CONSENT_KEY) === '1') go(); else btn.click(); }
+    else if (store(AUTO_KEY) === '1' && store(CONSENT_KEY) === '1') go();
     return box;
   }
   var GEMINI_NOTICE = '무료 등급이라 Google이 Gemini로 보낸 내용을 제품 개선에 쓸 수 있어요.';
