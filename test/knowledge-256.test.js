@@ -27,6 +27,13 @@ const v = (len) => Array.from({ length: len }, () => 0.5);
     await runSync([mk('a')], { existing: new Map(), model: 'm', embed: async (xs) => xs.map(() => v(4)), upsert: async (d, cs) => { up.push(cs); }, remove: async () => 0 });
     assert.strictEqual(up[0][0].embedding256, null);
   });
+  await t('sync without embed leaves the 1024 column null and still writes 256', async () => {
+    const up = [];
+    const s = await runSync([mk('a')], { existing: new Map(), model: 'm', embed256: async (xs) => xs.map(() => v(3)), upsert: async (d, cs) => { up.push(cs); }, remove: async () => 0 });
+    assert.strictEqual(s.errors.length, 0);
+    assert.strictEqual(up[0][0].embedding, null);
+    assert.ok(/^\[/.test(up[0][0].embedding256));
+  });
   await t('sync 256 count mismatch is an error, nothing written', async () => {
     let wrote = 0;
     const s = await runSync([mk('a')], { existing: new Map(), model: 'm', embed: async (xs) => xs.map(() => v(4)), embed256: async () => [], upsert: async () => { wrote++; }, remove: async () => 0 });

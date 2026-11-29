@@ -57,10 +57,10 @@ async function runSync(rawDocs, deps, options) {
     const chars = inputs.reduce((n, s) => n + s.length, 0);
     if (sum.embeddedChars + chars > opt.maxEmbedChars) { sum.capped = true; break; }   // 남은 글은 다음 실행에서 이어서
     try {
-      const vecs = await deps.embed(inputs);
+      const vecs = deps.embed ? await deps.embed(inputs) : null;   // 1024 열은 더 쓰지 않아요(embed 없으면 비움)
       const v256 = deps.embed256 ? await deps.embed256(chunks.map((c) => embedInputG(t.d, c))) : null;
       if (v256 && v256.length !== chunks.length) throw new Error('256차원 임베딩 개수가 달라요');
-      await deps.upsert(t.d, chunks.map((c, i) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: '[' + vecs[i].join(',') + ']', model: deps.model, embedding256: v256 ? '[' + v256[i].join(',') + ']' : null })));
+      await deps.upsert(t.d, chunks.map((c, i) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: vecs ? '[' + vecs[i].join(',') + ']' : null, model: deps.model, embedding256: v256 ? '[' + v256[i].join(',') + ']' : null })));
       sum.embeddedChars += chars;
       sum.chunks += chunks.length;
       if (t.isNew) sum.added++; else sum.changed++;

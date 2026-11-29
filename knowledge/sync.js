@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs');
 const { runSync, summaryMarkdown, exitCode } = require('./lib/sync');
-const { embedTexts, embedGemma, MODEL } = require('./lib/embed');
+const { embedGemma, MODEL } = require('./lib/embed');
 const { client } = require('./lib/supabase');
 
 const HUB_CATEGORIES = ['wiki', 'site', 'game'];
@@ -46,7 +46,6 @@ async function main() {
   const existing = sb ? await sb.listHashes(HUB_CATEGORIES) : new Map();   // 허브 분류만: 위키백과 글은 이 동기화가 건드리지 않는다
   const deps = {
     existing, model: MODEL,
-    embed: (texts) => embedTexts(texts, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN }),
     embed256: (texts) => embedGemma(texts, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
     upsert: (d, chunks) => sb.upsertDoc(d, chunks),
     remove: (ids) => sb.deleteDocs(ids)
