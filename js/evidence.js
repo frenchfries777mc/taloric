@@ -3,7 +3,7 @@
    기준선을 못 넘어 자료가 없거나, 검색이 안 됐거나, AI가 모른다고 한 답에는 "자료 없이 답함"을 보여 준다.
    - 자료의 글과 제목은 믿지 않는다: 전부 textContent 로만 넣고, 링크는 이 사이트와 한국어 위키백과 주소만(js/knowledge.js 의 safeUrl).
    - 저장한 대화에도 남긴다(msg.evidence). 불러올 때도 sanitize 로 다시 걸러낸다.
-   - 설정 창의 스위치(#evSw)로 끌 수 있다. 기본은 켜짐. 끄면 새 답에 만들지도 저장하지도 않고, 이미 있던 것도 보이지 않는다.
+   - 근거 보기는 항상 켜져 있다(설정 스위치는 없앴고, 예전에 저장된 꺼짐 값은 무시한다).
    - 움직임은 없다(펼침도 바로). 그래서 "움직임 줄이기"에도 그대로 맞는다.
    답 신뢰도 배지(근거 충분 / 일부 추측 / 모름): 검색 점수, 기준선, 답 문장과 자료의 글자 겹침으로만 계산한다. AI 호출은 늘지 않는다.
    이전 답과 달라요: 같은 대화의 앞선 답과 비교해서(저장된 자료 id 와 판 지문 rev), 자료가 바뀌었거나 같은 질문에 다른 자료를 찾았으면 알린다.
@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
 
-  var KEY = 'taloric.v1.evidence', KEY_CONF = 'taloric.v1.evconf', KEY_DIFF = 'taloric.v1.evdiff', KEY_CHECK = 'taloric.v1.evcheck', KEY_FACE = 'taloric.v1.evface';
+  var KEY_CONF = 'taloric.v1.evconf', KEY_DIFF = 'taloric.v1.evdiff', KEY_CHECK = 'taloric.v1.evcheck', KEY_FACE = 'taloric.v1.evface';
   // 신뢰도: 1등 점수가 기준선보다 STRONG_GAP 이상 높고, 문장 중 SUPPORT_MIN 아래인 것이 WEAK_SHARE 이하면 "근거 충분"
   var STRONG_GAP = 0.05, STRONG_NO_MIN = 0.85, SUPPORT_MIN = 0.3, WEAK_SHARE = 0.34, WEAK_MAX = 5, MIN_SENT = 2;
   // 이전 답과 비교: 질문이 SAME_Q 이상 비슷하면 같은 질문, 답이 SAME_A 이상 비슷하면 달라진 게 아니라고 본다
@@ -29,8 +29,7 @@
   function safeLicense(l) { return /^[A-Za-z0-9 .\-]{1,30}$/.test(String(l || '')) ? String(l) : ''; }
 
   // ---- 설정(기본은 켜짐) ----
-  function enabled() { try { return root.localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } }
-  function setEnabled(v) { try { root.localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ } }
+  function enabled() { return true; }   // 설정 스위치를 없앴다: 예전에 저장된 꺼짐 값은 무시한다
   // 신뢰도 배지와 "이전 답과 달라요"는 기본 켜짐, 문장별 점검은 기본 꺼짐
   function flag(key, dflt) { try { var v = root.localStorage.getItem(key); return v == null ? dflt : v === '1'; } catch (e) { return dflt; } }
   function setFlag(key, v) { try { root.localStorage.setItem(key, v ? '1' : '0'); } catch (e) { /* 이 탭에서는 동작 */ } }
@@ -307,10 +306,9 @@
     return box;
   }
 
-  // ---- 설정 창 스위치(index.html 의 #evSw, #confSw, #diffSw, #chkSw) ----
+  // ---- 설정 창 스위치(index.html 의 #confSw, #diffSw, #chkSw) ----
   function mount() {
-    [['evSw', 'evNote', enabled, setEnabled, '켜져 있어요. 답 아래 "근거 보기"를 누르면 읽은 자료를 볼 수 있어요.', '꺼져 있어요. 답 아래에 근거 보기가 나오지 않고, 새 답의 근거는 저장하지 않아요.'],
-     ['confSw', 'confNote', confOn, function (v) { setFlag(KEY_CONF, v); }, '켜져 있어요. 답 아래에 "근거 충분 / 일부 추측 / 모름" 표시가 나와요.', '꺼져 있어요. 신뢰도 표시를 숨겨요.'],
+    [['confSw', 'confNote', confOn, function (v) { setFlag(KEY_CONF, v); }, '켜져 있어요. 답 아래에 "근거 충분 / 일부 추측 / 모름" 표시가 나와요.', '꺼져 있어요. 신뢰도 표시를 숨겨요.'],
      ['faceSw', 'faceNote', faceOn, function (v) { setFlag(KEY_FACE, v); }, '켜져 있어요. 답 옆 캐릭터가 근거 충분이면 웃고, 일부 추측이면 갸웃하고, 모름이면 머쓱해해요.', '꺼져 있어요. 답 옆 캐릭터는 표정이 바뀌지 않아요.'],
      ['diffSw', 'diffNote', diffOn, function (v) { setFlag(KEY_DIFF, v); }, '켜져 있어요. 앞선 답과 달라지면 이유와 새 자료를 알려 줘요.', '꺼져 있어요. 앞선 답과 달라져도 알리지 않아요.'],
      ['chkSw', 'chkNote', checkOn, function (v) { setFlag(KEY_CHECK, v); }, '켜져 있어요. 새 답에서 자료와 거의 안 겹치는 문장을 "근거가 약한 문장"으로 알려 줘요. AI를 더 부르지는 않아요.', '꺼져 있어요(기본). 켜면 새 답부터 근거가 약한 문장을 알려 줘요.']].forEach(function (c) {
@@ -322,7 +320,7 @@
     });
   }
 
-  var api = { enabled: enabled, setEnabled: setEnabled, confOn: confOn, faceOn: faceOn, FACE: FACE, diffOn: diffOn, checkOn: checkOn, confidence: confidence, compare: compare, history: history, diffText: diffText, support: support, build: build, sanitize: sanitize, link: link, grams: grams, sentences: sentences, headline: headline, render: render, LIMITS: { items: MAX_ITEMS, snippet: SNIPPET } };
+  var api = { enabled: enabled, confOn: confOn, faceOn: faceOn, FACE: FACE, diffOn: diffOn, checkOn: checkOn, confidence: confidence, compare: compare, history: history, diffText: diffText, support: support, build: build, sanitize: sanitize, link: link, grams: grams, sentences: sentences, headline: headline, render: render, LIMITS: { items: MAX_ITEMS, snippet: SNIPPET } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TaloricEvidence = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
 })(typeof window !== 'undefined' ? window : globalThis);

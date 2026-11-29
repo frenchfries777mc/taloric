@@ -10,14 +10,12 @@
    순수 함수(decode, sanitize, block, searchQuery)는 Node 에서도 돈다(test/ask-selection.test.js). */
 (function (root) {
   'use strict';
-  var KEY = 'taloric.v1.askselect', MAX_TEXT = 1000, MAX_TITLE = 80, MAX_URL = 300, MAX_PAYLOAD = 16000, DEFAULT_Q = '이 부분이 무슨 뜻이에요?';
+  var MAX_TEXT = 1000, MAX_TITLE = 80, MAX_URL = 300, MAX_PAYLOAD = 16000, DEFAULT_Q = '이 부분이 무슨 뜻이에요?';
   var SITE = /^https:\/\/(www\.)?frenchfries777\.com\/[^\s"<>]*$/;
   var doc = root.document || null;
 
   function cfgOn() { var c = root.TALORIC_CONFIG; return !(c && c.askSelection && c.askSelection.enabled === false); }
-  function userOn() { try { return root.localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } }
-  function enabled() { return cfgOn() && userOn(); }
-  function setEnabled(v) { try { root.localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ } }
+  function enabled() { return cfgOn(); }   // 설정 스위치를 없앴다: 예전에 저장된 꺼짐 값은 무시한다
 
   // 제어문자, 보이지 않는 방향 문자 제거. 줄바꿈은 두 줄까지만 남긴다.
   function cleanText(s, n) {
@@ -123,23 +121,9 @@
     if (q && enabled()) receive(q);
   }
 
-  // ---- 설정 창 스위치(index.html 의 #askSw) ----
-  function mount() {
-    var sw = doc.getElementById('askSw'), note = doc.getElementById('askNote');
-    if (sw) {
-      var pn = function () {
-        var on = enabled();
-        sw.setAttribute('aria-checked', String(on));
-        if (note) note.textContent = !cfgOn() ? '이 사이트에서는 쓰지 않아요.' : on ? '켜져 있어요. 사이트 글에서 고른 글이 오면 입력창 위에 보여 드려요.' : '꺼져 있어요. 사이트에서 글을 골라 와도 받지 않아요.';
-      };
-      sw.disabled = !cfgOn();
-      sw.addEventListener('click', function () { setEnabled(!userOn()); pn(); });
-      pn();
-    }
-    consume();
-  }
+  function mount() { consume(); }
 
-  var api = { enabled: enabled, setEnabled: setEnabled, decode: decode, sanitize: sanitize, parseHash: parseHash, block: block, searchQuery: searchQuery, take: take, peek: peek, drop: drop, bubble: bubble, consume: consume, receive: receive, KEY: KEY, MAX_TEXT: MAX_TEXT, DEFAULT_Q: DEFAULT_Q };
+  var api = { enabled: enabled, decode: decode, sanitize: sanitize, parseHash: parseHash, block: block, searchQuery: searchQuery, take: take, peek: peek, drop: drop, bubble: bubble, consume: consume, receive: receive, MAX_TEXT: MAX_TEXT, DEFAULT_Q: DEFAULT_Q };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     root.TaloricAsk = api;
