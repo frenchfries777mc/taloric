@@ -3,8 +3,8 @@
 
   // 설정 > 사이트 소식: 게임·도구 같은 주제를 골라 두면, 그 주제에 새 글이 올라오거나 글이 바뀔 때 알림함으로 짧게 알려 준다.
   // 서버에 표가 준비돼 있을 때만, 로그인한 사람에게만 탭이 생긴다. 글자는 전부 textContent 로만 넣는다.
-  var A = window.TaloricAuth, S = window.TaloricSettings;
-  if (!A || !S) return;
+  var A = window.TaloricAuth, S = window.TaloricSettings, Act = window.TaloricActions;
+  if (!A || !S || !Act) return;   // 승인 창과 활동 기록(js/actions.js)이 없으면 소식 받기를 막아 둔다
 
   var LIMIT = 8;                 // 서버가 지키는 값과 같게 (taloric_site_sub_limit)
   var box = null, list = null, countEl = null, msgEl = null, topics = [], mine = {}, loading = false;
@@ -51,16 +51,33 @@
     });
   }
 
+  function subRpc(topic, on) {
+    return db().then(function (c) { return c.rpc('taloric_site_subscribe', { p_topic: topic, p_on: on }); }).then(function (r) { if (r && r.error) throw r.error; return r; });
+  }
+
+  // 켜기는 비용(AI 요약)이 드는 일이라 먼저 보여 주고 승인받고, 끄기는 바로 하고 "되돌리기"를 띄운다 (js/actions.js)
   function toggle(t, sw) {
     var want = !mine[t.topic];
     sw.disabled = true;
     say('');
-    db().then(function (c) { return c.rpc('taloric_site_subscribe', { p_topic: t.topic, p_on: want }); }).then(function (r) {
-      if (r && r.error) { say(errText(r.error), true); if (String(r.error.message || '').indexOf('bad_topic') >= 0) load(); return; }
+    Act.run({ kind: want ? 'site.subscribe' : 'site.unsubscribe', label: t.label + (want ? ' 소식을 받아요' : ' 소식을 껐어요'), before: { topic: t.topic, on: !want }, after: { topic: t.topic, on: want },
+      preview: { title: t.label + ' 소식을 받을까요?', rows: [['주제', t.label], ['받는 곳', (count() + 1) + ' / ' + LIMIT + '곳']],
+        note: '이 주제에 새 글이 올라오거나 글이 바뀌면 AI가 짧게 요약해서 알림함에 넣어요. 같은 주제는 6시간에 한 번까지, 바뀐 게 있을 때만이에요. 요약에 AI 비용이 조금 들어요.', okLabel: '받기' },
+      act: function () { return subRpc(t.topic, want); } }).then(function (r) {
+      if (r.cancelled) return;
       if (want) mine[t.topic] = true; else delete mine[t.topic];
       say(want ? t.label + ' 소식을 받아요. 바뀐 게 있을 때만 알림함에 한 번 알려 드려요.' : t.label + ' 소식을 껐어요.');
-    }).catch(function (e) { say(errText(e), true); }).then(function () { paint(); });
+    }).catch(function (e) { say(errText(e), true); if (String((e && e.message) || '').indexOf('bad_topic') >= 0) load(); }).then(function () { paint(); });
   }
+
+  // 활동 기록에서 되돌리기
+  function undoSub(e) {
+    var b = e.before || {};
+    if (!b.topic) return Promise.reject(new Error('되돌릴 내용이 없어요.'));
+    return subRpc(b.topic, !!b.on).then(function () { if (b.on) mine[b.topic] = true; else delete mine[b.topic]; paint(); }, function (er) { throw new Error(errText(er)); });
+  }
+  Act.register('site.subscribe', { undo: undoSub });
+  Act.register('site.unsubscribe', { undo: undoSub });
 
   function load() {
     if (loading) return;

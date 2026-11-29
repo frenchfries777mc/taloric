@@ -29,5 +29,7 @@ jobs:
         run: node test/activity.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
+      - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)
+        run: node test/actions.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done

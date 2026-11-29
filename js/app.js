@@ -587,11 +587,25 @@
     c.messages.push(m);
     c.updated = Date.now();
     save();
+    return { conv: c.id, ts: m.ts };
+  }
+  // 파일 카드 하나를 지운다(활동 기록의 되돌리기). 내용도 비우고, 보이는 대화면 다시 그린다. 지울 게 없으면 false.
+  function removeDoc(convId, ts, name) {
+    var c = find(convId), hit = false;
+    if (!c) return false;
+    c.messages.forEach(function (m) {
+      if (m.ts !== ts || !Array.isArray(m.docs)) return;
+      m.docs.forEach(function (d) { if (d.name === name && !d.gone) { d.text = ''; d.gone = true; d.removed = true; hit = true; } });
+    });
+    if (!hit) return false;
+    save();
+    if (activeId === convId) showThread();
+    return true;
   }
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources, docs, evidence, act) { persist(c, 'bot', text, sources, docs, evidence, act); },
+    persistBot: function (c, text, sources, docs, evidence, act) { return persist(c, 'bot', text, sources, docs, evidence, act); }, removeDoc: removeDoc,
     addEvidence: function (node, ev) { if (window.TaloricEvidence) TaloricEvidence.render(node, ev); },
     addActNote: addActNote,
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
