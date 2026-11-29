@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/watch.css">
 <link rel="stylesheet" href="css/goals.css">
+<link rel="stylesheet" href="css/ask.css">
 <script src="js/theme.js"></script>
 </head>
 <body>
@@ -224,6 +225,11 @@
           <p class="sw-help">웹 페이지는 브라우저 규칙상 다른 탭을 닫거나 탭 목록을 보거나 다른 사이트를 조작하거나 클릭 없이 팝업을 띄울 수 없어요. 이런 건 시도하지 않아요. 화면 모양(테마, 글자 크기)을 바꾼 일은 "활동 기록"에서 되돌릴 수 있어요.</p>
           <div class="row"><div class="t"><b>브라우저 동작 카드 쓰기</b><span id="baNote"></span></div><button class="sw" id="baSw" type="button" role="switch" aria-checked="true" aria-label="브라우저 동작 카드 쓰기"></button></div>
         </section>
+        <section class="pane" id="paneAsk" data-title="선택한 글 묻기" role="tabpanel">
+          <h4>선택한 글 묻기</h4>
+          <p>사이트 글에서 글을 고르고 "Taloric에게 묻기"를 누르면, 고른 글이 입력창 위에 카드로 나와요. 질문을 확인하고 <b>보내기를 눌러야만</b> 가요. 고른 글은 1,000자까지고, 읽을 글로만 쓰이며, 대화 기록에는 저장하지 않아요. AI를 더 부르지 않고 평소 질문과 같아요.</p>
+          <div class="row"><div class="t"><b>선택한 글 받기</b><span id="askNote"></span></div><button class="sw" id="askSw" type="button" role="switch" aria-checked="true" aria-label="선택한 글 받기"></button></div>
+        </section>
         <section class="pane" id="paneFeedback" data-title="답변 평가" role="tabpanel">
           <h4>답변 평가</h4>
           <p>로그인하면 답 아래에 👍/👎가 보여요. 평가를 남기면 <b>평가, 그 질문 한 줄(최대 300자), AI가 읽은 자료 번호와 점수</b>가 내 계정으로 서버에 저장돼요. 연락처, 긴 번호, 비밀번호가 보이는 질문은 빼고 저장해요. <b>대화 전체와 답 내용은 보내지 않아요.</b> 답을 더 낫게 만드는 데만 쓰고 다른 사람에게 보이지 않아요. 언제든 끄거나 지울 수 있어요.</p>
@@ -263,6 +269,7 @@
 <script src="js/status-phrases.js" defer></script>
 <script src="js/sprite.js" defer></script>
 <script src="js/app.js" defer></script>
+<script src="js/ask-selection.js" defer></script>
 <script src="js/folder-ui.js" defer></script>
 <script src="js/memory-ui.js" defer></script>
 <script src="js/activity-ui.js" defer></script>
