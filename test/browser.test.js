@@ -22,6 +22,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(url);
   const shippedKnowledgeUrl = await page.evaluate(() => window.TALORIC_CONFIG.knowledgeUrl);
+  // 마크다운: 진짜 브라우저에서 굵게·목록·코드·안전한 링크가 노드로 그려지고, 태그와 javascript: 링크는 실행되지 않는다
+  const mdOut = await page.evaluate(() => { const b = document.createElement('div'); TaloricMarkdown.render(b, '**굵게**\n\n- 하나\n- 둘\n\n`코드` [ok](https://frenchfries777.com/x) [bad](javascript:alert(1)) <img src=x onerror=alert(1)>'); return { strong: b.querySelectorAll('strong').length, li: b.querySelectorAll('li').length, code: b.querySelectorAll('code').length, a: [...b.querySelectorAll('a')].map((x) => x.getAttribute('href')), img: b.querySelectorAll('img').length, text: b.textContent.includes('<img') }; });
+  ok(mdOut.strong === 1 && mdOut.li === 2 && mdOut.code === 1 && mdOut.a.length === 1 && mdOut.a[0] === 'https://frenchfries777.com/x' && mdOut.img === 0 && mdOut.text, '마크다운 렌더링과 안전: ' + JSON.stringify(mdOut));
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });   // 기본값은 켜져 있다. 아래 시험은 꺼진 상태에서 시작하고 11번에서 켠다
 
   // 시험용 폴더(OPFS)와 파일

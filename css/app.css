@@ -61,6 +61,19 @@ button { font: inherit; color: inherit; }
 .msg.user { justify-content: flex-end; }
 .msg.bot { flex-direction: column; align-items: flex-start; }
 .bubble { max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.md { white-space: normal; }
+.bubble.md > :first-child { margin-top: 0; } .bubble.md > :last-child { margin-bottom: 0; }
+.bubble.md p { margin: 0 0 .7em; }
+.bubble.md ul, .bubble.md ol { margin: 0 0 .7em; padding-left: 1.4em; }
+.bubble.md li { margin: .15em 0; }
+.bubble.md .md-h { font-weight: 700; margin: .9em 0 .4em; color: var(--lime); }
+.bubble.md .md-h1 { font-size: 1.15em; } .bubble.md .md-h2 { font-size: 1.08em; }
+.bubble.md code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, .09); }
+.bubble.md pre { margin: 0 0 .7em; padding: 10px 12px; overflow-x: auto; border-radius: 10px; background: rgba(255, 255, 255, .07); white-space: pre; }
+.bubble.md pre code { padding: 0; background: none; font-size: .9em; }
+.bubble.md blockquote { margin: 0 0 .7em; padding: 2px 0 2px 12px; border-left: 3px solid rgba(34, 177, 76, .7); color: var(--muted); }
+.bubble.md a { color: var(--lime); }
+.bubble.md hr { border: 0; border-top: 1px solid rgba(34, 177, 76, .5); margin: .8em 0; }
 .msg.user .bubble { background: rgba(181, 230, 29, .14); border: 1px solid rgba(181, 230, 29, .55); }
 .msg.bot .bubble { border: 1px solid rgba(34, 177, 76, .7); }
 .msg.bot.typing .bubble::after { content: "▍"; color: var(--lime); animation: blink 1s steps(2) infinite; }

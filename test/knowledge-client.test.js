@@ -25,7 +25,12 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   // sources
   const s = K.sources([R(), R({ heading: '다른 조각' }), R({ title: '외부', url: 'https://evil.example/x' }), R({ title: 'js', url: 'javascript:alert(1)' }), R({ title: '게임', url: 'https://frenchfries777.com/games/a/' })]);
   ok(s.length === 2 && s[0].url.endsWith('getting-started') && s[1].title === '게임', '같은 글 한 번, 이 사이트 주소만: ' + JSON.stringify(s));
-  ok(K.sources(Array.from({ length: 9 }, (_, i) => R({ url: 'https://frenchfries777.com/p' + i }))).length === 5, '최대 5개');
+  ok(K.sources(Array.from({ length: 9 }, (_, i) => R({ title: '글' + i, url: 'https://frenchfries777.com/p' + i }))).length === 3, '최대 3개');
+  // 점수: 1등과 차이가 큰 약한 결과는 뺀다. 제목이 같은 글은 한 번만. 점수가 없으면 거르지 않는다.
+  const sc = K.sources([R({ title: 'A', url: 'https://frenchfries777.com/a', score: 0.9 }), R({ title: 'B', url: 'https://frenchfries777.com/b', score: 0.87 }), R({ title: 'C', url: 'https://frenchfries777.com/c', score: 0.8 }), R({ title: 'a', url: 'https://frenchfries777.com/a2', score: 0.89 })]);
+  ok(sc.length === 2 && sc[0].title === 'A' && sc[1].title === 'B', '점수 차가 큰 것과 같은 제목 제외: ' + JSON.stringify(sc));
+  ok(K.sources([R({ title: 'X', url: 'https://frenchfries777.com/x', score: 0.9 }), R({ title: 'Y', url: 'https://frenchfries777.com/y' })]).length === 2, '점수 없는 결과는 유지');
+  ok(K.declines('자료에서 찾지 못했어요.') && K.declines('그건 잘 모르겠어요') && !K.declines('방향키로 움직여요.'), '모른다는 답 감지');
   ok(K.sources(null).length === 0, '빈 입력');
   // 위키백과 주소와 라이선스
   const w = K.sources([R({ title: '수학', url: 'https://ko.wikipedia.org/wiki/%EC%88%98%ED%95%99', license: 'CC BY-SA 4.0' }), R({ title: '가짜1', url: 'https://ko.wikipedia.org.evil.example/wiki/x', license: 'CC' }), R({ title: '가짜2', url: 'http://ko.wikipedia.org/wiki/x' }), R({ title: '가짜3', url: 'https://en.wikipedia.org/wiki/x' }), R({ title: '가짜4', url: 'https://ko.wikipedia.org/w/index.php?x=1' }), R({ title: '나쁜 라이선스', url: 'https://ko.wikipedia.org/wiki/b', license: '<script>alert(1)</script>' })]);
