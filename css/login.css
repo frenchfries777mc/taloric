@@ -42,3 +42,13 @@
   .lg-back { padding: 0; place-items: stretch; }
   .lg-sheet { width: 100%; min-height: 100%; border: 0; border-radius: 0; padding: calc(18px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom)); }
 }
+
+/* 로그인 전에 보이는 잠긴 메뉴(js/locked.js)와 잠긴 👍/👎(js/feedback.js). 누르면 로그인 창이 뜬다 */
+.ni.locked { color: var(--muted); }
+.ni.locked:hover { color: var(--text); }
+.ni .lk-wrap { margin-left: auto; display: inline-grid; place-items: center; color: var(--muted); }
+.ni .lk { width: 14px; height: 14px; display: block; }
+.railed .ni .lk-wrap { position: absolute; top: 3px; right: 4px; margin: 0; }
+.railed .ni .lk { width: 11px; height: 11px; }
+.fb.locked .fb-btn { position: relative; border-style: dashed; }
+.fb-lk { display: inline-grid; place-items: center; margin-left: 4px; color: var(--muted); }

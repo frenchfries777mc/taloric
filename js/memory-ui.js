@@ -115,7 +115,7 @@
     panel.appendChild(head);
 
     if (!M.available()) { panel.appendChild(el('p', 'fp-note', '기억 서버가 아직 연결되지 않았어요.')); return; }
-    if (!M.signedIn()) { panel.appendChild(el('p', 'fp-note', '기억은 로그인한 계정에만 저장돼요. 설정에서 Google로 로그인하면 쓸 수 있어요.')); return; }
+    if (!M.signedIn()) { panel.appendChild(el('p', 'fp-note', '기억은 로그인한 계정에만 저장돼요. 로그인하면 쓸 수 있어요.')); return; }
 
     var tg = el('label', 'mem-toggle');
     var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!st.enabled; cb.disabled = busy;
@@ -187,6 +187,8 @@
   }
 
   function open() {
+    // 로그인 전에는 기억 화면 대신 로그인 창("로그인하면 쓸 수 있어요")을 띄우고, 로그인하면 이어서 연다
+    if (!M.signedIn() && window.TaloricLogin && !TaloricLogin.isOpen()) { TaloricLogin.open({ reason: '내 기억은 로그인하면 쓸 수 있어요.', resume: 'memory' }); return; }
     if (App && App.closeMenu) App.closeMenu();
     panel.hidden = false; msg = ''; editing = '';
     draw();
