@@ -12,17 +12,19 @@ function client(o) {
   }
   return {
     // { id → content_hash }
-    async listHashes() {
+    // categories 를 주면 그 분류만(허브 동기화는 허브 분류만 봐야 위키백과 글을 "사라진 글"로 착각해 지우지 않는다)
+    async listHashes(categories) {
       const m = new Map();
+      const filter = categories && categories.length ? '&category=in.(' + categories.map(encodeURIComponent).join(',') + ')' : '';
       for (let from = 0; ; from += 1000) {
-        const rows = await call('kb_docs?select=id,content_hash&order=id&limit=1000&offset=' + from, { method: 'GET' });
+        const rows = await call('kb_docs?select=id,content_hash&order=id&limit=1000&offset=' + from + filter, { method: 'GET' });
         rows.forEach((r) => m.set(r.id, r.content_hash));
         if (rows.length < 1000) break;
       }
       return m;
     },
     upsertDoc(doc, chunks) {
-      const d = { id: doc.id, category: doc.category, title: doc.title, url: doc.url, lang: doc.lang, visibility: doc.visibility, topic: doc.topic, content_hash: doc.content_hash, updated: doc.updated };
+      const d = { id: doc.id, category: doc.category, title: doc.title, url: doc.url, lang: doc.lang, visibility: doc.visibility, topic: doc.topic, content_hash: doc.content_hash, updated: doc.updated, license: doc.license || null, revision: doc.revision || null };
       return call('rpc/kb_upsert_doc', { method: 'POST', body: JSON.stringify({ p_doc: d, p_chunks: chunks }) });
     },
     async deleteDocs(ids) {
@@ -50,6 +52,21 @@ function client(o) {
     },
     setEmbeddings256(rows) {
       return call('rpc/kb_set_embeddings256', { method: 'POST', body: JSON.stringify({ p: rows }) });
+    },
+    // 한 분류에 들어 있는 글의 제목 집합
+    async listTitles(category) {
+      const set = new Set();
+      for (let from = 0; ; from += 1000) {
+        const rows = await call('kb_docs?select=title&category=eq.' + encodeURIComponent(category) + '&order=id&limit=1000&offset=' + from, { method: 'GET' });
+        rows.forEach((r) => set.add(r.title));
+        if (rows.length < 1000) break;
+      }
+      return set;
+    },
+    async dbBytes() {
+      const n = Number(await call('rpc/kb_db_size', { method: 'POST', body: '{}' }));
+      if (!Number.isFinite(n) || n <= 0) throw new Error('DB 크기를 못 읽었어요');
+      return n;
     },
     recordRun(source, summary) {
       return call('kb_sync_runs', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ source, summary }) });

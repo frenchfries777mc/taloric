@@ -6,9 +6,10 @@
 'use strict';
 const fs = require('fs');
 const { runSync, summaryMarkdown, exitCode } = require('./lib/sync');
-const { embedTexts, embedGemma, MODEL } = require('./lib/embed');
+const { embedGemma, MODEL } = require('./lib/embed');
 const { client } = require('./lib/supabase');
 
+const HUB_CATEGORIES = ['wiki', 'site', 'game'];
 const DEFAULT_SOURCE = 'https://frenchfries777.com/ai/hub-content.json';
 const ALLOWED_HOSTS = ['frenchfries777.com', 'www.frenchfries777.com', 'frenchfries777mc.github.io'];
 const MAX_BYTES = 40 * 1024 * 1024;
@@ -42,10 +43,9 @@ async function main() {
   else if (!dryRun) { console.error('::error::SUPABASE_URL 과 SUPABASE_SERVICE_KEY 가 필요해요'); process.exit(1); }
   if (!dryRun && !(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN)) { console.error('::error::CLOUDFLARE_ACCOUNT_ID 와 CLOUDFLARE_API_TOKEN 이 필요해요'); process.exit(1); }
 
-  const existing = sb ? await sb.listHashes() : new Map();
+  const existing = sb ? await sb.listHashes(HUB_CATEGORIES) : new Map();   // 허브 분류만: 위키백과 글은 이 동기화가 건드리지 않는다
   const deps = {
     existing, model: MODEL,
-    embed: (texts) => embedTexts(texts, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN }),
     embed256: (texts) => embedGemma(texts, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
     upsert: (d, chunks) => sb.upsertDoc(d, chunks),
     remove: (ids) => sb.deleteDocs(ids)
