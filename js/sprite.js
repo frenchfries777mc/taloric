@@ -1,14 +1,17 @@
 'use strict';
 // 캐릭터 표정: assets/character-16.png 의 16x16 도트 그림에서 눈과 가운데 화면만 바꿔 그린다.
 //   idle(기본: 가끔 깜빡), wait(대기: 가운데 커서가 깜빡), unknown(모르겠어요: 눈이 짝짝이, 머리 위 ?)
-//   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 돋보기), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표), morning·night(첫 화면 시간대 인사: 2프레임), ding(새 알림이 오면 손 흔들기: 2프레임)
+//   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 돋보기), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표), morning·night(첫 화면 시간대 인사: 2프레임), ding(새 알림이 오면 손 흔들기: 2프레임), guide·quiz·sum(스킬 의상: 2프레임)
 //   답 신뢰도 표정(근거 보기의 신뢰도와 같은 값): happy(근거 충분: 웃는 눈과 웃는 화면), tilt(일부 추측: 눈 높이가 달라 갸웃, 비스듬한 화면), shy(모름: 눈을 내리깔고 볼이 붉음)
 // 말풍선 옆 작은 아바타로 쓰고, 상태는 mount 에 넘긴 함수가 돌려준다(말풍선 상태가 바뀌면 다음 틱에 표정이 바뀐다).
 (function (root) {
   var FR = (typeof module === 'object' && module.exports) ? require('./sprite-frames.js') : (root.TaloricSpriteFrames || { COL: {}, TICKS: {}, STILL: {}, FRAMES: {} });
   var BASE = ['...GGG....GGG...', '...GGG....GGG...', '..LLKG....GKLL..', 'GGLLKGGGGGGKLLGG', 'GGKKKKKKKKKKKKKG', 'GGGGKLLLLLLKGGGG', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', 'GGGGKLLLLLLKGGGG', 'GGKKKKKKKKKKKKKG', 'GGGGKGGGGGGKGGGG', '...GKG....GKG...', '...GKG....GKG...', '...GGG....GGG...'];
   var COL = { G: '#22b14c', K: '#b5e61d', L: '#000000', B: '#0f7a2f', R: '#ff8fa3' };
-  var STATES = ['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy', 'search', 'code', 'sound', 'morning', 'night', 'ding'];
+  var STATES = ['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy', 'search', 'code', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum'];
+  // 기본 스킬 의상(스킬로 답하는 동안 말풍선 옆 캐릭터가 입는다): 공략 정리=공략가(모자와 깃발), 복습 퀴즈=복습 선생님(사각모와 막대), 글 요약=요약가(연필과 글줄)
+  var COSTUME = { 'b:guide': 'guide', 'b:quiz': 'quiz', 'b:sum': 'sum' };
+  function costumeOf(id) { return COSTUME[id] || null; }
   // 첫 화면 큰 캐릭터의 시간대 모습: 5~10시 아침(해, 하품과 기지개), 21~4시 밤(수면 모자, 졸린 눈), 그 밖은 기본
   function greeting(d) { var h = (d || new Date()).getHours(); return h >= 5 && h <= 10 ? 'morning' : (h >= 21 || h <= 4) ? 'night' : 'idle'; }
   Object.keys(FR.COL).forEach(function (k) { COL[k] = FR.COL[k]; });
@@ -124,6 +127,6 @@
 
   function setReduce(r) { reduce = !!r; }
 
-  var api = { STATES: STATES, greeting: greeting, FACE_OF: FACE_OF, FACE_LABEL: FACE_LABEL, COL: COL, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, mount: mount, setReduce: setReduce };
+  var api = { STATES: STATES, greeting: greeting, costumeOf: costumeOf, FACE_OF: FACE_OF, FACE_LABEL: FACE_LABEL, COL: COL, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, mount: mount, setReduce: setReduce };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.TaloricSprite = api;
 })(typeof window !== 'undefined' ? window : this);

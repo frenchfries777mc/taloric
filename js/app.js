@@ -237,7 +237,11 @@
     var phase = m.getAttribute('data-phase');
     if (phase === 'code') return 'code';
     if (m.querySelector && m.querySelector('.snd-card.playing')) return 'sound';
-    if (m.classList.contains('typing') && b && !b.textContent) return phase === 'search' ? 'search' : 'think';
+    var typing = m.classList.contains('typing') && b && !b.textContent;
+    if (typing && phase === 'search') return 'search';
+    var cos = m.getAttribute('data-costume');   // 스킬로 답하는 동안(기다림과 글이 나오는 중)만 그 스킬의 의상
+    if (cos && TaloricSprite.STATES.indexOf(cos) >= 0 && (typing || m.classList.contains('live'))) return cos;
+    if (typing) return 'think';
     if (m.classList.contains('unknown')) return 'unknown';
     // 근거 보기의 신뢰도를 표정으로(설정에서 끌 수 있다). 스위치를 바꾸면 다음 틱에 바로 반영된다.
     var face = m.getAttribute('data-face'), E = window.TaloricEvidence;

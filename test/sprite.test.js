@@ -4,7 +4,7 @@ const assert = require('assert');
 const S = require('../js/sprite.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy,search,code,sound,morning,night,ding', '표정 7종(기본 4 + 신뢰도 3) + 일하는 상태 3종 + 시간대 인사 2종 + 알림 띵');
+ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy,search,code,sound,morning,night,ding,guide,quiz,sum', '표정 7종(기본 4 + 신뢰도 3) + 일하는 상태 3종 + 시간대 인사 2종 + 알림 띵 + 스킬 의상 3벌');
 ok(S.BASE.length === 16 && S.BASE.every((r) => r.length === 16), '16x16');
 const diff = (a, b) => { let d = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (a[y][x] !== b[y][x]) d++; return d; };
 const idle = S.grid('idle', 'o');
@@ -13,9 +13,9 @@ ok(diff(S.grid('idle', 'b'), S.BASE) === 4 && S.grid('idle', 'b')[2].slice(2, 4)
 const wait = S.grid('wait', 'oc');
 ok(diff(wait, S.BASE) === 4 && wait[7][7] === 'B' && wait[8][8] === 'B' && diff(S.grid('wait', 'o-'), S.BASE) === 0, '대기: 가운데 커서가 깜빡');
 // 일하는 상태 4가지(search, think, code, sound): 각각 서로 다른 4프레임이고, 16x16에 들어가는 글자만 쓴다
-const work = ['search', 'think', 'code', 'sound', 'morning', 'night', 'ding'];
+const work = ['search', 'think', 'code', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum'];
 work.forEach((st) => {
-  const N = st === 'morning' || st === 'night' || st === 'ding' ? 2 : 4;
+  const N = ['morning', 'night', 'ding', 'guide', 'quiz', 'sum'].includes(st) ? 2 : 4;
   const fr = Array.from({ length: N }, (_, i) => S.grid(st, String(i)));
   ok(new Set(fr.map((g) => g.join(''))).size === N, st + ': 프레임이 모두 다름');
   ok(fr.every((g) => g.length === 16 && g.every((r) => r.length === 16 && /^[.A-Z]+$/.test(r))), st + ': 16x16');
@@ -32,6 +32,8 @@ ok(S.grid('think', '1').join('') !== S.grid('think', '0').join('') && S.grid('th
 ok(S.grid('code', '0')[6][9] === 'L' && S.grid('code', '0')[6][6] === 'K', '코드 실행 중: 검은 화면에 라임 코드 줄');
 const at = (h) => S.greeting(new Date(2026, 10, 29, h));
 ok(at(4) === 'night' && at(5) === 'morning' && at(10) === 'morning' && at(11) === 'idle' && at(20) === 'idle' && at(21) === 'night' && at(0) === 'night', '시간대 인사: 5~10시 아침, 21~4시 밤, 그 밖은 기본');
+ok(S.costumeOf('b:guide') === 'guide' && S.costumeOf('b:quiz') === 'quiz' && S.costumeOf('b:sum') === 'sum' && S.costumeOf('b:idea') === null && S.costumeOf('abc') === null, '스킬 의상: 공략·퀴즈·요약만, 그 밖의 스킬은 의상 없음');
+['guide', 'quiz', 'sum'].forEach((st) => ok(new Set(['guide', 'quiz', 'sum'].map((k) => S.grid(k, '0').join(''))).size === 3, '세 의상은 서로 다름'));
 const unk = S.grid('unknown', 'u');
 ok(unk[2].slice(2, 4) === 'LL' && unk[2].slice(12, 14) === '..' && unk[8][6] === 'B' && unk[9][7] === 'B', '모르겠어요: 눈이 짝짝이, 가운데는 물결');
 // 눈과 가운데 화면 밖은 어떤 표정에서도 원본과 같다

@@ -196,10 +196,15 @@
     var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false;
     running = { abort: ac, c: c };
     App.setBusy(true);
+    // 기본 스킬로 답하면 말풍선 옆 캐릭터가 그 스킬 의상을 입는다(js/sprite.js COSTUME)
+    function dress() {
+      var u = skillPlan && skillPlan.list && skillPlan.list[0], k = u && window.TaloricSprite ? TaloricSprite.costumeOf(u.skill.id) : null;
+      if (node && k) node.setAttribute('data-costume', k);
+    }
     var ui = {
       wait: function () {
         if (!node) {
-          node = App.addBubble('bot', ''); node.classList.add('typing');
+          node = App.addBubble('bot', ''); node.classList.add('typing'); dress();
           if (!searchDone && window.TaloricKnowledge && TaloricKnowledge.enabled()) node.setAttribute('data-phase', 'search');   // 자료를 찾는 동안 캐릭터가 돋보기를 든다
           // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 재미있는 문구를 돌리고(js/status-phrases.js), 아니면 '생각하는 중…'
           if (window.TaloricStatus && window.TaloricKnowledge && TaloricKnowledge.enabled()) {
@@ -270,7 +275,7 @@
       },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },
-      skillUsed: function (p) { skillPlan = p; },
+      skillUsed: function (p) { skillPlan = p; dress(); },
       approve: approve, wrote: wrote,
       // 코드 계산 카드(js/runner.js): 계산하는 동안 "계산하는 중", 끝나면 결과. 코드는 "코드 보기"에서만 보인다
       runStart: function (info) {
