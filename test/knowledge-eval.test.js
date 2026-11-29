@@ -59,9 +59,13 @@ const rk = (...a) => a.map(([doc_id, score, text]) => ({ doc_id, score, text: te
     const body = init && init.body ? JSON.parse(init.body) : null;
     const J = (x, ok = true, status = 200) => ({ ok, status, json: async () => x, text: async () => JSON.stringify(x) });
     if (url.includes('/ai/run/@cf/baai/bge-m3')) return J({ success: true, result: { data: body.text.map((s) => vec(s, 1024)) } });
-    if (url.includes('/ai/run/@cf/google/embeddinggemma-2')) { assert.strictEqual(body.dimensions, 768); return J({ success: true, result: { data: body.input.map((s) => ({ embedding: vec(s, 768) })) } }); }
+    if (url.includes('/ai/run/@cf/google/embeddinggemma-2')) { assert.ok([768, 256].includes(body.dimensions)); return J({ success: true, result: { data: body.input.map((s) => ({ embedding: vec(s, body.dimensions) })) } }); }
     if (url.includes('/rest/v1/kb_docs')) return J(chunksDb.map((c) => ({ id: c.doc_id, title: c.doc_id })));
     if (url.includes('/rest/v1/kb_chunks')) return J(chunksDb);
+    if (url.includes('/rest/v1/rpc/kb_match256')) {
+      const q = JSON.parse(body.query_embedding); assert.strictEqual(q.length, 256);
+      return J(chunksDb.map((c) => ({ doc_id: c.doc_id, text: c.text, score: vec(c.text, 256).reduce((s, x, i) => s + x * q[i], 0) })).sort((a, b) => b.score - a.score));
+    }
     if (url.includes('/rest/v1/rpc/kb_match')) {
       const q = JSON.parse(body.query_embedding), score = (c) => { const v = vec(c.text, 1024); return v.reduce((s, x, i) => s + x * q[i], 0); };
       return J(chunksDb.map((c) => ({ doc_id: c.doc_id, text: c.text, score: score(c) })).sort((a, b) => b.score - a.score));
@@ -86,6 +90,13 @@ const rk = (...a) => a.map(([doc_id, score, text]) => ({ doc_id, score, text: te
   await t('output files', () => { assert.ok(JSON.parse(fs.readFileSync(out, 'utf8')).md.includes('AUC')); assert.ok(fs.readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8').includes('Taloric 검색 평가')); });
   await t('no secrets in logs or urls', () => { assert.ok(!logs.join('\n').includes('SECRETKEY') && !logs.join('\n').includes('TOK')); calls.forEach((u) => assert.ok(!u.includes('SECRETKEY'))); });
   await t('--only bge skips gemma', async () => { calls.length = 0; await R.main(['--questions', qf, '--out', out, '--only', 'bge'], env, { fetch: fake, log() {}, wait: 1 }); assert.ok(!calls.some((u) => u.includes('embeddinggemma') || u.includes('kb_chunks'))); });
+  await t('--only db256 searches the real 256 column', async () => {
+    calls.length = 0;
+    const r2 = await R.main(['--questions', qf, '--out', out, '--only', 'db256'], env, { fetch: fake, log() {}, wait: 1 });
+    assert.deepStrictEqual(r2.results.map((x) => x.name), ['DB gemma 256 (실제 열)', 'bge-m3 1024 (실제 열)']);
+    assert.strictEqual(r2.results[0].ev.groups['전체'].hit1, 1);
+    assert.ok(calls.some((u) => u.includes('kb_match256')) && !calls.some((u) => u.includes('kb_chunks')));
+  });
   await t('missing env', async () => assert.rejects(R.main([], {}, { fetch: fake, log() {} }), /환경변수/));
   await t('gemma bad shape is fatal', async () => assert.rejects(R.gemmaEmbed(['x'], { fetch: async () => ({ ok: true, status: 200, json: async () => ({ success: true, result: { nope: 1 } }) }), accountId: 'a', token: 't', wait: 1 }), /모양/));
   await t('gemma retries 429 then ok', async () => { let k = 0; const f = async () => (++k < 3 ? { ok: false, status: 429, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ result: { data: [new Array(768).fill(0.1)] } }) }); const v = await R.gemmaEmbed(['x'], { fetch: f, accountId: 'a', token: 't', wait: 1 }); assert.strictEqual(v.length, 1); assert.strictEqual(k, 3); });

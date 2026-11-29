@@ -1,8 +1,13 @@
 // taloric-knowledge: 질문을 받아 지식 서고(Supabase kb_chunks)에서 비슷한 조각을 찾아 돌려주는 Worker.
-// 바인딩: AI (Workers AI). 변수: SUPABASE_URL, MIN_SCORE(0.45), RATE_PER_MIN(30), ALLOW_ORIGINS(선택). 비밀: SUPABASE_SERVICE_KEY.
+// 바인딩: AI (Workers AI). 변수: SUPABASE_URL, ENGINE(bge | gemma256, 기본 bge), MIN_SCORE(bge 용 0.45), MIN_SCORE_256(gemma256 용 0.80), RATE_PER_MIN(30), ALLOW_ORIGINS(선택). 비밀: SUPABASE_SERVICE_KEY.
+// ENGINE 을 바꾸면 질문을 숫자로 바꾸는 모델과 DB 함수가 함께 바뀐다(bge: bge-m3 1024 + kb_match, gemma256: embeddinggemma-2 256 + kb_match256). 문제가 생기면 ENGINE 만 되돌리면 된다.
 // 하는 일은 검색뿐이다. AI 답변은 부르지 않는다(검색 결과는 어떤 모델에도 그대로 쓸 수 있는 JSON 이다).
 // 공개 글(visibility = public)만 돌려주고, 서비스 키는 이 Worker 안에만 있다.
-const MODEL = '@cf/baai/bge-m3';
+const ENGINES = {
+  bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
+  gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
+};
+export const engineOf = (env) => (env && env.ENGINE === 'gemma256' ? 'gemma256' : 'bge');
 const DEFAULT_ORIGINS = ['https://frenchfries777.com', 'https://www.frenchfries777.com', 'https://frenchfries777mc.github.io'];
 const MAX_Q = 300, FETCH_ROWS = 40, PER_DOC = 2, TEXT_MAX = 700, LANG_TIE = 0.03;
 
@@ -55,15 +60,19 @@ export function pick(rows, o) {
 const cors = (req) => ({ 'access-control-allow-origin': req.headers.get('origin') || '', vary: 'origin', 'access-control-allow-methods': 'POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' });
 const reply = (req, body, status) => new Response(JSON.stringify(body), { status: status || 200, headers: { ...cors(req), 'content-type': 'application/json' } });
 
-async function embed(env, q) {
-  const r = await env.AI.run(MODEL, { text: [q] });
-  const v = r && (r.data ? r.data[0] : r.result && r.result.data && r.result.data[0]);
-  if (!Array.isArray(v) || v.length !== 1024 || !v.every((x) => typeof x === 'number' && Number.isFinite(x))) throw new Error('embedding shape');
+export async function embed(env, q) {
+  const e = ENGINES[engineOf(env)];
+  const r = e.rpc === 'kb_match256'
+    ? await env.AI.run(e.model, { input: 'task: search result | query: ' + q, dimensions: e.dim })
+    : await env.AI.run(e.model, { text: [q] });
+  let v = r && (r.data ? r.data[0] : r.result && r.result.data && r.result.data[0]);
+  if (v && !Array.isArray(v) && Array.isArray(v.embedding)) v = v.embedding;
+  if (!Array.isArray(v) || v.length !== e.dim || !v.every((x) => typeof x === 'number' && Number.isFinite(x))) throw new Error('embedding shape');
   return v;
 }
 
 async function match(env, vec, count) {
-  const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/kb_match', {
+  const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/' + ENGINES[engineOf(env)].rpc, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({ query_embedding: '[' + vec.map((x) => Math.round(x * 1e5) / 1e5).join(',') + ']', match_count: count })
@@ -96,8 +105,8 @@ export default {
 
     try {
       const rows = await match(env, await embed(env, q), FETCH_ROWS);
-      const results = pick(rows, { minScore: num(env.MIN_SCORE, 0.45), lang: detectLang(q), k });
-      return reply(req, { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, model: MODEL });
+      const results = pick(rows, { minScore: engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45), lang: detectLang(q), k });
+      return reply(req, { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, model: ENGINES[engineOf(env)].model });
     } catch (e) {
       return reply(req, { error: 'search' }, 502);
     }
