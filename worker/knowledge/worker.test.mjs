@@ -90,4 +90,13 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   ok(old.s === 200 && old.j.model === '@cf/baai/bge-m3', 'ENGINE 이 이상하면 기존 bge 로(안전한 기본값)');
 }
 
+// license 전달
+{
+  const e3 = { ...env, ENGINE: 'gemma256', MIN_SCORE_256: '0.5', RATE_PER_MIN: '50' };
+  aiOut = { data: [{ embedding: Array.from({ length: 256 }, () => 0.1) }] };
+  dbRows = [row('wikipedia/ko/9', 0.9, { license: 'CC BY-SA 4.0', url: 'https://ko.wikipedia.org/wiki/x' }), row('wiki/a', 0.8)];
+  const w = await call({ q: '수학' }, { e: e3, ip: '5.5.5.5' });
+  ok(w.j.results[0].license === 'CC BY-SA 4.0' && w.j.results[1].license === '', '위키백과 글은 license 를 돌려주고 허브 글은 빈 값');
+}
+
 console.log('worker/knowledge: ' + n + ' ok');
