@@ -7,8 +7,7 @@
   var MAX_TEXT = 4000;
 
   var $ = function (id) { return document.getElementById(id); };
-  var app = $('app'), history = $('history'), settingsBtn = $('settingsBtn'),
-      settingsMenu = $('settingsMenu'), clearAll = $('clearAll'), scrim = $('scrim'),
+  var app = $('app'), history = $('history'), clearAll = $('clearAll'), scrim = $('scrim'),
       burger = $('burger'), stage = $('stage'), empty = $('empty'), thread = $('thread'),
       composer = $('composer'), newBtn = $('newBtn'), input = $('input'), sendBtn = $('sendBtn');
 
@@ -357,21 +356,9 @@
   newBtn.addEventListener('click', function () { newConvo(); closeDrawer(); });
   if (window.TaloricAttach) TaloricAttach.onChange(autosize);
 
-  // ---- 설정 메뉴 ----
-  function closeMenu() {
-    settingsMenu.hidden = true;
-    settingsBtn.setAttribute('aria-expanded', 'false');
-    resetConfirms();
-  }
-  settingsBtn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    var open = settingsMenu.hidden;
-    settingsMenu.hidden = !open;
-    settingsBtn.setAttribute('aria-expanded', String(open));
-    if (!open) resetConfirms();
-  });
-  settingsMenu.addEventListener('click', function (e) { e.stopPropagation(); });
-  document.addEventListener('click', function () { if (!settingsMenu.hidden) closeMenu(); });
+  // ---- 설정 창(js/settings.js 가 열고 닫는다) ----
+  document.addEventListener('settings:open', function () { closeDrawer(); });   // 폰에서는 서랍을 먼저 닫는다
+  document.addEventListener('settings:close', resetConfirms);
   clearAll.addEventListener('click', function () {
     if (!clearAll.classList.contains('confirm')) {
       resetConfirms();
@@ -385,7 +372,7 @@
     save();
     showThread();
     renderHistory();
-    closeMenu();
+    if (window.TaloricSettings) TaloricSettings.close();
   });
 
   // ---- 구글 로그인 (로그인 여부만 쓴다) ----
@@ -421,7 +408,6 @@
   scrim.addEventListener('click', closeDrawer);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (!settingsMenu.hidden) { closeMenu(); settingsBtn.focus(); return; }
     if (app.classList.contains('drawer')) { closeDrawer(); burger.focus(); }
   });
 
