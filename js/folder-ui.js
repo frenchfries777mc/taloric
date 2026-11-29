@@ -267,7 +267,7 @@
         return { state: rc.state, done: function (res) { rc.done(res); App.persistNote && App.persistNote('계산했어요' + (info.purpose ? ': ' + info.purpose : '') + '\n' + Rn.format(res).slice(0, 400)); App.scrollDown(); } };
       }
     };
-    return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal }).then(function () {}, function (e) {
+    return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal, project: window.TaloricProjects ? TaloricProjects.forConv(c) : null }).then(function () {}, function (e) {
       if (status) { status.stop(); status = null; }
       if (node) { node.remove(); node = null; }
       if (e && e.code === 'stop') return;
