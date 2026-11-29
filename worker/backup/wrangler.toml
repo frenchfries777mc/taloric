@@ -6,6 +6,6 @@ compatibility_date = "2026-11-01"
 binding = "BUCKET"
 bucket_name = "taloric-backup"
 
-# Taloric 이 올라가는 주소가 frenchfries777.com 이나 github.io 가 아니면 여기에 넣는다 (쉼표로 구분)
+# Taloric 이 올라가는 주소가 frenchfries777.com(taloric., tlrc. 서브도메인 포함)이나 github.io 가 아니면 여기에 넣는다 (쉼표로 구분)
 # [vars]
 # ALLOW_ORIGINS = "https://taloric.example"
