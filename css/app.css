@@ -245,3 +245,13 @@ html.modal-open, html.modal-open body { overflow: hidden; }
   .modal-card { width: 100%; max-height: none; height: 100%; border: 0; border-radius: 0; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
   .modal-head { padding-top: calc(14px + env(safe-area-inset-top)); }
 }
+
+/* 내 기억 */
+.mem-toggle { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; cursor: pointer; }
+.mem-toggle input { width: 18px; height: 18px; accent-color: var(--green); }
+.mem-row .mem-text { flex: 1 1 160px; }
+.mem-input { flex: 1 1 160px; min-width: 0; padding: 6px 10px; background: var(--surface); color: var(--text); border: 1px solid var(--green); border-radius: 10px; font: inherit; font-size: .875rem; }
+.mem-input:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+.mem-pin.on { border-color: var(--lime); }
+.mem-toast { position: absolute; z-index: 6; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--lime); border-radius: 12px; font-size: .8125rem; }
+.mem-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }

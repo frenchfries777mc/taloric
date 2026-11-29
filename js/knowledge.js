@@ -72,9 +72,17 @@
     if (!base || !String(q || '').trim()) return Promise.resolve({ results: [], failed: false });
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
-    return fetch(base + '/search', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ q: String(q).trim().slice(0, 300), k: 5 }) })
+    // 기억을 켠 로그인 사용자면 로그인 토큰을 같이 보낸다(서버가 사용자를 확인하고, 기억이 꺼져 있으면 아무것도 붙이지 않는다)
+    var M = root.TaloricMemory, A = root.TaloricAuth, body = { q: String(q).trim().slice(0, 300), k: 5 }, withMem = !!(M && M.want && M.want());
+    if (withMem) body.memory = true;
+    var go = function (tok) {
+      var h = { 'content-type': 'application/json' };
+      if (tok) h.authorization = 'Bearer ' + tok; else delete body.memory;
+      return fetch(base + '/search', { method: 'POST', headers: h, signal: ctl.signal, body: JSON.stringify(body) });
+    };
+    return (withMem && A && A.token ? A.token().then(go) : Promise.resolve(go('')))
       .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
-      .then(function (j) { return { results: Array.isArray(j.results) ? j.results : [], failed: false }; })
+      .then(function (j) { return { results: Array.isArray(j.results) ? j.results : [], memories: Array.isArray(j.memories) ? j.memories : [], failed: false }; })
       .catch(function () { return { results: [], failed: true }; })
       .then(function (r) { clearTimeout(timer); return r; });
   }
@@ -83,7 +91,8 @@
   function lookup(q, signal, max) {
     return search(q, signal).then(function (r) {
       if (r.failed) return { block: '[자료] 지금은 자료를 검색할 수 없어요. 자료 없이 지어내지 말고, 잠시 뒤에 다시 물어봐 달라고 안내하세요.', sources: [] };
-      return { block: block(r.results, max), sources: sources(r.results) };
+      var M = root.TaloricMemory, mem = M && M.block && M.want() ? M.block(r.memories) : '';
+      return { block: block(r.results, max) + (mem ? '\n\n' + mem : ''), sources: sources(r.results) };
     });
   }
 

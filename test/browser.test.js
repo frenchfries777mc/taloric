@@ -348,7 +348,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
   ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
   ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width <= 560; }), '가운데 뜨는 창');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsCard h3')].map((h) => h.textContent).join(',') === '화면,계정,대화'), '구역: 화면, 계정, 대화');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsCard h3')].map((h) => h.textContent).join(',') === '화면,계정,기억,대화'), '구역: 화면, 계정, 기억, 대화');
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Tab 이 창 안에서만 돈다'); }
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Shift+Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Shift+Tab 도 창 안에서만'); }
   await page.keyboard.press('Escape');
@@ -359,6 +359,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isHidden(), '닫기 버튼');
   await page.click('#settingsBtn'); await page.click('#settingsCard .modal-head h2');
   ok(await page.locator('#settingsModal').isVisible(), '창 안을 눌러도 닫히지 않음');
+  await page.click('#memBtn');
+  ok(await page.locator('#settingsModal').isHidden() && await page.locator('#memPanel').isVisible(), '내 기억을 누르면 설정 창이 닫히고 기억 화면이 열림');
+  await page.keyboard.press('Escape'); await page.click('#settingsBtn');
   // 테마
   ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.fs === 'm'), '기본은 어둡게·보통');
   const bgOf = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
