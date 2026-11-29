@@ -575,7 +575,7 @@ async function memoryApi(req, env, parts) {
 
 // ---------------------------------------------------------------------------------------------
 // AI 회의 모드 (/panel). 같은 질문과 같은 자료를 여러 AI에게 동시에 주고, 답이 끝나는 대로 한 줄씩(NDJSON) 흘려 보낸다.
-// 켜기: 변수 PANEL=on. Gemini 는 비밀값 GEMINI_API_KEY 가 있을 때만. 종합(Haiku)과 Haiku·Qwen 자리는 브라우저가 맡는다(이 경로는 부르지 않는다).
+// 켜기: 변수 PANEL=on. Gemini 는 비밀값 GEMINI_API_KEY, LLM7 은 LLM7_TOKEN 이 있을 때만(Pollinations 는 키 없이도 익명으로, POLLINATIONS_KEY 가 있으면 그걸로). 종합(Haiku)과 Haiku·Qwen 자리는 브라우저가 맡는다(이 경로는 부르지 않는다).
 // 변수(선택): PANEL_USER_DAY(한 사람 하루 10), PANEL_DAY_MAX(서비스 전체 하루 300), PANEL_MODELS(자리별 모델 이름 바꾸기, 예: {"gemini":"gemini-3.5-flash-lite"}), PANEL_OFF(끌 자리, 쉼표).
 // 다른 AI(Cloudflare, Google)에는 질문과 공개 자료 조각만 간다. 기억, 파일, 사진, 대화 기록은 이 경로에 들어오지도 않는다.
 // ---------------------------------------------------------------------------------------------
@@ -585,11 +585,16 @@ export const TALORIC_LORA_DEFAULT = 'taloric-v1';
 const LORA_OK = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,59}$/;
 export const taloricLora = (env) => { const v = String((env && env.TALORIC_LORA) || '').trim(); return LORA_OK.test(v) ? v : TALORIC_LORA_DEFAULT; };
 export const GEMINI_NOTICE = '이 질문과 자료는 Google Gemini에도 전달돼요. 무료 등급이라 Google이 제품 개선에 쓸 수 있어요.';
+export const POLLINATIONS_NOTICE = '이 질문과 자료는 Pollinations(무료 서비스)에도 전달돼요. 운영 방침은 그쪽을 따라요.';
+export const LLM7_NOTICE = '이 질문과 자료는 LLM7(무료 서비스)에도 전달돼요. 운영 방침은 그쪽을 따라요.';
 const PANEL_SEATS = [
   { id: 'gemma', label: 'Gemma 4', vendor: 'cloudflare', kind: 'ai', model: '@cf/google/gemma-4-26b-a4b-it', ms: 25000 },
   { id: 'taloric', label: 'taloric', vendor: 'cloudflare', kind: 'ai', model: '@cf/meta/llama-3.2-11b-vision-instruct', lora: TALORIC_LORA_DEFAULT, ms: 25000, experimental: true },
   { id: 'glm', label: 'GLM-4.7 Flash', vendor: 'cloudflare', kind: 'ai', model: '@cf/zai-org/glm-4.7-flash', ms: 25000, optional: true },
-  { id: 'gemini', label: 'Gemini', vendor: 'google', kind: 'gemini', model: 'gemini-3.1-flash-lite', ms: 20000, notice: GEMINI_NOTICE }
+  { id: 'gemini', label: 'Gemini', vendor: 'google', kind: 'gemini', model: 'gemini-3.1-flash-lite', ms: 20000, notice: GEMINI_NOTICE, external: true },
+  // 무료 제3자 서비스 두 자리(OpenAI 호환). 질문과 자료 조각만 가고, 실패해도 그 자리만 빠진다.
+  { id: 'pollinations', label: 'Pollinations', vendor: 'pollinations', kind: 'openai', model: 'openai', ms: 25000, notice: POLLINATIONS_NOTICE, external: true },
+  { id: 'llm7', label: 'LLM7', vendor: 'llm7', kind: 'openai', model: 'gpt-oss:20b', ms: 20000, notice: LLM7_NOTICE, external: true }
 ];
 const MODEL_OK = /^[@A-Za-z0-9_./:-]{3,80}$/;
 export const PANEL_SYSTEM = 'You are one of several independent AI assistants answering the same question for the Taloric chat on the Frenchfries777 website. ' +
@@ -609,15 +614,23 @@ export function geminiKeys(env) {
   const ks = [env && env.GEMINI_API_KEY, env && env.GEMINI_API_KEY_2].map((k) => (typeof k === 'string' ? k.trim() : '')).filter(Boolean);
   return ks.filter((k, i) => ks.indexOf(k) === i);
 }
+// OpenAI 호환 무료 서비스 자리. LLM7 은 토큰(LLM7_TOKEN)이 있을 때만 생긴다(2026-11-19 약관 개정 이후 토큰이 필요하다).
+// Pollinations 는 토큰이 없으면 익명 클래식 주소(text.pollinations.ai/openai), POLLINATIONS_KEY 가 있으면 gen.pollinations.ai/v1 을 쓴다.
+const secret = (v) => (typeof v === 'string' ? v.trim() : '');
+export function openaiEndpoint(env, seat) {
+  if (seat.id === 'llm7') return { url: 'https://api.llm7.io/v1/chat/completions', key: secret(env && env.LLM7_TOKEN) };
+  const key = secret(env && env.POLLINATIONS_KEY);
+  return key ? { url: 'https://gen.pollinations.ai/v1/chat/completions', key } : { url: 'https://text.pollinations.ai/openai', key: '' };
+}
 // 이 서버에서 쓸 수 있는 자리 목록(변수로 모델 이름을 바꾸거나 끌 수 있다). Gemini 는 키가 없으면 빠진다.
 export function panelSeats(env) {
   let models = {}; try { models = env && env.PANEL_MODELS ? JSON.parse(env.PANEL_MODELS) : {}; } catch (e) { models = {}; }
   const off = String((env && env.PANEL_OFF) || '').split(',').map((s) => s.trim());
-  return PANEL_SEATS.filter((s) => !off.includes(s.id) && (s.kind !== 'gemini' || geminiKeys(env).length))
-    .map((s) => ({ ...s, model: models && typeof models[s.id] === 'string' && MODEL_OK.test(models[s.id]) ? models[s.id] : s.model, ...(s.id === 'taloric' ? { lora: taloricLora(env) } : {}) }));
+  return PANEL_SEATS.filter((s) => !off.includes(s.id) && (s.kind !== 'gemini' || geminiKeys(env).length) && (s.id !== 'llm7' || secret(env && env.LLM7_TOKEN)))
+    .map((s) => ({ ...s, model: models && typeof models[s.id] === 'string' && MODEL_OK.test(models[s.id]) ? models[s.id] : s.id === 'pollinations' && secret(env && env.POLLINATIONS_KEY) ? 'openai/gpt-oss-20b' : s.model, ...(s.id === 'taloric' ? { lora: taloricLora(env) } : {}) }));
 }
 
-// 다른 사람의 정보처럼 보이는 질문(이메일, 긴 번호, 비밀 값 모양)은 Gemini 에 보내지 않는다.
+// 다른 사람의 정보처럼 보이는 질문(이메일, 긴 번호, 비밀 값 모양)은 바깥 서비스 자리(Gemini, Pollinations, LLM7)에 보내지 않는다.
 export function looksPrivate(q) {
   const t = String(q || '');
   if (EMAIL.test(t) || SECRET_SHAPES.test(t) || /https?:\/\/[^\s/]*:[^\s/]*@/.test(t)) return true;
@@ -680,6 +693,23 @@ async function askGemini(env, seat, prompt, system) {
     throw e;
   } finally { clearTimeout(timer); }
 }
+// OpenAI 호환 자리(Pollinations, LLM7). 키는 헤더로만, 오류 본문은 읽지 않는다. <think> 같은 생각 부분은 지운다.
+async function askOpenAi(env, seat, prompt, system) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), seat.ms), ep = openaiEndpoint(env, seat);
+  const headers = { 'content-type': 'application/json' }; if (ep.key) headers.authorization = 'Bearer ' + ep.key;
+  try {
+    const r = await fetch(ep.url, { method: 'POST', signal: ctl.signal, headers, body: JSON.stringify({ model: seat.model, max_tokens: PANEL_TOKENS, messages: [{ role: 'system', content: system || PANEL_SYSTEM }, { role: 'user', content: prompt }] }) });
+    if (r.status === 429 || r.status === 402) throw Object.assign(new Error('limit'), { code: 'limit' });
+    if ([401, 403, 404, 410].includes(r.status)) throw Object.assign(new Error('gone'), { code: 'gone' });
+    if (!r.ok) throw Object.assign(new Error('http'), { code: 'fail' });
+    const j = await r.json();
+    const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    return typeof c === 'string' ? c.replace(/<think>[\s\S]*?<\/think>/gi, '') : '';
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw Object.assign(new Error('timeout'), { code: 'timeout' });
+    throw e;
+  } finally { clearTimeout(timer); }
+}
 const errCode = (e) => (e && ['timeout', 'limit', 'gone'].includes(e.code) ? e.code : /\b410\b|deprecated|5028/i.test(String(e && e.message)) ? 'gone' : /\b429\b|\b3040\b|capacity|rate/i.test(String(e && e.message)) ? 'limit' : 'fail');
 
 const panelHits = new Map();
@@ -725,9 +755,9 @@ async function panelApi(req, env, ctx) {
     await line({ meta: { ...base, seats: seats.map((s) => ({ id: s.id, label: s.label, vendor: s.vendor, experimental: !!s.experimental, notice: s.notice || '' })), used: hit.user_n } });
     await Promise.all(seats.map(async (s) => {
       const t0 = Date.now();
-      if (s.kind === 'gemini' && priv) return line({ id: s.id, err: 'private' });
+      if (s.external && priv) return line({ id: s.id, err: 'private' });
       try {
-        const text = cleanAnswer(await (s.kind === 'gemini' ? askGemini(env, s, prompt, system) : askAi(env, s, prompt, system)));
+        const text = cleanAnswer(await (s.kind === 'gemini' ? askGemini(env, s, prompt, system) : s.kind === 'openai' ? askOpenAi(env, s, prompt, system) : askAi(env, s, prompt, system)));
         return line(text ? { id: s.id, ok: true, text, ms: Date.now() - t0 } : { id: s.id, err: 'empty' });
       } catch (e) { return line({ id: s.id, err: errCode(e) }); }
     }));
