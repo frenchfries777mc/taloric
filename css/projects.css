@@ -90,5 +90,9 @@
   .pj-wrap { padding: 60px 14px 20px; }
   .pj-cols { grid-template-columns: 1fr; }
   .proj-banner { margin: 56px 12px 0; }
-  .proj-banner:not([hidden]) + .stage .thread { padding-top: 12px; }
+  .proj-banner:not([hidden]) ~ .stage .thread { padding-top: 12px; }
 }
+
+/* AI 회의 (js/meeting-ui.js) */
+.meet-star { color: var(--lime); }
+.conv.meet .conv-open::before { content: "★ "; color: var(--lime); }

@@ -46,6 +46,7 @@ node test/intent-goals.test.js         # 크롬에서 확인 카드, 설정 '목
 node test/sidebar.test.js             # 왼쪽 메뉴 틀: 메뉴 항목, 접기/펴기(기억), 폰 서랍, 새 대화·감시와 알림 단추
 node test/projects.test.js            # 프로젝트: 글 다듬기, AI에 붙는 블록, 한도, 서버 주고받기(가짜 서버)
 node test/projects-ui.test.js         # 크롬에서 프로젝트 목록/페이지/설정 탭, 프로젝트 안 대화(AI에 붙는 글), 폰 화면
+node test/meeting-ui.test.js          # 크롬에서 AI 회의 메뉴와 독립 화면, 회의 대화, 자동 회의(서버와 AI는 가짜)
 psql -f supabase/tests/auth_stub.sql -f supabase/tests/projects.test.sql   # 프로젝트 표의 한도와 행 단위 보안(로컬 Postgres)
 node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴더는 브라우저 OPFS, AI 응답은 가짜). 한글 파일 이름을 보므로 LANG=C.UTF-8 로 돌린다
 ```
