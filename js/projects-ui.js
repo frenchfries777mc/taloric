@@ -160,7 +160,7 @@
     }
     if (!st.loaded) g.appendChild(el('p', 'pj-lead', '불러오는 중이에요…'));
     wrap.appendChild(g);
-    wrap.appendChild(el('p', 'pj-lead pj-foot', st.projects.length + ' / ' + P.LIMITS.projects + '개 · 내용은 나만 볼 수 있어요 · 대화는 이 기기에만 저장돼요'));
+    wrap.appendChild(el('p', 'pj-lead pj-foot', st.projects.length + ' / ' + P.LIMITS.projects + '개 · 내용은 나만 볼 수 있어요'));
   }
 
   // =========================== 프로젝트 페이지 ===========================
@@ -233,7 +233,7 @@
       li.appendChild(el('span', 'ic', '›')); li.appendChild(b); li.appendChild(el('span', 'sz', ago(c.updated))); cl.appendChild(li);
     });
     if (!cs.length) cl.appendChild(el('li', 'pj-sub', '아직 대화가 없어요. 아래 입력창에서 이 프로젝트의 첫 대화를 시작해요.'));
-    cb.appendChild(cl); cb.appendChild(el('p', 'pj-sub', '대화는 이 기기에만 저장돼요'));
+    cb.appendChild(cl);
     right.appendChild(cb);
 
     cols.appendChild(left); cols.appendChild(right); wrap.appendChild(cols);
@@ -376,7 +376,7 @@
       P.setEnabled(want).then(function () { return want ? P.load() : null; }).catch(function (e) { smsg.textContent = P.errText(e); smsg.classList.add('bad'); }).then(function () { sw.disabled = false; if (!want) leave(); drawSettings(); renderNav(); });
     });
     row.appendChild(t); row.appendChild(sw); box.appendChild(row);
-    box.appendChild(el('p', 'pj-sub', '질문마다 지침과 자료가 함께 AI(Haiku)에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요. 대화 내용은 서버에 올리지 않아요.'));
+    box.appendChild(el('p', 'pj-sub', '질문마다 지침과 자료가 함께 AI(Haiku)에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.'));
     smsg = el('p', 'wp-msg'); smsg.setAttribute('role', 'status'); box.appendChild(smsg);
     wipeBtn = btn('내 프로젝트 모두 지우기', 'btn danger small', function () {
       if (!ui.wipe) { ui.wipe = true; clearTimeout(ui.tm); ui.tm = setTimeout(function () { ui.wipe = false; drawSettings(); }, 3000); drawSettings(); return; }
