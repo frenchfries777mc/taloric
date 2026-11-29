@@ -44,7 +44,15 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
 
   // ---- 보이는 조건 ----
   const host = () => node('div');
+  // 서버가 준비되기 전(0009 SQL 이나 Worker 가 아직)에는 단추를 그리지 않는다
+  server = () => ({ status: 502, body: { error: 'feedback' } });
+  const h0 = host(); ok(F.render(h0, msg, {}) === null, '서버가 준비 안 됐으면 바로는 안 그린다'); await settle(); ok(h0.find('fb') === null && (await F.ready()) === false, '서버가 502 면 끝내 안 그린다(2분 안에는 다시 묻지 않는다)');
+  server = () => ({ status: 200, body: { share: true, count: 0 } });
+  ok((await F.ready()) === false, '실패하고 2분 안에는 서버에 다시 묻지 않는다');
+  const realNow = Date.now.bind(Date); Date.now = () => realNow() + 3 * 60000;
+  const h1 = host(); ok(F.render(h1, msg, {}) === null, '서버가 준비된 걸 확인하는 동안에는 바로 돌려주지 않는다'); await settle(); ok(h1.find('fb') !== null, '2분 뒤 다시 물어 보고 준비됐으면 그린다'); Date.now = realNow;
   ok(F.render(host(), msg, {}) !== null && F.enabled() === true, '로그인하고 기본(켜짐)이면 그린다');
+  server = () => ({ status: 201, body: { ok: true } });
   store['taloric.v1.feedback'] = '0'; ok(F.render(host(), msg, {}) === null && F.enabled() === false, '스위치를 끄면 안 그린다');
   delete store['taloric.v1.feedback']; signed = false; ok(F.render(host(), msg, {}) === null, '로그인 안 했으면 안 그린다');
   signed = true;
