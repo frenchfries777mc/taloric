@@ -59,6 +59,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (!isOpen()) return;
+    if (document.querySelector('.lg-back')) return;   // 로그인 창(js/login-ui.js)이 떠 있으면 그 창이 처리한다
     if (document.querySelector('.act-back')) return;   // 승인 창(js/actions.js)이 떠 있으면 Esc 와 Tab 은 그 창이 처리한다
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
     if (e.key !== 'Tab') return;

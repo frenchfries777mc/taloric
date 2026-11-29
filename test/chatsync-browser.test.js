@@ -134,7 +134,7 @@ const FAKE = `
   ok(!!(await server(p2))['conv-srv-00001'] && !(await server(p2))['conv-srv-00002'], '하나 지우기는 서버에서도 그 대화만 지운다');
 
   // 모든 대화 지우기(설정 > 계정과 대화) → 서버에서도
-  await p2.click('#settingsBtn'); await p2.click('#settingsTabs button:has-text("계정과 대화")');
+  await p2.click('#settingsBtn'); await p2.click('#tab-g-account');
   await p2.click('#clearAll'); await p2.click('#clearAll');
   await p2.waitForFunction(() => Object.keys(window.__rows).length === 0, null, { timeout: 8000 });
   ok((await local(p2)).length === 0 && Object.keys(await server(p2)).length === 0, '모든 대화 지우기는 이 브라우저와 서버 모두');
@@ -143,7 +143,7 @@ const FAKE = `
   // ===== 로그아웃: 올라간 대화는 이 브라우저에서 치우고 서버에는 그대로 =====
   const p3 = await open({ __startSigned: true, __seedRows: { 'conv-srv-00009': row('conv-srv-00009', 7000, ['계정에 있는 말', '답']) } });
   await p3.waitForFunction(() => document.querySelectorAll('#history .conv-open').length >= 1, null, { timeout: 8000 });
-  await p3.click('#settingsBtn'); await p3.click('#settingsTabs button:has-text("계정과 대화")');
+  await p3.click('#settingsBtn'); await p3.click('#tab-g-account');
   await p3.click('#loginBtn');
   await p3.waitForFunction(() => document.querySelectorAll('#history .conv-open').length === 0, null, { timeout: 8000 });
   await p3.click('#settingsClose');
