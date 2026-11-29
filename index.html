@@ -208,6 +208,12 @@
           <p>폴더를 고치거나 파일을 만드는 것처럼 큰 부탁은, 시작하기 전에 "이렇게 이해했어요"를 먼저 보여 드리고 [맞아요]를 받아요. 짧은 질문과 대화에는 나오지 않아요. 이 확인은 AI를 부르지 않는 간단한 규칙으로 해서 돈이 들지 않아요.</p>
           <div class="row"><div class="t"><b>큰 부탁은 먼저 확인하기</b><span id="intentNote"></span></div><button class="sw" id="intentSw" type="button" role="switch" aria-checked="true" aria-label="큰 부탁은 먼저 확인하기"></button></div>
         </section>
+        <section class="pane" id="paneBrowser" data-title="브라우저 동작" role="tabpanel">
+          <h4>브라우저 동작</h4>
+          <p>"다크 모드로 바꿔 줘", "이 링크 새 탭에서 열어 줘", "답 복사해 줘"처럼 말하면, 무엇을 할지 카드로 먼저 보여 드리고 <b>[실행]을 눌러야만</b> 해요. AI를 부르지 않는 간단한 규칙이라 돈이 들지 않아요. "브라우저에서 뭐 할 수 있어?"라고 물어보면 전체 목록이 나와요.</p>
+          <p class="sw-help">웹 페이지는 브라우저 규칙상 다른 탭을 닫거나 탭 목록을 보거나 다른 사이트를 조작하거나 클릭 없이 팝업을 띄울 수 없어요. 이런 건 시도하지 않아요. 화면 모양(테마, 글자 크기)을 바꾼 일은 "활동 기록"에서 되돌릴 수 있어요.</p>
+          <div class="row"><div class="t"><b>브라우저 동작 카드 쓰기</b><span id="baNote"></span></div><button class="sw" id="baSw" type="button" role="switch" aria-checked="true" aria-label="브라우저 동작 카드 쓰기"></button></div>
+        </section>
         <section class="pane" id="paneFeedback" data-title="답변 평가" role="tabpanel">
           <h4>답변 평가</h4>
           <p>로그인하면 답 아래에 👍/👎가 보여요. 평가를 남기면 <b>평가, 그 질문 한 줄(최대 300자), AI가 읽은 자료 번호와 점수</b>가 내 계정으로 서버에 저장돼요. 연락처, 긴 번호, 비밀번호가 보이는 질문은 빼고 저장해요. <b>대화 전체와 답 내용은 보내지 않아요.</b> 답을 더 낫게 만드는 데만 쓰고 다른 사람에게 보이지 않아요. 언제든 끄거나 지울 수 있어요.</p>
@@ -239,6 +245,7 @@
 <script src="js/local-model.js" defer></script>
 <script src="js/memory.js" defer></script>
 <script src="js/intent.js" defer></script>
+<script src="js/browser-actions.js" defer></script>
 <script src="js/goals.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
