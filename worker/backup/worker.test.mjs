@@ -27,6 +27,7 @@ const call = async (method, path, { tok, body, origin = O, e = env } = {}) => {
 };
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
+ok(originOk('https://taloric.frenchfries777.com', {}) && originOk('https://tlrc.frenchfries777.com', {}) && !originOk('https://x.frenchfries777.com', {}), '서브도메인 taloric, tlrc');
 ok(originOk('http://localhost:8000', {}), 'localhost');
 ok(!originOk('https://evil.example', {}), 'evil');
 ok(originOk('https://t.example', { ALLOW_ORIGINS: 'https://a.example, https://t.example' }), 'env origin');
