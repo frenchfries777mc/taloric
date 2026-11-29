@@ -4,7 +4,7 @@ const assert = require('assert');
 const S = require('../js/sprite.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(S.STATES.join() === 'idle,wait,think,unknown', '표정 4종');
+ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy', '표정 7종(기본 4 + 신뢰도 3)');
 ok(S.BASE.length === 16 && S.BASE.every((r) => r.length === 16), '16x16');
 const diff = (a, b) => { let d = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (a[y][x] !== b[y][x]) d++; return d; };
 const idle = S.grid('idle', 'o');
@@ -18,8 +18,8 @@ ok(frames.every((g) => g[2].slice(2, 4) === '..' && g[2].slice(12, 14) === '..')
 const unk = S.grid('unknown', 'u');
 ok(unk[2].slice(2, 4) === 'LL' && unk[2].slice(12, 14) === '..' && unk[8][6] === 'B' && unk[9][7] === 'B', '모르겠어요: 눈이 짝짝이, 가운데는 물결');
 // 눈과 가운데 화면 밖은 어떤 표정에서도 원본과 같다
-const inside = (x, y) => (y <= 3 && (x <= 3 || x >= 12)) || (x >= 6 && x <= 9 && y >= 6 && y <= 9);
-['idle', 'wait', 'think', 'unknown'].forEach((st) => ['o', 'b', 'oc', 'bc', '0', '2', 'u'].forEach((v) => {
+const inside = (x, y) => (y <= 3 && (x <= 4 || x >= 11)) || (x >= 6 && x <= 9 && y >= 6 && y <= 9) || (y === 5 && (x === 1 || x === 2 || x === 13 || x === 14));
+['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy'].forEach((st) => ['o', 'b', 'oc', 'bc', '0', '2', 'u', 'f'].forEach((v) => {
   const g = S.grid(st, v);
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!inside(x, y)) assert.strictEqual(g[y][x], S.BASE[y][x]);
 }));
@@ -28,4 +28,38 @@ ok(S.variant('idle', 23, false) === 'b' && S.variant('idle', 22, false) === 'o' 
 ok(S.variant('think', 5, false) === '1' && S.variant('think', 5, true) === '0', '생각 중 모양 번호, 모션 줄이기면 첫 모양');
 ok(S.svgInner('idle', 'o').includes('<rect') && !S.svgInner('idle', 'o').includes('undefined'), '그림 만들기');
 ok(S.variant('nope', 0, false) === S.variant('idle', 0, false), '모르는 표정은 기본으로');
+// 신뢰도 표정: 세 가지가 서로 다르고, 신뢰도 수준과 1:1로 이어진다
+const faces = ['happy', 'tilt', 'shy'].map((st) => S.grid(st, S.variant(st, 7, false)).join('/'));
+ok(new Set(faces.concat([S.BASE.join('/'), S.grid('unknown', 'u').join('/')])).size === 5, '신뢰도 표정 셋은 서로, 기본, 모르겠어요 표정과 모두 다름');
+ok(S.FACE_OF.high === 'happy' && S.FACE_OF.part === 'tilt' && S.FACE_OF.none === 'shy' && Object.keys(S.FACE_LABEL).join() === 'happy,tilt,shy', '근거 충분/일부 추측/모름 = 웃음/갸웃/머쓱');
+['happy', 'tilt', 'shy'].forEach((st) => ok(S.variant(st, 0, false) === S.variant(st, 99, false) && S.variant(st, 5, true) === S.variant(st, 0, false), st + ': 움직이지 않으니 모션 줄이기에도 그대로'));
+ok(S.grid('happy', 'f')[2][3] === 'L' && S.grid('happy', 'f')[3][2] === 'L' && S.grid('happy', 'f')[3][4] === 'L' && S.grid('happy', 'f')[3][3] === 'G', '웃음: 눈이 ^ 모양');
+ok(S.grid('tilt', 'f')[2].slice(2, 4) === '..' && S.grid('tilt', 'f')[2].slice(12, 14) === 'LL', '갸웃: 왼쪽 눈만 내려 뜸');
+ok(S.grid('shy', 'f')[5][1] === 'R' && S.grid('shy', 'f')[2].slice(2, 4) === '..' && S.grid('shy', 'f')[2].slice(12, 14) === '..', '머쓱: 눈을 내리깔고 볼이 붉음');
+// assets/character-{happy,tilt,shy}-{16,512}.png 가 위 그림과 한 칸도 다르지 않은지(PNG 를 직접 풀어서 비교)
+const fs = require('fs'), zlib = require('zlib'), path = require('path');
+function png(file) {
+  const b = fs.readFileSync(path.join(__dirname, '..', 'assets', file)); let o = 8, w = 0, h = 0; const idat = [];
+  while (o < b.length) { const len = b.readUInt32BE(o), type = b.toString('latin1', o + 4, o + 8); if (type === 'IHDR') { w = b.readUInt32BE(o + 8); h = b.readUInt32BE(o + 12); } if (type === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + len)); o += 12 + len; }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), bpp = 4, stride = w * bpp, px = Buffer.alloc(h * stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)];
+    for (let i = 0; i < stride; i++) {
+      const v = raw[y * (stride + 1) + 1 + i], a = i >= bpp ? px[y * stride + i - bpp] : 0, u = y ? px[(y - 1) * stride + i] : 0, c = y && i >= bpp ? px[(y - 1) * stride + i - bpp] : 0;
+      const p = a + u - c, pa = Math.abs(p - a), pb = Math.abs(p - u), pc = Math.abs(p - c);
+      px[y * stride + i] = (v + (f === 0 ? 0 : f === 1 ? a : f === 2 ? u : f === 3 ? ((a + u) >> 1) : (pa <= pb && pa <= pc ? a : pb <= pc ? u : c))) & 255;
+    }
+  }
+  return { w, h, px };
+}
+['happy', 'tilt', 'shy'].forEach((st) => [16, 512].forEach((size) => {
+  const im = png('character-' + st + '-' + size + '.png'), g = S.grid(st, 'f'), k = size / 16;
+  ok(im.w === size && im.h === size, st + ' ' + size + ' 크기');
+  let bad = 0;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const o = ((y * k) * im.w + x * k) * 4, c = g[y][x], want = c === '.' ? [0, 0, 0, 0] : [1, 3, 5].map((i) => parseInt(S.COL[c].slice(i, i + 2), 16)).concat(255);
+    for (let j = 0; j < 4; j++) if (im.px[o + j] !== want[j]) bad++;
+  }
+  ok(bad === 0, st + ' ' + size + ' PNG 가 도트 그림과 같음');
+}));
 console.log('sprite: ' + n + ' ok');

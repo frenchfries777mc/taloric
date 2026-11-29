@@ -1,11 +1,16 @@
 'use strict';
 // 캐릭터 표정: assets/character-16.png 의 16x16 도트 그림에서 눈과 가운데 화면만 바꿔 그린다.
 //   idle(기본: 가끔 깜빡), wait(대기: 가운데 커서가 깜빡), think(생각 중: 눈을 가늘게, 가운데에서 - \ | / 가 돈다), unknown(모르겠어요: 눈이 짝짝이, 머리 위 ?)
+//   답 신뢰도 표정(근거 보기의 신뢰도와 같은 값): happy(근거 충분: 웃는 눈과 웃는 화면), tilt(일부 추측: 눈 높이가 달라 갸웃, 비스듬한 화면), shy(모름: 눈을 내리깔고 볼이 붉음)
 // 말풍선 옆 작은 아바타로 쓰고, 상태는 mount 에 넘긴 함수가 돌려준다(말풍선 상태가 바뀌면 다음 틱에 표정이 바뀐다).
 (function (root) {
   var BASE = ['...GGG....GGG...', '...GGG....GGG...', '..LLKG....GKLL..', 'GGLLKGGGGGGKLLGG', 'GGKKKKKKKKKKKKKG', 'GGGGKLLLLLLKGGGG', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', 'GGGGKLLLLLLKGGGG', 'GGKKKKKKKKKKKKKG', 'GGGGKGGGGGGKGGGG', '...GKG....GKG...', '...GKG....GKG...', '...GGG....GGG...'];
-  var COL = { G: '#22b14c', K: '#b5e61d', L: '#000000', B: '#0f7a2f' };
-  var STATES = ['idle', 'wait', 'think', 'unknown'];
+  var COL = { G: '#22b14c', K: '#b5e61d', L: '#000000', B: '#0f7a2f', R: '#ff8fa3' };
+  var STATES = ['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy'];
+  // 신뢰도 표정은 화면 읽기 프로그램에도 알린다(그림 자체는 aria-hidden)
+  var FACE_LABEL = { happy: '근거 충분', tilt: '일부 추측', shy: '모름' };
+  // 신뢰도 수준(evidence.js 의 high/part/none)을 표정으로
+  var FACE_OF = { high: 'happy', part: 'tilt', none: 'shy' };
   var MS = 140;
   // 가운데 화면(4x4)에서 도는 모양: - \ | /
   var SPIN = [
@@ -14,6 +19,7 @@
     [[7, 6], [8, 6], [7, 7], [8, 7], [7, 8], [8, 8], [7, 9], [8, 9]],
     [[9, 6], [8, 7], [7, 8], [6, 9], [9, 7], [8, 8], [7, 9]]
   ];
+  var TILT = [[6, 9], [7, 8], [8, 8], [9, 7]];
   var WAVE = [[6, 8], [7, 9], [8, 8], [9, 9]];
 
   function okState(s) { return STATES.indexOf(s) >= 0 ? s : 'idle'; }
@@ -26,7 +32,7 @@
     if (state === 'idle') return blink ? 'b' : 'o';
     if (state === 'wait') return (blink ? 'b' : 'o') + ((reduce || (f % 8) < 5) ? 'c' : '-');
     if (state === 'think') return String(((f % 4) + 4) % 4);
-    return 'u';
+    return state === 'unknown' ? 'u' : 'f';   // happy, tilt, shy 는 움직이지 않는 한 모양
   }
 
   // 글자 열 16줄(G 초록, K 라임, L 검정, B 진한 초록, . 비어 있음)
@@ -42,6 +48,21 @@
     if (state === 'wait' && v.charAt(1) === 'c') [[7, 7], [8, 7], [7, 8], [8, 8]].forEach(function (p) { set(p[0], p[1], 'B'); });
     if (state === 'think') { lidL(); lidR(); SPIN[Number(v) || 0].forEach(function (p) { set(p[0], p[1], 'B'); }); }
     if (state === 'unknown') { lidR(); WAVE.forEach(function (p) { set(p[0], p[1], 'B'); }); }
+    if (state === 'happy') {   // 웃는 눈 ^ ^ 과 웃는 화면 ◡
+      [[2, 2], [13, 2]].forEach(function (p) { set(p[0], p[1], '.'); });
+      [[3, 3], [12, 3]].forEach(function (p) { set(p[0], p[1], 'G'); });   // ^ 아래는 몸 색으로 채운다(비워 두면 배경이 비친다)
+      [[3, 2], [2, 3], [4, 3], [12, 2], [11, 3], [13, 3]].forEach(function (p) { set(p[0], p[1], 'L'); });
+      [[6, 7], [9, 7], [7, 8], [8, 8]].forEach(function (p) { set(p[0], p[1], 'B'); });
+    }
+    if (state === 'tilt') {   // 왼쪽 눈만 내려 뜨고 갸웃, 화면은 비스듬한 줄
+      lidL();
+      TILT.forEach(function (p) { set(p[0], p[1], 'B'); });
+    }
+    if (state === 'shy') {   // 눈을 내리깔고 볼이 붉고 화면은 작은 점
+      lidL(); lidR();
+      [[1, 5], [2, 5], [13, 5], [14, 5]].forEach(function (p) { set(p[0], p[1], 'R'); });
+      [[7, 8], [8, 8]].forEach(function (p) { set(p[0], p[1], 'B'); });
+    }
     return g.map(function (r) { return r.join(''); });
   }
 
@@ -65,6 +86,9 @@
     if (s.key === key) return;
     s.key = key;
     s.svg.innerHTML = inner(st, v);
+    var lb = FACE_LABEL[st];
+    if (lb) { s.el.setAttribute('role', 'img'); s.el.setAttribute('aria-label', '표정: ' + lb); s.el.title = lb; }
+    else if (s.el.hasAttribute('role')) { s.el.removeAttribute('role'); s.el.removeAttribute('aria-label'); s.el.removeAttribute('title'); }
     var q = s.el.querySelector('.q');
     if (st === 'unknown' && !q) {
       q = document.createElement('span');
@@ -84,7 +108,7 @@
     if (!list.length) { clearInterval(timer); timer = null; }
   }
 
-  // el 안에 그림을 만든다. get() 은 'idle' | 'wait' | 'think' | 'unknown' 을 돌려주는 함수. px 는 도트 한 칸의 화면 크기.
+  // el 안에 그림을 만든다. get() 은 STATES 중 하나를 돌려주는 함수. px 는 도트 한 칸의 화면 크기.
   function mount(el, get, px) {
     px = px || 1.75;
     // data-fluid: 크기와 안쪽 여백을 CSS 가 정한다(빈 화면의 큰 캐릭터)
@@ -100,6 +124,6 @@
 
   function setReduce(r) { reduce = !!r; }
 
-  var api = { STATES: STATES, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, mount: mount, setReduce: setReduce };
+  var api = { STATES: STATES, FACE_OF: FACE_OF, FACE_LABEL: FACE_LABEL, COL: COL, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, mount: mount, setReduce: setReduce };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.TaloricSprite = api;
 })(typeof window !== 'undefined' ? window : this);
