@@ -53,14 +53,14 @@ for label, use in [("학습한 모델", True)] + ([("기본 모델", False)] if 
         t = r["meta"]["type"]
         stat[t][0] += ok
         stat[t][1] += 1
-        if not ok and len(fails[t]) < 3:
-            fails[t].append({"질문": r["messages"][1]["content"].split("[질문]\n")[-1], "답": out[:300], "이유": why})
+        if not ok and len(fails[t]) < 6:
+            fails[t].append({"질문": r["messages"][1]["content"].split("[질문]\n")[-1], "답": out[:400], "이유": why})
     ok_all, n_all = sum(v[0] for v in stat.values()), sum(v[1] for v in stat.values())
     print("\n== %s: %d/%d (%.0f%%)" % (label, ok_all, n_all, 100 * ok_all / max(1, n_all)))
     for t in sorted(stat):
         print("  %s: %d/%d" % (t, stat[t][0], stat[t][1]))
     for t, fs in fails.items():
         for f in fs:
-            print("  [실패 %s] %s | 답: %s | %s" % (t, f["질문"][:60], f["답"][:120].replace("\n", " / "), f["이유"]))
+            print("  [실패 %s] %s | 답: %s | %s" % (t, f["질문"][:60], f["답"][:260].replace("\n", " / "), f["이유"]))
     report[label] = {"pass": ok_all, "total": n_all, "by_type": {t: v for t, v in stat.items()}, "fails": fails}
 json.dump(report, open(os.path.join(OUT, "eval_report.json"), "w"), ensure_ascii=False, indent=1)
