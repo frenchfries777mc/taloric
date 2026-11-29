@@ -65,6 +65,16 @@
         .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
     });
   }
+  // 서버가 준비됐는지(0009 SQL 과 Worker 가 올라갔는지): 이 탭에서 한 번 물어 보고, 준비되기 전에는 단추를 아예 그리지 않는다. 실패하면 2분 뒤에 다시 물어 본다.
+  var serverOk = false, probing = null, failedAt = 0;
+  function ready() {
+    if (serverOk) return Promise.resolve(true);
+    if (probing) return probing;
+    if (failedAt && Date.now() - failedAt < 120000) return Promise.resolve(false);
+    probing = status().then(function (j) { serverOk = true; probing = null; if (j && typeof j.share === 'boolean') setHint(j.share); return true; },
+      function () { failedAt = Date.now(); probing = null; return false; });
+    return probing;
+  }
   var send = function (p) { return api('POST', '/feedback', p); };
   var retract = function (id) { return api('DELETE', '/feedback/' + encodeURIComponent(id)); };
   var status = function () { return api('GET', '/feedback'); };
@@ -79,6 +89,7 @@
   function render(node, msg, ctx) {
     if (!node || !msg || !ID_OK.test(String(msg.id || '')) || !msg.fb || !enabled() || node.querySelector(':scope > .fb')) return null;
     ctx = ctx || {};
+    if (!serverOk) { ready().then(function (ok) { if (ok) render(node, msg, ctx); }); return null; }   // 서버가 준비된 뒤에 그린다
     var box = el('div', 'fb'), up = el('button', 'fb-btn', '👍'), dn = el('button', 'fb-btn', '👎'), note = el('span', 'fb-note'), why = el('div', 'fb-why');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', '답변 평가');
     up.type = 'button'; dn.type = 'button'; up.setAttribute('aria-label', '도움이 됐어요'); dn.setAttribute('aria-label', '도움이 안 됐어요');
@@ -159,7 +170,7 @@
     paint();
   }
 
-  var api2 = { available: available, enabled: enabled, meta: meta, sanitize: sanitize, payload: payload, render: render, send: send, retract: retract, status: status, setShare: setShare, clearAll: clearAll, REASONS: REASONS, HINT: HINT };
+  var api2 = { ready: ready, available: available, enabled: enabled, meta: meta, sanitize: sanitize, payload: payload, render: render, send: send, retract: retract, status: status, setShare: setShare, clearAll: clearAll, REASONS: REASONS, HINT: HINT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api2;
   else {
     root.TaloricFeedback = api2;
