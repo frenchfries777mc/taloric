@@ -175,3 +175,13 @@ button { font: inherit; color: inherit; }
 .bubble .atts:last-child { margin-bottom: 0; }
 .bubble .att-chip { padding-right: 8px; background: rgba(0, 0, 0, .25); }
 .bubble .att-thumb { width: 44px; height: 44px; margin-left: -4px; }
+
+/* 내 기억 */
+.mem-toggle { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; cursor: pointer; }
+.mem-toggle input { width: 18px; height: 18px; accent-color: var(--green); }
+.mem-row .mem-text { flex: 1 1 160px; }
+.mem-input { flex: 1 1 160px; min-width: 0; padding: 6px 10px; background: #000; color: var(--text); border: 1px solid var(--green); border-radius: 10px; font: inherit; font-size: 14px; }
+.mem-input:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+.mem-pin.on { border-color: var(--lime); }
+.mem-toast { position: absolute; z-index: 6; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #000; border: 1px solid var(--lime); border-radius: 12px; font-size: 13px; }
+.mem-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }

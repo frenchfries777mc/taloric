@@ -29,6 +29,7 @@
           <button class="menu-item" id="loginBtn" type="button" role="menuitem">Google로 로그인</button>
           <p class="menu-note" id="acctNote">로그인해도 나이나 생년월일은 수집하지 않아요.</p>
         </div>
+        <button class="menu-item" id="memBtn" type="button" role="menuitem" aria-controls="memPanel">내 기억</button>
         <button class="menu-item" id="clearAll" type="button" role="menuitem">지난 대화 모두 지우기</button>
       </div>
     </div>
@@ -53,6 +54,8 @@
       <div class="attach-bar" id="attachBar" aria-label="붙인 사진과 파일" hidden></div>
       <div class="folder-bar" id="folderBar" hidden><button class="folder-chip" id="folderChip" type="button" aria-haspopup="true"></button></div>
       <div class="folder-panel" id="folderPanel" role="dialog" aria-label="폴더 설정" hidden></div>
+      <div class="folder-panel mem-panel" id="memPanel" role="dialog" aria-label="내 기억" hidden></div>
+      <div class="mem-toast" id="memToast" role="status" hidden></div>
       <div class="pill">
         <button class="icon-btn plus" id="attachBtn" type="button" aria-label="사진이나 파일 추가" title="사진이나 파일 추가">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg>
@@ -80,10 +83,12 @@
 <script src="js/markdown.js" defer></script>
 <script src="js/knowledge.js" defer></script>
 <script src="js/local-model.js" defer></script>
+<script src="js/memory.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
 <script src="js/spinner.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/folder-ui.js" defer></script>
+<script src="js/memory-ui.js" defer></script>
 </body>
 </html>
