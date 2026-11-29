@@ -211,8 +211,8 @@ button { font: inherit; color: inherit; }
 .card .lic .none { padding-left: 0; border-color: transparent; }
 .t-site { --tc: var(--lime); } .t-game { --tc: var(--green); } .t-tool { --tc: var(--warn); } .t-wp { --tc: var(--muted); }
 /* 말풍선 옆 작은 캐릭터(js/sprite.js). 말풍선은 그대로 두고 왼쪽 칸에 얹는다 */
-.msg.bot.av { position: relative; padding-left: 40px; min-height: 34px; }
-.msg.bot.av > .spr { position: absolute; left: 0; top: 0; }
+.msg.bot.has-spr { position: relative; padding-left: 40px; min-height: 34px; }
+.msg.bot.has-spr > .spr { position: absolute; left: 0; top: 0; }
 .spr { display: inline-block; line-height: 0; background: var(--plate); outline: 1px solid var(--plate-edge); border-radius: 12%; flex: none; }
 .spr svg { display: block; image-rendering: pixelated; }
 .spr.sm { border-radius: 6px; }
@@ -326,6 +326,34 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .mem-pin.on { border-color: var(--lime); }
 .mem-toast { position: absolute; z-index: 6; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--lime); border-radius: 12px; font-size: .8125rem; }
 .mem-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* 파일 카드: AI가 만든 문서·코드·표 (js/artifact.js) */
+.bubble[hidden] { display: none; }
+.files { display: flex; flex-direction: column; gap: 8px; width: min(640px, 100%); margin-top: 10px; }
+.msg.bot > .bubble[hidden] + .files { margin-top: 0; }
+.file-card { min-width: 0; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); overflow: hidden; }
+.file-card[data-state="live"] { border-color: var(--lime); }
+.file-card[data-state="gone"] { border-style: dashed; color: var(--muted); }
+.fc-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; }
+.fc-ic { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--lime); background: color-mix(in srgb, var(--lime) 16%, transparent); }
+.fc-ic svg { display: block; }
+.fc-t { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fc-name { font-size: .875rem; overflow-wrap: anywhere; }
+.fc-meta { font: .6875rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.fc-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fc-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .75rem; cursor: pointer; }
+.fc-btn:hover:not([disabled]) { background: rgba(34, 177, 76, .16); }
+.fc-btn[disabled] { opacity: .45; cursor: default; }
+.fc-btn[hidden] { display: none; }
+.fc-btn:focus-visible, .fc-prev:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.fc-ok { min-width: 0; font-size: .75rem; color: var(--lime); }
+.fc-prev { position: relative; margin: 0; padding: 10px 12px; border-top: 1px solid rgba(34, 177, 76, .45); background: var(--pre-bg); font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; white-space: pre; overflow: auto; max-height: calc(1.5em * 8 + 22px); }
+.fc-prev code { font: inherit; }
+.fc-prev.more { overflow: hidden; }
+.fc-prev.more::after { content: "…"; position: absolute; right: 12px; bottom: 4px; color: var(--muted); }
+.file-card.open .fc-prev { max-height: min(60vh, 520px); }
+.msg.bot .bubble.fc-md { max-width: none; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid rgba(34, 177, 76, .45); border-radius: 0; max-height: min(60vh, 520px); overflow: auto; }
+.fc-md[hidden], .fc-prev[hidden] { display: none; }
 
 /* 관리자 대시보드 (js/admin.js) */
 .adm { margin-top: 4px; }

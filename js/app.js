@@ -39,6 +39,8 @@
             // 붙였던 사진과 파일은 이름만 남긴다(내용은 저장하지 않는다)
             if (Array.isArray(m.files)) o.files = m.files.filter(function (f) { return f && typeof f.name === 'string'; }).slice(0, 8)
               .map(function (f) { return { name: f.name.slice(0, 80), kind: f.kind === 'image' ? 'image' : 'text' }; });
+            // AI가 만든 파일 카드(이름과 내용). 불러올 때도 이름과 크기를 다시 걸러낸다
+            if (m.role === 'bot' && Array.isArray(m.docs) && window.TaloricArtifact) { var dd = TaloricArtifact.toDocs(m.docs); if (dd.length) o.docs = dd; }
             // 답 아래 출처(제목과 이 사이트 주소만 다시 불러온다)
             if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && SRC_URL.test(x.url); }).slice(0, 5)
               .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
@@ -53,7 +55,24 @@
     convos.sort(function (a, b) { return b.updated - a.updated; });
     if (convos.length > MAX_CONVOS) convos.length = MAX_CONVOS;
     try { localStorage.setItem(KEY, JSON.stringify(convos)); }
-    catch (e) { memoryOnly = true; }
+    catch (e) {
+      // 저장 공간이 모자라면 가장 최근 파일 카드만 남기고 예전 카드의 내용을 비운 뒤 한 번 더 시도한다
+      if (shrinkDocs()) { try { localStorage.setItem(KEY, JSON.stringify(convos)); return; } catch (e2) { /* 아래에서 */ } }
+      memoryOnly = true;
+    }
+  }
+
+  function shrinkDocs() {
+    var kept = false, changed = false;
+    convos.forEach(function (c) {   // convos 는 최근 대화가 앞에 있다. 가장 최근 파일 카드 하나만 남긴다
+      for (var i = c.messages.length - 1; i >= 0; i--) {
+        var m = c.messages[i];
+        if (!m.docs) continue;
+        if (!kept) { kept = true; continue; }
+        m.docs.forEach(function (d) { if (d.text) { d.text = ''; d.gone = true; changed = true; } });
+      }
+    });
+    return changed;
   }
 
   function uid() {
@@ -174,6 +193,10 @@
     else b.textContent = text;
     m.appendChild(b);
     if (role === 'bot') addAvatar(m);
+    if (role === 'bot' && msg && msg.docs && msg.docs.length && window.TaloricArtifact) {   // 저장된 파일 카드
+      b.hidden = !text;
+      TaloricArtifact.sync(m, msg.docs, true);
+    }
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
     else if (role === 'bot' && msg && unknownLike(text, false)) markUnknown(m);   // 저장된 "모르겠어요" 답은 다시 열어도 같은 표정
     thread.appendChild(m);
@@ -190,7 +213,7 @@
     if (!window.TaloricSprite) return;
     var av = document.createElement('span');
     av.className = 'spr sm';
-    m.classList.add('av');
+    m.classList.add('has-spr');
     m.appendChild(av);
     TaloricSprite.mount(av, function () { return avatarState(m); }, 1.75);
   }
@@ -541,9 +564,10 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
-  function persist(c, role, text, sources) {
+  function persist(c, role, text, sources, docs) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
+    if (docs && docs.length) m.docs = docs;
     if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { var y = { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
     c.messages.push(m);
     c.updated = Date.now();
@@ -552,7 +576,7 @@
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources) { persist(c, 'bot', text, sources); },
+    persistBot: function (c, text, sources, docs) { persist(c, 'bot', text, sources, docs); },
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 

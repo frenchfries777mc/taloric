@@ -198,18 +198,30 @@
       },
       stream: function (t) {
         if (!node) ui.wait();
-        text = t; node.classList.remove('typing'); node.classList.add('live'); App.renderBot(node.firstChild, t); App.scrollDown();
+        text = t; node.classList.remove('typing'); node.classList.add('live');
+        // AI가 파일을 만들면(<taloric-file>) 글에서 떼어 카드로 보여 준다
+        var P = window.TaloricArtifact ? TaloricArtifact.parse(t, false) : { text: t, files: [] };
+        App.renderBot(node.firstChild, P.text);
+        node.firstChild.hidden = !P.text.trim();
+        if (P.files.length) TaloricArtifact.sync(node, P.files, false);
+        App.scrollDown();
       },
       endBubble: function () {
         if (node) {
           node.classList.remove('typing', 'live');
-          if (!text.trim()) node.remove();
+          var P = window.TaloricArtifact ? TaloricArtifact.parse(text, true) : { text: text, files: [] };
+          var docs = P.files.length ? TaloricArtifact.toDocs(P.files) : null;
+          text = P.text;
+          if (!text.trim() && !docs) node.remove();
           else {
             // 출처 칩을 보여 줄 때는 AI가 답 끝에 적은 "출처:" 줄을 지운다(겹쳐 보이지 않게)
             if (found && window.TaloricKnowledge && TaloricKnowledge.declines(text)) found = null;   // 모른다고 답했으면 출처 칩을 붙이지 않는다
-            if (found && window.TaloricKnowledge) { text = TaloricKnowledge.stripSources(text); App.renderBot(node.firstChild, text); }
-            if (!found && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
-            App.persistBot(c, text, found); if (found && App.addSources) App.addSources(node, found);
+            if (found && window.TaloricKnowledge) text = TaloricKnowledge.stripSources(text);
+            App.renderBot(node.firstChild, text);
+            node.firstChild.hidden = !text.trim();
+            if (docs) TaloricArtifact.sync(node, P.files, true);
+            if (!found && !docs && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
+            App.persistBot(c, text, found, docs); if (found && App.addSources) App.addSources(node, found);
           }
         }
         node = null; text = ''; found = null;
