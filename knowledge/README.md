@@ -1,0 +1,51 @@
+# Taloric 지식 라이브러리: 허브 글 올리기
+
+허브가 만든 `hub-content.json`(위키·게임·사이트 설명)을 조각으로 나눠 임베딩하고 Supabase에 맞춰 둔다. 검색은 다음 조각에서 붙인다.
+
+```
+허브(매일 자정)  →  frenchfries777.com/ai/hub-content.json  →  (00:30 한국 시간) GitHub Actions knowledge-sync
+                                                                  ├ 비밀·모양 검사, 안전장치
+                                                                  ├ 바뀐 글만 임베딩(Cloudflare bge-m3) 후 kb_upsert_doc
+                                                                  └ 파일에서 사라진 글은 kb_delete_docs (조각까지)
+```
+
+## 파일
+
+| 파일 | 하는 일 |
+|---|---|
+| `migrations/0001_knowledge_base.sql` | 표 `kb_docs`, `kb_chunks`, `kb_sync_runs`와 함수 `kb_upsert_doc`, `kb_delete_docs`, `kb_match`. RLS를 켜고 서비스 키만 쓰게 한다. |
+| `sync.js` | 실행 파일. `node knowledge/sync.js [--source 주소|파일] [--dry-run] [--force]` |
+| `lib/validate.js` | 글 모양 검사, 비공개 글 거르기, 비밀 모양 검사(키·토큰·이메일·긴 16진수·사설 IP 등), 지문 |
+| `lib/chunk.js` | `##` 소제목 단위로 자르고 500자 안으로 나눈다(학습 자료 `train/chunks.js`와 같은 규칙) |
+| `lib/embed.js` | Workers AI 임베딩 호출(재시도, 차원 검사) |
+| `lib/supabase.js` | PostgREST 호출 |
+| `lib/sync.js` | 새 글·바뀐 글·사라진 글을 가려내고 올리는 흐름과 안전장치 |
+| `../test/knowledge.test.js` | 위 전부의 시험(가짜 네트워크). `HUB_CONTENT_FILE=경로`를 주면 진짜 파일도 검사 |
+
+## 안전장치
+
+- 파일이 비었거나 깨졌거나 글 수가 지금 DB의 80% 아래로 줄면 **아무것도 바꾸지 않고** 멈춘다(`--force`로만 통과).
+- 비밀처럼 보이는 글(키, 토큰, 이메일, `service_role`, 긴 16진수, 사설 IP)은 올리지 않고 보고한다. 이미 올라가 있던 글이면 지운다. 실행은 실패로 끝나서 GitHub이 메일을 보낸다.
+- `private: true` 이거나 `visibility`가 `public`이 아닌 글은 올리지 않는다.
+- 주소는 `https://frenchfries777.com/`로 시작하는 글만 받고, 파일을 받는 주소도 사이트 주소만 허용한다.
+- 한 번에 임베딩하는 양에 상한(기본 900만 글자)이 있고, 넘으면 남은 글은 다음 실행에서 이어서 올린다.
+- 글 하나는 DB 함수 한 번(트랜잭션)으로 바꾼다. 중간에 끊겨도 반쪽 글이 남지 않는다.
+- 바뀐 글 판단은 `제목+본문+주소+분류+언어` 지문으로 한다. `updated` 날짜만 바뀌면 다시 올리지 않는다.
+
+## 사장님이 할 일 (처음 한 번)
+
+1. **Cloudflare API 토큰**: Cloudflare 대시보드 → My Profile → API Tokens → Create Token → `Workers AI`의 **Read** 권한만. 계정 ID도 복사한다.
+2. **GitHub 저장소 Secrets**(Settings → Secrets and variables → Actions)에 3개를 넣는다. 채팅에는 붙이지 않는다.
+   - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+   - `SUPABASE_SERVICE_KEY`: Supabase → Project Settings → API → `service_role` (또는 secret key)
+3. Supabase SQL Editor에 `migrations/0001_knowledge_base.sql`을 실행한다(또는 Claude에게 승인한다).
+4. 이 PR을 병합한 뒤 Actions → knowledge-sync → Run workflow. **먼저 시험 실행(기본값)**으로 결과 표를 보고, 괜찮으면 `dry_run`을 끄고 한 번 더 돌린다.
+
+그 뒤로는 허브가 바뀌면 다음 00:30(한국 시간)에 알아서 맞춰진다.
+
+## 알아 둘 것
+
+- GitHub는 **공개 저장소에 60일 동안 아무 활동이 없으면 스케줄 실행을 자동으로 끈다.** 그때는 Actions 탭에서 다시 켜거나 버튼으로 한 번 돌린다.
+- 스케줄 실행은 몇 분에서 길게는 한 시간쯤 늦게 시작할 수 있다.
+- 첫 실행 예상: 글 1,243개, 조각 약 15,600개, 임베딩 약 550만 글자(Workers AI 무료 하루 1만 뉴런 안, 약 $0.03 수준). DB는 약 85MB(Supabase 무료 500MB 중, 지금 45MB 사용).
+- 임베딩 모델은 한국어에서 `embeddinggemma-2`(256차원)와 비교해 평가 질문 200개로 확정한다. 바꾸면 `kb_chunks.embedding` 열을 새로 만들어 다시 임베딩한다(몇 센트).

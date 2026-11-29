@@ -1,0 +1,56 @@
+name: knowledge-sync
+
+# 허브 글 목록(hub-content.json)을 받아 Taloric 지식 라이브러리(Supabase)에 맞춘다.
+# 매일 00:30 한국 시간(= 15:30 UTC)에 돌고, Actions 탭의 "Run workflow" 버튼으로 바로 돌릴 수도 있다.
+# 허브가 자정에 파일을 새로 만든 뒤에 받도록 30분 늦췄다. 시간을 바꾸려면 아래 cron 한 줄만 고친다.
+on:
+  schedule:
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: '파일 주소(비우면 https://frenchfries777.com/ai/hub-content.json)'
+        required: false
+        default: ''
+      dry_run:
+        description: '시험 실행: 검사와 계획만 보고 DB는 안 바꾼다'
+        type: boolean
+        default: true
+      force:
+        description: '글 수가 80% 아래로 줄어도 지운다 (맞다고 확신할 때만)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/knowledge.test.js
+      - name: 지식 올리기
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          IN_SOURCE: ${{ inputs.source }}
+          IN_DRY: ${{ inputs.dry_run }}
+          IN_FORCE: ${{ inputs.force }}
+        run: |
+          args=()
+          if [ -n "$IN_SOURCE" ]; then args+=(--source "$IN_SOURCE"); fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
+          if [ "$IN_FORCE" = "true" ]; then args+=(--force); fi
+          node knowledge/sync.js "${args[@]}"
