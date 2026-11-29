@@ -1,0 +1,66 @@
+name: wikimedia-collect
+
+# 한국어 위키책·위키배움터·위키문헌에서 넣을 글을 고르고 크기를 잰다("계획"). DB는 건드리지 않고 비밀 값도 쓰지 않는다.
+# 위키백과 계획(wikipedia-plan 브랜치)에 이미 있는 제목은 뺀다. 결과 표는 실행 화면의 Summary 에 나오고, 계획 파일은 wikimedia-plan 브랜치에 올라간다.
+# 사장님이 Summary 의 지문을 승인해야 넣기 단계가 돈다. 검색 전용(학습에 쓰지 않음). 표기: CC BY-SA 4.0
+on:
+  workflow_dispatch:
+    inputs:
+      wikibooks:
+        description: '위키책에서 넣을 글 수 상한'
+        default: '1500'
+      wikiversity:
+        description: '위키배움터에서 넣을 글 수 상한'
+        default: '800'
+      wikisource:
+        description: '위키문헌에서 넣을 글 수 상한'
+        default: '1500'
+      pool:
+        description: '사이트마다 조회수를 잴 후보 쪽 수 상한'
+        default: '20000'
+      identify:
+        description: '위키미디어 요청에 이 저장소 주소를 밝힌다(권장, 속도 제한이 느슨해짐). 사장님이 허락했을 때만'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wikimedia-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: wikipedia-plan
+          path: wpplan
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/wikimedia.test.js
+      - name: 후보 모으고 크기 재기
+        env:
+          IN_BOOKS: ${{ inputs.wikibooks }}
+          IN_VERSITY: ${{ inputs.wikiversity }}
+          IN_SOURCE: ${{ inputs.wikisource }}
+          IN_POOL: ${{ inputs.pool }}
+          WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
+        run: node knowledge/wikimedia/collect.js --wikibooks "$IN_BOOKS" --wikiversity "$IN_VERSITY" --wikisource "$IN_SOURCE" --pool "$IN_POOL" --wikipedia-plan wpplan/plan/plan.json --out wm-plan
+      - name: 계획 파일을 wikimedia-plan 브랜치에 올리기
+        run: |
+          mkdir -p /tmp/planout && cp wm-plan/plan.json wm-plan/summary.md /tmp/planout/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan wikimedia-plan
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p plan && cp /tmp/planout/* plan/
+          git add plan
+          git commit -m "wikimedia plan $(date -u +%F)"
+          git push -f origin wikimedia-plan

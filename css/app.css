@@ -245,7 +245,7 @@ button { font: inherit; color: inherit; }
 .card .lic { margin-top: auto; display: flex; justify-content: space-between; gap: 6px; font: .6875rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .card .lic span:first-child { padding: 2px 6px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 5px; }
 .card .lic .none { padding-left: 0; border-color: transparent; }
-.t-site { --tc: var(--lime); } .t-game { --tc: var(--green); } .t-tool { --tc: var(--warn); } .t-wp { --tc: var(--muted); } .t-dict { --tc: var(--lime); } .t-doc { --tc: var(--green); }
+.t-site { --tc: var(--lime); } .t-game { --tc: var(--green); } .t-tool { --tc: var(--warn); } .t-wp { --tc: var(--muted); } .t-dict { --tc: var(--lime); } .t-doc { --tc: var(--green); } .t-wm { --tc: var(--muted); }
 /* 말풍선 옆 작은 캐릭터(js/sprite.js). 말풍선은 그대로 두고 왼쪽 칸에 얹는다 */
 .msg.bot.has-spr { position: relative; padding-left: 40px; min-height: 34px; }
 .msg.bot.has-spr > .spr { position: absolute; left: 0; top: 0; }
