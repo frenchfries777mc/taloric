@@ -1,0 +1,47 @@
+/* 목표 프로젝트 (js/goals-ui.js): 설정의 "목표" 탭과 대화 안의 체크리스트 카드 */
+.btn.small { padding: 3px 10px; font-size: .78rem; border-radius: 8px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+
+.g-main { margin-top: 4px; }
+.g-new { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 4px; }
+.g-new .mem-input { flex: none; width: 100%; }
+.g-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.g-note { margin: 6px 0; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.g-note.bad { color: var(--err); }
+.g-list { display: grid; gap: 10px; margin-top: 10px; }
+.g-wipe { margin-top: 18px; }
+
+.g-item { border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; padding: 8px 12px; }
+.g-item.done { border-color: rgba(127, 163, 139, .45); }
+.g-item.done .g-title { text-decoration: line-through; color: var(--muted); }
+.g-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.g-toggle { flex: 1 1 160px; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 4px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.g-toggle:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 6px; }
+.g-caret { flex: none; color: var(--lime); }
+.g-title { font-weight: 600; overflow-wrap: anywhere; }
+.g-prog { flex: none; font-size: .78rem; color: var(--lime); }
+.g-body { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+
+.g-steps, .g-linklist { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.g-step { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.g-step .mem-input { flex: 1 1 140px; }
+.g-check { flex: 1 1 160px; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 3px 0; cursor: pointer; }
+.g-check input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--green); }
+.g-check input:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.g-st { overflow-wrap: anywhere; line-height: 1.5; }
+.g-st.done { color: var(--muted); text-decoration: line-through; }
+.g-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.g-add .mem-input { flex: 1 1 160px; }
+
+.g-links h5 { margin: 12px 0 2px; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.g-link { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8125rem; }
+.g-link-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.g-link-st { font-size: .75rem; color: var(--muted); }
+.g-sug { margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--green); border-radius: 10px; }
+.g-sug-text { margin: 0; overflow-wrap: anywhere; }
+
+/* 대화 안의 목표 카드 */
+.bubble.goal-card { width: min(640px, 100%); max-width: 100%; margin-top: 10px; white-space: normal; border-color: var(--lime); }
+.msg.bot > .bubble[hidden] + .bubble.goal-card { margin-top: 0; }
+.goal-card .g-head { justify-content: space-between; }
+.goal-card .g-title { flex: 1 1 160px; min-width: 0; }
