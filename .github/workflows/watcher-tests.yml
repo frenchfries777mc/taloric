@@ -53,5 +53,9 @@ jobs:
           node worker/knowledge/admin.test.mjs
           node worker/knowledge/gaps.test.mjs
           node worker/knowledge/feedback.test.mjs
+      - name: 칩튠 사운드 스튜디오 시험 (데이터 검사, 합성이 늘 같은 소리인지, 숫자 점검, WAV, 빠른 고치기, 소리 부탁 판별; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/chiptune.test.js
+          node test/chiptune-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
