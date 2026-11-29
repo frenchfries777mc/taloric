@@ -163,6 +163,7 @@
       if (ctx.cancelled) throw agentError('stop');
       found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined);
       if (ctx.cancelled) throw agentError('stop');
+      if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
     var msgs = history(opts.messages, context(local), found.block), final = '';
     for (var step = 0; step < L.steps; step++) {

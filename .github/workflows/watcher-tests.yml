@@ -25,5 +25,7 @@ jobs:
           node-version: 22
       - name: 감시 모듈 시험 (주소 검사, 가져오기, robots, 본문 추출, 판단, 확인 흐름)
         run: node --test supabase/functions/_shared/tests/*.test.mjs
+      - name: 상태줄 문구 시험
+        run: node test/status-phrases.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
