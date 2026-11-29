@@ -87,6 +87,21 @@ function summaryMd(plan) {
 }
 
 // 점검용: 위키백과가 실제로 무엇을 돌려주는지 앞부분만 찍는다(--probe)
+// 속도 점검: 요청을 일정 간격으로 보내며 응답 코드와 소요 시간을 찍는다
+async function rate() {
+  const t0 = Date.now();
+  for (let i = 0; i < 12; i++) {
+    const s = Date.now();
+    const u = i % 2 ? 'https://en.wikipedia.org/w/api.php?action=query&format=json&list=allpages&apnamespace=4&apprefix=Vital%20articles%2FLevel%205%2F&aplimit=5&maxlag=5' : 'https://ko.wikipedia.org/w/api.php?action=query&format=json&prop=pageviews&titles=%EC%88%98%ED%95%99&maxlag=5';
+    try {
+      const r = await fetch(u, { headers: { 'user-agent': L.UA } });
+      console.log('## rate ' + i + ' ' + r.status + ' ' + (Date.now() - s) + 'ms retry-after=' + (r.headers.get('retry-after') || '-') + ' ' + (await r.text()).slice(0, 100).replace(/\n/g, ' '));
+    } catch (e) { console.log('## rate ' + i + ' 오류 ' + e.message); }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  console.log('## rate 끝 ' + (Date.now() - t0) + 'ms');
+}
+
 async function probe() {
   const api = L.apiClient({ gap: 300 });
   const show = async (label, base, params) => { try { const j = await api(base, params); console.log('## ' + label + '\n' + JSON.stringify(j).slice(0, 1200)); } catch (e) { console.log('## ' + label + ' 실패: ' + e.message); } };
@@ -113,6 +128,7 @@ async function probe() {
 }
 
 async function main() {
+  if (process.argv.includes('--rate')) return rate();
   if (process.argv.includes('--probe')) return probe();
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const opt = { levels: String(arg('--levels', '4,5')).split(',').map(Number).filter((x) => x === 4 || x === 5), full: Number(arg('--full', 10000)), lead: Number(arg('--lead', 10000)), sample: Number(arg('--sample', 300)), maxPages: Number(arg('--max-pages', 0)) || 0 };
