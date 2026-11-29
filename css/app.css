@@ -197,6 +197,12 @@ button { font: inherit; color: inherit; }
 
 /* 승인 카드 */
 .bubble.approve { width: min(640px, 100%); max-width: 100%; white-space: normal; border-color: var(--lime); }
+/* 큰 작업 확인 카드 ("이렇게 이해했어요", js/intent.js). 승인 카드와 같은 모양을 쓰고 글만 다르다. */
+.bubble.intent { width: min(640px, 100%); max-width: 100%; white-space: normal; border-color: var(--lime); }
+.in-head { font-size: .8125rem; font-weight: 700; color: var(--lime); }
+.in-quote { margin: 6px 0 2px; overflow-wrap: anywhere; }
+.in-desc { margin: 0; font-size: .8125rem; color: var(--muted); }
+.bubble.intent[data-state="ok"] { border-color: var(--green); }
 /* 출처 카드: 종류 아이콘 + 종류 이름 + 제목(2줄) + 라이선스 */
 .sources.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; width: 100%; max-width: 640px; margin-top: 10px; }
 .card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; color: inherit; text-decoration: none; }
@@ -402,6 +408,22 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 
 /* 내 활동 기록을 참고한 답 아래 한 줄 */
 .act-note { margin-top: 6px; font-size: 12px; color: var(--muted, #888); }
+
+/* 코드 계산 카드 (js/runner.js): 결과만 크게, 코드는 "코드 보기" 안에 */
+.bubble.rcard { width: min(640px, 100%); border-color: rgba(34, 177, 76, .7); }
+.rc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-tag { padding: 1px 8px; border-radius: 10px; font-size: .75rem; border: 1px solid var(--green); }
+.rc-why { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; }
+.rc-state { margin-top: 6px; font-size: .8125rem; color: var(--muted); }
+.rc-out { margin: 6px 0 0; padding: 8px 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--pre-bg); font: .875rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.bubble.rcard[data-state="err"] { border-color: var(--err-border); }
+.bubble.rcard[data-state="err"] .rc-out { color: var(--err-text); }
+.rc-code { margin-top: 8px; font-size: .8125rem; color: var(--muted); }
+.rc-code summary { cursor: pointer; }
+.rc-code pre { margin: 6px 0; padding: 8px 10px; max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--pre-bg); color: inherit; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.rc-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .75rem; cursor: pointer; }
+.rc-btn:hover { background: rgba(34, 177, 76, .16); }
+
 .ev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ev-conf { padding: 2px 8px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 8px; color: var(--muted); white-space: nowrap; }
 .ev-conf.high { color: var(--lime); border-color: var(--lime); }
@@ -432,3 +454,40 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .act-toast[hidden] { display: none; }
 .act-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .act-item .t span { overflow-wrap: anywhere; }
+
+/* AI 회의 모드: 답 아래 버튼, 탭, 종합 (js/panel.js). 근거 보기와 같은 톤 */
+.panel { width: min(640px, 100%); margin-top: 8px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.panel-btn:disabled { opacity: .7; cursor: progress; }
+.panel-body { margin-top: 6px; padding: 10px 12px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); }
+.panel-body[hidden] { display: none; }
+.panel-head { margin: 0 0 8px; color: var(--lime); font-weight: 700; }
+.panel-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+.panel-tab { flex: none; padding: 3px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
+.panel-tab[aria-selected="true"] { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
+.panel-tab:focus-visible, .panel-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.panel-pane { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; min-width: 0; }
+.panel-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.panel-sum { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.panel-claim { display: grid; grid-template-columns: 1.4em 1fr; gap: 6px; min-width: 0; }
+.panel-ct { overflow-wrap: anywhere; }
+.panel-who, .panel-note { color: var(--muted); }
+.panel-note { margin: 0; }
+.panel-sym { font-weight: 700; }
+.panel-claim.agree .panel-sym { color: var(--lime); }
+.panel-claim.differ .panel-sym, .panel-warn { color: var(--warn); }
+.panel-claim.none .panel-sym { color: #e0685f; }
+.panel-warn { margin: 0; }
+
+/* 답 평가 👍/👎 (js/feedback.js): 근거 보기와 같은 작은 터미널 느낌 */
+.fb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: min(640px, 100%); margin-top: 6px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.fb[hidden], .fb-why[hidden] { display: none; }
+.fb-btn, .fb-chip { padding: 1px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }
+.fb-btn:hover:not(:disabled), .fb-chip:hover:not(:disabled) { color: inherit; background: rgba(34, 177, 76, .16); }
+.fb-btn.on, .fb-chip.on { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
+.fb-btn { display: inline-flex; align-items: center; padding: 2px 7px; }
+.fb-ico { display: block; width: 16px; height: 16px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+.fb-btn:disabled, .fb-chip:disabled { cursor: default; opacity: .6; }
+.fb-btn:focus-visible, .fb-chip:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.fb-note { min-width: 5em; }
+.fb-why { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
+.fb-l { color: var(--muted); }
