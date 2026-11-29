@@ -174,6 +174,11 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     bodies.push(JSON.parse(q.postData()));
     if (mode === 'old') return route.fulfill({ status: 400, headers: { ...H, 'content-type': 'application/json' }, body: '{"error":"bad"}' });
     if (mode === 'withsrc') return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"방향키로 움직여요.\\n\\n출처: https://frenchfries777.com/games/stickseum/\\n더 궁금하면 말해 주세요!"}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' });
+    if (mode === 'file') {
+      const FILE = '정리했어요.\n<taloric-file name="../정리.md">\n# 정리\n' + Array.from({ length: 10 }, (_, i) => '- 항목 ' + (i + 1)).join('\n') + '\n<img src=x onerror="window.__pwned=1">\n</taloric-file>\n파일로 드려요.';
+      const cut = FILE.indexOf('<taloric-file') + 6, cut2 = FILE.indexOf('항목 4');
+      return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: [FILE.slice(0, cut), FILE.slice(cut, cut2), FILE.slice(cut2)].map((t) => 'data: ' + JSON.stringify({ t })).concat(['data: {"done":1,"stop":"end_turn"}']).join('\n\n') + '\n\n' });
+    }
     if (mode === 'plain') return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"봤어요."}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' });
     const turn = bodies.length;
     const lines = turn === 1
@@ -375,6 +380,56 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
   const dl = bodies[0].messages[bodies[0].messages.length - 1].content;
   ok(dl.includes('검색할 수 없어요') && await page.locator('.msg.bot .source-chip').count() === 0, '검색이 실패해도 답은 가고, 출처는 없다');
+
+  // 파일 카드: AI가 <taloric-file> 로 만든 파일은 카드로 보인다. 미리보기는 글자로만, 복사와 받기는 눌러야만, 저장된 대화에도 남는다
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  let autoDownloads = 0; page.on('download', () => { autoDownloads++; });
+  mode = 'file'; bodies = []; await page.evaluate(() => document.getElementById('newBtn').click());
+  await say('정리 문서를 파일로 만들어 줘');
+  await page.waitForSelector('.msg.bot .file-card');
+  const fc = await page.evaluate(() => {
+    const c = document.querySelector('.file-card'), bub = c.closest('.msg').querySelector('.bubble');
+    return { name: c.querySelector('.fc-name').textContent, meta: c.querySelector('.fc-meta').textContent, state: c.dataset.state, prose: bub.innerText, raw: bub.textContent.includes('taloric-file'),
+      prev: c.querySelector('.fc-prev code').textContent.split('\n').length, img: c.querySelectorAll('img').length, pwned: !!window.__pwned, cp: c.querySelector('.fc-copy').disabled, expanded: c.querySelector('.fc-toggle').getAttribute('aria-expanded') };
+  });
+  ok(fc.name === '정리.md' && /^MD · 12줄 · /.test(fc.meta) && fc.state === 'done', '파일 카드: 이름은 걸러지고(../ 제거) 종류와 줄 수가 보임: ' + JSON.stringify(fc));
+  ok(fc.prose.includes('정리했어요.') && fc.prose.includes('파일로 드려요.') && !fc.raw, '말풍선에는 설명 글만 남고 태그는 안 보임: ' + JSON.stringify(fc.prose));
+  ok(fc.prev === 8 && fc.img === 0 && !fc.pwned && !fc.cp && fc.expanded === 'false', '접힌 미리보기는 8줄, 글자로만(HTML 은 실행 안 됨)');
+  ok(autoDownloads === 0, '카드가 생겨도 자동으로 내려받지 않는다');
+  ok(JSON.stringify(bodies[0].messages[bodies[0].messages.length - 1].content).includes('<taloric-file name=') , '켜져 있으면 AI에게 파일 만드는 법을 알려 줌');
+  await page.click('.file-card .fc-toggle');
+  ok(await page.evaluate(() => { const m = document.querySelector('.fc-md'); return !m.hidden && m.querySelectorAll('li').length === 10 && m.querySelectorAll('img').length === 0 && m.textContent.includes('<img') && !!document.querySelector('.fc-mode') && !document.querySelector('.fc-mode').hidden; }), '펼치면 마크다운으로 보이고 HTML 은 글자로');
+  await page.click('.file-card .fc-mode');
+  ok(await page.evaluate(() => document.querySelector('.fc-prev code').textContent.split('\n').length === 12 && document.querySelector('.fc-md').hidden), '원문 보기는 12줄 전체');
+  await page.click('.file-card .fc-copy');
+  await page.waitForFunction(() => document.querySelector('.fc-ok').textContent === '복사했어요');
+  ok((await page.evaluate(() => navigator.clipboard.readText())).startsWith('# 정리\n- 항목 1\n'), '복사: 파일 내용이 클립보드로');
+  // (한글 파일 이름이 내려받기 이름으로 남는지 보므로 UTF-8 로캘에서 돌린다: LANG=C.UTF-8 node test/browser.test.js. 로캘이 C 이면 크롬이 이름을 download 로 바꾼다)
+  const [dlf] = await Promise.all([page.waitForEvent('download'), page.click('.file-card .fc-dl')]);
+  const dlText = fs.readFileSync(await dlf.path(), 'utf8');
+  ok(dlf.suggestedFilename() === '정리.md' && dlText.startsWith('# 정리\n- 항목 1\n') && dlText.endsWith('onerror="window.__pwned=1">\n'), '받기: 이름과 내용 그대로 내려받음: ' + dlf.suggestedFilename());
+  const storedFile = await page.evaluate(() => localStorage.getItem('taloric.v1.convos'));
+  ok(storedFile.includes('"docs":[{"name":"정리.md"') && storedFile.includes('- 항목 3') && !/"text":"[^"]*taloric-file/.test(storedFile), '대화에 파일 카드가 저장되고 글에는 태그가 없다');
+  await page.evaluate(() => document.getElementById('newBtn').click());
+  await page.locator('.conv-open').first().click();
+  ok(await page.evaluate(() => document.querySelectorAll('.file-card').length === 1 && document.querySelector('.file-card .fc-name').textContent === '정리.md' && document.querySelector('.fc-toggle').getAttribute('aria-expanded') === 'false'), '지난 대화를 열면 카드가 다시 보임');
+  mode = 'plain'; bodies = [];
+  await say('영어로 고쳐 줘');
+  await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
+  const prevAsst = bodies[0].messages.filter((m) => m.role === 'assistant').map((m) => JSON.stringify(m.content)).join('');
+  ok(prevAsst.includes('<taloric-file name=\\"정리.md\\">') && prevAsst.includes('- 항목 3'), '고쳐 달라는 부탁에는 앞서 만든 파일 내용이 같이 감');
+  // 설정에서 끄면 AI에게 안내를 붙이지 않는다(이미 만든 카드는 그대로)
+  await page.click('#settingsBtn'); await page.click('#tab-paneFiles');
+  ok(await page.getAttribute('#filesSw', 'aria-checked') === 'true' && /켜져/.test(await page.textContent('#filesNote')), '설정: 파일 만들기는 기본 켜짐');
+  await page.click('#filesSw');
+  ok(await page.getAttribute('#filesSw', 'aria-checked') === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.files')) === '0' && /꺼져/.test(await page.textContent('#filesNote')), '스위치를 끄면 저장됨');
+  await page.keyboard.press('Escape');
+  bodies = []; await say('한 번 더 알려 줘');
+  await page.waitForFunction(() => document.querySelectorAll('.msg.bot .bubble').length >= 4);
+  while (!bodies.length) await page.waitForTimeout(50);
+  ok(!JSON.stringify(bodies[0].messages[bodies[0].messages.length - 1].content).includes('파일 만들기 켜짐'), '꺼져 있으면 안내가 붙지 않는다');
+  ok(await page.locator('.file-card').count() === 1, '끈 뒤에도 이미 만든 카드는 남는다');
+  await page.evaluate(() => localStorage.removeItem('taloric.v1.files'));
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });
 
   // 설정 창: 따로 뜨는 창, 닫기(버튼·Esc·바깥), 포커스 가두기, 테마와 글자 크기
@@ -385,10 +440,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
   ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
   ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width === 720; }), '가운데 뜨는 창');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,계정과 대화,기억,알림 감시,폴더' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 계정과 대화, 기억, 알림 감시, 폴더(내용은 한 번에 하나)');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,계정과 대화,기억,알림 감시,폴더,파일 만들기' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 계정과 대화, 기억, 알림 감시, 폴더, 파일 만들기(내용은 한 번에 하나)');
   await page.focus('#tab-paneLook'); await page.keyboard.press('ArrowDown');
   ok(await page.evaluate(() => document.activeElement.id === 'tab-paneAcct' && !document.getElementById('paneAcct').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭');
-  await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement.id === 'tab-paneFolder'), 'End 로 마지막 탭'); await page.keyboard.press('Home');
+  await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement.id === 'tab-paneFiles'), 'End 로 마지막 탭'); await page.keyboard.press('Home');
   ok(await page.evaluate(() => document.activeElement.id === 'tab-paneLook'), 'Home 으로 첫 탭');
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Tab 이 창 안에서만 돈다'); }
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Shift+Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Shift+Tab 도 창 안에서만'); }

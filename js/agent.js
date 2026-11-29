@@ -115,6 +115,8 @@
         if (m === last && m.att && m.att.length && A && A.blocks) content = A.blocks(text, m.att);
         else content = (text ? text + '\n\n' : '') + '[붙였던 파일: ' + m.files.map(function (f) { return f.name; }).join(', ') + ']';
       }
+      // 앞서 AI가 만든 파일은 카드로만 저장돼 있으니, 고쳐 달라는 부탁에 쓰도록 내용을 다시 붙여 보낸다
+      if (m.role === 'bot' && m.docs && m.docs.length && window.TaloricArtifact && typeof content === 'string') content += TaloricArtifact.toBlocks(m.docs);
       if (!content || !content.length) return;
       if (out.length && out[out.length - 1].role === role) out[out.length - 1].content = joinContent(out[out.length - 1].content, content);
       else out.push({ role: role, content: content });
@@ -126,9 +128,12 @@
     return out;
   }
 
-  function context() {
-    if (!F.connected()) return '[연결된 폴더 없음: 폴더 도구는 쓸 수 없어요]';
-    return '[연결된 폴더: ' + F.name() + (F.mode() === 'virtual' ? ' (이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요)' : '') + ']';
+  // local 이면(브라우저 안 작은 모델) 파일 만들기 안내는 붙이지 않는다
+  function context(local) {
+    var base = !F.connected() ? '[연결된 폴더 없음: 폴더 도구는 쓸 수 없어요]'
+      : '[연결된 폴더: ' + F.name() + (F.mode() === 'virtual' ? ' (이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요)' : '') + ']';
+    var A = window.TaloricArtifact;
+    return !local && A && A.enabled() ? base + '\n' + A.instruction() : base;
   }
 
   // 질문을 검색에 알맞은 짧은 검색어로 다듬는다(서버 AI, 도구 없이 한 번). 실패하면 원래 질문 그대로 검색한다.
@@ -159,7 +164,7 @@
       found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined);
       if (ctx.cancelled) throw agentError('stop');
     }
-    var msgs = history(opts.messages, context(), found.block), final = '';
+    var msgs = history(opts.messages, context(local), found.block), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
