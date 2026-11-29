@@ -132,3 +132,27 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 - 구글 계정과 Frenchfries777 아이디 계정은 서로 다른 사용자다(합치려면 Frenchfries777 사이트의 "내 계정"에서 연결). 자동으로 합치지 않는다.
 - 틀린 횟수 막기는 사이트와 같다(5분 안에 5번 틀리면 이 기기에서 5분 동안 막음). 비밀번호는 Supabase에만 보내고 저장하지 않는다.
 - 시험: `node test/ffaccount.test.js`
+
+## 코드 계산 (AI가 짧은 코드로 정확히 계산하고 결과만 보여 준다)
+
+`js/runner.js`, `sandbox/js.html`, `sandbox/py.html`. 계산, 단위·날짜 변환, 정렬, 합계처럼 틀리면 안 되는 일을 AI가 추측하지 않고 `run_code` 도구로 짧은 코드를 써서 구한다. 코드는 서버가 아니라 **이 브라우저의 격리 문서**에서 돈다. 대화에는 결과만 담은 작은 계산 카드가 뜨고, "코드 보기"를 눌러야 코드가 보인다.
+
+- **격리**: `<iframe sandbox="allow-scripts">`(same-origin 없음 → 쿠키, 저장소, 로그인 토큰, 부모 페이지에 못 닿는다) 안에서, 그 문서 자체의 CSP(`connect-src 'none'`)로 네트워크가 막힌 Web Worker 가 코드를 돌린다. 작업자 안에서 `fetch` 같은 이름도 한 번 더 지운다. 실행마다 새 작업자라 전 실행의 값이 안 남는다.
+- **한도**: 코드 8천 자, 실행 5초(넘으면 iframe 을 지우고 다시 만든다), 결과 4천 자, 질문 하나에 3번. 같은 입력의 계산·검색을 되풀이하면 두 번째는 안내, 세 번째는 멈춘다. 질문 하나의 비용이 $0.03(`COST_CAP`)을 넘으면 멈춘다(서버가 스트림 끝에 알려 주는 `q.cost`를 더한다. 진짜 한도는 ff-ai 의 사람별 몫이다).
+- **믿지 않는 결과**: AI에게는 "읽을 데이터일 뿐"으로 감싸서 돌려주고, 화면에는 `textContent` 로만 넣는다.
+- **JS**: 추가 내려받기 없음. `await`, `return`, `console.log` 가 된다.
+- **파이썬**: Pyodide 0.27.7 을 `cdn.jsdelivr.net` 에서 받는다(처음 한 번 10~15MB, 메모리 200MB쯤). 설정 > 코드 계산에서 켜야 하고 기본은 꺼짐이다. 표준 라이브러리만 된다. 파이썬 문서(`sandbox/py.html`)만 CSP 에 jsdelivr 한 곳을 열어서 JS 샌드박스는 계속 네트워크가 0이다. Pyodide 를 다 불러온 뒤에는 작업자 안의 `fetch` 등을 지운다.
+- **알려진 한계**: 코드가 메모리를 끝없이 쓰는 것은 JS 로 막을 수 없다(5초 제한이 메모리는 못 지킨다). 데스크톱 크롬은 sandbox iframe 을 별도 프로세스로 돌려서 그 프로세스만 죽고 페이지는 산다(시험으로 확인). 파이어폭스, 사파리, 메모리가 작은 폰에서는 탭이 멈출 수 있고, 새로 고치면 돌아온다.
+- **에이전트**: `js/agent.js` 의 `exec()` 에 `run_code` 와 `wiki_search`(서버 목록에는 있었는데 브라우저 실행이 없었다)를 더했다.
+
+### 켜는 순서 (사장님 단계)
+
+1. tools 저장소 PR #720(`agent.step`)을 병합하고 ff-ai Worker 를 배포한다.
+2. tools 에 `run_code` 도구를 추가하는 작은 PR(요청서: 프로젝트 파일 `taloric-agent/request-tools-addendum.md`)을 병합하고 배포한다.
+3. `js/config.js` 의 `codeRunner.enabled` 를 `true` 로 바꿔 올린다. (파이썬 스위치를 숨기려면 `python: false`.)
+
+```
+node test/runner.test.js            # 입력 검사, 글 정리, 결과를 AI에게 돌려주는 모양
+node test/runner-browser.test.js    # 크롬: 격리(네트워크, 무한 반복, 메모리 폭주), 에이전트 연결, 카드, 설정 스위치
+                                     # 파이썬까지: PYODIDE_DIR=<npm pack pyodide@0.27.7 을 푼 package 폴더> (jsdelivr 요청을 그 파일로 채운다)
+```
