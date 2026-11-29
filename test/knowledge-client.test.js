@@ -48,6 +48,7 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   ok(cd.length === 2 && cd[0].kind === 'doc' && cd[1].kind === 'doc' && cd[0].license === 'MDN Contributors, CC BY-SA 2.5' && cd[1].license === 'React, CC BY 4.0', 'MDN ko, React ko 주소만 통과: ' + JSON.stringify(cd));
   const wm = K.sources([R({ title: '파이썬', url: 'https://ko.wikibooks.org/wiki/%ED%8C%8C%EC%9D%B4%EC%8D%AC', license: 'Wikibooks, CC BY-SA 4.0' }), R({ title: '헌법', url: 'https://ko.wikisource.org/wiki/x', license: 'Wikisource, CC BY-SA 4.0' }), R({ title: '가짜', url: 'https://ko.wikibooks.org.evil.example/wiki/x' }), R({ title: '가짜2', url: 'https://en.wikibooks.org/wiki/x' })]);
   ok(wm.length === 2 && wm[0].kind === 'wm' && wm[1].kind === 'wm' && wm[0].license === 'Wikibooks, CC BY-SA 4.0', '위키책·위키문헌 주소만 통과: ' + JSON.stringify(wm));
+  ok(kk({ category: 'gamesrc', id: 'gamesrc/stickseum/x', url: 'https://frenchfries777.com/games/stickseum/' }) === 'game' && kk({ id: 'gamesrc/lodestar/x', url: 'https://frenchfries777.com/prototypes/' }) === 'game', '게임 1차 자료는 게임 카드');
   ok(K.block([R({ title: '수학', url: 'https://ko.wikipedia.org/wiki/x', license: 'CC BY-SA 4.0' })]).includes('license="CC BY-SA 4.0"') && !K.block([R({ license: '"><x' })]).includes('license='), '자료 글에 라이선스 표시, 이상한 값은 무시');
 
   // stripSources: 답 끝의 "출처:" 줄만 지운다

@@ -1,0 +1,63 @@
+'use strict';
+// node test/gamedocs.test.js  (바깥에 접속하지 않는다. 임시 폴더의 가짜 자료를 쓴다)
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const L = require('../knowledge/gamedocs/lib');
+const C = require('../knowledge/gamedocs/collect');
+const I = require('../knowledge/gamedocs/ingest');
+let n = 0;
+const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error('FAIL', name); throw e; } };
+const MB = 1048576;
+const LONG = '캐릭터의 체력은 3326이고 한 발 피해는 384입니다. '.repeat(10);
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gamedocs-'));
+const put = (rel, text) => { const f = path.join(tmp, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+const GUIDE = '# 아일포트 정리\n\n머리말입니다. ' + LONG + '\n\n## 1. 배 3종\n\n' + LONG + '\n\n## 2. 선체\n\n짧은 절\n\n## 3. 호위\n\n```\n# 코드 안의 # 제목은 제목이 아니다\n```\n' + LONG + '\n\n### 3.1 세부\n\n' + LONG + '\n';
+put('a/combat-guide.md', GUIDE);
+put('b/combat-guide.md', GUIDE);                       // 같은 이름은 한 번만
+put('c/unknown-file.md', '# 모르는 파일\n\n## x\n\n' + LONG);   // 목록에 없는 파일은 읽지 않는다
+put('d/crownenvoy-guide.md', '# 크라운\n\n## 큰 절\n\n' + Array.from({ length: 80 }, (_, i) => '문단 ' + i + ' ' + LONG).join('\n\n') + '\n');
+put('e/stickseum-1.1-character-data.md', '# 스틱\n\n## 키 abc\n\nsk-abcdefghijklmnopqrstuvwxyz0123456789 ' + LONG + '\n');
+put('f/kitchendefense-guide-2026-11-29.md', '# 주방\n\n## 8. 종합 공략 (추정)\n\n' + '이 부분은 (추정) 입니다. ' + LONG + '\n');
+const plan = () => C.run({ dir: tmp });
+const mkDeps = (o) => { const up = []; return { up, deps: { existing: new Set(), embed256: async (xs) => xs.map(() => [0.5, 0.5, 0.5, 0.5]), upsert: async (d, c) => { up.push({ d, c }); }, dbBytes: async () => 150 * MB, lib: L, ...(o || {}) } }; };
+
+(async () => {
+  await t('sections ignores # inside code fences', () => { const s = L.sections('# t\n\n## a\nx\n```\n## 가짜\n```\n## b\ny', 2); assert.deepStrictEqual(s.map((x) => x.title), ['', 'a', 'b']); });
+  await t('reads only known files, once each, per game', async () => {
+    const p = await plan(); assert.deepStrictEqual(p.files.map((f) => f.game).sort(), ['crownenvoy', 'isleport', 'kitchendefense', 'stickseum']);
+    assert.ok(p.items.every((x) => !/모르는 파일/.test(x.title)));
+  });
+  await t('docs: game name in title, game page url, own-material license, category source', async () => {
+    const p = await plan(); const x = p.items.find((i) => i.id.startsWith('gamesrc/isleport/1-'));
+    assert.ok(x.title.startsWith('아일포트(Isleport) 자료: 1. 배 3종')); assert.strictEqual(x.url, 'https://frenchfries777.com/games/isleport/'); assert.strictEqual(x.license, 'Frenchfries777 자체 자료'); assert.strictEqual(x.source, 'isleport');
+  });
+  await t('short section is merged into previous doc, not lost; ### becomes ## heading', async () => {
+    const p = await plan(); const b = p.items.find((i) => i.id.startsWith('gamesrc/isleport/1-')); assert.ok(b.text.includes('## 2. 선체') && b.text.includes('짧은 절'));
+    const h = p.items.find((i) => i.id.startsWith('gamesrc/isleport/3-')); assert.ok(/^## 3\.1 세부$/m.test(h.text) && h.text.includes('# 코드 안의 # 제목'));
+  });
+  await t('big section is split into numbered parts under the cap', async () => {
+    const p = await plan(); const parts = p.items.filter((i) => i.source === 'crownenvoy'); assert.ok(parts.length >= 3 && parts.every((x) => x.text.length <= L.MAXDOC + 2000)); assert.ok(/\(1\/\d+\)$/.test(parts[0].title));
+  });
+  await t('guess marks (추정) stay in title and text', async () => { const p = await plan(); const k = p.items.find((i) => i.source === 'kitchendefense'); assert.ok(/\(추정\)/.test(k.title) && /\(추정\)/.test(k.text)); });
+  await t('hash stable and changes with text; summary mentions license', async () => {
+    const a = await plan(), b = await plan(); assert.strictEqual(a.hash, b.hash); assert.strictEqual(a.hash, L.planHash(a.items, 500));
+    const c = JSON.parse(JSON.stringify(a.items)); c[0].text += '!'; assert.notStrictEqual(L.planHash(c, 500), a.hash); assert.ok(/자체 자료/.test(C.summaryMd(a)) && /지문/.test(C.summaryMd(a)));
+  });
+  await t('collect fails when nothing read', () => { assert.throws(() => C.run({ dir: path.join(tmp, 'c') }), /하나도/); });
+  await t('ingest: category gamesrc, license, 256 only, secrets skipped, existing skipped', async () => {
+    const p = await plan(); const first = p.items[0].id; const { deps, up } = mkDeps({ existing: new Set([first]) });
+    const s = await I.ingest(p, deps, { approve: p.hash });
+    assert.strictEqual(s.secret, 1); assert.strictEqual(s.skippedExisting, 1); assert.strictEqual(s.added, p.items.length - 2);
+    const d = up[0]; assert.strictEqual(d.d.category, 'gamesrc'); assert.strictEqual(d.d.license, 'Frenchfries777 자체 자료'); assert.strictEqual(d.c[0].embedding, null);
+    assert.ok(!up.some((x) => x.d.id === first) && !up.some((x) => /키-abc/.test(x.d.id)));
+  });
+  await t('ingest refuses wrong hash, tamper and 85%', async () => {
+    const p = await plan(); const a = mkDeps();
+    assert.ok(/지문/.test((await I.ingest(p, a.deps, { approve: 'x' })).aborted));
+    const bad = JSON.parse(JSON.stringify(p)); bad.items[0].text += '!'; assert.ok(/맞지 않아요/.test((await I.ingest(bad, a.deps, { approve: p.hash })).aborted));
+    const b = mkDeps({ dbBytes: async () => 430 * MB }); assert.ok(/85%/.test((await I.ingest(p, b.deps, { approve: p.hash })).aborted)); assert.strictEqual(b.up.length, 0);
+  });
+  console.log('gamedocs: ' + n + ' ok');
+})().catch((e) => { console.error(e); process.exit(1); });
