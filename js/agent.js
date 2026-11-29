@@ -180,8 +180,13 @@
     throw agentError('steps');
   }
 
+  // 도구 없이 글 하나만 묻는 한 번의 요청(대화에서 기억할 사실을 뽑을 때 쓴다). 도구 호출이 와도 무시하고 글만 돌려준다.
+  function complete(text, signal) {
+    return transport([{ role: 'user', content: String(text).slice(0, 9000) }], function () {}, signal).then(function (r) { return r.text || ''; });
+  }
+
   window.TaloricAgent = {
-    run: run, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
+    run: run, complete: complete, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     setTransport: function (f) { transport = f || realTransport; },
     _history: history
   };

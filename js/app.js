@@ -32,6 +32,7 @@
           id: c.id,
           title: typeof c.title === 'string' ? c.title : '새 대화',
           updated: Number(c.updated) || 0,
+          memN: Number(c.memN) || 0,   // 기억 추출을 마친 메시지 수
           messages: c.messages.filter(function (m) {
             return m && (m.role === 'user' || m.role === 'bot') && typeof m.text === 'string';
           }).map(function (m) {
@@ -223,6 +224,7 @@
   }
 
   function openConvo(id) {
+    if (activeId && activeId !== id) memExtract(find(activeId));
     activeId = id;
     showThread();
     renderHistory();
@@ -230,6 +232,7 @@
   }
 
   function newConvo() {
+    if (activeId) memExtract(find(activeId));
     activeId = null;
     showThread();
     renderHistory();
@@ -292,6 +295,20 @@
     J.load().then(function () { go(J.pick(!asked)); });
   }
 
+  // ---- 대화 기억 저장: 새 대화로 옮기거나 30분 쉬면, 아직 안 본 말이 사용자 말 2번 이상일 때 한 번 뽑는다(기억을 켠 로그인 사용자만) ----
+  var memTimer = null;
+  function memExtract(c) {
+    var M = window.TaloricMemory;
+    if (!M || !c || !M.canSave() || busyNow) return;
+    var from = c.memN || 0, users = c.messages.slice(from).filter(function (m) { return m.role === 'user'; }).length;
+    if (users < 2) return;
+    c.memN = c.messages.length; save();   // 같은 말을 두 번 보내지 않게 먼저 표시한다
+    M.extract(c.messages.slice(from)).then(function (r) {
+      if (r === null) { c.memN = from; save(); return; }   // 너무 자주여서 건너뜀: 다음 기회에
+      if (window.TaloricMemoryUI) TaloricMemoryUI.saved(r);
+    }).catch(function () { c.memN = from; save(); });
+  }
+
   var busyNow = false;   // 폴더 도구를 쓰는 AI가 일하는 중이면 다음 말은 기다린다
 
   function send() {
@@ -321,6 +338,8 @@
     c.messages.push(msg);
     c.updated = Date.now();
     save();
+    clearTimeout(memTimer);
+    memTimer = setTimeout(function () { memExtract(find(c.id)); }, 30 * 60 * 1000);
     input.value = '';
     autosize();
     empty.hidden = true;
@@ -444,7 +463,7 @@
     save();
   }
   window.TaloricApp = {
-    thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, scrollDown: scrollDown, renderHistory: renderHistory,
+    closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
     persistBot: function (c, text, sources) { persist(c, 'bot', text, sources); },
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
