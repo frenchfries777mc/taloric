@@ -64,11 +64,11 @@ async function run(opt, deps) {
   const usable = docs.filter((d) => d.text).length;
   const est = {};
   [500, 800].forEach((max) => { est['chunk' + max] = L.estimate(docs.map((d) => ({ ...d, heading: '' })), counts, { chunker: (d) => chunkDoc({ text: d.text }, max) }); });
-  const hash = L.planHash(items);
+  const chunk = opt.chunk || 500, hash = L.planHash(items, chunk);
 
   const byTopic = {};
   items.forEach((x) => { const t = byTopic[x.topic] = byTopic[x.topic] || { full: 0, lead: 0 }; t[x.tier]++; });
-  const plan = { hash, created: new Date().toISOString().slice(0, 10), params: { levels: opt.levels, full: opt.full, lead: opt.lead }, counts, candidates: cands.length, sample: { n: sample.length, usable }, estimate: est, byTopic, items };
+  const plan = { hash, created: new Date().toISOString().slice(0, 10), params: { levels: opt.levels, full: opt.full, lead: opt.lead, chunk }, counts, candidates: cands.length, sample: { n: sample.length, usable }, estimate: est, byTopic, items };
   return { plan, ranked };
 }
 
@@ -77,7 +77,7 @@ function summaryMd(plan) {
   const topics = Object.entries(plan.byTopic).sort((a, b) => (b[1].full + b[1].lead) - (a[1].full + a[1].lead));
   const L2 = ['## 위키백과 수집 계획 (읽기만 했고 DB는 안 바꿨어요)', '', '**지문(승인할 값):** `' + plan.hash + '`', '',
     '| 항목 | 값 |', '|---|---|', '| 후보(한국어판 있는 Vital 글) | ' + plan.candidates + ' |', '| 전체 글 등급(full, 글당 최대 4,000자) | ' + plan.counts.full + ' |', '| 앞부분 등급(lead, 약 1,500자) | ' + plan.counts.lead + ' |', '| 크기를 잰 표본 | ' + plan.sample.n + ' (본문 있음 ' + plan.sample.usable + ') |', '',
-    '### 예상 크기 (256차원 기준, 어림값)', '', '| 조각 크기 | full 조각/글 | lead 조각/글 | full | lead | 합계 |', '|---|---|---|---|---|---|',
+    '### 예상 크기 (256차원 기준, 어림값)', '', '넣을 때 쓸 조각 크기: **' + plan.params.chunk + '자** (지문에 포함돼요)', '', '| 조각 크기 | full 조각/글 | lead 조각/글 | full | lead | 합계 |', '|---|---|---|---|---|---|',
     '| 500자 | ' + e5.full.chunksPerDoc + ' | ' + e5.lead.chunksPerDoc + ' | ' + e5.full.mb + 'MB | ' + e5.lead.mb + 'MB | **' + e5.totalMb + 'MB** |',
     '| 800자 | ' + e8.full.chunksPerDoc + ' | ' + e8.lead.chunksPerDoc + ' | ' + e8.full.mb + 'MB | ' + e8.lead.mb + 'MB | **' + e8.totalMb + 'MB** |', '',
     '무료 한도 500MB 기준 계획 상한 70% = 350MB, 멈춤선 85% = 425MB. 허브 글은 별도로 약 60~90MB(1024 열을 지운 뒤)예요.', '',
@@ -131,7 +131,7 @@ async function main() {
   if (process.argv.includes('--rate')) return rate();
   if (process.argv.includes('--probe')) return probe();
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
-  const opt = { levels: String(arg('--levels', '4,5')).split(',').map(Number).filter((x) => x === 4 || x === 5), full: Number(arg('--full', 10000)), lead: Number(arg('--lead', 10000)), sample: Number(arg('--sample', 300)), maxPages: Number(arg('--max-pages', 0)) || 0 };
+  const opt = { levels: String(arg('--levels', '4,5')).split(',').map(Number).filter((x) => x === 4 || x === 5), full: Number(arg('--full', 10000)), lead: Number(arg('--lead', 10000)), sample: Number(arg('--sample', 300)), maxPages: Number(arg('--max-pages', 0)) || 0, chunk: Number(arg('--chunk', 500)) || 500 };
   const out = arg('--out', 'wiki-plan');
   const { plan } = await run(opt);
   fs.mkdirSync(out, { recursive: true });

@@ -24,7 +24,7 @@ const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error
   });
   await t('tiers split', () => { const x = L.tiers(L.rank([1, 2, 3, 4, 5].map((i) => ({ ko: 'k' + i, level: 4, views: 10 - i, topic: 't' }))), 2, 2); assert.deepStrictEqual(x.map((y) => y.tier), ['full', 'full', 'lead', 'lead']); });
   await t('planHash stable and sensitive', () => {
-    const a = [{ ko: 'x', tier: 'full', topic: 't' }], b = [{ ko: 'x', tier: 'lead', topic: 't' }];
+    const a = [{ ko: 'x', tier: 'full', topic: 't' }], b = [{ ko: 'x', tier: 'lead', topic: 't' }]; assert.notStrictEqual(L.planHash(a, 500), L.planHash(a, 800));
     assert.strictEqual(L.planHash(a), L.planHash(a.map((x) => ({ ...x, views: 99 })))); assert.notStrictEqual(L.planHash(a), L.planHash(b));
   });
   await t('cut: caps at sentence, lead stops at first heading, too short is null', () => {
