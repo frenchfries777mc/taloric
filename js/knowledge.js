@@ -9,10 +9,10 @@
   function enabled() { return !!cfgUrl(); }
 
   // 링크로 쓰는 주소: 이 사이트와 한국어 위키백과 글(https://ko.wikipedia.org/wiki/…)만. 다른 주소나 javascript: 는 버린다.
-  var URL_OK = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/)/;
+  var URL_OK = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$)/;
   function safeUrl(u) { return URL_OK.test(String(u || '')) ? String(u) : ''; }
   // 라이선스 이름은 짧은 글자만(예: "CC BY-SA 4.0")
-  function safeLicense(l) { return /^[A-Za-z0-9 .\-]{1,30}$/.test(String(l || '')) ? String(l) : ''; }
+  function safeLicense(l) { return /^[A-Za-z0-9가-힣 .,\-]{1,40}$/.test(String(l || '')) ? String(l) : ''; }
   var attr = function (s) { return String(s || '').replace(/[\r\n"<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120); };
 
   // 검색 결과 → AI 에게 보낼 글. 자료 안의 글은 읽을 데이터일 뿐이라고 알리고, 닫는 표시는 무력화한다.
@@ -34,6 +34,7 @@
   var GAME_IDS = /^wiki\/(stickseum|crownenvoy|tumblecrown|vowkeep|isleport|dummyparty|gatecrash|beaconfall|seumarena)\//;
   function kindOf(r, url) {
     if (/^https:\/\/ko\.wikipedia\.org\//.test(url)) return 'wp';
+    if (/^https:\/\/opendict\.korean\.go\.kr\//.test(url)) return 'dict';
     var cat = String(r.category || ''), id = String(r.id || r.doc_id || '');
     if (cat === '게임' || /^game\//.test(id) || GAME_IDS.test(id)) return 'game';
     if (cat === '사이트 안내' && /\/tools\//.test(url)) return 'tool';
