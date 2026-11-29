@@ -5,6 +5,7 @@ on:
     paths:
       - 'supabase/**'
       - 'js/**'
+      - 'worker/knowledge/**'
       - '.github/workflows/watcher-tests.yml'
   push:
     branches: [main]
@@ -29,5 +30,7 @@ jobs:
         run: node test/activity.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
+      - name: AI 회의 모드 Worker 시험(/panel)
+        run: node worker/knowledge/panel.test.mjs && node worker/knowledge/worker.test.mjs
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
