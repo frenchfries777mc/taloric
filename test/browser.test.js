@@ -21,6 +21,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(url);
+  // 빈 화면의 큰 캐릭터: 그림은 도트 SVG 로 바뀌고 가끔 눈을 깜빡인다(윗줄 눈 4칸이 사라졌다 돌아옴)
+  const rects = () => page.evaluate(() => { const s = document.querySelector('#emptyChar svg'); return s ? s.querySelectorAll('rect').length : -1; });
+  const base = await rects();
+  ok(base > 100 && await page.evaluate(() => !document.querySelector('#emptyChar > img') && document.querySelector('#emptyChar').getBoundingClientRect().width > 200), '빈 화면 캐릭터가 큰 도트 그림으로 그려짐: ' + base);
+  let seen = false; const t0 = Date.now();
+  while (Date.now() - t0 < 6000 && !seen) { if ((await rects()) === base - 4) seen = true; else await page.waitForTimeout(50); }
+  ok(seen, '빈 화면 캐릭터가 눈을 깜빡임');
   const shippedKnowledgeUrl = await page.evaluate(() => window.TALORIC_CONFIG.knowledgeUrl);
   // 마크다운: 진짜 브라우저에서 굵게·목록·코드·안전한 링크가 노드로 그려지고, 태그와 javascript: 링크는 실행되지 않는다
   const mdOut = await page.evaluate(() => { const b = document.createElement('div'); TaloricMarkdown.render(b, '**굵게**\n\n- 하나\n- 둘\n\n`코드` [ok](https://frenchfries777.com/x) [bad](javascript:alert(1)) <img src=x onerror=alert(1)>'); return { strong: b.querySelectorAll('strong').length, li: b.querySelectorAll('li').length, code: b.querySelectorAll('code').length, a: [...b.querySelectorAll('a')].map((x) => x.getAttribute('href')), img: b.querySelectorAll('img').length, text: b.textContent.includes('<img') }; });

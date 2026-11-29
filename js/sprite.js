@@ -87,9 +87,10 @@
   // el 안에 그림을 만든다. get() 은 'idle' | 'wait' | 'think' | 'unknown' 을 돌려주는 함수. px 는 도트 한 칸의 화면 크기.
   function mount(el, get, px) {
     px = px || 1.75;
-    var pad = Math.max(2, Math.round(px * 1.1));
-    el.style.padding = pad + 'px';
-    el.innerHTML = '<svg viewBox="0 0 16 16" width="' + (16 * px) + '" height="' + (16 * px) + '" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>';
+    // data-fluid: 크기와 안쪽 여백을 CSS 가 정한다(빈 화면의 큰 캐릭터)
+    var fluid = el.hasAttribute('data-fluid');
+    if (!fluid) el.style.padding = Math.max(2, Math.round(px * 1.1)) + 'px';
+    el.innerHTML = '<svg viewBox="0 0 16 16"' + (fluid ? '' : ' width="' + (16 * px) + '" height="' + (16 * px) + '"') + ' shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>';
     var s = { el: el, svg: el.firstChild, get: get, px: px, key: '' };
     list.push(s);
     paint(s);
