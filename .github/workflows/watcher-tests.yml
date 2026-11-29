@@ -57,5 +57,31 @@ jobs:
         run: |
           node test/chiptune.test.js
           node test/chiptune-browser.test.js
+      - name: 대화 계정 저장 시험 (올릴 모양, 비밀 값 가리기, 두 기기 맞추기, 지우기, 오프라인, 표 없음, 로그아웃; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/chatsync.test.js
+          node test/chatsync-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
+
+  sql-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pg
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: pg
+    steps:
+      - uses: actions/checkout@v4
+      - name: 대화 계정 저장 SQL 시험 (내 것만, 직접 쓰기 막힘, 마지막 수정이 이김, 100개·256KB·5MB 한도, 지우기, 다시 실행)
+        run: |
+          createdb chats
+          psql -v ON_ERROR_STOP=1 -q -d chats -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql
+          psql -v ON_ERROR_STOP=1 -d chats -f supabase/tests/chats.test.sql
