@@ -1,7 +1,7 @@
 /* "내 브라우저에서 실행" (실험) - 작은 오픈 모델(4B 안팎)을 사용자 브라우저의 WebGPU 로 돌려 답한다.
    서버 AI(Haiku)가 하던 "답 만들기"만 바꾼다. 질문 풀이(검색어 다듬기)는 그대로 서버 AI가 하고,
    답은 지식 검색 Worker 가 찾아 준 [자료]에만 근거한다. 폴더 도구와 사진은 이 모드에서 쓰지 않는다(서버 AI 로 돌아간다).
-   config.js 의 localModel.enabled 가 true 이고 이 기기가 WebGPU 를 지원할 때만 설정 메뉴에 스위치가 나온다.
+   config.js 의 localModel.enabled 가 true 이고 이 기기가 WebGPU 를 지원할 때만 설정 창에 스위치가 나온다.
    모델 파일(약 1~2.5GB)은 처음 켤 때 한 번 내려받아 브라우저에 저장된다. 서버로는 아무것도 보내지 않는다. */
 (function (root) {
   'use strict';
@@ -129,16 +129,16 @@
       .then(function (out) { if (signal && signal.aborted) { var e = new Error('멈췄어요.'); e.code = 'stop'; throw e; } return out; });
   }
 
-  // ---- 설정 메뉴 스위치 ----
+  // ---- 설정 창 스위치 ----
   function mount() {
-    var doc = root.document, menu = doc && doc.getElementById('settingsMenu'), before = doc && doc.getElementById('clearAll');
-    if (!menu || !before || !available()) return;
+    var doc = root.document, S = root.TaloricSettings;
+    if (!doc || !S || !available()) return;
     detect().then(function (e) {
       if (!e.ok) return;
-      var box = doc.createElement('div'); box.className = 'menu-group';
-      var btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'menu-item'; btn.setAttribute('role', 'menuitemcheckbox');
+      var box = S.addSection('실험 기능');
+      var btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'menu-item'; btn.setAttribute('role', 'switch');
       var note = doc.createElement('p'); note.className = 'menu-note';
-      box.appendChild(btn); box.appendChild(note); menu.insertBefore(box, before);
+      box.appendChild(btn); box.appendChild(note);
       function paint(s) {
         btn.setAttribute('aria-checked', String(!!s.on));
         btn.textContent = '내 브라우저에서 실행 (실험): ' + (s.on ? '켜짐' : '꺼짐');

@@ -10,6 +10,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
+<script src="js/theme.js"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -20,17 +21,9 @@
     <div class="side-new"><button class="side-new-btn" id="newBtn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg><span>새 대화</span></button></div>
     <nav class="history" id="history" aria-label="지난 대화"></nav>
     <div class="side-foot">
-      <button class="icon-btn gear" id="settingsBtn" type="button" aria-label="설정" aria-haspopup="true" aria-expanded="false">
+      <button class="icon-btn gear" id="settingsBtn" type="button" aria-label="설정" aria-haspopup="dialog" aria-controls="settingsModal" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>
       </button>
-      <div class="menu" id="settingsMenu" role="menu" hidden>
-        <p class="menu-note">대화는 이 브라우저에만 저장돼요.</p>
-        <div class="menu-group">
-          <button class="menu-item" id="loginBtn" type="button" role="menuitem">Google로 로그인</button>
-          <p class="menu-note" id="acctNote">로그인해도 나이나 생년월일은 수집하지 않아요.</p>
-        </div>
-        <button class="menu-item" id="clearAll" type="button" role="menuitem">지난 대화 모두 지우기</button>
-      </div>
     </div>
   </aside>
   <div class="scrim" id="scrim" hidden></div>
@@ -70,8 +63,57 @@
     </form>
   </main>
 </div>
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-card" id="settingsCard" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+    <header class="modal-head">
+      <h2 id="settingsTitle">설정</h2>
+      <button class="icon-btn modal-x" id="settingsClose" type="button" aria-label="설정 닫기">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <section class="set-sec" id="settingsLook" aria-labelledby="setLookH">
+      <h3 class="set-h" id="setLookH">화면</h3>
+      <div class="set-body">
+        <fieldset class="set-field">
+          <legend>테마</legend>
+          <div class="seg">
+            <label class="seg-opt"><input type="radio" name="theme" value="dark" checked><span>어둡게</span></label>
+            <label class="seg-opt"><input type="radio" name="theme" value="light"><span>밝게</span></label>
+            <label class="seg-opt"><input type="radio" name="theme" value="system"><span>기기 설정 따라</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="set-field">
+          <legend>글자 크기</legend>
+          <div class="seg">
+            <label class="seg-opt"><input type="radio" name="fontsize" value="s"><span>작게</span></label>
+            <label class="seg-opt"><input type="radio" name="fontsize" value="m" checked><span>보통</span></label>
+            <label class="seg-opt"><input type="radio" name="fontsize" value="l"><span>크게</span></label>
+            <label class="seg-opt"><input type="radio" name="fontsize" value="xl"><span>아주 크게</span></label>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+    <section class="set-sec" aria-labelledby="setAcctH">
+      <h3 class="set-h" id="setAcctH">계정</h3>
+      <div class="set-body">
+        <button class="menu-item" id="loginBtn" type="button">Google로 로그인</button>
+        <p class="menu-note" id="acctNote">로그인해도 나이나 생년월일은 수집하지 않아요.</p>
+      </div>
+    </section>
+    <!-- 다른 기능이 TaloricSettings.addSection('제목') 으로 구역을 더하는 자리 -->
+    <div id="settingsExtra"></div>
+    <section class="set-sec" aria-labelledby="setDataH">
+      <h3 class="set-h" id="setDataH">대화</h3>
+      <div class="set-body">
+        <p class="menu-note">대화는 이 브라우저에만 저장돼요.</p>
+        <button class="menu-item" id="clearAll" type="button">지난 대화 모두 지우기</button>
+      </div>
+    </section>
+  </div>
+</div>
 <noscript><p style="color:#b5e61d;padding:24px">이 페이지는 자바스크립트가 필요해요.</p></noscript>
 <script src="js/config.js" defer></script>
+<script src="js/settings.js" defer></script>
 <script src="js/jokes.js" defer></script>
 <script src="js/auth.js" defer></script>
 <script src="js/folder-core.js" defer></script>
