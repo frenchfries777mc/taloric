@@ -17,14 +17,23 @@
 <body>
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar" aria-label="사이드바">
-    <div class="brand">
-      <img src="assets/logo-green-360.png" srcset="assets/logo-green-360.png 1x, assets/logo-green-720.png 2x" width="168" height="52" alt="Taloric">
+    <div class="sb-top">
+      <div class="brand">
+        <img src="assets/logo-green-360.png" srcset="assets/logo-green-360.png 1x, assets/logo-green-720.png 2x" width="168" height="52" alt="Taloric">
+      </div>
+      <button class="icon-btn fold" id="foldBtn" type="button" aria-label="사이드바 접기" aria-expanded="true" aria-controls="sidebar" title="사이드바 접기">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14"/></svg>
+      </button>
     </div>
-    <div class="side-new"><button class="side-new-btn" id="newBtn" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg><span>새 대화</span></button></div>
-    <nav class="history" id="history" aria-label="지난 대화"></nav>
-    <button class="watch-open" id="watchBtn" type="button" aria-controls="watchPanel" aria-expanded="false" hidden>
-      <span>감시와 알림</span><span class="badge" id="watchBadge" hidden></span>
-    </button>
+    <nav class="side-nav" id="sideNav" aria-label="메뉴">
+      <button class="ni" id="newBtn" type="button" title="새 대화"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg><span class="nm">새 대화</span></button>
+      <button class="ni watch-open" id="watchBtn" type="button" title="감시와 알림" aria-controls="watchPanel" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M5 4L3 6M19 4l2 2"/></svg><span class="nm">감시와 알림</span><span class="badge" id="watchBadge" hidden></span>
+      </button>
+    </nav>
+    <div class="side-scroll" id="sideScroll">
+      <nav class="history" id="history" aria-label="지난 대화"></nav>
+    </div>
     <div class="side-foot">
       <button class="who" id="sideWho" type="button" aria-label="내 계정 설정" hidden><span class="av" id="sideAv" aria-hidden="true"></span><span class="who-name" id="sideName"></span></button>
       <button class="icon-btn gear" id="settingsBtn" type="button" aria-label="설정" aria-haspopup="dialog" aria-controls="settingsModal" aria-expanded="false">

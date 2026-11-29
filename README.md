@@ -43,6 +43,7 @@ node test/theme.test.js                # 테마·글자 크기 저장과 복원
 node test/intent.test.js               # 큰 작업 확인: 어떤 말에 "이렇게 이해했어요"를 띄우고 어떤 말에는 안 띄우는지
 node test/goals.test.js                # 목표: 말 알아듣기, 프롬프트와 답 읽기, AI 사용 막기, 서버 주고받기(가짜 서버)
 node test/intent-goals.test.js         # 크롬에서 확인 카드, 설정 '목표' 탭, 대화 안 체크리스트 카드 (서버와 AI는 가짜)
+node test/sidebar.test.js             # 왼쪽 메뉴 틀: 메뉴 항목, 접기/펴기(기억), 폰 서랍, 새 대화·감시와 알림 단추
 node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴더는 브라우저 OPFS, AI 응답은 가짜). 한글 파일 이름을 보므로 LANG=C.UTF-8 로 돌린다
 ```
 
