@@ -42,8 +42,8 @@
       <button class="ni" id="meetNav" type="button" title="AI 회의" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="9" r="2.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 18c.5-3 2-4 4-4s3.5 1 4 4M13 18c.5-3 2-4 4-4s3.5 1 4 4"/></svg><span class="nm">AI 회의</span>
       </button>
-      <button class="ni watch-open" id="watchBtn" type="button" title="감시와 알림" aria-controls="watchPanel" aria-expanded="false" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M5 4L3 6M19 4l2 2"/></svg><span class="nm">감시와 알림</span><span class="badge" id="watchBadge" hidden></span>
+      <button class="ni watch-open" id="watchBtn" type="button" title="감시와 예약" aria-controls="watchPanel" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M5 4L3 6M19 4l2 2"/></svg><span class="nm">감시와 예약</span><span class="badge" id="watchBadge" hidden></span>
       </button>
     </nav>
     <div class="side-scroll" id="sideScroll">
@@ -85,14 +85,19 @@
     <section class="watch-panel" id="watchPanel" aria-labelledby="watchTitle" hidden>
       <div class="wp-inner">
         <header class="wp-head">
-          <h2 id="watchTitle">감시와 알림</h2>
+          <h2 id="watchTitle">감시와 예약</h2>
           <button class="icon-btn" id="watchClose" type="button" aria-label="닫기">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </header>
+        <div class="wp-tabs" role="tablist" aria-label="감시와 예약">
+          <button type="button" role="tab" id="wTabWatch" data-tab="watch" aria-selected="true">감시</button>
+          <button type="button" role="tab" id="wTabSched" data-tab="sched" aria-selected="false">예약</button>
+          <button type="button" role="tab" id="wTabInbox" data-tab="inbox" aria-selected="false">알림 <span class="badge" id="wInboxBadge" hidden></span></button>
+        </div>
         <p class="wp-lead">페이지 주소와 "이럴 때 알려줘"를 적어 두면, Taloric이 며칠이고 대신 지켜보다가 조건에 맞는 변화만 알려 드려요. 읽기만 하고, 로그인이 필요한 페이지는 못 읽어요.</p>
 
-        <section class="wp-sec" aria-labelledby="wNewT">
+        <section class="wp-sec" data-tab="watch" aria-labelledby="wNewT">
           <h3 id="wNewT">새 감시</h3>
           <form id="wForm" autocomplete="off">
             <label for="wUrl">페이지 주소</label>
@@ -107,7 +112,7 @@
           </form>
         </section>
 
-        <section class="wp-sec" aria-labelledby="wInboxT">
+        <section class="wp-sec" data-tab="inbox" aria-labelledby="wInboxT">
           <div class="wp-sec-head">
             <h3 id="wInboxT">알림함</h3>
             <button class="wp-btn" id="wReadAll" type="button">모두 읽음</button>
@@ -115,12 +120,22 @@
           <ul class="wp-list" id="wNotifs"></ul>
         </section>
 
-        <section class="wp-sec" aria-labelledby="wListT">
+        <section class="wp-sec" data-tab="watch" aria-labelledby="wListT">
           <h3 id="wListT">내 감시</h3>
           <ul class="wp-list" id="wList"></ul>
         </section>
 
-        <section class="wp-sec" aria-labelledby="wSetT">
+        <section class="wp-sec" data-tab="sched" id="wSched" aria-labelledby="wSchedT">
+          <div class="wp-sec-head">
+            <h3 id="wSchedT">내 예약</h3>
+            <span class="wp-count" id="wSchedCount"></span>
+            <button class="wp-btn primary" id="wSchedNew" type="button">＋ 새 예약</button>
+          </div>
+          <p class="wp-msg" id="wSchedMsg" role="status"></p>
+          <ul class="wp-list" id="wSchedList"></ul>
+        </section>
+
+        <section class="wp-sec" data-tab="watch" aria-labelledby="wSetT">
           <h3 id="wSetT">설정</h3>
           <label class="wp-check">
             <input type="checkbox" id="wProactive">
@@ -297,6 +312,7 @@
 <script src="js/memory-ui.js" defer></script>
 <script src="js/activity-ui.js" defer></script>
 <script src="js/watch.js" defer></script>
+<script src="js/schedule.js" defer></script>
 <script src="js/sitewatch.js" defer></script>
 <script src="js/goals-ui.js" defer></script>
 <script src="js/projects-ui.js" defer></script>

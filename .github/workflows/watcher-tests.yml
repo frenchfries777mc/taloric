@@ -65,6 +65,11 @@ jobs:
         run: |
           node test/share.test.js
           node test/share-browser.test.js
+      - name: 프롬프트 예약 시험 (시각·한도 검사, 화면: 탭, 만들기·해 보기·쉬기·기록·알림·지우기, 프로필 사진, 로그인 잠금; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/schedule.test.js
+          node test/skills-ui.test.js
+          node test/sidebar.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 
@@ -94,3 +99,8 @@ jobs:
           createdb shares
           psql -v ON_ERROR_STOP=1 -q -d shares -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql -f supabase/migrations/20261129600000_taloric_shares.sql
           psql -v ON_ERROR_STOP=1 -d shares -f supabase/tests/shares.test.sql
+      - name: 프롬프트 예약 SQL 시험 (다음 실행 시각, 한도, 내 것만, 겹쳐 잡지 않기, 재시도와 3번 실패 쉬기, 건너뛰기, 다시 실행)
+        run: |
+          createdb sched
+          psql -v ON_ERROR_STOP=1 -q -d sched -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129000000_taloric_watcher.sql -f supabase/migrations/20261129010000_taloric_site_alerts.sql -f supabase/migrations/20261129700000_taloric_schedules.sql
+          psql -v ON_ERROR_STOP=1 -d sched -f supabase/tests/schedules.test.sql
