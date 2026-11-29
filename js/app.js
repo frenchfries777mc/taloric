@@ -186,12 +186,14 @@
 
   var REPLY = '시제품이라 아직 진짜 답변은 연결되지 않았어요. 화면과 대화 기록 저장이 잘 되는지만 확인할 수 있어요.';
 
-  // text 를 타자처럼 보여 준 뒤, extra 가 있으면 잠깐 뒤에 이어서 보여 주고 저장한다 (아재개그의 답 공개용)
-  function typeReply(c, text, extra) {
-    text = text || REPLY;
+  // segs 의 조각을 차례로 타자처럼 보여 주고 저장한다. 조각마다 wait(ms)만큼 쉰 뒤 이어 쓴다(아재개그의 답 공개 뜸 들이기).
+  // 개그도 일반 답변과 같은 속도로 흘러나오게 한다. 문자열 하나를 줘도 된다.
+  function typeReply(c, segs) {
+    if (!segs || typeof segs === 'string') segs = [{ t: segs || REPLY, wait: 0 }];
+    var full = segs.map(function (x) { return x.t; }).join('');
     var node = addBubble('bot', '');
     var bubble = node.firstChild;
-    var finish = function (full) {
+    var finish = function () {
       node.classList.remove('typing');
       bubble.textContent = full;
       c.messages.push({ role: 'bot', text: full, ts: Date.now() });
@@ -200,21 +202,22 @@
       renderHistory();
       scrollDown();
     };
-    var reveal = function () {
-      if (!extra) { finish(text); return; }
-      if (reduceMotion) { finish(text + '\n\n' + extra); return; }
-      bubble.textContent = text;
-      timers.push(setTimeout(function () { finish(text + '\n\n' + extra); }, 1600));
-    };
-    if (reduceMotion) { reveal(); return; }
+    if (reduceMotion) { finish(); return; }
     node.classList.add('typing');
-    var i = 0;
-    (function step() {
-      i = Math.min(text.length, i + 2);
-      bubble.textContent = text.slice(0, i);
-      scrollDown();
-      if (i >= text.length) { timers.push(setTimeout(reveal, 80)); return; }
-      timers.push(setTimeout(step, 28));
+    var shown = '', k = 0;
+    (function next() {
+      if (k >= segs.length) { timers.push(setTimeout(finish, 80)); return; }
+      var seg = segs[k++], i = 0;
+      var run = function () {
+        (function step() {
+          i = Math.min(seg.t.length, i + 2);
+          bubble.textContent = shown + seg.t.slice(0, i);
+          scrollDown();
+          if (i >= seg.t.length) { shown += seg.t; next(); return; }
+          timers.push(setTimeout(step, 28));
+        })();
+      };
+      if (seg.wait) timers.push(setTimeout(run, seg.wait)); else run();
     })();
   }
 
@@ -226,10 +229,10 @@
     var go = function (j) {
       if (seq !== replySeq || activeId !== c.id) return;
       if (asked) {
-        if (j) typeReply(c, j.q, '답: ' + j.a);
+        if (j) typeReply(c, [{ t: j.q }, { t: '\n\n답: ' + j.a, wait: 1400 }]);
         else typeReply(c, '오늘은 준비된 개그가 없어요. 다음에 다시 불러 주세요.');
       } else {
-        typeReply(c, REPLY, j ? '덤으로 아재개그 하나!\n' + j.q + '\n답: ' + j.a : null);
+        typeReply(c, j ? [{ t: REPLY }, { t: '\n\n덤으로 아재개그 하나!\n' + j.q, wait: 500 }, { t: '\n답: ' + j.a, wait: 1400 }] : REPLY);
       }
     };
     if (!J) { go(null); return; }
