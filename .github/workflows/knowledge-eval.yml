@@ -1,0 +1,42 @@
+name: knowledge-eval
+
+# 검색 평가: 질문 200개로 지금 검색(bge-m3 1024)과 embeddinggemma-2(768/512/256/128)를 비교한다.
+# DB를 바꾸지 않는다(읽기만). Actions 탭의 "Run workflow" 버튼으로만 돈다. 결과 표는 실행 화면의 Summary 에 나온다.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '어느 쪽만 돌릴지 (both, bge, gemma)'
+        required: false
+        default: 'both'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/knowledge-eval.test.js
+      - name: 평가
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          IN_ONLY: ${{ inputs.only }}
+        run: node knowledge/eval/run.js --only "${IN_ONLY:-both}" --out eval-result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-result
+          path: eval-result.json
