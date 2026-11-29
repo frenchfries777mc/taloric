@@ -380,7 +380,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     out.long = long.className; long.remove();
     return out;
   });
-  ok(ui.wait.after.includes('위키에서 찾는 중') && ['-', '\\', '|', '/'].some((c) => ui.wait.spin.includes(c)) && ui.wait.border === '0px' && ui.wait.avatar > 100, '기다리는 동안: 말풍선 테두리 없이 스피너+상태줄, 옆에 캐릭터: ' + JSON.stringify(ui.wait));
+  ok(ui.wait.after.includes('위키에서 찾는 중') && ui.wait.spin === 'none' && ui.wait.border === '0px' && ui.wait.avatar > 100, '기다리는 동안: 말풍선 테두리 없이 상태줄만(터미널 스피너 글자는 캐릭터가 대신함), 옆에 캐릭터: ' + JSON.stringify(ui.wait));
   ok(ui.live.content === '""' && ui.live.w && !ui.live.same, '글이 오면 끝에 블록 커서, 캐릭터는 생각 중에서 기본 표정으로: ' + JSON.stringify(ui.live));
   ok(/unknown/.test(ui.unknown.cls) && ui.unknown.q && ui.unknown.dashed === 'dashed' && !/unknown/.test(ui.long), '근거 없는 짧은 답은 ? 표정과 점선 말풍선, 긴 답은 아님: ' + JSON.stringify(ui));
 
