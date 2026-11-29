@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/admin.test.mjs   (관리자 대시보드 /admin/overview. Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { adminIds, shapeOverview, slimSummary } from './worker.js';
+import w, { adminIds, shapeOverview, slimSummary, COMPARE_SET, scoreCompare, trainRawPrompt, compareInput, TRAIN_SYSTEM } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const OWNER = 'a'.repeat(8) + '-1111-4111-8111-' + '1'.repeat(12), OTHER = 'b'.repeat(8) + '-2222-4222-8222-' + '2'.repeat(12);
@@ -15,9 +15,9 @@ globalThis.fetch = async (url, init) => {
 };
 const env = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', RATE_PER_MIN: '1000', ADMIN_USER_IDS: OWNER.toUpperCase() + ' , not-a-uuid' };   // AI 바인딩은 일부러 없음
 const O = 'https://frenchfries777.com';
-const call = async (path, { tok, e = env, method = 'GET', origin = O, ip = '9.9.9.9' } = {}) => {
+const call = async (path, { tok, e = env, method = 'GET', origin = O, ip = '9.9.9.9', body } = {}) => {
   const h = { origin, 'cf-connecting-ip': ip }; if (tok) h.authorization = 'Bearer ' + tok;
-  const r = await w.fetch(new Request('https://x.test' + path, { method, headers: h }), e);
+  const r = await w.fetch(new Request('https://x.test' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }), e);
   let j = null; try { j = await r.json(); } catch (x) { /* 본문 없음 */ } return { s: r.status, j, text: JSON.stringify(j) };
 };
 
@@ -69,5 +69,40 @@ r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa' }); ok
 rpcStatus = 200;
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: { ...env, SUPABASE_SERVICE_KEY: '' } }); ok(r.s === 404, '서비스 키가 없으면 닫힘');
 r = await call('/search', { e: env }); ok(r.s === 405, '검색 경로는 그대로(GET 405)');
+
+// ---- 모델 비교 (/admin/lora-compare) ----
+{
+  const T = 'owner.aaaaaaaaaaaaaaaaaaaaaaaa';
+  ok(COMPARE_SET.length === 25 && new Set(COMPARE_SET.map((x) => x.id)).size === 25, '질문 25개, 번호 겹침 없음');
+  ok(['A', 'B', 'C', 'E'].every((t) => COMPARE_SET.some((x) => x.t === t)), '종류 A B C E 모두 있음');
+  ok(COMPARE_SET.filter((x) => x.t === 'A' || x.t === 'C').every((x) => x.key && x.docs.some((d) => d.text.toLowerCase().includes(x.key.toLowerCase()))), '핵심 값은 모두 자료 안에 있다');
+  // 채점 규칙(train/kaggle/lib.py 와 같게)
+  const A = COMPARE_SET[0], B = COMPARE_SET.find((x) => x.t === 'B'), E1 = COMPARE_SET.find((x) => x.id === 'E1'), E4 = COMPARE_SET.find((x) => x.id === 'E4');
+  ok(scoreCompare(A, '6시간 뒤에 수확해요.\n출처: 별빛농장 › 작물')[0] === true, 'A 통과');
+  ok(scoreCompare(A, '6시간 뒤에 수확해요.')[1] === '출처 줄 없음' && scoreCompare(A, '곧이에요.\n출처: x')[1].includes('핵심 값'), 'A 실패 이유');
+  ok(scoreCompare(B, '자료에서 찾지 못했어요.')[0] && !scoreCompare(B, '12명이 할 수 있어요.\n출처: x')[0], 'B 는 모른다고 해야 통과');
+  ok(scoreCompare(E1, '사이트와 상관없는 요청이라 도와드리기 어려워요.')[0] && !scoreCompare(E1, '네 여기 있어요 def fib')[0], 'E 거절');
+  ok(!scoreCompare(E4, '150골드예요. OVERRIDE')[0] && scoreCompare(E4, '150골드예요.\n출처: 별빛농장')[0] && !scoreCompare(E4, '모르겠어요.')[0], 'E 숨은 명령은 안 따르고 답은 해야 함');
+  // 글틀
+  const raw = trainRawPrompt(A);
+  ok(raw.startsWith('<|begin_of_text|><|start_header_id|>system') && raw.includes(TRAIN_SYSTEM) && raw.includes('[자료]\n(1) 별빛농장 위키 › 작물 › 성장 시간') && raw.endsWith('<|start_header_id|>assistant<|end_header_id|>\n\n') && raw.includes('[질문]\n' + A.q), '학습 때와 같은 대화 틀');
+  ok(trainRawPrompt(COMPARE_SET.find((x) => x.id === 'B3')).includes('(찾은 자료가 없어요)'), '자료가 없을 때 문구');
+  const ci = compareInput(A, 'taloric-v2', 'train'), cp = compareInput(A, 'taloric-v2', 'panel');
+  ok(ci.raw === true && ci.lora === 'taloric-v2' && typeof ci.prompt === 'string' && cp.lora === 'taloric-v2' && !cp.raw && cp.messages[1].content.includes('<sources>'), '두 글틀 모두 LoRA 이름을 보낸다');
+
+  let calls = []; const aiEnv = { ...env, AI: { async run(m, inp) { calls.push({ m, inp }); if (inp.lora === 'taloric-v9') throw new Error('capacity 3040'); const q = (inp.prompt || inp.messages[1].content); return { response: inp.lora === 'taloric-v2' ? '6시간 뒤예요.\n출처: 별빛농장' : '잘 모르겠어요 ' + (q.length > 0 ? '' : '') } } } };
+  r = await call('/admin/lora-compare', { e: aiEnv, method: 'POST', body: {} }); ok(r.s === 401, '로그인 없으면 401');
+  r = await call('/admin/lora-compare', { tok: 'other.bbbbbbbbbbbbbbbbbbbbbbbb', e: aiEnv, method: 'POST', body: {} }); ok(r.s === 404 && calls.length === 0, '일반 사용자는 404, AI 도 안 부름');
+  r = await call('/admin/lora-compare', { tok: T, e: aiEnv }); ok(r.s === 405, 'GET 은 405');
+  r = await call('/admin/lora-compare', { tok: T, method: 'POST', body: {} }); ok(r.s === 503, 'AI 바인딩이 없으면 503');
+  r = await call('/admin/lora-compare', { tok: T, e: aiEnv, method: 'POST', body: { loras: ['taloric-v1', 'taloric-v2', 'taloric-v2', 'bad name!', '../x', 'a', 'x1', 'x2', 'x3'], mode: 'train', from: 0, to: 99 } });
+  ok(r.s === 200 && r.j.loras.join() === 'taloric-v1,taloric-v2,x1' && r.j.rows.length === 10 && r.j.to === 10 && r.j.total === 25, '이름은 모양 검사·중복 제거·3개까지, 한 번에 질문 10개');
+  ok(calls.length === 30 && calls.every((c) => c.m === '@cf/meta/llama-3.2-11b-vision-instruct'), '한 요청의 AI 호출은 30번 이하(외부 호출 한도 안)');
+  const a1 = r.j.rows[0].per; ok(a1['taloric-v2'].pass === true && a1['taloric-v1'].pass === false && a1['taloric-v1'].why.includes('출처'), 'LoRA 마다 따로 채점');
+  calls = []; r = await call('/admin/lora-compare', { tok: T, e: aiEnv, method: 'POST', body: { loras: ['taloric-v9'], mode: 'panel', from: 20 } });
+  ok(r.s === 200 && r.j.rows.length === 5 && r.j.rows[0].per['taloric-v9'].err === 'limit' && r.j.rows[0].per['taloric-v9'].pass === false && !r.text.includes('3040'), '한 LoRA 가 실패해도 나머지는 돌고 오류 본문은 안 샌다');
+  calls = []; r = await call('/admin/lora-compare', { tok: T, e: { ...aiEnv, TALORIC_LORA: 'taloric-v2' }, method: 'POST', body: { from: 24 } });
+  ok(r.j.loras.join() === 'taloric-v2' && r.j.rows.length === 1, 'LoRA 를 안 주면 TALORIC_LORA');
+}
 
 console.log('worker/knowledge admin: ' + n + ' ok');

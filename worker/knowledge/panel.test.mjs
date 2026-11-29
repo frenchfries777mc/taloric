@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/panel.test.mjs   (Workers AI, Gemini, Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { PANEL_SYSTEM_IDEAS, PANEL_SYSTEM, geminiKeys, panelSeats, panelPrompt, looksPrivate, aiText, GEMINI_NOTICE } from './worker.js';
+import w, { taloricLora, PANEL_SYSTEM_IDEAS, PANEL_SYSTEM, geminiKeys, panelSeats, panelPrompt, looksPrivate, aiText, GEMINI_NOTICE } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -160,4 +160,15 @@ ok(aiText({ response: 'a' }) === 'a' && aiText({ choices: [{ message: { content:
   r = await call({ q: '아이디어', mode: 'ideas' }, { e: e2 }); ok(r.s === 200 && r.lines.some((l) => l && l.ok), '검색이 고장 나도 아이디어 모드는 돈다');
   r = await call({ q: '입장권' }, { e: e2 }); ok(r.s === 502, '옛 모드는 검색이 고장 나면 502');
 }
+// ── taloric 자리의 LoRA 이름은 변수 TALORIC_LORA ──
+{
+  reset();
+  ok(taloricLora({}) === 'taloric-v1' && taloricLora({ TALORIC_LORA: '  taloric-v2 ' }) === 'taloric-v2', '변수가 없으면 v1, 있으면 그 이름(공백 제거)');
+  ok(taloricLora({ TALORIC_LORA: 'bad name' }) === 'taloric-v1' && taloricLora({ TALORIC_LORA: '../x' }) === 'taloric-v1' && taloricLora({ TALORIC_LORA: 'x'.repeat(61) }) === 'taloric-v1', '이상한 이름은 v1 로 돌아감');
+  ok(panelSeats({ ...env, TALORIC_LORA: 'taloric-v2' }).find((s) => s.id === 'taloric').lora === 'taloric-v2' && panelSeats(env).find((s) => s.id === 'taloric').lora === 'taloric-v1', '자리 목록에 반영');
+  ok(panelSeats({ ...env, TALORIC_LORA: 'taloric-v2' }).filter((s) => s.id !== 'taloric').every((s) => !s.lora), '다른 자리에는 LoRA 가 안 붙는다');
+  const r2 = await call({ q: '입장권' }, { e: { ...env, TALORIC_LORA: 'taloric-v2' } });
+  ok(r2.s === 200 && aiCalls.find((c) => c.model.includes('llama-3.2-11b')).input.lora === 'taloric-v2', '실제 호출에 v2 이름이 간다');
+}
+
 console.log('panel.test.mjs: ' + n + ' checks passed');
