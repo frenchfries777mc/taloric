@@ -55,6 +55,7 @@
             if (m.role === 'bot' && typeof m.goalId === 'string' && GOAL_ID.test(m.goalId)) o.goalId = m.goalId;
             // 답 평가(👍/👎): 답 번호와 누른 표. 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && typeof m.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(m.id) && m.fb && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(m.fb); if (fb) { o.id = m.id; o.fb = fb; } }
+            if (m.role === 'bot' && window.TaloricSkills) { var sk = TaloricSkills.cleanSummary(m.skills); if (sk) o.skills = sk; }   // 이 답에 쓴 스킬 표시
             if (m.ba === 1) o.ba = 1;   // 브라우저 동작 명령의 답(js/browser-actions.js): 기억 후보와 "직전 답"에서 뺀다
             return o;
           })
@@ -222,6 +223,7 @@
     if (role === 'bot' && msg && msg.goalId && window.TaloricGoalsUI) TaloricGoalsUI.card(m, msg.goalId);   // 목표 체크리스트 카드(내용은 서버에서)
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
     if (role === 'bot' && msg && msg.act) addActNote(m);
+    if (role === 'bot' && msg && msg.skills && window.TaloricSkillsUI) TaloricSkillsUI.attach(m, msg.skills);   // 다시 열 때 스킬 표시(방금 만든 답은 folder-ui 가 붙인다)
     if (role === 'bot' && msg && msg.id && msg.fb) addFeedback(m, msg);   // 👍/👎 (로그인한 사용자에게만 그려진다)
     else if (role === 'bot' && msg && unknownLike(text, false)) markUnknown(m);   // 저장된 "모르겠어요" 답은 다시 열어도 같은 표정
     if (role === 'bot' && msg && msg.evidence && window.TaloricEvidence) TaloricEvidence.render(m, msg.evidence);   // 저장된 근거 보기
@@ -352,7 +354,7 @@
   function openConvo(id) {
     if (activeId && activeId !== id) memExtract(find(activeId));
     activeId = id;
-    if (window.TaloricProjectsUI) TaloricProjectsUI.leave();   // 열려 있던 프로젝트 화면은 닫는다
+    if (window.TaloricProjectsUI) TaloricProjectsUI.leave(); if (window.TaloricSkillsUI) TaloricSkillsUI.leave();   // 열려 있던 프로젝트 화면은 닫는다
     if (window.TaloricMeeting) TaloricMeeting.leave();
     showThread();
     renderHistory();
@@ -362,7 +364,7 @@
   function newConvo() {
     if (activeId) memExtract(find(activeId));
     activeId = null;
-    if (window.TaloricProjectsUI) TaloricProjectsUI.leave();
+    if (window.TaloricProjectsUI) TaloricProjectsUI.leave(); if (window.TaloricSkillsUI) TaloricSkillsUI.leave();
     if (window.TaloricMeeting) TaloricMeeting.leave();
     showThread();
     renderHistory();
@@ -461,7 +463,7 @@
       activeId = c.id;
     }
     if (window.TaloricMeeting) TaloricMeeting.leave();
-    if (window.TaloricProjectsUI) TaloricProjectsUI.leave();
+    if (window.TaloricProjectsUI) TaloricProjectsUI.leave(); if (window.TaloricSkillsUI) TaloricSkillsUI.leave();
     cancelTyping();
     cancelAsk();   // 확인 카드에 답하지 않고 새 말을 보내면 그 카드는 닫는다
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
@@ -498,8 +500,9 @@
     // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
+    var useSkill = !!(window.TaloricSkills && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 질문과 딱 맞으면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
     var go = function () {
-      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || c.meeting)) { TaloricFolderUI.handle(c); return; }
+      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
     };
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
@@ -760,7 +763,7 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
-  function persist(c, role, text, sources, docs, evidence, act, goalId, meta) {
+  function persist(c, role, text, sources, docs, evidence, act, goalId, meta, skills) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
     if (docs && docs.length) m.docs = docs;
@@ -770,6 +773,7 @@
     if (goalId && GOAL_ID.test(goalId)) m.goalId = goalId;
     // AI 가 한 답에만 평가 번호를 붙인다(공지·저장 알림에는 안 붙인다)
     if (meta && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(meta); if (fb) { m.id = uid(); m.fb = fb; } }
+    if (skills && window.TaloricSkills) { var sk = TaloricSkills.cleanSummary(skills); if (sk) m.skills = sk; }
     c.messages.push(m);
     c.updated = Date.now();
     save();
@@ -798,7 +802,7 @@
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources, docs, evidence, act, meta) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta); }, removeDoc: removeDoc, setSnd: setSnd,
+    persistBot: function (c, text, sources, docs, evidence, act, meta, skills) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta, skills); }, removeDoc: removeDoc, setSnd: setSnd,
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
     // 프로젝트 화면이 쓰는 창구: 대화 목록(내용 없이), 열린 대화, 대화 열기, 프로젝트 페이지에서 새 대화 자리 만들기

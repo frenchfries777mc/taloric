@@ -348,9 +348,49 @@
   function recent() { return ledger.filter(function (e) { return !e.undone; }).slice(0, 10); }
   function clearLedger() { ledger = []; saveLedger(); }
 
+  // ---- 그림 고르기용(스킬 프로필 사진): 읽기만 한다. 글자 파일 도구와 별개라서 AI에게는 안 보인다 ----
+  var IMG_EXT = { png: 1, jpg: 1, jpeg: 1, webp: 1 };
+  function imgExt(name) { var m = /\.([A-Za-z0-9]+)$/.exec(String(name || '')); return m ? m[1].toLowerCase() : ''; }
+  function listImages() {
+    var a;
+    try { a = need(); } catch (e) { return Promise.reject(e); }
+    var out = [], MAX = 60;
+    function walk(parts, depth) {
+      return a.listDir(parts).then(function (items) {
+        items = items.filter(function (it) { return Core.visibleName(it.name, it.isDir) || (!it.isDir && it.name.charAt(0) !== '.' && IMG_EXT[imgExt(it.name)]); })
+          .sort(function (x, y) { return x.isDir === y.isDir ? (x.name < y.name ? -1 : 1) : (x.isDir ? -1 : 1); });
+        var chain = Promise.resolve();
+        items.forEach(function (it) {
+          chain = chain.then(function () {
+            if (out.length >= MAX) return;
+            var p = parts.concat(it.name);
+            if (it.isDir) return depth < 2 ? walk(p, depth + 1) : undefined;
+            if (IMG_EXT[imgExt(it.name)]) out.push(p.join('/'));
+          });
+        });
+        return chain;
+      });
+    }
+    return a.ensurePerm(false).then(function (ok) {
+      if (!ok) throw err('폴더를 읽을 권한이 없어요', 'perm');
+      return walk([], 1);
+    }).then(function () { return out; });
+  }
+  // 그림 파일 하나의 바이트(1MB까지). png·jpg·webp 만.
+  function readImage(path) {
+    var r = Core.normalizePath(path), a;
+    if (!r.ok) return Promise.reject(err(r.why, 'path'));
+    if (!IMG_EXT[imgExt(r.parts[r.parts.length - 1])]) return Promise.reject(err('png, jpg, webp 그림만 고를 수 있어요', 'type'));
+    try { a = need(); } catch (e) { return Promise.reject(e); }
+    return a.ensurePerm(false).then(function (ok) {
+      if (!ok) throw err('폴더를 읽을 권한이 없어요', 'perm');
+      return a.getBytes(r.parts);
+    }).then(function (b) { if (!b) throw err('그런 파일이 없어요', 'missing'); return b; });
+  }
+
   window.TaloricFolder = {
     supported: supported, pick: pick, setHandle: setHandle, disconnect: disconnect, connected: connected, mode: mode, name: name,
-    list: list, read: read, prepareWrite: prepareWrite, commitWrite: commitWrite, undo: undo, recent: recent, clearLedger: clearLedger,
+    list: list, listImages: listImages, readImage: readImage, read: read, prepareWrite: prepareWrite, commitWrite: commitWrite, undo: undo, recent: recent, clearLedger: clearLedger,
     LIMITS: L
   };
 })();

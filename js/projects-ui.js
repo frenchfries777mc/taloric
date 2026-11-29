@@ -81,6 +81,7 @@
     if (!on()) return;
     mode = 'list'; pageId = ''; ui.edit = ''; ui.note = false;   // startIn() 이 사이드바 갱신 신호를 보내므로 상태를 먼저 바꿔 둔다(안 그러면 지워진 프로젝트 페이지를 다시 그리다 끝없이 돈다)
     if (window.TaloricMeeting) TaloricMeeting.leave();
+    if (window.TaloricSkillsUI) TaloricSkillsUI.leave();
     if (App()) App().startIn();
     frame(); renderView(); renderNav(); sync();
     var h = view.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
@@ -89,6 +90,7 @@
     var p = P.find(id); if (!p || !on()) return;
     mode = 'page'; pageId = id; ui.edit = ''; ui.note = false; ui.open = {}; say('');
     if (window.TaloricMeeting) TaloricMeeting.leave();
+    if (window.TaloricSkillsUI) TaloricSkillsUI.leave();
     if (App()) App().startIn();
     frame(); renderView(); renderNav(); sync();
     view.scrollTop = 0;
