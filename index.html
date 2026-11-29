@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/watch.css">
+<link rel="stylesheet" href="css/goals.css">
 <script src="js/theme.js"></script>
 </head>
 <body>
@@ -193,6 +194,11 @@
           <p>답 아래 "근거 보기"를 누르면 AI가 읽은 자료 조각, 비슷한 정도 점수, 라이선스를 볼 수 있어요. 자료를 못 찾았을 때는 "자료 없이 답함"으로 알려 줘요.</p>
           <div class="row"><div class="t"><b>답의 근거 보여 주기</b><span id="evNote"></span></div><button class="sw" id="evSw" type="button" role="switch" aria-checked="true" aria-label="답의 근거 보여 주기"></button></div>
         </section>
+        <section class="pane" id="paneIntent" data-title="큰 작업 확인" role="tabpanel">
+          <h4>큰 작업 확인</h4>
+          <p>폴더를 고치거나 파일을 만드는 것처럼 큰 부탁은, 시작하기 전에 "이렇게 이해했어요"를 먼저 보여 드리고 [맞아요]를 받아요. 짧은 질문과 대화에는 나오지 않아요. 이 확인은 AI를 부르지 않는 간단한 규칙으로 해서 돈이 들지 않아요.</p>
+          <div class="row"><div class="t"><b>큰 부탁은 먼저 확인하기</b><span id="intentNote"></span></div><button class="sw" id="intentSw" type="button" role="switch" aria-checked="true" aria-label="큰 부탁은 먼저 확인하기"></button></div>
+        </section>
       </div>
     </div>
   </div>
@@ -212,6 +218,8 @@
 <script src="js/evidence.js" defer></script>
 <script src="js/local-model.js" defer></script>
 <script src="js/memory.js" defer></script>
+<script src="js/intent.js" defer></script>
+<script src="js/goals.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
 <script src="js/spinner.js" defer></script>
@@ -222,6 +230,7 @@
 <script src="js/memory-ui.js" defer></script>
 <script src="js/watch.js" defer></script>
 <script src="js/sitewatch.js" defer></script>
+<script src="js/goals-ui.js" defer></script>
 <script src="js/admin.js" defer></script>
 </body>
 </html>
