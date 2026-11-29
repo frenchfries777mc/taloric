@@ -4,8 +4,8 @@
 (function (root) {
   var DATA = {
     COL: {"Y": "#e8793a", "C": "#c0392b", "M": "#ffd2a8", "N": "#a8481c", "V": "#3b82f6", "O": "#f5b301", "Q": "#a8c7ff", "S": "#1d4ed8", "D": "#b05ad6", "T": "#2fb5e0", "W": "#ffffff", "X": "#e6c3ff", "Z": "#6d28a8", "H": "#3d4a42", "J": "#54c7b5", "a": "#91dda1", "b": "#78d7ff", "c": "#9b6a3a", "d": "#467e96", "e": "#4cb0a9", "f": "#8f6bff", "g": "#ff8a3d", "h": "#2b3a8f", "i": "#e88fb0", "j": "#7fd1e8"},
-    TICKS: {"m-haiku": 3, "m-haiku-t": 3, "m-gemini": 3, "m-gemini-t": 3, "m-gemma": 3, "m-gemma-t": 3, "m-taloric": 3, "m-taloric-t": 3, "search": 2, "think": 3, "code": 2, "sound": 2, "morning": 5, "night": 6, "ding": 3, "guide": 10, "quiz": 10, "sum": 10},
-    STILL: {"m-haiku": 0, "m-haiku-t": 0, "m-gemini": 0, "m-gemini-t": 0, "m-gemma": 0, "m-gemma-t": 0, "m-taloric": 0, "m-taloric-t": 0, "search": 1, "think": 1, "code": 3, "sound": 1, "morning": 1, "night": 0, "ding": 0, "guide": 0, "quiz": 0, "sum": 0},
+    TICKS: {"m-haiku": 3, "m-haiku-t": 3, "m-gemini": 3, "m-gemini-t": 3, "m-gemma": 3, "m-gemma-t": 3, "m-taloric": 3, "m-taloric-t": 3, "search": 2, "think": 3, "code": 2, "sound": 2, "morning": 5, "night": 6, "ding": 3, "celebrate": 3, "guide": 10, "quiz": 10, "sum": 10},
+    STILL: {"m-haiku": 0, "m-haiku-t": 0, "m-gemini": 0, "m-gemini-t": 0, "m-gemma": 0, "m-gemma-t": 0, "m-taloric": 0, "m-taloric-t": 0, "search": 1, "think": 1, "code": 3, "sound": 1, "morning": 1, "night": 0, "ding": 0, "celebrate": 1, "guide": 0, "quiz": 0, "sum": 0},
     FRAMES: {
       "m-haiku": [
         ["...YYY....YYY...", "...YYY.CC.YYY...", "..LLMYCCCCYMLL..", "YYLLMYYYYYYMLLYY", "YYMMMMMMMMMMMMMY", "YYYYMLLLLLLMYYYY", "...YML....LMY...", "...YMLN..NLMY...", "...YML.NN.LMY...", "...YML....LMY...", "YYYYMLLLLLLMYYYY", "YYMMMMMMMMMMMMMY", "YYYYMYYYYYYMYYYY", "...YMY....YMY...", "...YMY....YMY...", "...YYY....YYY..."],
@@ -70,6 +70,11 @@
       "ding": [
         [".O.GGG....GGGGG.", "OOOGGG....GGG.GG", "OOOLKG....GKLLGG", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL..B.LKG...", "...GKL..B.LKG...", "...GKL....LKG...", "...GKL..B.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
         [".O.GGG....GGG.GG", "OOOGGG....GGG.GG", "OOOLKG....GKLLGG", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL..B.LKG...", "...GKL..B.LKG...", "...GKL....LKG...", "...GKL..B.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
+      ],
+      "celebrate": [
+        ["................", "...GGG....GGG...", "...GGG....GGG...", "...LKG....GKL...", "GGLGLGGGGGGLGLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "...GKLB..BLKG...", "...GKL.BB.LKG...", "...GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GGG....GGG..."],
+        [".O.GGGOROOGGG.f.", "G..GGG.OO.GGG..G", "G..LKG.OO.GKL..G", "GGLGLGGGGGGLGLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "g..GKLB..BLKG.O.", "..TGKL.BB.LKG...", "...GKL....LKGg..", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", ".T.GKG.f..GKG.R.", "...GGG....GGG..."],
+        ["...GGG...TGGG...", "G..GGGO...GGG..G", "GR.LKG....GKL.gG", "GGLGLGGGGGGLGLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "...GKLB..BLKG...", "...GKL.BB.LKGR..", ".f.GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGT", "O..GKG..g.GKG...", "...GKG....GKG...", ".f.GGG....GGG..."],
       ],
       "guide": [
         ["...GGG....GGG...", "...GGG.ii.GGG...", "..LLKGiiiiGKLL..", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "ciiGKL....LKG...", "ciiGKLB..BLKG...", "c..GKL.BB.LKG...", "c..GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],

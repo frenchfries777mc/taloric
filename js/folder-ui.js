@@ -220,6 +220,7 @@
         if (node) node.removeAttribute('data-phase');   // 검색이 끝나면 생각 중 모습으로
         cat = window.TaloricStatus && K ? TaloricStatus.categoryOf(r && r.results, K.kindOf) : 'wiki';
         mem = !!(r && r.memories > 0);
+        if (node && r && r.won) node.setAttribute('data-won', '1');   // 판 복기에서 이겼으면 글이 나오는 동안 캐릭터가 축하한다
         act = !!(r && r.activity > 0);   // 내 활동 기록을 이번 답에 썼는지(답 아래 표시, 기억 자동 저장에서 제외)
         if (status) { status.setCategory(cat); status.setMemory(mem); }
       },
