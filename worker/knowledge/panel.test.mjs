@@ -1,12 +1,13 @@
 // 실행: node worker/knowledge/panel.test.mjs   (Workers AI, Gemini, Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { panelSeats, panelPrompt, looksPrivate, aiText, GEMINI_NOTICE } from './worker.js';
+import w, { geminiKeys, panelSeats, panelPrompt, looksPrivate, aiText, GEMINI_NOTICE } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
 const KEY = 'AIzaSy_TEST_GEMINI_KEY_123456';
-let aiCalls, gCalls, dbCalls, hitReply, rows, aiImpl, gStatus, gBody, tokenOk;
+let gSeq = [], aiCalls, gCalls, dbCalls, hitReply, rows, aiImpl, gStatus, gBody, tokenOk;
 const reset = () => {
+  gSeq = [];
   aiCalls = []; gCalls = []; dbCalls = []; hitReply = { ok: true, user_n: 1, total_n: 1 }; tokenOk = true; gStatus = 200;
   gBody = { candidates: [{ content: { parts: [{ text: 'Gemini 답' }] } }] };
   rows = [{ chunk_id: 1, doc_id: 'wiki/a', idx: 0, heading: '', text: '입장권은 4,000원이에요.', title: '요금', url: 'https://frenchfries777.com/wiki/#a', category: '게임', score: 0.9 }];
@@ -22,7 +23,8 @@ globalThis.fetch = async (url, init) => {
   url = String(url);
   if (url.startsWith('https://generativelanguage.googleapis.com')) {
     gCalls.push({ url, init });
-    return gStatus === 200 ? new Response(JSON.stringify(gBody)) : new Response('SECRET-ERROR-BODY ' + KEY, { status: gStatus });
+    const st = gSeq.length ? gSeq.shift() : gStatus;
+    return st === 200 ? new Response(JSON.stringify(gBody)) : new Response('SECRET-ERROR-BODY ' + KEY, { status: st });
   }
   dbCalls.push({ url, init });
   if (url.includes('/auth/v1/user')) return tokenOk ? new Response(JSON.stringify({ id: uid })) : new Response('no', { status: 401 });
@@ -120,5 +122,25 @@ ok(aiText({ response: 'a' }) === 'a' && aiText({ choices: [{ message: { content:
 {
   reset(); const r = await call({ q: '입장권', seats: ['nope'] }); ok(r.s === 400 && r.j.error === 'noseat', '없는 자리만 고르면 400');
   const r2 = await call({ q: '입장권', seats: ['glm'] }); ok(r2.lines.find((l) => l && l.id === 'glm').ok, '선택 자리 glm 은 요청하면 돈다');
+}
+// ── Gemini 키 2개: 첫 키가 한도나 키 오류면 둘째 키로 한 번 넘어간다 ──
+{
+  const KEY2 = 'AIzaSy_TEST_SECOND_KEY_654321', env2 = { ...env, GEMINI_API_KEY_2: KEY2 };
+  ok(geminiKeys(env).join() === KEY && geminiKeys(env2).join() === KEY + ',' + KEY2 && geminiKeys({ ...env2, GEMINI_API_KEY_2: KEY }).length === 1 && geminiKeys({}).length === 0 && geminiKeys({ GEMINI_API_KEY: '', GEMINI_API_KEY_2: KEY2 }).join() === KEY2, '키 목록(없음, 빈 값, 같은 키 제거)');
+  ok(panelSeats({ ...env, GEMINI_API_KEY: '', GEMINI_API_KEY_2: KEY2 }).some((s) => s.id === 'gemini'), '키 2만 있어도 Gemini 자리가 있다');
+  reset(); let r = await call({ q: '입장권' }, { e: env2 });
+  ok(gCalls.length === 1 && gCalls[0].init.headers['x-goog-api-key'] === KEY && r.lines.find((l) => l && l.id === 'gemini').ok, '평소에는 첫 키만 쓴다');
+  reset(); gSeq = [429, 200]; r = await call({ q: '입장권' }, { e: env2 });
+  ok(gCalls.length === 2 && gCalls[1].init.headers['x-goog-api-key'] === KEY2 && r.lines.find((l) => l && l.id === 'gemini').ok, '429 면 둘째 키로 한 번 넘어가 답을 받는다');
+  ok(!r.text.includes(KEY) && !r.text.includes(KEY2) && !gCalls.some((c) => c.url.includes(KEY) || c.url.includes(KEY2)), '두 키 모두 응답과 주소에 없다');
+  for (const bad of [400, 401, 403]) { reset(); gSeq = [bad, 200]; r = await call({ q: '입장권' }, { e: env2 }); ok(gCalls.length === 2 && r.lines.find((l) => l && l.id === 'gemini').ok, bad + ' (키 오류)도 둘째 키로'); }
+  reset(); gStatus = 429; r = await call({ q: '입장권' }, { e: env2 });
+  ok(gCalls.length === 2 && r.lines.find((l) => l && l.id === 'gemini').err === 'limit' && !r.text.includes(KEY2) && !r.text.includes('SECRET-ERROR-BODY'), '둘 다 한도면 조용히 limit, 더 시도하지 않는다');
+  reset(); gSeq = [500]; r = await call({ q: '입장권' }, { e: env2 });
+  ok(gCalls.length === 1 && r.lines.find((l) => l && l.id === 'gemini').err === 'fail', '500 은 키 탓이 아니라서 넘어가지 않는다');
+  reset(); gSeq = [404]; r = await call({ q: '입장권' }, { e: env2 });
+  ok(gCalls.length === 1 && r.lines.find((l) => l && l.id === 'gemini').err === 'gone', '모델 폐기(404)도 넘어가지 않는다');
+  reset(); gSeq = [429]; r = await call({ q: '입장권' });
+  ok(gCalls.length === 1 && r.lines.find((l) => l && l.id === 'gemini').err === 'limit', '키 2가 없으면 지금처럼 동작');
 }
 console.log('panel.test.mjs: ' + n + ' checks passed');

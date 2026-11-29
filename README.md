@@ -139,7 +139,7 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 - **꺼짐이 기본**: 변수 `PANEL=on` 이어야 열린다(아니면 404). 로그인한 사용자만(401), 한 사람 하루 `PANEL_USER_DAY`(10), 서비스 전체 하루 `PANEL_DAY_MAX`(300). 횟수는 Supabase `taloric_panel_hit`(마이그레이션 `20261129200000_taloric_panel_usage.sql`)가 센다. 표가 없으면 닫힌 채로 실패한다(비용이 새지 않게).
 - **흐름**: 질문 → 검색 한 번(기존 `/search`와 같은 코드) → 자료가 없으면 AI를 안 부르고 `note: nosource` → 자료가 있으면 Gemma 4, taloric(LoRA `taloric-v1`), Gemini(+선택 GLM)를 동시에 불러 답이 끝나는 대로 한 줄씩(NDJSON) 보낸다: `{meta}` → `{id, ok, text, ms}` 또는 `{id, err}` → `{done:1}`.
 - **다른 AI에는 질문과 공개 자료 조각만** 간다(고정 시스템 글, 자료는 읽을 데이터). 기억, 파일, 사진, 로그인 정보는 이 경로에 들어오지도 않는다. 이메일, 긴 번호, 비밀 값 모양이 있으면 Gemini 자리만 건너뛴다(`err: 'private'`).
-- **Gemini 무료 등급**: 입력이 Google 제품 개선에 쓰일 수 있다. `meta.seats[].notice`에 안내 문구가 있고 화면이 항상 보여 줘야 한다. 한도(429)가 오면 그 자리만 `err: 'limit'`으로 조용히 빠진다. 키는 비밀값 `GEMINI_API_KEY`(헤더로만 보내고 오류 본문은 읽지 않는다).
+- **Gemini 무료 등급**: 입력이 Google 제품 개선에 쓰일 수 있다. `meta.seats[].notice`에 안내 문구가 있고 화면이 항상 보여 줘야 한다. 한도(429)가 오면 그 자리만 `err: 'limit'`으로 조용히 빠진다. 키는 비밀값 `GEMINI_API_KEY`(헤더로만 보내고 오류 본문은 읽지 않는다). 선택으로 `GEMINI_API_KEY_2`가 있으면, 첫 키가 429나 키 오류(400, 401, 403)일 때 한 번만 둘째 키로 넘어간다(한도는 프로젝트 단위라 같은 프로젝트의 키면 늘지 않는다).
 - **모델 이름은 설정값**: `PANEL_MODELS`(예: `{"gemini":"gemini-3.5-flash-lite"}`), 끌 자리는 `PANEL_OFF`. 폐기(410)는 `err: 'gone'`.
 - 시험: `node worker/knowledge/panel.test.mjs`.
 
