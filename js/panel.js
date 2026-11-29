@@ -99,6 +99,7 @@
   }
 
   var SEAT_NAMES = { haiku: 'Haiku', gemma: 'Gemma 4', taloric: 'taloric', gemini: 'Gemini', glm: 'GLM', qwen: 'Qwen (내 기기)' };
+  var SEAT_ART = ['haiku', 'gemini', 'gemma', 'taloric'];   // 그림이 있는 자리(js/sprite-frames.js)
   var ERR_TEXT = { timeout: '시간 초과', limit: '한도 도달', gone: '쉬는 중', private: '개인정보처럼 보여 보내지 않았어요', fail: '못 답했어요', empty: '빈 답' };
 
   // ---- 화면 ----
@@ -145,7 +146,12 @@
       tabsEl.textContent = '';
       var items = [{ id: 'sum', label: '종합', mark: synthState === 'ok' ? '✓' : synthState === 'wait' ? '…' : '–' }].concat(seats.map(function (s) { return { id: s.id, label: s.label, mark: stateMark(s) }; }));
       items.forEach(function (t) {
-        var b = el('button', 'panel-tab', t.mark + ' ' + t.label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(t.id === selected));
+        var b = el('button', 'panel-tab', t.mark + ' ' + t.label); b.type = 'button';
+        // 회의 자리 캐릭터: 몸 색과 모자가 AI마다 다르고, 지금 보는 탭의 AI가 말하는 모습이다
+        if (SEAT_ART.indexOf(t.id) >= 0 && typeof window !== 'undefined' && window.TaloricSprite) {
+          var av = el('span', 'spr sm'); b.insertBefore(av, b.firstChild);
+          window.TaloricSprite.mount(av, function () { return 'm-' + t.id + (t.id === selected ? '-t' : ''); }, 1.25);
+        } b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(t.id === selected));
         b.addEventListener('click', function () { selected = t.id; paint(); });
         tabsEl.appendChild(b);
       });

@@ -1,7 +1,7 @@
 'use strict';
 // 캐릭터 표정: assets/character-16.png 의 16x16 도트 그림에서 눈과 가운데 화면만 바꿔 그린다.
 //   idle(기본: 가끔 깜빡), wait(대기: 가운데 커서가 깜빡), unknown(모르겠어요: 눈이 짝짝이, 머리 위 ?)
-//   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 돋보기), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표), morning·night(첫 화면 시간대 인사: 2프레임), ding(새 알림이 오면 손 흔들기: 2프레임), guide·quiz·sum(스킬 의상: 2프레임)
+//   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 돋보기), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표), morning·night(첫 화면 시간대 인사: 2프레임), ding(새 알림이 오면 손 흔들기: 2프레임), guide·quiz·sum(스킬 의상: 2프레임), m-haiku·m-gemini·m-gemma·m-taloric(AI 회의 자리: 몸 색과 모자가 다름, 끝에 -t 를 붙이면 말하는 모습)
 //   답 신뢰도 표정(근거 보기의 신뢰도와 같은 값): happy(근거 충분: 웃는 눈과 웃는 화면), tilt(일부 추측: 눈 높이가 달라 갸웃, 비스듬한 화면), shy(모름: 눈을 내리깔고 볼이 붉음)
 // 말풍선 옆 작은 아바타로 쓰고, 상태는 mount 에 넘긴 함수가 돌려준다(말풍선 상태가 바뀌면 다음 틱에 표정이 바뀐다).
 (function (root) {
@@ -23,7 +23,7 @@
   var TILT = [[6, 9], [7, 8], [8, 8], [9, 7]];
   var WAVE = [[6, 8], [7, 9], [8, 8], [9, 9]];
 
-  function okState(s) { return STATES.indexOf(s) >= 0 ? s : 'idle'; }
+  function okState(s) { return STATES.indexOf(s) >= 0 || FR.FRAMES[s] ? s : 'idle'; }   // 회의 자리(m-haiku 등)처럼 그림 파일에만 있는 상태도 받는다
 
   // 같은 모양이면 같은 키: 그림을 다시 그릴지 가리는 데 쓴다
   function variant(state, f, reduce) {

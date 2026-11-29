@@ -501,6 +501,7 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .panel-head { margin: 0 0 8px; color: var(--lime); font-weight: 700; }
 .panel-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
 .panel-tab { flex: none; padding: 3px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
+.panel-tab .spr { margin-right: 6px; vertical-align: middle; }
 .panel-tab[aria-selected="true"] { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
 .panel-tab:focus-visible, .panel-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .panel-pane { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; min-width: 0; }
