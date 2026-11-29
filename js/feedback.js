@@ -89,10 +89,37 @@
   var ICON = 'assets/';
   function icon(name) { var i = el('img', 'fb-ico'); i.src = ICON + 'fb-' + name + '.png'; i.alt = ''; i.width = 16; i.height = 16; i.draggable = false; return i; }
 
+  // 로그인 전: 같은 자리에 자물쇠가 붙은 👍/👎 를 보여 준다. 누르면 로그인 창이 뜨고, 로그인하면 진짜 평가 줄로 바뀐다.
+  // (서버가 꺼져 있거나 평가 보내기를 꺼 둔 사람에게는 보이지 않는다)
+  var lockedBoxes = [];
+  function renderLocked(node, msg, ctx) {
+    var L = root.TaloricLogin;
+    if (!cfgUrl() || signedIn() || store(HINT) === '0' || !L) return null;
+    var box = el('div', 'fb locked'), up = el('button', 'fb-btn'), dn = el('button', 'fb-btn');
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', '답변 평가(로그인하면 쓸 수 있어요)');
+    [[up, 'up', '도움이 됐어요'], [dn, 'down', '도움이 안 됐어요']].forEach(function (c) {
+      c[0].type = 'button'; c[0].title = c[2] + ' (로그인하면 쓸 수 있어요)'; c[0].setAttribute('aria-label', c[2] + ' (로그인하면 쓸 수 있어요)');
+      c[0].appendChild(icon(c[1]));
+      var lk = el('span', 'fb-lk'); lk.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';   // 고정 그림 문자열만 넣는다
+      c[0].appendChild(lk);
+      c[0].onclick = function () { L.open({ reason: '평가는 로그인하면 남길 수 있어요.' }); };
+    });
+    box.appendChild(el('span', 'fb-q', '도움이 됐나요?')); box.appendChild(up); box.appendChild(dn);
+    node.appendChild(box);
+    lockedBoxes.push({ box: box, node: node, msg: msg, ctx: ctx });
+    return box;
+  }
+  function relock() {
+    if (!signedIn()) return;
+    var list = lockedBoxes; lockedBoxes = [];
+    list.forEach(function (b) { if (b.box.parentNode) { b.box.remove(); } if (b.node.isConnected) render(b.node, b.msg, b.ctx); });
+  }
+
   // node(.msg) 맨 아래에 👍/👎 줄을 붙인다. msg 는 저장된 메시지(id, fb 가 있어야 한다). ctx.question(msg) 는 이 답을 부른 질문 글, ctx.save() 는 대화 기록 저장.
   function render(node, msg, ctx) {
-    if (!node || !msg || !ID_OK.test(String(msg.id || '')) || !msg.fb || !enabled() || node.querySelector(':scope > .fb')) return null;
+    if (!node || !msg || !ID_OK.test(String(msg.id || '')) || !msg.fb || node.querySelector(':scope > .fb')) return null;
     ctx = ctx || {};
+    if (!enabled()) return renderLocked(node, msg, ctx);
     if (!serverOk) { ready().then(function (ok) { if (ok) render(node, msg, ctx); }); return null; }   // 서버가 준비된 뒤에 그린다
     var box = el('div', 'fb'), up = el('button', 'fb-btn'), dn = el('button', 'fb-btn'), upImg = icon('up'), dnImg = icon('down'), note = el('span', 'fb-note'), why = el('div', 'fb-why');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', '답변 평가');
@@ -150,7 +177,7 @@
     function paint(msg) {
       var on = store(HINT) !== '0';
       sw.setAttribute('aria-checked', String(on));
-      if (note) note.textContent = msg || (!signedIn() ? '로그인한 사람에게만 평가 단추가 보여요.' : on ? '켜져 있어요. 답 아래에 👍/👎가 보여요.' : '꺼져 있어요. 답 아래에 평가 단추가 나오지 않고, 아무것도 보내지 않아요.');
+      if (note) note.textContent = msg || (!signedIn() ? '로그인하면 평가 단추를 쓸 수 있어요.' : on ? '켜져 있어요. 답 아래에 👍/👎가 보여요.' : '꺼져 있어요. 답 아래에 평가 단추가 나오지 않고, 아무것도 보내지 않아요.');
       if (cnt) cnt.textContent = !signedIn() ? '' : count == null ? '' : '내가 남긴 평가 ' + count + '개';
       if (clr) { clr.disabled = !signedIn() || !count; clr.textContent = clr.classList.contains('confirm') ? '정말 지울까요?' : '지우기'; }
     }
@@ -172,7 +199,7 @@
     });
     d.addEventListener('settings:open', function () { reset(); refresh(); });
     d.addEventListener('settings:close', reset);
-    if (root.TaloricAuth && root.TaloricAuth.onChange) root.TaloricAuth.onChange(function () { paint(); });
+    if (root.TaloricAuth && root.TaloricAuth.onChange) root.TaloricAuth.onChange(function () { paint(); relock(); });
     paint();
   }
 
