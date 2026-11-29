@@ -31,6 +31,7 @@
         return {
           id: c.id,
           title: typeof c.title === 'string' ? c.title : '새 대화',
+          projectId: typeof c.projectId === 'string' && GOAL_ID.test(c.projectId) ? c.projectId : undefined,   // 프로젝트 안의 대화(내용은 이 기기에만, 프로젝트 id 만 붙는다)
           updated: Number(c.updated) || 0,
           memN: Number(c.memN) || 0,   // 기억 추출을 마친 메시지 수
           messages: c.messages.filter(function (m) {
@@ -105,10 +106,15 @@
 
   var confirmTimer = null;
 
-  function renderHistory() {
+  // 프로젝트 화면(js/projects-ui.js)이 사이드바의 프로젝트 묶음을 다시 그리도록 알린다
+  function renderHistory() { renderHistoryList(); document.dispatchEvent(new Event('taloric:history')); }
+  function renderHistoryList() {
     history.textContent = '';
-    var list = convos.filter(function (c) { return c.messages.length > 0; })
+    var PU = window.TaloricProjectsUI;
+    var all = convos.filter(function (c) { return c.messages.length > 0; })
       .sort(function (a, b) { return b.updated - a.updated; });
+    var list = all.filter(function (c) { return !(PU && PU.owns(c)); });   // 프로젝트 안의 대화는 프로젝트 묶음 아래에 보인다
+    if (!list.length && all.length) return;
     if (!list.length) {
       var p = document.createElement('p');
       p.className = 'none';
@@ -315,6 +321,7 @@
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
 
   function showThread() {
+    if (window.TaloricProjectsUI) TaloricProjectsUI.sync();   // 프로젝트 머리띠와 입력창 칩
     cancelTyping();
     cancelAsk();   // 확인 카드가 떠 있었다면 닫는다(대화 화면을 새로 그리므로)
     if (window.TaloricFolderUI) TaloricFolderUI.cancel();   // 진행 중이던 폴더 작업과 승인 카드는 대화를 옮기면 닫는다
@@ -334,6 +341,7 @@
   function openConvo(id) {
     if (activeId && activeId !== id) memExtract(find(activeId));
     activeId = id;
+    if (window.TaloricProjectsUI) TaloricProjectsUI.leave();   // 열려 있던 프로젝트 화면은 닫는다
     showThread();
     renderHistory();
     input.focus({ preventScroll: true });
@@ -342,6 +350,7 @@
   function newConvo() {
     if (activeId) memExtract(find(activeId));
     activeId = null;
+    if (window.TaloricProjectsUI) TaloricProjectsUI.leave();
     showThread();
     renderHistory();
     input.focus({ preventScroll: true });
@@ -408,6 +417,8 @@
   function memExtract(c) {
     var M = window.TaloricMemory;
     if (!M || !c || !M.canSave() || busyNow) return;
+    var pc = window.TaloricProjects && TaloricProjects.forConv(c);
+    if (pc && !pc.memory) return;   // 기억을 안 쓰기로 한 프로젝트의 대화는 기억으로 저장하지 않는다
     // 내 활동 기록을 쓴 답과 그 질문은 기억 후보에서 뺀다(게임 기록이 "사실"로 굳지 않게)
     var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba)); });
     var from = c.memN || 0, users = fresh.filter(function (m) { return m.role === 'user'; }).length;
@@ -429,9 +440,13 @@
     var c = activeId && find(activeId);
     if (!c) {
       c = { id: uid(), title: '', updated: Date.now(), messages: [] };
+      // 프로젝트 페이지에서 보낸 첫 말이면 그 프로젝트 안의 새 대화가 된다
+      var PU0 = window.TaloricProjectsUI, pid0 = PU0 && PU0.mode() === 'page' ? PU0.pageId() : '';
+      if (pid0 && window.TaloricProjects && TaloricProjects.find(pid0)) c.projectId = pid0;
       convos.unshift(c);
       activeId = c.id;
     }
+    if (window.TaloricProjectsUI) TaloricProjectsUI.leave();
     cancelTyping();
     cancelAsk();   // 확인 카드에 답하지 않고 새 말을 보내면 그 카드는 닫는다
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
@@ -467,8 +482,9 @@
     var jokeAsk = !!(window.TaloricJokes && TaloricJokes.isRequest(text));
     // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
+    var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
     var go = function () {
-      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge)) { TaloricFolderUI.handle(c); return; }
+      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
     };
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
@@ -763,6 +779,11 @@
     persistBot: function (c, text, sources, docs, evidence, act, meta) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta); }, removeDoc: removeDoc,
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
+    // 프로젝트 화면이 쓰는 창구: 대화 목록(내용 없이), 열린 대화, 대화 열기, 프로젝트 페이지에서 새 대화 자리 만들기
+    convs: function () { return convos.map(function (c) { return { id: c.id, title: c.title, updated: c.updated, projectId: c.projectId || '', n: c.messages.length }; }); },
+    activeId: function () { return activeId; }, activeConv: function () { return activeId ? find(activeId) : null; },
+    openConv: function (id) { if (find(id)) { openConvo(id); } },
+    startIn: function () { if (activeId) memExtract(find(activeId)); activeId = null; showThread(); renderHistory(); },
     addFeedback: addFeedback, clearVotes: clearVotes,
     addEvidence: function (node, ev) { if (window.TaloricEvidence) TaloricEvidence.render(node, ev); },
     addActNote: addActNote,

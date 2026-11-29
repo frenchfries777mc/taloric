@@ -83,13 +83,14 @@
   function num01(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1 ? v : null; }
 
   // 검색한다. 실패하면 results 가 빈 채로 failed: true 를 돌려준다(던지지 않는다).
-  function search(q, signal) {
+  // o.memory === false 면(프로젝트가 기억을 안 쓰기로 했을 때) 기억을 붙이지 않는다.
+  function search(q, signal, o) {
     var base = cfgUrl();
     if (!base || !String(q || '').trim()) return Promise.resolve({ results: [], failed: false });
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
     // 기억을 켠 로그인 사용자면 로그인 토큰을 같이 보낸다(서버가 사용자를 확인하고, 기억이 꺼져 있으면 아무것도 붙이지 않는다)
-    var M = root.TaloricMemory, A = root.TaloricAuth, body = { q: String(q).trim().slice(0, 300), k: 5 }, withMem = !!(M && M.want && M.want());
+    var M = root.TaloricMemory, A = root.TaloricAuth, body = { q: String(q).trim().slice(0, 300), k: 5 }, withMem = !!(M && M.want && M.want()) && !(o && o.memory === false);
     if (withMem) body.memory = true;
     var go = function (tok) {
       var h = { 'content-type': 'application/json' };
@@ -104,13 +105,13 @@
   }
 
   // 질문 하나에 대해: 검색 → { block, sources }
-  function lookup(q, signal, max) {
+  function lookup(q, signal, max, o) {
     // 내 활동으로 답하기를 켠 사용자의 개인 질문이면 검색과 나란히 내 기록 요약도 가져온다(꺼져 있거나 실패하면 null)
     var Ac = root.TaloricActivity, act = Ac && Ac.lookup ? Ac.lookup(q).catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([search(q, signal), act]).then(function (both) {
+    return Promise.all([search(q, signal, o), act]).then(function (both) {
       var r = both[0], a = both[1], ab = a ? '\n\n' + a.block : '', ac = a ? a.count : 0;
       if (r.failed) return { block: '[자료] 지금은 자료를 검색할 수 없어요. 자료 없이 지어내지 말고, 잠시 뒤에 다시 물어봐 달라고 안내하세요.' + ab, sources: [], results: [], memories: 0, failed: true, sent: 0, top: null, min: null, activity: ac };
-      var M = root.TaloricMemory, mem = M && M.block && M.want() ? M.block(r.memories) : '', pk = pack(r.results, max);
+      var M = root.TaloricMemory, mem = M && M.block && M.want() && !(o && o.memory === false) ? M.block(r.memories) : '', pk = pack(r.results, max);
       // results 와 memories 는 상태줄 문구를 고르는 데, results 와 top, min, sent 는 근거 보기(js/evidence.js)가 쓴다
       return { block: pk.text + (mem ? '\n\n' + mem : '') + ab, sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0, failed: false, sent: pk.n, top: r.top, min: r.min, activity: ac };
     });

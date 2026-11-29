@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/watch.css">
 <link rel="stylesheet" href="css/goals.css">
+<link rel="stylesheet" href="css/projects.css">
 <link rel="stylesheet" href="css/ask.css">
 <script src="js/theme.js"></script>
 </head>
@@ -28,11 +29,15 @@
     </div>
     <nav class="side-nav" id="sideNav" aria-label="메뉴">
       <button class="ni" id="newBtn" type="button" title="새 대화"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg><span class="nm">새 대화</span></button>
+      <button class="ni" id="projNav" type="button" title="프로젝트" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z"/></svg><span class="nm">프로젝트</span>
+      </button>
       <button class="ni watch-open" id="watchBtn" type="button" title="감시와 알림" aria-controls="watchPanel" aria-expanded="false" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M5 4L3 6M19 4l2 2"/></svg><span class="nm">감시와 알림</span><span class="badge" id="watchBadge" hidden></span>
       </button>
     </nav>
     <div class="side-scroll" id="sideScroll">
+      <div class="side-projects" id="sideProjects" hidden></div>
       <nav class="history" id="history" aria-label="지난 대화"></nav>
     </div>
     <div class="side-foot">
@@ -49,12 +54,16 @@
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
 
+    <div class="proj-banner" id="projBanner" hidden></div>
+
     <section class="stage" id="stage" aria-live="polite" aria-label="대화">
       <div class="empty" id="empty">
         <span class="spr big" id="emptyChar" data-fluid role="img" aria-label="Taloric 캐릭터"><img src="assets/character-512.png" width="320" height="320" alt=""></span>
       </div>
       <div class="thread" id="thread" hidden></div>
     </section>
+
+    <section class="projview" id="projView" aria-label="프로젝트" hidden></section>
 
     <div class="drop-hint" id="dropHint" hidden aria-hidden="true"><span>여기에 놓으면 질문에 붙어요</span></div>
 
@@ -108,6 +117,7 @@
     </section>
 
     <form class="composer" id="composer" autocomplete="off">
+      <div class="proj-chip-bar" id="projChipBar" hidden></div>
       <div class="attach-bar" id="attachBar" aria-label="붙인 사진과 파일" hidden></div>
       <div class="folder-bar" id="folderBar" hidden><button class="folder-chip" id="folderChip" type="button" aria-haspopup="true"></button></div>
       <div class="folder-panel" id="folderPanel" role="dialog" aria-label="폴더 설정" hidden></div>
@@ -263,6 +273,7 @@
 <script src="js/intent.js" defer></script>
 <script src="js/browser-actions.js" defer></script>
 <script src="js/goals.js" defer></script>
+<script src="js/projects.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
 <script src="js/spinner.js" defer></script>
@@ -276,6 +287,7 @@
 <script src="js/watch.js" defer></script>
 <script src="js/sitewatch.js" defer></script>
 <script src="js/goals-ui.js" defer></script>
+<script src="js/projects-ui.js" defer></script>
 <script src="js/admin.js" defer></script>
 </body>
 </html>
