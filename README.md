@@ -88,3 +88,10 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 
 - `js/theme.js`: 테마와 글자 크기 저장. `<head>`에서 먼저 실행해 깜빡임을 막는다. html 의 `data-theme`, `data-fs` 속성을 바꾸고 색은 `css/app.css` 의 변수로만 쓴다.
 - `js/settings.js`: 창 열고 닫기, Tab 가두기, 스크롤 잠금. 다른 기능은 `TaloricSettings.addSection('제목')` 이 돌려주는 상자에 항목을 넣으면 된다(예: 실험 기능).
+
+## 로그인 (구글, Frenchfries777 계정)
+- 두 방법 모두 같은 Supabase 프로젝트(`kebsbuvuutilitwlvxzv`)의 사용자다. Frenchfries777 사이트 아이디 계정은 `<아이디>@frenchfries777.com` 이메일 꼴(예전 계정은 `@arenaclash.local`, `@dumbduck.local`)로 저장돼 있어서, 설정 > 계정에서 아이디·비밀번호로 로그인하면 사이트와 같은 사용자 번호를 받는다. 기억·감시·사용량 한도는 이 번호로 이어지므로 서버 쪽 변경은 없다.
+- 닉네임은 `profiles.display_name`, 사진은 `ff_avatar.pick`(frenchfries777.com/games/avatars/ 그림)에서 읽는다. 사진이 없거나 못 불러오면 닉네임 첫 글자를 보여 준다. 읽기만 하고 쓰지 않는다.
+- 구글 계정과 Frenchfries777 아이디 계정은 서로 다른 사용자다(합치려면 Frenchfries777 사이트의 "내 계정"에서 연결). 자동으로 합치지 않는다.
+- 틀린 횟수 막기는 사이트와 같다(5분 안에 5번 틀리면 이 기기에서 5분 동안 막음). 비밀번호는 Supabase에만 보내고 저장하지 않는다.
+- 시험: `node test/ffaccount.test.js`

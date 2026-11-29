@@ -6,7 +6,7 @@
 <title>Taloric</title>
 <meta name="description" content="Taloric 채팅">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co https://ff-ai.frenchfries777mc.workers.dev https://taloric-backup.frenchfries777mc.workers.dev https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://frenchfries777.com; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co https://ff-ai.frenchfries777mc.workers.dev https://taloric-backup.frenchfries777mc.workers.dev https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
@@ -25,6 +25,7 @@
       <span>감시와 알림</span><span class="badge" id="watchBadge" hidden></span>
     </button>
     <div class="side-foot">
+      <button class="who" id="sideWho" type="button" aria-label="내 계정 설정" hidden><span class="av" id="sideAv" aria-hidden="true"></span><span class="who-name" id="sideName"></span></button>
       <button class="icon-btn gear" id="settingsBtn" type="button" aria-label="설정" aria-haspopup="dialog" aria-controls="settingsModal" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>
       </button>
@@ -154,7 +155,17 @@
         <section class="pane" id="paneAcct" data-title="계정과 대화" role="tabpanel">
           <h4>계정</h4>
           <p>대화는 이 브라우저에만 저장돼요. 로그인해도 나이나 생년월일은 수집하지 않아요.</p>
-          <div class="row"><div class="t"><b>Google로 로그인</b><span id="acctNote">로그인하면 다른 기기에서도 이어서 쓸 수 있어요.</span></div><button class="btn pri" id="loginBtn" type="button">로그인</button></div>
+          <div class="row acct-who" id="acctWho" hidden><span class="av" id="acctAv" aria-hidden="true"></span><div class="t"><b id="acctName"></b><span id="acctKind"></span></div></div>
+          <div class="row"><div class="t"><b id="loginTitle">Google로 로그인</b><span id="acctNote">로그인하면 다른 기기에서도 이어서 쓸 수 있어요.</span></div><button class="btn pri" id="loginBtn" type="button">로그인</button></div>
+          <div class="row" id="ffRow"><div class="t"><b>Frenchfries777 계정으로 로그인</b><span id="ffNote">frenchfries777.com에서 쓰는 아이디와 비밀번호로 로그인하면 닉네임과 프로필 사진도 따라와요.</span></div><button class="btn" id="ffBtn" type="button" aria-expanded="false" aria-controls="ffForm">로그인</button></div>
+          <div class="ff-form" id="ffForm" hidden>
+            <label for="ffId">아이디</label>
+            <input class="mem-input" id="ffId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40">
+            <label for="ffPw">비밀번호</label>
+            <input class="mem-input" id="ffPw" type="password" autocomplete="current-password" maxlength="200">
+            <p class="ff-msg" id="ffMsg" role="alert"></p>
+            <div class="ff-acts"><button class="btn pri" id="ffGo" type="button">로그인</button><button class="btn" id="ffCancel" type="button">취소</button><a class="ff-new" href="https://frenchfries777.com/log-in/?m=up" target="_blank" rel="noopener">계정 만들기</a></div>
+          </div>
           <div class="row"><div class="t"><b>지난 대화 모두 지우기</b><span>이 브라우저에 저장된 대화가 사라져요. 되돌릴 수 없어요.</span></div><button class="btn danger" id="clearAll" type="button">지우기</button></div>
         </section>
         <section class="pane" id="paneMem" data-title="기억" role="tabpanel">
@@ -180,6 +191,7 @@
 <script src="js/config.js" defer></script>
 <script src="js/settings.js" defer></script>
 <script src="js/jokes.js" defer></script>
+<script src="js/ffaccount.js" defer></script>
 <script src="js/auth.js" defer></script>
 <script src="js/folder-core.js" defer></script>
 <script src="js/folder.js" defer></script>
