@@ -1,12 +1,13 @@
 /* 설정 창: 사이드바의 톱니 버튼을 누르면 화면 위에 따로 뜨는 창(대화상자).
    닫기 버튼, Esc, 바깥(어두운 바탕) 누르기로 닫고, 열려 있는 동안 Tab 이 창 안에서만 돌며 뒤 화면은 스크롤되지 않는다.
    폰에서는 화면 가득 차는 시트가 된다.
-   항목을 더하려면: TaloricSettings.addSection('제목') 이 돌려주는 상자에 요소를 넣는다. 구역은 "화면 → 계정 → (더해진 구역) → 대화" 순서로 보인다. */
+   모양은 시안 6-A: 왼쪽 탭(폰에서는 위쪽 탭) + 오른쪽 내용. 탭은 #settingsPanes 안의 .pane(data-title 이 탭 이름)에서 자동으로 만든다.
+   항목을 더하려면: TaloricSettings.addSection('제목') 이 새 탭의 내용 상자를 돌려준다. 거기에 .row(제목과 설명 + 오른쪽 버튼이나 .sw 스위치)를 넣는다. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var modal = $('settingsModal'), card = $('settingsCard'), openBtn = $('settingsBtn'), closeBtn = $('settingsClose'),
-      app = $('app'), extra = $('settingsExtra'), burger = $('burger');
+      app = $('app'), tabsEl = $('settingsTabs'), panesEl = $('settingsPanes'), burger = $('burger');
   if (!modal || !card || !openBtn) return;
 
   var lastFocus = null, downOnBack = false;
@@ -16,7 +17,7 @@
   function focusables() {
     var all = card.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
     return Array.prototype.filter.call(all, function (el) {
-      if (el.disabled || el.getClientRects().length === 0) return false;
+      if (el.disabled || el.tabIndex < 0 || el.getClientRects().length === 0) return false;
       // 같은 묶음의 라디오는 Tab 으로 고른 것 하나만 들른다
       if (el.type === 'radio' && !el.checked && card.querySelector('input[type="radio"][name="' + el.name + '"]:checked')) return false;
       return true;
@@ -31,7 +32,6 @@
     document.documentElement.classList.add('modal-open');
     app.setAttribute('inert', '');
     openBtn.setAttribute('aria-expanded', 'true');
-    card.scrollTop = 0;
     card.focus({ preventScroll: true });
   }
 
@@ -69,7 +69,44 @@
     else if (!card.contains(cur)) { e.preventDefault(); first.focus(); }
   }, true);
 
-  // ---- 화면 구역: 테마와 글자 크기 ----
+  // ---- 왼쪽 탭 ----
+  var paneSeq = 0;
+  function panes() { return Array.prototype.slice.call(panesEl.querySelectorAll('.pane')); }
+  function tabOf(p) { return document.getElementById('tab-' + p.id); }
+  function select(p, focus) {
+    panes().forEach(function (q) {
+      var on = q === p, t = tabOf(q);
+      q.hidden = !on;
+      if (t) { t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
+    });
+    if (focus && tabOf(p)) tabOf(p).focus();
+  }
+  function buildTabs() {
+    var cur = panes().filter(function (q) { return !q.hidden; })[0] || panes()[0];
+    tabsEl.textContent = '';
+    panes().forEach(function (p) {
+      if (!p.id) p.id = 'setPane' + (++paneSeq);
+      var t = document.createElement('button');
+      t.type = 'button'; t.id = 'tab-' + p.id; t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', p.id);
+      t.textContent = p.getAttribute('data-title') || '설정';
+      t.addEventListener('click', function () { select(p, false); });
+      tabsEl.appendChild(t);
+      p.setAttribute('aria-labelledby', t.id);
+    });
+    if (cur) select(cur, false);
+  }
+  tabsEl.addEventListener('keydown', function (e) {
+    var keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    var list = panes(), i = list.indexOf(list.filter(function (q) { return !q.hidden; })[0]), n = i;
+    if (e.key in keys) n = (i + keys[e.key] + list.length) % list.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = list.length - 1;
+    else return;
+    e.preventDefault();
+    select(list[n], true);
+  });
+
+  // ---- 화면 탭: 테마와 글자 크기 ----
   var T = window.TaloricTheme;
   function paintLook() {
     if (!T) return;
@@ -88,22 +125,23 @@
     });
     T.onChange(paintLook);
   } else {
-    var look = $('settingsLook');
-    if (look) look.hidden = true;
+    var look = $('paneLook');
+    if (look) look.parentNode.removeChild(look);
   }
   paintLook();
 
-  // 다른 곳(실험 기능, 기억 등)이 구역을 더하는 창구
+  // 다른 곳(실험 기능 등)이 탭을 더하는 창구. 돌려주는 상자에 .row 를 넣는다.
   function addSection(title) {
-    var sec = document.createElement('section'), h = document.createElement('h3'), body = document.createElement('div');
-    sec.className = 'set-sec';
-    h.className = 'set-h';
+    var pane = document.createElement('section'), h = document.createElement('h4');
+    pane.className = 'pane'; pane.setAttribute('role', 'tabpanel'); pane.setAttribute('data-title', title); pane.hidden = true;
     h.textContent = title;
-    body.className = 'set-body';
-    sec.appendChild(h); sec.appendChild(body);
-    if (extra) extra.appendChild(sec); else card.appendChild(sec);
-    return body;
+    pane.appendChild(h);
+    panesEl.appendChild(pane);
+    buildTabs();
+    return pane;
   }
+
+  buildTabs();
 
   window.TaloricSettings = { open: open, close: close, isOpen: isOpen, addSection: addSection };
 })();

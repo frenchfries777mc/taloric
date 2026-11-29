@@ -135,13 +135,16 @@
     if (!doc || !S || !available()) return;
     detect().then(function (e) {
       if (!e.ok) return;
-      var box = S.addSection('실험 기능');
-      var btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'menu-item'; btn.setAttribute('role', 'switch');
-      var note = doc.createElement('p'); note.className = 'menu-note';
-      box.appendChild(btn); box.appendChild(note);
+      var box = S.addSection('답변 방식');
+      var row = doc.createElement('div'); row.className = 'row';
+      var t = doc.createElement('div'); t.className = 't';
+      var title = doc.createElement('b'), note = doc.createElement('span');
+      var badge = doc.createElement('span'); badge.className = 'badge-exp'; badge.textContent = '실험';
+      title.textContent = '브라우저 안 작은 모델 '; title.appendChild(badge);
+      var btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'sw'; btn.setAttribute('role', 'switch'); btn.setAttribute('aria-label', '브라우저 안 작은 모델 (실험)');
+      t.appendChild(title); t.appendChild(note); row.appendChild(t); row.appendChild(btn); box.appendChild(row);
       function paint(s) {
         btn.setAttribute('aria-checked', String(!!s.on));
-        btn.textContent = '내 브라우저에서 실행 (실험): ' + (s.on ? '켜짐' : '꺼짐');
         note.textContent = s.phase === 'loading' ? '모델 ' + Math.round((s.progress || 0) * 100) + '% ' + (s.text || '') :
           s.phase === 'error' ? s.text :
           s.on ? '답을 이 기기에서 만들어요. 느리거나 틀릴 수 있어요.' :
