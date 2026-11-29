@@ -317,6 +317,36 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForSelector('.msg.bot .source-chip');
   ok(await page.locator('.msg.bot .source-chip').count() === 2, '다시 열어도 출처가 보임');
 
+  // 출처 카드(종류 아이콘, 종류 이름, 제목, 라이선스)와 말풍선 옆 캐릭터
+  const cards = await page.evaluate(() => [...document.querySelectorAll('.msg.bot .sources.cards .card')].map((a) => ({ kind: a.querySelector('.kind').textContent, ic: !!a.querySelector('.ic svg'), ttl: a.querySelector('.ttl').textContent, lic: a.querySelector('.lic span').textContent, cls: a.className })));
+  ok(cards.length === 2 && cards[0].kind === '게임' && cards[0].ic && cards[0].ttl === '스틱시움 시작하기' && cards[0].lic === '자체 자료' && /t-game/.test(cards[0].cls), '출처는 종류 아이콘·이름·제목·라이선스가 있는 카드: ' + JSON.stringify(cards));
+  ok((await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('"kind":"game"'), '출처 종류도 저장');
+  const wp = await page.evaluate(() => { const m = TaloricApp.addBubble('bot', '수학은 수를 다루는 학문이에요.', { sources: [{ title: '수학 - 위키백과', url: 'https://ko.wikipedia.org/wiki/%EC%88%98%ED%95%99', license: 'CC BY-SA 4.0' }, { title: '계산기', url: 'https://frenchfries777.com/tools/calc/', kind: 'tool' }] }); const c = [...m.querySelectorAll('.card')]; const r = c.map((a) => a.querySelector('.kind').textContent + '|' + a.querySelector('.lic span').textContent); m.remove(); return r; });
+  ok(wp[0] === 'Wikipedia|CC BY-SA 4.0' && wp[1] === '도구|자체 자료', '위키백과 카드는 CC BY-SA 4.0, 종류가 없으면 주소로 가림: ' + JSON.stringify(wp));
+  const ui = await page.evaluate(async () => {
+    const out = {};
+    const m = TaloricApp.addBubble('bot', ''); m.classList.add('typing'); const b = m.firstChild; b.setAttribute('data-label', '위키에서 찾는 중…');
+    await new Promise((r) => setTimeout(r, 400));
+    const cs = getComputedStyle(b), af = getComputedStyle(b, '::after'), bf = getComputedStyle(b, '::before');
+    out.wait = { after: af.content, spin: bf.content, border: cs.borderTopWidth, avatar: m.querySelector(':scope > .spr svg') ? m.querySelector(':scope > .spr svg').innerHTML.length : 0 };
+    const think = m.querySelector('.spr svg').innerHTML;
+    m.classList.remove('typing'); m.classList.add('live'); b.textContent = '답을 쓰는 중';
+    await new Promise((r) => setTimeout(r, 300));
+    const lv = getComputedStyle(b, '::after');
+    out.live = { content: lv.content, w: parseFloat(lv.width) > 4, same: m.querySelector('.spr svg').innerHTML === think };
+    m.remove();
+    const u = TaloricApp.addBubble('bot', '모르겠어요. 위키에서 근거를 찾지 못했어요.', {});
+    await new Promise((r) => setTimeout(r, 300));
+    out.unknown = { cls: u.className, q: !!u.querySelector('.spr .q'), dashed: getComputedStyle(u.firstChild).borderTopStyle };
+    u.remove();
+    const long = TaloricApp.addBubble('bot', '이 게임은 모르겠다는 말이 나오지만 ' + '설명이 아주 길게 이어져요. '.repeat(20), {});
+    out.long = long.className; long.remove();
+    return out;
+  });
+  ok(ui.wait.after.includes('위키에서 찾는 중') && ['-', '\\', '|', '/'].some((c) => ui.wait.spin.includes(c)) && ui.wait.border === '0px' && ui.wait.avatar > 100, '기다리는 동안: 말풍선 테두리 없이 스피너+상태줄, 옆에 캐릭터: ' + JSON.stringify(ui.wait));
+  ok(ui.live.content === '""' && ui.live.w && !ui.live.same, '글이 오면 끝에 블록 커서, 캐릭터는 생각 중에서 기본 표정으로: ' + JSON.stringify(ui.live));
+  ok(/unknown/.test(ui.unknown.cls) && ui.unknown.q && ui.unknown.dashed === 'dashed' && !/unknown/.test(ui.long), '근거 없는 짧은 답은 ? 표정과 점선 말풍선, 긴 답은 아님: ' + JSON.stringify(ui));
+
   // 답 끝의 "출처:" 줄은 칩과 겹치니 지운다(마무리 문장은 남긴다)
   mode = 'withsrc'; await page.evaluate(() => document.getElementById('newBtn').click());
   await say('스틱시움 조작 알려 줘');
