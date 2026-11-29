@@ -23,6 +23,7 @@ const GAMES = {
   'tumblecrown-roles-b323.md': { game: 'tumblecrown', name: '텀블크라운(Tumble Crown)', url: BASE + 'games/tumblecrown/' },
   'AI_REFERENCE.md': { game: 'lodestar', name: '로드스타(Lodestar)', url: BASE + 'prototypes/' },
   'kitchendefense-guide-2026-11-29.md': { game: 'kitchendefense', name: '주방 사수대(Kitchen Defense)', url: BASE + 'prototypes/' },
+  'IRONLINE_AI_REFERENCE.md': { game: 'ironline', name: '아이언라인(Ironline)', url: BASE + 'prototypes/' },
   'GAME_REFERENCE.md': { game: 'boxtown', name: '박스타운(Boxtown)', url: BASE + 'prototypes/' }
 };
 const MAXDOC = 8000, MINDOC = 120;
