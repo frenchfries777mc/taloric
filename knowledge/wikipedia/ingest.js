@@ -61,7 +61,7 @@ async function ingest(plan, deps, opt) {
     const group = todo.slice(i, i + 20);
     let pages;
     try { pages = await fetchPages(deps.api, group.map((x) => x.ko)); } catch (e) { sum.errors.push({ id: group[0].ko, reason: String(e.message).slice(0, 200) }); if (sum.errors.length >= 10) { sum.aborted = '오류가 10번 나서 멈췄어요'; return sum; } continue; }
-    const seenTitles = new Set();
+    const seenTitles = new Set(), jobs = [];
     for (const p of pages.values()) {
       const item = byTitle.get(p.title) || group.find((g) => g.ko === p.title);
       if (!item || seenTitles.has(p.title)) continue;
@@ -75,14 +75,23 @@ async function ingest(plan, deps, opt) {
       doc.content_hash = crypto.createHash('sha256').update(JSON.stringify([id, p.title, text, p.revid || 0])).digest('hex');
       const chunks = chunkDoc(doc, chunk);
       if (!chunks.length) { sum.tooShort++; continue; }
-      try {
-        const vecs = await deps.embed256(chunks.map((c) => embedInputG(doc, c)));
-        if (vecs.length !== chunks.length) throw new Error('임베딩 개수가 달라요');
-        await deps.upsert(doc, chunks.map((c, k) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: null, model: 'gemma256', embedding256: '[' + vecs[k].join(',') + ']' })));
-        sum.added++; sum.chunks += chunks.length; deps.existing.add(item.ko); deps.existing.add(p.title);
-      } catch (e) { sum.errors.push({ id, reason: String(e.message).slice(0, 200) }); if (sum.errors.length >= 10) { sum.aborted = '오류가 10번 나서 멈췄어요'; return sum; } }
-      if (sum.added >= limit) break;
+      jobs.push({ item, p, doc, chunks });
     }
+    // 임베딩과 저장은 4개씩 동시에(위키 쪽 요청은 위에서 순서대로 한다)
+    let next = 0;
+    const work = async () => {
+      while (next < jobs.length && !sum.aborted && sum.added < limit) {
+        const { item, p, doc, chunks } = jobs[next++];
+        try {
+          const vecs = await deps.embed256(chunks.map((c) => embedInputG(doc, c)));
+          if (vecs.length !== chunks.length) throw new Error('임베딩 개수가 달라요');
+          await deps.upsert(doc, chunks.map((c, k) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: null, model: 'gemma256', embedding256: '[' + vecs[k].join(',') + ']' })));
+          sum.added++; sum.chunks += chunks.length; deps.existing.add(item.ko); deps.existing.add(p.title);
+        } catch (e) { if (sum.errors.length < 10) sum.errors.push({ id: doc.id, reason: String(e.message).slice(0, 200) }); if (sum.errors.length >= 10) sum.aborted = '오류가 10번 나서 멈췄어요'; }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, work));
+    if (sum.aborted) return sum;
     if ((i / 20) % 10 === 9) {   // 200개마다 크기 확인
       const b = await deps.dbBytes();
       if (b >= LIMIT * STOP) { sum.stopped = 'DB 가 한도의 85%(' + Math.round(b / MB) + 'MB)에 닿아서 멈췄어요'; break; }
