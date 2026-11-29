@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: '어느 쪽만 돌릴지 (both, bge, gemma)'
+        description: '어느 쪽만 돌릴지 (both, bge, gemma, db256)'
         required: false
         default: 'both'
 
