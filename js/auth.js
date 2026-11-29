@@ -89,12 +89,70 @@
 
   function init() {
     var back = /[?&](code|error_description)=|access_token=/.test(location.search + location.hash);
-    if (!hasStoredSession() && !back) return;
+    var sso = /^#ffsso=/.test(location.hash);
+    if (!hasStoredSession() && !back && !sso) return;
     getClient().then(function (c) {
       return c.auth.getSession();
     }).then(function (r) {
       if (r && r.data && r.data.session) handle('INITIAL_SESSION', r.data.session);
+      else if (sso) return consumeSso();
     }).catch(function () { /* 로그인 기능을 못 불러와도 채팅은 그대로 써요 */ });
+    if (sso && hasStoredSession()) consumeSso();   // 이미 로그인돼 있어도 주소에 붙은 표는 치운다
+  }
+
+  // 다른 탭에서 로그인이 끝났는지 다시 본다(창을 열어 둔 채 새 탭에서 로그인하는 경우)
+  function recheck() {
+    if (!hasStoredSession()) return Promise.resolve(state.signedIn);
+    return getClient().then(function (c) { return c.auth.getSession(); }).then(function (r) {
+      if (r && r.data && r.data.session) handle('RECHECK', r.data.session);
+      return state.signedIn;
+    }).catch(function () { return state.signedIn; });
+  }
+
+  // ---- Frenchfries777 계정: 새 탭의 frenchfries777.com 로그인 페이지에서 로그인하고, 한 번만 쓰는 표(#ffsso=)를 들고 돌아온다 ----
+  // 표를 만든 쪽 브라우저가 맞는지 확인하는 값(st)을 나갈 때 저장해 두고, 돌아올 때 같은 값이어야 표를 쓴다
+  // (남이 만든 #ffsso= 링크로 내 브라우저가 남의 계정에 로그인되는 것을 막는다). 이 쪽 규칙은 games/ff-auth.js 와 같다.
+  var SSO_KEY = 'taloric.v1.ssoSt', SSO_TTL = 10 * 60 * 1000, LOGIN_URL = 'https://frenchfries777.com/log-in/';
+  function ssoStart() {
+    var v = '';
+    try { var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a); for (var i = 0; i < a.length; i++) v += ('0' + a[i].toString(16)).slice(-2); } catch (e) { v = ''; }
+    if (!v) return '';
+    try { localStorage.setItem(SSO_KEY, v + '|' + Date.now()); } catch (e) { return ''; }
+    return v;
+  }
+  function ssoCheck(st) {
+    var ok = false;
+    try { var p = String(localStorage.getItem(SSO_KEY) || '').split('|'); ok = !!st && p[0] === st && Date.now() - Number(p[1]) < SSO_TTL; localStorage.removeItem(SSO_KEY); } catch (e) { ok = false; }
+    return ok;
+  }
+  // 새 탭을 연다. 클릭 처리 안에서 불러야 팝업으로 막히지 않는다. 열었으면 true, 막혔거나 준비 못 하면 false.
+  function loginFFTab() {
+    var st = ssoStart();
+    if (!st) return false;
+    var next = location.origin + location.pathname;
+    var u = LOGIN_URL + '?sso=1&st=' + st + '&next=' + encodeURIComponent(next);
+    var w = null;
+    try { w = window.open(u, '_blank'); } catch (e) { w = null; }
+    if (!w) return false;
+    try { w.opener = null; } catch (e) { /* 무시 */ }
+    return true;
+  }
+  function consumeSso() {
+    var m = /^#ffsso=([^&]*)/.exec(location.hash || ''), sm = /[#&]st=([0-9a-f]+)/.exec(location.hash || '');
+    if (!m) return Promise.resolve();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ }
+    var tok = m[1], good = ssoCheck(sm ? sm[1] : '');
+    if (!good || !tok || tok === '0' || !/^[0-9A-Za-z_-]{8,200}$/.test(tok)) return Promise.resolve();
+    return getClient().then(function (c) {
+      return c.auth.verifyOtp({ token_hash: tok, type: 'magiclink' }).then(function (r) {
+        return r.error ? c.auth.verifyOtp({ token_hash: tok, type: 'email' }) : r;
+      });
+    }).then(function (r) {
+      if (r && r.data && r.data.session) {
+        handle('SIGNED_IN', r.data.session);
+        try { window.close(); } catch (e) { /* 스스로 연 탭이 아니면 닫히지 않는다. 그대로 쓰면 된다 */ }
+      }
+    }).catch(function () { /* 표를 못 쓰면 로그인 안 된 채로 둔다 */ });
   }
 
   function login() {
@@ -156,7 +214,7 @@
   }
 
   window.TaloricAuth = {
-    init: init, login: login, loginFF: loginFF, logout: logout, token: token, client: getClient,
+    init: init, login: login, loginFF: loginFF, loginFFTab: loginFFTab, recheck: recheck, logout: logout, token: token, client: getClient,
     state: function () { return state; },
     onChange: function (f) { listeners.push(f); }
   };

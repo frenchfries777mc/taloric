@@ -10,5 +10,8 @@ window.TALORIC_CONFIG = {
   // 코드 계산(js/runner.js). ff-ai Worker 에 run_code 도구가 올라가 배포된 뒤에 enabled 를 true 로 바꾼다. python 을 false 로 하면 파이썬 스위치가 아예 안 나온다.
   // 사이트 글에서 고른 글을 받아 묻기(js/ask-selection.js, embed/ask-taloric.js). false 로 하면 받는 쪽이 통째로 꺼진다.
   askSelection: { enabled: true },
-  codeRunner: { enabled: false, python: true }
+  codeRunner: { enabled: false, python: true },
+  // 로그인 창(js/login-ui.js). ffNewTab 을 true 로 바꾸면 Frenchfries777 계정이 새 탭의 frenchfries777.com 로그인 페이지로 간다.
+  // games 저장소 ff-auth.js 의 SSO_HOSTS 에 taloric, tlrc 주소가 더해지고 배포된 뒤에 켠다. 그 전에는 로그인 창 안에서 아이디와 비밀번호를 입력한다.
+  login: { ffNewTab: false }
 };
