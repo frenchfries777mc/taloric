@@ -174,10 +174,10 @@
     if (!want() || !(rev || per)) return Promise.resolve(null);
     return Promise.all([per ? fetchSummary(false) : Promise.resolve(null), rev ? fetchReview(false) : Promise.resolve(null)]).then(function (both) {
       var b1 = per ? block(both[0]) : '', rb = rev ? reviewBlock(both[1]) : '', cnt = (b1 ? lines(both[0]).length : 0) + (rb ? cleanMatches(both[1]).length : 0);
-      var b = [b1, rb].filter(Boolean).join('\n\n');
+      var b = [b1, rb].filter(Boolean).join('\n\n'), ms = rev ? cleanMatches(both[1]) : [];
       if (!b) return null;
       usedFlag = cnt > 0;
-      return { block: b, count: cnt };
+      return { block: b, count: cnt, won: !!(ms.length && ms[0].win) };   // won: 복기 질문이고 가장 최근 판을 이겼음(캐릭터 축하에 쓴다)
     });
   }
   function takeUsed() { var u = usedFlag; usedFlag = false; return u; }
