@@ -185,6 +185,8 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 - 숫자는 Supabase 함수 `kb_admin_stats()` 하나가 모은다(`knowledge/migrations/0006_admin_stats.sql`, 서비스 키만 실행 가능). 서비스 키는 Worker 안에만 있다.
 - 검색 평가 점수를 보이려면 `knowledge-eval` 을 돌릴 때 `--record` 를 붙인다(워크플로에 이미 붙어 있다). 요약만 `kb_sync_runs` 에 남는다. 모델 학습 상태는 아직 연결하지 않았다.
 
+변수 대신 SQL 로 지정할 수도 있다: `supabase/migrations/20261129700000_taloric_admins.sql` 을 SQL Editor 에서 돌리면 표 `taloric_admins` 가 만들어지고, 닉네임이 Frenchfries777 인 사용자(딱 1명일 때만) 번호가 한 번 들어간다. 표나 변수 중 하나에만 있어도 관리자이고, 표는 서비스 키만 읽는다(사이트는 접근 못 함). 이 방법이면 아래 2~3번은 필요 없고 4번(Worker 코드 올리기)만 하면 된다.
+
 켜는 순서(Frenchfries777가 직접):
 
 1. Supabase 대시보드 > SQL Editor 에 `knowledge/migrations/0006_admin_stats.sql` 내용을 붙여 넣고 Run. (답변 평가를 쓰려면 이어서 `0009_answer_feedback.sql` 도 돌린다. 0009 가 이 함수를 더 넓게 다시 만든다.)
