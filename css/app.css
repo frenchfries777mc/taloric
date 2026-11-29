@@ -402,3 +402,14 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 
 /* 내 활동 기록을 참고한 답 아래 한 줄 */
 .act-note { margin-top: 6px; font-size: 12px; color: var(--muted, #888); }
+.ev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ev-conf { padding: 2px 8px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 8px; color: var(--muted); white-space: nowrap; }
+.ev-conf.high { color: var(--lime); border-color: var(--lime); }
+.ev-conf.part { color: var(--warn); border-color: var(--warn); }
+.ev-conf.none { border-style: dashed; }
+.ev-confrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }
+.ev-weak { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--warn); border-radius: 8px; overflow-wrap: anywhere; }
+.ev-weak b { color: var(--warn); }
+.ev-diff { margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--warn); color: var(--muted); overflow-wrap: anywhere; }
+.ev-diff b { color: var(--warn); }
+.ev-diff a { margin-left: 6px; }

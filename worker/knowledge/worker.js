@@ -194,6 +194,19 @@ async function rest(env, path, init) {
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
+// 글의 판 지문(content_hash 앞 10자): 화면이 "앞서 인용한 글이 그 사이 바뀌었는지" 비교하는 데 쓴다. 못 가져오면 rev 없이 그냥 돌려준다(검색은 막지 않는다).
+export async function addRevs(env, results) {
+  if (!Array.isArray(results) || !results.length) return results;
+  try {
+    const ids = [...new Set(results.map((r) => String(r.id || '')).filter(Boolean))];
+    if (!ids.length) return results;
+    const list = ids.map((i) => '"' + i.replace(/["\\]/g, '') + '"').join(',');
+    const rows = await rest(env, 'kb_docs?select=id,content_hash&id=in.(' + encodeURIComponent(list) + ')');
+    const rev = new Map();
+    (Array.isArray(rows) ? rows : []).forEach((r) => { if (r && typeof r.id === 'string' && typeof r.content_hash === 'string' && /^[0-9A-Za-z_-]{6,}$/.test(r.content_hash)) rev.set(r.id, r.content_hash.slice(0, 10)); });
+    return results.map((r) => (rev.has(r.id) ? { ...r, rev: rev.get(r.id) } : r));
+  } catch (e) { return results; }
+}
 const vecText = (v) => '[' + v.map((x) => Math.round(x * 1e5) / 1e5).join(',') + ']';
 const memItem = (r) => ({ id: r.id, text: String(r.text || ''), kind: KINDS.includes(r.kind) ? r.kind : 'fact', pinned: !!r.pinned, edited: !!r.user_edited, source: r.source === 'auto' ? 'auto' : 'user', updated: r.updated_at || null });
 
@@ -393,7 +406,8 @@ export default {
       const vec = await embed(env, q);
       const rows = await match(env, vec, FETCH_ROWS);
       const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
-      const results = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+      const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+      const results = await addRevs(env, picked);
       // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
       const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, min: Math.round(minScore * 1000) / 1000, model: ENGINES[engineOf(env)].model };
       // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.

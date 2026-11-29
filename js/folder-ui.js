@@ -174,6 +174,11 @@
   }
 
   // ---- 채팅과 연결 ----
+  // 이번 답의 질문: 대화에서 마지막 사용자 글(이전 답과 비교할 때 쓴다)
+  function lastQuestion(c) {
+    for (var i = c.messages.length - 1; i >= 0; i--) if (c.messages[i] && c.messages[i].role === 'user') return String(c.messages[i].text || '');
+    return '';
+  }
   function active() { return F.connected(); }
   function busy() { return !!running; }
 
@@ -235,7 +240,7 @@
             node.firstChild.hidden = !text.trim();
             if (docs) TaloricArtifact.sync(node, P.files, true);
             if (!found && !docs && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
-            var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text }) : null;
+            var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
             App.persistBot(c, text, found, docs, ev, act); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
             if (ev && App.addEvidence) App.addEvidence(node, ev);
           }
