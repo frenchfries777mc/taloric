@@ -51,6 +51,11 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await site.evaluate(() => getSelection().removeAllRanges()); await site.waitForTimeout(450);
   ok(!(await btn.isVisible()), '선택을 풀면 사라짐');
 
+  // 사이트 쪽 스위치: 끄면 안 뜨고, 다시 켜면 뜬다
+  await site.evaluate(() => TaloricAskButton.setEnabled(false)); await pick('#p'); await site.waitForTimeout(450);
+  ok(!(await btn.isVisible()), '사이트 스위치를 끄면 안 뜸');
+  await site.evaluate(() => TaloricAskButton.setEnabled(true));
+
   // 2) 버튼을 누르면 Taloric 이 새 탭으로 열리고 카드가 나온다
   await pick('#p'); await btn.waitFor({ state: 'visible', timeout: 3000 });
   const [pop] = await Promise.all([ctx.waitForEvent('page'), btn.click()]);
