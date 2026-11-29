@@ -151,6 +151,8 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 - **다른 AI에는 질문과 공개 자료 조각만** 간다(고정 시스템 글, 자료는 읽을 데이터). 기억, 파일, 사진, 로그인 정보는 이 경로에 들어오지도 않는다. 이메일, 긴 번호, 비밀 값 모양이 있으면 Gemini 자리만 건너뛴다(`err: 'private'`).
 - **Gemini 무료 등급**: 입력이 Google 제품 개선에 쓰일 수 있다. `meta.seats[].notice`에 안내 문구가 있고 화면이 항상 보여 줘야 한다. 한도(429)가 오면 그 자리만 `err: 'limit'`으로 조용히 빠진다. 키는 비밀값 `GEMINI_API_KEY`(헤더로만 보내고 오류 본문은 읽지 않는다). 선택으로 `GEMINI_API_KEY_2`가 있으면, 첫 키가 429나 키 오류(400, 401, 403)일 때 한 번만 둘째 키로 넘어간다(한도는 프로젝트 단위라 같은 프로젝트의 키면 늘지 않는다).
 - **모델 이름은 설정값**: `PANEL_MODELS`(예: `{"gemini":"gemini-3.5-flash-lite"}`), 끌 자리는 `PANEL_OFF`. 폐기(410)는 `err: 'gone'`.
+- **taloric 자리의 LoRA 이름**: Worker 변수 `TALORIC_LORA`(예: `taloric-v2`, 비었거나 이상하면 `taloric-v1`). 화면 스위치는 없고, 채팅 기본 답변(Haiku)과는 무관하다.
+- **v1/v2 비교**: 설정 > 관리자 아래 「모델 비교」(서버 `/admin/lora-compare`, 관리자만). 가짜 자료로 만든 질문 25개(A 한국어 10, B 모른다고 하기 5, C 다른 언어 6, E 거절 4)를 LoRA 이름마다 물어 `train/kaggle/lib.py`와 같은 규칙으로 채점하고, 학습 때와 같은 글틀과 AI 회의가 지금 보내는 글틀 두 가지로 돌린다(약 100번 호출, 한 요청에 질문 10개 x LoRA 3개 이하).
 - 시험: `node worker/knowledge/panel.test.mjs`.
 
 ## 기억 자동 정리

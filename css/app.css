@@ -429,6 +429,8 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .adm-kv { display: grid; grid-template-columns: minmax(80px, 30%) 1fr; gap: 4px 12px; margin: 0; font-size: .8125rem; }
 .adm-kv dt { color: var(--muted); overflow-wrap: anywhere; }
 .adm-kv dd { margin: 0; overflow-wrap: anywhere; }
+.adm-pre { margin: 6px 0; padding: 8px 10px; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; border: 1px solid var(--muted); border-radius: 8px; }
+.adm-pre:empty { display: none; }
 .adm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .adm-chip { padding: 2px 9px; border: 1px solid var(--green); border-radius: 999px; font-size: .78rem; }
 .adm-gap { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--muted); border-radius: 8px; font-size: .8125rem; }

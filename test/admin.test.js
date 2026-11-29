@@ -108,5 +108,13 @@ ok(A.runLine({ summary: { added: 1500, note: 'ok' } }) === 'added 1,500 · note 
   signed = false; listeners = []; urls = []; delete require.cache[require.resolve('../js/admin.js')];
   require('../js/admin.js').mount(); await settle();
   ok(panes.length === 0 && urls.length === 0, '로그아웃 상태에서는 서버에 묻지도 않는다');
+  {
+    const Adm = require('../js/admin.js');
+    const rows = [{ id: 'A1', t: 'A', q: '당근?', per: { v1: { pass: false, why: '출처 줄 없음', text: '6시간' }, v2: { pass: true, text: '' } } }, { id: 'B1', t: 'B', q: '얼음?', per: { v1: { pass: true }, v2: { pass: true } } }];
+    const sm = Adm.compareSummary(rows, ['v1', 'v2']);
+    ok(sm.total.v1[0] === 1 && sm.total.v1[1] === 2 && sm.total.v2[0] === 2 && sm.byType.A.v1[0] === 0 && sm.fails.length === 1 && sm.fails[0].lora === 'v1', '모델 비교 요약: 종류별 통과 수와 실패 목록');
+    const tx = Adm.compareText({ train: { loras: ['v1', 'v2'], rows } });
+    ok(/종류 \| v1 \| v2/.test(tx) && /합계 \| 1\/2 \(50%\) \| 2\/2 \(100%\)/.test(tx) && /\[실패 v1 A1\]/.test(tx), '모델 비교 글: 표와 실패 줄');
+  }
   console.log('admin: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
