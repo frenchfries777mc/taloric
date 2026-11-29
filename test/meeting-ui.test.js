@@ -82,7 +82,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   await shot(page, 'meeting-empty');
   await say(page, '블로그 첫 글 주제를 뭘로 하면 좋을까? 영어 공부 기록이 주제야');
   await page.waitForSelector('.panel-note');   // 처음 한 번 전달 안내
-  ok(/Google Gemini와 Cloudflare/.test(await page.textContent('.panel')) && page.panelCalls.length === 0, '처음에는 전달 안내를 먼저 보여 주고 동의 전에는 서버에 안 보낸다');
+  ok(/Google Gemini, Pollinations, LLM7, Cloudflare/.test(await page.textContent('.panel')) && page.panelCalls.length === 0, '처음에는 전달 안내를 먼저 보여 주고 동의 전에는 서버에 안 보낸다');
   await page.click('.panel button:has-text("이해했어요")');
   await page.waitForSelector('.panel-sum');
   ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', '다른 AI에는 질문과 mode 만 간다');
