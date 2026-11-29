@@ -1,0 +1,69 @@
+'use strict';
+// 실행: node test/admin.test.js   (관리자 대시보드 화면: 칸 만들기와 설정 탭 붙이고 떼기. 서버와 화면은 가짜)
+const assert = require('assert');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const mem = {}; globalThis.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+
+// ---- 아주 작은 가짜 화면 ----
+function node(tag) {
+  const e = { tag, children: [], attrs: {}, className: '', _t: '', listeners: {}, parentNode: null };
+  Object.defineProperty(e, 'textContent', { get() { return e._t + e.children.map((c) => c.textContent).join(''); }, set(v) { e._t = String(v); e.children.forEach((c) => { c.parentNode = null; }); e.children = []; } });
+  e.appendChild = (c) => { c.parentNode = e; e.children.push(c); return c; };
+  e.setAttribute = (k, v) => { e.attrs[k] = String(v); }; e.getAttribute = (k) => (k in e.attrs ? e.attrs[k] : null);
+  e.addEventListener = (k, f) => { e.listeners[k] = f; }; e.click = () => { if (e.listeners.click) e.listeners.click(); if (e.onclick) e.onclick(); };
+  return e;
+}
+const panes = [];
+const S = { addSection(title) { const p = node('section'); p.title = title; panes.push(p); return p; }, removeSection(p) { const i = panes.indexOf(p); if (i >= 0) panes.splice(i, 1); } };
+let signed = true, name = '주인', isAdmin = true, urls = [], listeners = [];
+globalThis.TaloricAuth = { state: () => ({ signedIn: signed, name, ff: false }), token: async () => (signed ? 'tok.aaaaaaaaaaaaaaaaaaaaaaaa' : ''), onChange: (f) => listeners.push(f) };
+globalThis.TaloricSettings = S;
+globalThis.TALORIC_CONFIG = { knowledgeUrl: 'https://k.test/' };
+const OV = { admin: true, at: '2026-11-29T07:00:00Z', users: 3, db: { mb: 76, limitMb: 500, pct: 15.2, level: 'ok' }, library: { docs: 10, chunks: 20, pending: 0, categories: [{ category: 'wiki', docs: 10, chunks: 20, pending: 0, lastSync: '2026-11-29T05:00:00Z' }] }, wikipedia: null, runs: [], eval: null, memory: { users_on: 1, users_with_items: 1, items: 2, auto_items: 1 }, watcher: null, usage: null };
+globalThis.fetch = async (url) => { urls.push(String(url)); if (!isAdmin) return new Response('{"error":"not found"}', { status: 404 }); return new Response(JSON.stringify(/probe=1/.test(url) ? { admin: true } : OV), { status: 200 }); };
+globalThis.document = { createElement: node, addEventListener() {} };
+const A = require('../js/admin.js');
+const settle = () => new Promise((r) => setTimeout(r, 20));
+
+// ---- 순수 함수 ----
+ok(A.nf(15637) === '15,637' && A.nf('x') === '0' && A.usd(1500000) === '$1.50' && A.when('nope') === '-', '숫자·시각 글자');
+const sec = A.sections(OV), titles = sec.map((s) => s.title);
+ok(titles.join('|') === 'DB 크기|지식 라이브러리|위키백과 넣기|최근 동기화|검색 평가|대화 기억|알림 감시|모델 학습', '칸 순서');
+ok(sec[0].progress.value === 15.2 && sec[0].rows[0][1] === '76 MB / 500 MB (15.2%)', 'DB 칸');
+ok(sec[2].rows[0][1] === '아직 넣은 글이 없어요' && sec[6].rows[0][1] === '표가 아직 없어요', '없는 부분은 안내 한 줄');
+ok(A.sections({ db: { level: 'stop', pct: 90 } })[0].rows[1][1].indexOf('85%') >= 0 && A.sections({ db: { level: 'plan', pct: 72 } })[0].rows[1][1].indexOf('70%') >= 0, '70%·85% 안내');
+const w = A.sections({ wikipedia: { docs: 5000, chunks: 100, pending: 3, target: 20000, pct: 25, lastSync: null } })[2];
+ok(w.progress.value === 25 && w.rows[0][1] === '5,000 / 20,000 (25%)', '위키백과 진행');
+ok(A.sections(null).length === 8, 'null 이어도 그린다');
+ok(A.runLine({ summary: { added: 1500, note: 'ok' } }) === 'added 1,500 · note ok' && A.runLine({}) === '(요약 없음)', '기록 한 줄');
+
+(async () => {
+  // ---- 설정 탭 ----
+  A.mount(); await settle();
+  ok(panes.length === 1 && panes[0].title === '관리자', '관리자 계정이면 탭이 생긴다');
+  ok(urls.length === 1 && /probe=1/.test(urls[0]), '처음에는 확인용 요청 하나만(숫자는 안 부른다)');
+  const pane = panes[0], sw = pane.children[0].children[1], body = pane.children[1];
+  ok(sw.getAttribute('aria-checked') === 'false' && body.textContent === '', '스위치는 기본 꺼짐, 내용 없음');
+  sw.click(); await settle();
+  ok(sw.getAttribute('aria-checked') === 'true' && mem[A.PREF] === '1' && urls.some((u) => /overview$/.test(u)), '켜면 숫자를 불러와 그린다');
+  ok(body.textContent.indexOf('DB 크기') >= 0 && body.textContent.indexOf('76 MB / 500 MB') >= 0, '화면에 숫자가 나온다');
+  sw.click(); await settle();
+  ok(sw.getAttribute('aria-checked') === 'false' && mem[A.PREF] === '0' && body.textContent === '', '끄면 내용이 사라진다');
+  signed = false; listeners.forEach((f) => f({})); await settle();
+  ok(panes.length === 0, '로그아웃하면 탭이 사라진다');
+  signed = true; listeners.forEach((f) => f({})); await settle();
+  ok(panes.length === 1, '다시 로그인하면 다시 생긴다');
+  listeners.forEach((f) => f({})); await settle();
+  ok(panes.length === 1, '같은 상태로 여러 번 알려도 탭은 하나');
+
+  // 일반 사용자
+  panes.length = 0; listeners = []; isAdmin = false; urls = []; name = '손님';
+  delete require.cache[require.resolve('../js/admin.js')];
+  require('../js/admin.js').mount(); await settle();
+  ok(panes.length === 0 && urls.length === 1, '관리자가 아니면(서버가 404) 탭이 없다');
+  // 로그아웃 상태, 서버 주소 없음
+  signed = false; listeners = []; urls = []; delete require.cache[require.resolve('../js/admin.js')];
+  require('../js/admin.js').mount(); await settle();
+  ok(panes.length === 0 && urls.length === 0, '로그아웃 상태에서는 서버에 묻지도 않는다');
+  console.log('admin: ' + n + ' ok');
+})().catch((e) => { console.error(e); process.exit(1); });

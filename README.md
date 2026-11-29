@@ -78,9 +78,28 @@ node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴�
 ```
 node worker/knowledge/worker.test.mjs   # 검색 Worker (Workers AI와 Supabase는 가짜)
 node test/knowledge-client.test.js      # 자료 글 만들기, 출처 고르기, 검색 실패 처리
+node worker/knowledge/admin.test.mjs    # 관리자 대시보드 서버 쪽(관리자 확인, 숫자만 돌려주기)
+node test/admin.test.js                 # 관리자 대시보드 화면(설정 탭 붙이고 떼기)
 node test/markdown.test.js              # 답변 마크다운 렌더러(굵게, 목록, 코드, https 링크만, HTML은 글자로)
 node test/browser.test.js               # 크롬에서 출처 표시, 저장, 검색 실패까지 전체 흐름
 ```
+
+## 관리자 대시보드
+
+운영 상태(DB 크기와 70%·85% 선, 지식 라이브러리 글·조각 수, 위키백과 넣기 진행, 최근 동기화, 검색 평가 점수, 대화 기억·감시 사용 수)를 한 곳에서 본다. **읽기 전용이고 숫자만** 보여 준다(다른 사람의 기억 내용, 감시 주소, 알림 내용은 읽지 않는다).
+
+- 설정 창에 "관리자" 탭이 생기는 것은 **관리자 계정으로 로그인했을 때뿐**이고, 스위치는 기본 꺼짐이다. 켜면 그때 숫자를 불러온다(`js/admin.js`).
+- 누가 관리자인지는 서버가 정한다. `taloric-knowledge` Worker 의 `GET /admin/overview` 가 로그인 토큰으로 사용자 번호를 확인하고, 변수 `ADMIN_USER_IDS` 에 있을 때만 200 을 준다. 변수가 비어 있으면 아무에게도 열리지 않고(404), 관리자가 아닌 사람도 404 라서 있는지조차 알 수 없다.
+- 숫자는 Supabase 함수 `kb_admin_stats()` 하나가 모은다(`knowledge/migrations/0006_admin_stats.sql`, 서비스 키만 실행 가능). 서비스 키는 Worker 안에만 있다.
+- 검색 평가 점수를 보이려면 `knowledge-eval` 을 돌릴 때 `--record` 를 붙인다(워크플로에 이미 붙어 있다). 요약만 `kb_sync_runs` 에 남는다. 모델 학습 상태는 아직 연결하지 않았다.
+
+켜는 순서(Frenchfries777가 직접):
+
+1. Supabase 대시보드 > SQL Editor 에 `knowledge/migrations/0006_admin_stats.sql` 내용을 붙여 넣고 Run.
+2. Supabase 대시보드 > Authentication > Users 에서 내 계정 줄의 UID(`xxxxxxxx-xxxx-…`)를 복사.
+3. Cloudflare 대시보드 > Workers > `taloric-knowledge` > Settings > Variables 에 `ADMIN_USER_IDS` = 방금 복사한 UID 를 추가(여러 명이면 쉼표로). 선택: `WIKI_TARGET_DOCS` = 위키백과 목표 글 수(예: 20000)를 넣으면 진행률이 나온다.
+4. Worker 코드(`worker/knowledge/worker.js`)를 다시 올린다(대시보드에 붙여 넣기 또는 `wrangler deploy`).
+5. 사이트에서 로그아웃 후 다시 로그인 → 설정 > 관리자 탭 > 스위치 켜기.
 
 ## 설정 창
 
