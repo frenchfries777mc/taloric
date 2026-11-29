@@ -163,6 +163,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     bodies.push(JSON.parse(q.postData()));
     if (mode === 'old') return route.fulfill({ status: 400, headers: { ...H, 'content-type': 'application/json' }, body: '{"error":"bad"}' });
+    if (mode === 'withsrc') return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"방향키로 움직여요.\\n\\n출처: https://frenchfries777.com/games/stickseum/\\n더 궁금하면 말해 주세요!"}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' });
     if (mode === 'plain') return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"봤어요."}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' });
     const turn = bodies.length;
     const lines = turn === 1
@@ -312,6 +313,16 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.evaluate(() => document.querySelector('#history .conv-open').click());
   await page.waitForSelector('.msg.bot .source-chip');
   ok(await page.locator('.msg.bot .source-chip').count() === 2, '다시 열어도 출처가 보임');
+
+  // 답 끝의 "출처:" 줄은 칩과 겹치니 지운다(마무리 문장은 남긴다)
+  mode = 'withsrc'; await page.evaluate(() => document.getElementById('newBtn').click());
+  await say('스틱시움 조작 알려 줘');
+  await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent.includes('방향키로 움직여요.')));
+  await page.waitForSelector('.msg.bot .source-chip');
+  const withsrc = await page.locator('.msg.bot .bubble').first().innerText();
+  ok(withsrc === '방향키로 움직여요.\n\n더 궁금하면 말해 주세요!' || withsrc === '방향키로 움직여요.\n더 궁금하면 말해 주세요!', '출처 줄은 지워지고 마무리 문장은 남음: ' + JSON.stringify(withsrc));
+  ok((await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('더 궁금하면') && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('출처: https'), '저장된 답에도 출처 줄이 없다');
+  mode = 'plain';
 
   // 개그 부탁은 검색도 AI 도 안 부른다. 검색이 죽어도 대화는 이어진다
   await page.evaluate((u) => { window.TALORIC_CONFIG.knowledgeUrl = u; document.getElementById('newBtn').click(); }, KURL);
