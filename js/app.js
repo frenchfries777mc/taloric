@@ -450,6 +450,7 @@
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 
+  if (window.TaloricSpinner) TaloricSpinner.watch(thread, reduceMotion);
   load();
   showThread();
   renderHistory();
