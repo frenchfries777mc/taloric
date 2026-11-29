@@ -94,6 +94,13 @@ async function probe() {
   await show('allpages L4/ (ns 4)', L.EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level/4/', aplimit: '10' });
   await show('prefixsearch', L.EN, { action: 'query', list: 'prefixsearch', pssearch: 'Wikipedia:Vital articles/Level/4', pslimit: '10' });
   await show('links of Level/4', L.EN, { action: 'query', generator: 'links', titles: 'Wikipedia:Vital articles/Level/4', gpllimit: '15', gplnamespace: '4' });
+  for (const [pre, red] of [['Vital articles/Level/4/', 'nonredirects'], ['Vital articles/Level 4/', 'nonredirects'], ['Vital articles/Level 4', 'all'], ['Vital articles/Level/4/', 'redirects']]) {
+    try {
+      const r = await api(L.EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: pre, aplimit: '500', apfilterredir: red });
+      const ps = (r.query && r.query.allpages || []).map((x) => x.title.replace('Wikipedia:Vital articles/', ''));
+      console.log('## prefix "' + pre + '" ' + red + ': ' + ps.length + '개' + (r.continue ? '+' : '') + '\n' + ps.slice(0, 25).join(' | '));
+    } catch (e) { console.log('## prefix ' + pre + ' 실패 ' + e.message); }
+  }
   try {
     const pages = await L.vitalPages(api, 4);
     console.log('## vitalPages(4): ' + pages.length + '개\n' + pages.slice(0, 60).join('\n'));
