@@ -51,6 +51,7 @@
             if (m.role === 'bot' && typeof m.goalId === 'string' && GOAL_ID.test(m.goalId)) o.goalId = m.goalId;
             // 답 평가(👍/👎): 답 번호와 누른 표. 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && typeof m.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(m.id) && m.fb && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(m.fb); if (fb) { o.id = m.id; o.fb = fb; } }
+            if (m.ba === 1) o.ba = 1;   // 브라우저 동작 명령의 답(js/browser-actions.js): 기억 후보와 "직전 답"에서 뺀다
             return o;
           })
         };
@@ -403,7 +404,7 @@
     var M = window.TaloricMemory;
     if (!M || !c || !M.canSave() || busyNow) return;
     // 내 활동 기록을 쓴 답과 그 질문은 기억 후보에서 뺀다(게임 기록이 "사실"로 굳지 않게)
-    var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.role === 'user' && a[i + 1] && a[i + 1].act); });
+    var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba)); });
     var from = c.memN || 0, users = fresh.filter(function (m) { return m.role === 'user'; }).length;
     if (users < 2) return;
     c.memN = c.messages.length; save();   // 같은 말을 두 번 보내지 않게 먼저 표시한다
@@ -463,9 +464,60 @@
       replyWithJoke(c, jokeAsk);
     };
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
+    // 브라우저 동작 명령("다크 모드로 바꿔 줘", "새 탭에서 열어 줘")은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
+    var ba = !att.length && !jokeAsk ? browserPlan(c, msg, text) : null;
+    if (ba) { runBrowser(c, ba); return; }
     var plan = !att.length && !jokeAsk ? planOf(text) : null;
     if (plan) { confirmPlan(c, msg, text, plan, go); return; }
     go();
+  }
+
+  // ---- 브라우저 동작 명령(js/browser-actions.js) ----
+  function browserPlan(c, msg, text) {
+    var B = window.TaloricBrowserActions;
+    if (!B || !B.enabled()) return null;
+    var a = B.parse(text);
+    return a ? B.prepare(a, B.env(B.contextOf(c.messages, msg))) : null;
+  }
+  function persistBA(c, text) {
+    var m = { role: 'bot', text: String(text).slice(0, MAX_TEXT), ts: Date.now(), ba: 1 };
+    if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
+    c.messages.push(m); c.updated = Date.now(); save();
+    return m;
+  }
+  function openPanel(name) {
+    var S = window.TaloricSettings;
+    function tab(title) { if (!S) return false; closeDrawer(); S.open(); var t = Array.prototype.filter.call(document.querySelectorAll('#settingsTabs button'), function (b) { return b.textContent === title; })[0]; if (t) t.click(); return !!t; }
+    if (name === 'settings') { if (!S) return false; closeDrawer(); S.open(); return true; }
+    if (name === 'activity') return tab('활동 기록');
+    if (name === 'look') return tab('화면');
+    if (name === 'memory') { if (window.TaloricMemoryUI && TaloricMemoryUI.open) { closeMenu(); closeDrawer(); TaloricMemoryUI.open(); return true; } return tab('기억'); }
+    var btn = name === 'watch' ? watchBtnEl : name === 'folder' ? folderBtnEl : null;
+    if (!btn || btn.hidden) return false;
+    closeMenu(); closeDrawer(); btn.click();
+    return true;
+  }
+  function runBrowser(c, p) {
+    var B = window.TaloricBrowserActions, fired = false;
+    var host = { scroll: function (to) { stage.scrollTo ? stage.scrollTo({ top: to === 'top' ? 0 : stage.scrollHeight, behavior: reduceMotion ? 'auto' : 'smooth' }) : (stage.scrollTop = to === 'top' ? 0 : stage.scrollHeight); },
+      newChat: function () { fired = true; newConvo(); }, panel: openPanel };
+    if (p.info || p.immediate) {   // 카드 없이 바로 답한다(안내, 이미 그런 상태, 읽기 멈추기)
+      (p.info ? Promise.resolve({ ok: true, text: p.info }) : B.exec(p.plan, {}, host)).then(function (r) {
+        var m = persistBA(c, r.text);
+        if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+        renderHistory();
+      });
+      return;
+    }
+    var h = B.ask({ thread: thread, scroll: scrollDown }, p.card, function (choice) { return B.exec(p.plan, { choice: choice }, host); });
+    pendingAsk = h;
+    h.promise.then(function (r) {
+      if (pendingAsk === h) pendingAsk = null;
+      if (r.res === 'ok') persistBA(c, r.result.text);
+      else if (r.res === 'no') persistBA(c, '취소했어요. 아무것도 하지 않았어요.');
+      else if (fired) persistBA(c, '새 대화를 열었어요.');   // 새 대화로 옮기면서 카드가 닫힌 경우
+      renderHistory();
+    });
   }
 
   // ---- 큰 부탁 확인(js/intent.js) ----
