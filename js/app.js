@@ -31,6 +31,7 @@
         return {
           id: c.id,
           title: typeof c.title === 'string' ? c.title : '새 대화',
+          meeting: c.meeting === true ? true : undefined,   // AI 회의 대화(js/meeting-ui.js)
           projectId: typeof c.projectId === 'string' && GOAL_ID.test(c.projectId) ? c.projectId : undefined,   // 프로젝트 안의 대화(내용은 이 기기에만, 프로젝트 id 만 붙는다)
           updated: Number(c.updated) || 0,
           memN: Number(c.memN) || 0,   // 기억 추출을 마친 메시지 수
@@ -132,7 +133,7 @@
         last = g;
       }
       var row = document.createElement('div');
-      row.className = 'conv' + (c.id === activeId ? ' active' : '');
+      row.className = 'conv' + (c.id === activeId ? ' active' : '') + (c.meeting ? ' meet' : '');
 
       var open = document.createElement('button');
       open.type = 'button';
@@ -322,6 +323,7 @@
 
   function showThread() {
     if (window.TaloricProjectsUI) TaloricProjectsUI.sync();   // 프로젝트 머리띠와 입력창 칩
+    if (window.TaloricMeeting) TaloricMeeting.sync();   // AI 회의 머리띠와 입력창 칩
     cancelTyping();
     cancelAsk();   // 확인 카드가 떠 있었다면 닫는다(대화 화면을 새로 그리므로)
     if (window.TaloricFolderUI) TaloricFolderUI.cancel();   // 진행 중이던 폴더 작업과 승인 카드는 대화를 옮기면 닫는다
@@ -342,6 +344,7 @@
     if (activeId && activeId !== id) memExtract(find(activeId));
     activeId = id;
     if (window.TaloricProjectsUI) TaloricProjectsUI.leave();   // 열려 있던 프로젝트 화면은 닫는다
+    if (window.TaloricMeeting) TaloricMeeting.leave();
     showThread();
     renderHistory();
     input.focus({ preventScroll: true });
@@ -351,6 +354,7 @@
     if (activeId) memExtract(find(activeId));
     activeId = null;
     if (window.TaloricProjectsUI) TaloricProjectsUI.leave();
+    if (window.TaloricMeeting) TaloricMeeting.leave();
     showThread();
     renderHistory();
     input.focus({ preventScroll: true });
@@ -443,9 +447,11 @@
       // 프로젝트 페이지에서 보낸 첫 말이면 그 프로젝트 안의 새 대화가 된다
       var PU0 = window.TaloricProjectsUI, pid0 = PU0 && PU0.mode() === 'page' ? PU0.pageId() : '';
       if (pid0 && window.TaloricProjects && TaloricProjects.find(pid0)) c.projectId = pid0;
+      if (window.TaloricMeeting && TaloricMeeting.pending()) c.meeting = true;   // 회의 화면에서 보낸 첫 말이면 회의 대화가 된다
       convos.unshift(c);
       activeId = c.id;
     }
+    if (window.TaloricMeeting) TaloricMeeting.leave();
     if (window.TaloricProjectsUI) TaloricProjectsUI.leave();
     cancelTyping();
     cancelAsk();   // 확인 카드에 답하지 않고 새 말을 보내면 그 카드는 닫는다
@@ -484,7 +490,7 @@
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
     var go = function () {
-      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject)) { TaloricFolderUI.handle(c); return; }
+      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
     };
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
