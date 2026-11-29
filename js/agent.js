@@ -107,7 +107,7 @@
 
   // 화면에 저장된 대화(role user/bot) → 서버로 보낼 메시지. 역할이 번갈아 가도록 합치고 user 로 시작한다.
   // 붙인 사진과 파일은 방금 보낸 말에만 실어 보내고(m.att, 이 탭의 메모리에만 있다), 지난 말에는 파일 이름만 남긴다.
-  function history(list, ctxLine) {
+  function history(list, ctxLine, extra) {
     var out = [], A = window.TaloricAttach, recent = list.slice(-HISTORY), last = recent[recent.length - 1];
     recent.forEach(function (m) {
       var role = m.role === 'bot' ? 'assistant' : 'user', text = String(m.text || '').slice(0, MSG_CHARS), content = text;
@@ -121,8 +121,8 @@
     });
     while (out.length && out[0].role !== 'user') out.shift();
     if (!out.length || out[out.length - 1].role !== 'user') throw new Error('보낼 메시지가 없어요');
-    var lastMsg = out[out.length - 1];
-    lastMsg.content = typeof lastMsg.content === 'string' ? ctxLine + '\n\n' + lastMsg.content : [{ type: 'text', text: ctxLine }].concat(lastMsg.content);
+    var lastMsg = out[out.length - 1], head = extra ? ctxLine + '\n\n' + extra : ctxLine;
+    lastMsg.content = typeof lastMsg.content === 'string' ? head + '\n\n' + lastMsg.content : [{ type: 'text', text: head }].concat(lastMsg.content);
     return out;
   }
 
@@ -135,7 +135,14 @@
   async function run(opts) {
     var ui = opts.ui, ctx = { ui: ui, writes: 0, cancelled: false };
     if (opts.signal) opts.signal.addEventListener('abort', function () { ctx.cancelled = true; });
-    var msgs = history(opts.messages, context()), final = '';
+    // 지식 서고에서 이 질문과 관련된 자료를 찾아 붙인다(꺼져 있으면 건너뛴다). 찾은 출처는 마지막 답 아래에 보여 준다.
+    var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] };
+    if (K && K.enabled() && last && last.role !== 'bot' && String(last.text || '').trim()) {
+      if (ui.wait) ui.wait();
+      found = await K.lookup(String(last.text), opts.signal);
+      if (ctx.cancelled) throw agentError('stop');
+    }
+    var msgs = history(opts.messages, context(), found.block), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
@@ -146,6 +153,7 @@
       res.tools.forEach(function (t) { blocks.push({ type: 'tool_use', id: t.id, name: t.name, input: t.input }); });
       if (!blocks.length) blocks.push({ type: 'text', text: '(빈 답)' });
       msgs.push({ role: 'assistant', content: blocks });
+      if (!res.tools.length && found.sources.length && ui.sources) ui.sources(found.sources);
       ui.endBubble();
       if (!res.tools.length) { final = res.text; return { text: final, steps: step + 1 }; }
       var results = [];

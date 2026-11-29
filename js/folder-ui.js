@@ -184,7 +184,7 @@
   }
 
   function handle(c) {
-    var ac = new AbortController(), node = null, text = '';
+    var ac = new AbortController(), node = null, text = '', found = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
     var ui = {
@@ -198,10 +198,12 @@
       endBubble: function () {
         if (node) {
           node.classList.remove('typing');
-          if (!text.trim()) node.remove(); else App.persistBot(c, text);
+          if (!text.trim()) node.remove();
+          else { App.persistBot(c, text, found); if (found && App.addSources) App.addSources(node, found); }
         }
-        node = null; text = '';
+        node = null; text = ''; found = null;
       },
+      sources: function (s) { found = s; },
       approve: approve, wrote: wrote
     };
     return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal }).then(function () {}, function (e) {
