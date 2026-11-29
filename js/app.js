@@ -269,19 +269,20 @@
   function markUnknown(m) { m.classList.add('info', 'unknown'); }
 
   // 답 아래 출처 카드. 이 사이트와 한국어 위키백과 글의 주소만 링크로 만든다. 카드에는 종류 아이콘과 종류 이름, 제목, 라이선스(위키백과는 CC BY-SA 4.0)가 보인다.
-  var SRC_URL = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/, SRC_LIC = /^[A-Za-z0-9가-힣 .,\-]{1,40}$/;
-  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서' };
+  var SRC_URL = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|ko\.(wikibooks|wikiversity|wikisource)\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/, SRC_LIC = /^[A-Za-z0-9가-힣 .,\-]{1,40}$/;
+  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서', wm: '위키 자료' };
   var KIND_ICON = {
     site: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
     game: '<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".9" fill="currentColor"/><circle cx="18.3" cy="14" r=".9" fill="currentColor"/>',
     tool: '<path d="M14.7 6.3a4 4 0 0 1-5.3 5.3L4 17l3 3 5.4-5.4a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>',
     dict: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 12.5h4"/>',
     doc: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
+    wm: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
     wp: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'
   };
   function srcKind(s) {
     if (SRC_KINDS.indexOf(s.kind) >= 0) return s.kind;
-    return /^https:\/\/ko\.wikipedia\.org\//.test(String(s.url)) ? 'wp' : /^https:\/\/opendict\.korean\.go\.kr\//.test(String(s.url)) ? 'dict' : /^https:\/\/(developer\.mozilla\.org|ko\.react\.dev)\//.test(String(s.url)) ? 'doc' : 'site';   // 종류가 안 적힌 옛 기록은 주소로 가린다
+    return /^https:\/\/ko\.wikipedia\.org\//.test(String(s.url)) ? 'wp' : /^https:\/\/opendict\.korean\.go\.kr\//.test(String(s.url)) ? 'dict' : /^https:\/\/(developer\.mozilla\.org|ko\.react\.dev)\//.test(String(s.url)) ? 'doc' : /^https:\/\/ko\.(wikibooks|wikiversity|wikisource)\.org\//.test(String(s.url)) ? 'wm' : 'site';   // 종류가 안 적힌 옛 기록은 주소로 가린다
   }
   function kindIcon(kind) {
     var NS = 'http://www.w3.org/2000/svg', box = document.createElement('span'), svg = document.createElementNS(NS, 'svg');

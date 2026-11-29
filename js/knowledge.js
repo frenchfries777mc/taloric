@@ -9,7 +9,7 @@
   function enabled() { return !!cfgUrl(); }
 
   // 링크로 쓰는 주소: 이 사이트와 한국어 위키백과 글(https://ko.wikipedia.org/wiki/…)만. 다른 주소나 javascript: 는 버린다.
-  var URL_OK = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/;
+  var URL_OK = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|ko\.(wikibooks|wikiversity|wikisource)\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/;
   function safeUrl(u) { return URL_OK.test(String(u || '')) ? String(u) : ''; }
   // 라이선스 이름은 짧은 글자만(예: "CC BY-SA 4.0")
   function safeLicense(l) { return /^[A-Za-z0-9가-힣 .,\-]{1,40}$/.test(String(l || '')) ? String(l) : ''; }
@@ -38,6 +38,7 @@
     if (/^https:\/\/ko\.wikipedia\.org\//.test(url)) return 'wp';
     if (/^https:\/\/opendict\.korean\.go\.kr\//.test(url)) return 'dict';
     if (/^https:\/\/(developer\.mozilla\.org|ko\.react\.dev)\//.test(url)) return 'doc';
+    if (/^https:\/\/ko\.(wikibooks|wikiversity|wikisource)\.org\//.test(url)) return 'wm';
     var cat = String(r.category || ''), id = String(r.id || r.doc_id || '');
     if (cat === '게임' || /^game\//.test(id) || GAME_IDS.test(id)) return 'game';
     if (cat === '사이트 안내' && /\/tools\//.test(url)) return 'tool';

@@ -5,13 +5,14 @@
 'use strict';
 const fs = require('fs');
 const crypto = require('crypto');
-const L = require('./lib');
+const L0 = require('./lib');
 const { chunkDoc, embedInputG } = require('../lib/chunk');
 const { scanSecrets } = require('../lib/validate');
 
 const MB = 1048576, LIMIT = 500 * MB, PLAN_CAP = 0.70, STOP = 0.85;
 
 async function ingest(plan, deps, opt) {
+  const L = deps.lib || L0;   // 같은 흐름을 다른 출처(lib)에도 쓴다
   const sum = { total: plan.items.length, skippedExisting: 0, added: 0, secret: 0, chunks: 0, errors: [], aborted: null, stopped: null, dryRun: !!opt.dryRun, bytesBefore: 0, bytesAfter: 0, projectedMb: null };
   const chunk = (plan.params && plan.params.chunk) || 500;
   if (!opt.approve || opt.approve !== plan.hash) { sum.aborted = '승인한 지문이 계획의 지문과 달라요'; return sum; }
@@ -64,8 +65,8 @@ async function ingest(plan, deps, opt) {
   return sum;
 }
 
-function summaryMd(s, hash) {
-  const L2 = ['## 코딩 문서 넣기 결과' + (s.dryRun ? ' (시험 실행, DB는 안 바꿨어요)' : ''), '', '지문: `' + hash + '`', ''];
+function summaryMd(s, hash, label) {
+  const L2 = ['## ' + (label || '코딩 문서') + ' 넣기 결과' + (s.dryRun ? ' (시험 실행, DB는 안 바꿨어요)' : ''), '', '지문: `' + hash + '`', ''];
   if (s.aborted) L2.push('**멈춤:** ' + s.aborted, '');
   if (s.stopped) L2.push('**멈춤선:** ' + s.stopped, '');
   L2.push('| 항목 | 값 |', '|---|---|', '| 계획의 문서 | ' + s.total + ' |', '| 새로 넣음 | ' + s.added + ' |', '| 이미 있어서 건너뜀 | ' + s.skippedExisting + ' |', '| 만든 조각 | ' + s.chunks + ' |', '| 비밀처럼 보여 뺌 | ' + s.secret + ' |',
@@ -74,10 +75,10 @@ function summaryMd(s, hash) {
   return L2.join('\n') + '\n';
 }
 
-module.exports = { ingest, summaryMd };
+module.exports = { ingest, summaryMd, cli };
 
-if (require.main === module) {
-  (async () => {
+function cli(L, label) {
+  return (async () => {
     const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, env = process.env;
     ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'].forEach((k) => { if (!env[k]) throw new Error(k + ' 가 필요해요'); });
     const plan = JSON.parse(fs.readFileSync(arg('--plan', 'plan.json'), 'utf8'));
@@ -85,14 +86,16 @@ if (require.main === module) {
     const sb = client({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY });
     const existing = await sb.listIds(L.CATEGORY);
     const sum = await ingest(plan, {
-      existing,
+      existing, lib: L,
       embed256: (t) => embedGemma(t, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
       upsert: async (d, c) => { for (let a = 0; ; a++) { try { return await sb.upsertDoc(d, c); } catch (e) { if (a >= 3 || !/57014|timeout|HTTP 5\d\d/.test(String(e.message))) throw e; await new Promise((r) => setTimeout(r, 4000 * (a + 1))); } } },
       dbBytes: () => sb.dbBytes(), log: console.log
     }, { dryRun: a.includes('--dry-run'), approve: arg('--approve', ''), overCap: a.includes('--over-cap'), maxDocs: Number(arg('--max-docs', 0)) || 0 });
-    const md = summaryMd(sum, plan.hash);
+    const md = summaryMd(sum, plan.hash, label);
     console.log(md);
     if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, md);
     process.exit(sum.aborted || sum.errors.length ? 1 : 0);
   })().catch((e) => { console.error('::error::' + String(e && e.message || e).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
 }
+
+if (require.main === module) cli(L0, '코딩 문서');
