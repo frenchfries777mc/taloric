@@ -119,57 +119,61 @@
   </main>
 </div>
 <div class="modal" id="settingsModal" hidden>
-  <div class="modal-card" id="settingsCard" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
-    <header class="modal-head">
+  <div class="dlg" id="settingsCard" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+    <header class="dh">
       <h2 id="settingsTitle">설정</h2>
-      <button class="icon-btn modal-x" id="settingsClose" type="button" aria-label="설정 닫기">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <button class="x" id="settingsClose" type="button" aria-label="설정 닫기">
+        ×
       </button>
     </header>
-    <section class="set-sec" id="settingsLook" aria-labelledby="setLookH">
-      <h3 class="set-h" id="setLookH">화면</h3>
-      <div class="set-body">
-        <fieldset class="set-field">
-          <legend>테마</legend>
-          <div class="seg">
-            <label class="seg-opt"><input type="radio" name="theme" value="dark" checked><span>어둡게</span></label>
-            <label class="seg-opt"><input type="radio" name="theme" value="light"><span>밝게</span></label>
-            <label class="seg-opt"><input type="radio" name="theme" value="system"><span>기기 설정 따라</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="set-field">
-          <legend>글자 크기</legend>
-          <div class="seg">
-            <label class="seg-opt"><input type="radio" name="fontsize" value="s"><span>작게</span></label>
-            <label class="seg-opt"><input type="radio" name="fontsize" value="m" checked><span>보통</span></label>
-            <label class="seg-opt"><input type="radio" name="fontsize" value="l"><span>크게</span></label>
-            <label class="seg-opt"><input type="radio" name="fontsize" value="xl"><span>아주 크게</span></label>
-          </div>
-        </fieldset>
+    <div class="db">
+      <div class="tabs" id="settingsTabs" role="tablist" aria-label="설정 항목" aria-orientation="vertical"></div>
+      <!-- 왼쪽 탭은 아래 .pane 들에서 자동으로 만든다(data-title 이 탭 이름). 다른 기능은 TaloricSettings.addSection('제목') 으로 탭을 더한다. -->
+      <div class="panes" id="settingsPanes">
+        <section class="pane" id="paneLook" data-title="화면" role="tabpanel">
+          <h4>화면</h4>
+          <p>이 브라우저에만 저장돼요.</p>
+          <fieldset class="set-field">
+            <legend>테마</legend>
+            <div class="seg">
+              <label class="seg-opt"><input type="radio" name="theme" value="dark" checked><span>어둡게</span></label>
+              <label class="seg-opt"><input type="radio" name="theme" value="light"><span>밝게</span></label>
+              <label class="seg-opt"><input type="radio" name="theme" value="system"><span>기기 설정 따라</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="set-field">
+            <legend>글자 크기</legend>
+            <div class="seg">
+              <label class="seg-opt"><input type="radio" name="fontsize" value="s"><span>작게</span></label>
+              <label class="seg-opt"><input type="radio" name="fontsize" value="m" checked><span>보통</span></label>
+              <label class="seg-opt"><input type="radio" name="fontsize" value="l"><span>크게</span></label>
+              <label class="seg-opt"><input type="radio" name="fontsize" value="xl"><span>아주 크게</span></label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="pane" id="paneAcct" data-title="계정과 대화" role="tabpanel">
+          <h4>계정</h4>
+          <p>대화는 이 브라우저에만 저장돼요. 로그인해도 나이나 생년월일은 수집하지 않아요.</p>
+          <div class="row"><div class="t"><b>Google로 로그인</b><span id="acctNote">로그인하면 다른 기기에서도 이어서 쓸 수 있어요.</span></div><button class="btn pri" id="loginBtn" type="button">로그인</button></div>
+          <div class="row"><div class="t"><b>지난 대화 모두 지우기</b><span>이 브라우저에 저장된 대화가 사라져요. 되돌릴 수 없어요.</span></div><button class="btn danger" id="clearAll" type="button">지우기</button></div>
+        </section>
+        <section class="pane" id="paneMem" data-title="기억" role="tabpanel">
+          <h4>대화 기억</h4>
+          <p>켜면 이전 대화에서 알게 된 내용을 다음 대화에서도 기억해요. 기본은 꺼짐이에요.</p>
+          <div class="row"><div class="t"><b>내 기억</b><span>켜고 끄기, 기억한 내용 보기·고치기·지우기</span></div><button class="btn" id="memBtn" type="button" aria-controls="memPanel">열기</button></div>
+        </section>
+        <section class="pane" id="paneWatch" data-title="알림 감시" role="tabpanel">
+          <h4>알림 감시</h4>
+          <p>가격·재고·마감 같은 조건을 정해 두면 바뀔 때 알려 줘요.</p>
+          <div class="row"><div class="t"><b>내 감시</b><span id="watchOpenNote">한 번 확인하는 간격은 최소 6시간이에요.</span></div><button class="btn" id="watchOpen" type="button">열기</button></div>
+        </section>
+        <section class="pane" id="paneFolder" data-title="폴더" role="tabpanel">
+          <h4>폴더 연결</h4>
+          <p>연결한 폴더의 파일만 읽고, 고치기 전에는 항상 물어봐요.</p>
+          <div class="row"><div class="t"><b>연결된 폴더</b><span>폴더를 고르거나 연결을 바꿔요.</span></div><button class="btn" id="folderOpen" type="button">열기</button></div>
+        </section>
       </div>
-    </section>
-    <section class="set-sec" aria-labelledby="setAcctH">
-      <h3 class="set-h" id="setAcctH">계정</h3>
-      <div class="set-body">
-        <button class="menu-item" id="loginBtn" type="button">Google로 로그인</button>
-        <p class="menu-note" id="acctNote">로그인해도 나이나 생년월일은 수집하지 않아요.</p>
-      </div>
-    </section>
-    <section class="set-sec" aria-labelledby="setMemH">
-      <h3 class="set-h" id="setMemH">기억</h3>
-      <div class="set-body">
-        <button class="menu-item" id="memBtn" type="button" aria-controls="memPanel">내 기억</button>
-      </div>
-    </section>
-    <!-- 다른 기능이 TaloricSettings.addSection('제목') 으로 구역을 더하는 자리 -->
-    <div id="settingsExtra"></div>
-    <section class="set-sec" aria-labelledby="setDataH">
-      <h3 class="set-h" id="setDataH">대화</h3>
-      <div class="set-body">
-        <p class="menu-note">대화는 이 브라우저에만 저장돼요.</p>
-        <button class="menu-item" id="clearAll" type="button">지난 대화 모두 지우기</button>
-      </div>
-    </section>
+    </div>
   </div>
 </div>
 <noscript><p style="color:#b5e61d;padding:24px">이 페이지는 자바스크립트가 필요해요.</p></noscript>
