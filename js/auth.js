@@ -79,7 +79,7 @@
   }
 
   window.TaloricAuth = {
-    init: init, login: login, logout: logout, token: token,
+    init: init, login: login, logout: logout, token: token, client: getClient,
     state: function () { return state; },
     onChange: function (f) { listeners.push(f); }
   };

@@ -457,6 +457,20 @@
   };
 
   if (window.TaloricSpinner) TaloricSpinner.watch(thread, reduceMotion);
+
+  // 감시 알림이 먼저 말을 걸 때 쓰는 문 (설정에서 켠 사람에게만 js/watch.js 가 부른다). 하던 대화가 있으면 화면은 바꾸지 않고 기록에만 넣는다.
+  window.TaloricChat = {
+    botSay: function (title, text) {
+      var c = { id: uid(), title: String(title || '감시 알림').slice(0, 30), updated: Date.now(), messages: [{ role: 'bot', text: String(text || '').slice(0, MAX_TEXT), ts: Date.now() }] };
+      convos.unshift(c);
+      var show = !activeId;
+      if (show) activeId = c.id;
+      save();
+      if (show) showThread();
+      renderHistory();
+    }
+  };
+
   load();
   showThread();
   renderHistory();
