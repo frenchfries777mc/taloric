@@ -24,7 +24,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: wikipedia-ingest
+  # 계획만 보는 실행(지문 비움, DB는 안 바꿈)은 넣기와 따로 바로 돈다. 실제로 넣는 실행만 위키백과 넣기와 같은 줄에 선다.
+  group: ${{ inputs.plan_hash == '' && 'wikipedia-requests-plan' || 'wikipedia-ingest' }}
   cancel-in-progress: false
 
 jobs:
