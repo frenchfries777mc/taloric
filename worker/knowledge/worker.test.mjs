@@ -72,4 +72,22 @@ let last; for (let i = 0; i < 6; i++) last = await call({ q: '가' }, { ip: '9.9
 ok(last.s === 429, '6번째는 429');
 ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 괜찮다');
 
+// 엔진 전환: ENGINE=gemma256 이면 gemma 256 임베딩 + kb_match256 + MIN_SCORE_256
+{
+  const v256 = Array.from({ length: 256 }, (_, i) => (i % 5) / 10);
+  const e2 = { ...env, ENGINE: 'gemma256', MIN_SCORE_256: '0.8', RATE_PER_MIN: '50' };
+  aiCalls = []; dbCalls = []; aiOut = { data: [{ embedding: v256 }] };
+  dbRows = [row('wiki/a', 0.83), row('wiki/b', 0.79)];
+  const g = await call({ q: '스틱시움' }, { e: e2, ip: '4.4.4.4' });
+  ok(g.s === 200 && g.j.results.length === 1 && g.j.results[0].id === 'wiki/a', 'gemma256: MIN_SCORE_256 0.8 로 걸러짐: ' + JSON.stringify(g.j));
+  ok(g.j.model === '@cf/google/embeddinggemma-2', '응답에 모델 이름');
+  ok(aiCalls[0].model === '@cf/google/embeddinggemma-2' && aiCalls[0].input.dimensions === 256 && aiCalls[0].input.input === 'task: search result | query: 스틱시움', '질문 앞에 검색용 접두어, 256차원');
+  ok(dbCalls[0].url === 'https://db.test/rest/v1/rpc/kb_match256' && JSON.parse(dbCalls[0].init.body).query_embedding.split(',').length === 256, 'kb_match256 호출, 256개 숫자');
+  aiOut = { data: [vec] }; ok((await call({ q: '가' }, { e: e2, ip: '4.4.4.5' })).s === 502, '1024짜리 벡터가 오면 거절');
+  aiOut = { data: [v256] }; ok((await call({ q: '가' }, { e: e2, ip: '4.4.4.6' })).s === 200, '배열 모양 응답도 받는다');
+  aiOut = { data: [vec] };
+  const old = await call({ q: '가' }, { e: { ...env, ENGINE: 'weird', RATE_PER_MIN: '50' }, ip: '4.4.4.8' });
+  ok(old.s === 200 && old.j.model === '@cf/baai/bge-m3', 'ENGINE 이 이상하면 기존 bge 로(안전한 기본값)');
+}
+
 console.log('worker/knowledge: ' + n + ' ok');

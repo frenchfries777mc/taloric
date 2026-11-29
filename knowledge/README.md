@@ -63,5 +63,6 @@ Actions → knowledge-eval → Run workflow 를 누르면 지금 검색(bge-m3 1
 1. (이 PR) `migrations/0002_embedding_256.sql` 을 Supabase SQL Editor 에서 실행한다. 지우는 문장이 없다. 새 열 `embedding256`, 함수 `kb_match256`, `kb_set_embeddings256` 이 생긴다. 기존 검색은 그대로다.
 2. Actions → **knowledge-backfill** → Run workflow. 먼저 시험 실행(기본)으로 빈 조각 수를 보고, `dry_run` 을 끄고 한 번 더. 이어서 돌려도 안전하다(빈 것만 채운다).
 3. 이 단계부터 매일 동기화(knowledge-sync)가 새 글을 두 벡터로 같이 저장한다.
-4. (다음 PR) Worker 를 gemma 256 + `kb_match256` 으로 전환하고, 새 열로 평가를 다시 돌려 기준 점수(MIN_SCORE)를 정한다.
+   채우는 중에 저장이 시간 제한에 걸리면: 새 열의 검색 색인이 커지며 느려진 것이다. SQL Editor 에서 `drop index if exists public.kb_chunks_embedding256_idx;` 로 색인을 잠깐 지우고 채우기를 이어 돌린 뒤, `create index if not exists kb_chunks_embedding256_idx on public.kb_chunks using hnsw (embedding256 extensions.halfvec_cosine_ops);` 로 다시 만든다. 이 색인은 전환 전에는 아무도 안 쓴다.
+4. Worker 전환(`ENGINE`): 새 코드는 기본이 기존 bge 라서 병합·배포해도 동작이 안 바뀐다. 채우기와 색인이 끝나면 먼저 Actions → knowledge-eval → `only` 에 `db256` 으로 실제 열을 평가해 기준 점수를 정하고, Cloudflare 대시보드의 Worker 변수에서 `ENGINE=gemma256`, `MIN_SCORE_256=<정한 값>` 으로 바꾼다. 문제가 생기면 `ENGINE` 을 `bge` 로 되돌리면 바로 원래대로 돌아온다.
 5. (그 다음) 확인 뒤 1024 열을 지운다(0003). 그때 DB 용량이 크게 줄어든다.
