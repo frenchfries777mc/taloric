@@ -243,6 +243,7 @@
     if (m.querySelector && m.querySelector('.snd-card.playing')) return 'sound';
     var typing = m.classList.contains('typing') && b && !b.textContent;
     if (typing && phase === 'search') return 'search';
+    if (m.getAttribute('data-won') && m.classList.contains('live')) return 'celebrate';
     var cos = m.getAttribute('data-costume');   // 스킬로 답하는 동안(기다림과 글이 나오는 중)만 그 스킬의 의상
     if (cos && TaloricSprite.STATES.indexOf(cos) >= 0 && (typing || m.classList.contains('live'))) return cos;
     if (typing) return 'think';
