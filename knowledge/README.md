@@ -66,3 +66,13 @@ Actions → knowledge-eval → Run workflow 를 누르면 지금 검색(bge-m3 1
    채우는 중에 저장이 시간 제한에 걸리면: 새 열의 검색 색인이 커지며 느려진 것이다. SQL Editor 에서 `drop index if exists public.kb_chunks_embedding256_idx;` 로 색인을 잠깐 지우고 채우기를 이어 돌린 뒤, `create index if not exists kb_chunks_embedding256_idx on public.kb_chunks using hnsw (embedding256 extensions.halfvec_cosine_ops);` 로 다시 만든다. 이 색인은 전환 전에는 아무도 안 쓴다.
 4. Worker 전환(`ENGINE`): 새 코드는 기본이 기존 bge 라서 병합·배포해도 동작이 안 바뀐다. 채우기와 색인이 끝나면 먼저 Actions → knowledge-eval → `only` 에 `db256` 으로 실제 열을 평가해 기준 점수를 정하고, Cloudflare 대시보드의 Worker 변수에서 `ENGINE=gemma256`, `MIN_SCORE_256=<정한 값>` 으로 바꾼다. 문제가 생기면 `ENGINE` 을 `bge` 로 되돌리면 바로 원래대로 돌아온다.
 5. (그 다음) 확인 뒤 1024 열을 지운다(0003). 그때 DB 용량이 크게 줄어든다.
+
+## 위키백과 (knowledge/wikipedia)
+
+1. **계획 만들기**: Actions → wikipedia-collect. 영어 위키백과의 중요 글 목록(Vital articles Level 4, 5) 중 한국어판이 있는 글을 고르고, 표본으로 크기를 잰다. 결과 표(지문, 예상 크기)는 Summary 에, 계획 파일은 `wikipedia-plan` 브랜치에 올라간다. DB는 안 바꾼다.
+2. **승인**: 사장님이 Summary 의 지문과 예상 크기를 보고 승인한다. 지문이 바뀌면(글 목록이나 조각 크기가 달라지면) 다시 승인해야 한다.
+3. **0003 SQL 실행**: `migrations/0003_wikipedia.sql` (license·revision 칸, 1024 벡터 없는 조각 허용, DB 크기 함수). 지우는 문장 없음.
+4. **넣기**: Actions → wikipedia-ingest. `plan_hash` 에 승인한 지문을 넣는다. 먼저 시험 실행(기본)으로 크기 검사만 본다. 새 글은 256차원으로만 임베딩한다.
+   - DB 가 500MB 의 85% 에 닿으면 멈춘다. 넣은 뒤 70% 를 넘을 것 같으면 `over_cap` 을 켜야 시작한다.
+   - 이어 돌려도 된다(이미 넣은 글은 건너뜀). 허브 동기화(knowledge-sync)는 허브 분류(wiki, site, game)만 보므로 위키백과 글을 지우지 않는다.
+- 위키백과 글은 CC BY-SA 4.0 이다. 각 글에 license 와 판 번호(revision)를 저장하고, 원문 주소를 출처로 보여 준다.
