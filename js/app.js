@@ -166,6 +166,7 @@
       });
 
       row.appendChild(open);
+      if (window.TaloricShare && TaloricShare.isShared(c.id)) { var tg = document.createElement('span'); tg.className = 'conv-tag'; tg.textContent = '공유 중'; row.appendChild(tg); }   // 링크로 공유 중인 대화(js/share.js)
       row.appendChild(del);
       history.appendChild(row);
     });
@@ -182,6 +183,7 @@
   function removeConvo(id) {
     convos = convos.filter(function (c) { return c.id !== id; });
     if (window.TaloricChatSync) TaloricChatSync.removed(id);
+    if (window.TaloricShare) TaloricShare.forget(id);   // 서버가 그 대화의 공유 링크도 같이 끝낸다
     save();
     if (activeId === id) { activeId = null; showThread(); }
     renderHistory();
@@ -346,6 +348,7 @@
   function showThread() {
     if (window.TaloricProjectsUI) TaloricProjectsUI.sync();   // 프로젝트 머리띠와 입력창 칩
     if (window.TaloricMeeting) TaloricMeeting.sync();   // AI 회의 머리띠와 입력창 칩
+    if (window.TaloricShare) TaloricShare.refresh();   // 공유 버튼은 보는 대화가 바뀔 때마다 맞춘다
     cancelTyping();
     cancelAsk();   // 확인 카드가 떠 있었다면 닫는다(대화 화면을 새로 그리므로)
     if (window.TaloricFolderUI) TaloricFolderUI.cancel();   // 진행 중이던 폴더 작업과 승인 카드는 대화를 옮기면 닫는다
@@ -758,6 +761,7 @@
     if (changed) { save(true); if (reshow) showThread(); renderHistory(); }
     return skipped;
   }
+  document.addEventListener('taloric:shares', renderHistoryList);
   if (window.TaloricChatSync) TaloricChatSync.attach({ list: function () { return convos; }, apply: syncApply });
   if (window.TaloricAuth) { TaloricAuth.onChange(paintAcct); TaloricAuth.init(); }
   paintAcct();
@@ -836,6 +840,20 @@
     convs: function () { return convos.map(function (c) { return { id: c.id, title: c.title, updated: c.updated, projectId: c.projectId || '', n: c.messages.length }; }); },
     activeId: function () { return activeId; }, activeConv: function () { return activeId ? find(activeId) : null; },
     openConv: function (id) { if (find(id)) { openConvo(id); } },
+    // 공유 링크로 읽은 대화를 이 브라우저에 새 대화로 복사해 이어 쓴다(js/share.js). 남의 글이라 기억으로 뽑지 않는다.
+    importConv: function (o) {
+      var c = cleanConvo({ id: uid(), title: String((o && o.title) || '공유된 대화').slice(0, 60), updated: Date.now(), messages: (o && o.messages) || [] });
+      if (!c.messages.length) return false;
+      c.memN = c.messages.length;
+      if (activeId) memExtract(find(activeId));
+      convos.unshift(c);
+      activeId = c.id;
+      if (window.TaloricProjectsUI) TaloricProjectsUI.leave(); if (window.TaloricSkillsUI) TaloricSkillsUI.leave();
+      if (window.TaloricMeeting) TaloricMeeting.leave();
+      save(); showThread(); renderHistory();
+      input.focus({ preventScroll: true });
+      return true;
+    },
     startIn: function () { if (activeId) memExtract(find(activeId)); activeId = null; showThread(); renderHistory(); },
     addFeedback: addFeedback, clearVotes: clearVotes,
     addEvidence: function (node, ev) { if (window.TaloricEvidence) TaloricEvidence.render(node, ev); },
