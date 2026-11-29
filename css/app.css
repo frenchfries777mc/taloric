@@ -413,3 +413,22 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .ev-diff { margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--warn); color: var(--muted); overflow-wrap: anywhere; }
 .ev-diff b { color: var(--warn); }
 .ev-diff a { margin-left: 6px; }
+
+/* 승인 창과 되돌리기 토스트 (js/actions.js) */
+.act-back { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 16px; background: var(--overlay); }
+.act-card { width: min(520px, 100%); max-height: 100%; overflow: auto; padding: 14px 16px; background: var(--surface); color: var(--text); border: 2px solid var(--lime); border-radius: 14px; }
+.act-card:focus { outline: none; }
+.act-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.act-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.act-tag { flex: none; padding: 1px 8px; border: 1px solid var(--green); border-radius: 999px; font-size: .75rem; color: var(--muted); }
+.act-tag.delete, .act-tag.overwrite, .act-tag.unknown { border-color: var(--err-border); color: var(--err-text); }
+.act-tag.cost, .act-tag.files { border-color: var(--warn); color: var(--warn); }
+.act-body { margin-top: 8px; font-size: .875rem; }
+.act-row { display: flex; gap: 10px; padding: 3px 0; }
+.act-k { flex: none; width: 5.5em; color: var(--muted); }
+.act-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.act-memo { margin-top: 8px; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
+.act-toast { position: fixed; z-index: 390; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(480px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--lime); border-radius: 12px; font-size: .8125rem; }
+.act-toast[hidden] { display: none; }
+.act-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.act-item .t span { overflow-wrap: anywhere; }
