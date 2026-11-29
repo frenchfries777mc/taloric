@@ -232,7 +232,10 @@
   // 말풍선 옆 작은 캐릭터(js/sprite.js). 말풍선 아래 첫 칸(bubble)은 그대로 두고 따로 얹어서, 다른 코드가 node.firstChild 를 말풍선으로 써도 된다.
   function avatarState(m) {
     var b = m.firstChild;
-    if (m.classList.contains('typing') && b && !b.textContent) return 'think';
+    var phase = m.getAttribute('data-phase');
+    if (phase === 'code') return 'code';
+    if (m.querySelector && m.querySelector('.snd-card.playing')) return 'sound';
+    if (m.classList.contains('typing') && b && !b.textContent) return phase === 'search' ? 'search' : 'think';
     if (m.classList.contains('unknown')) return 'unknown';
     // 근거 보기의 신뢰도를 표정으로(설정에서 끌 수 있다). 스위치를 바꾸면 다음 틱에 바로 반영된다.
     var face = m.getAttribute('data-face'), E = window.TaloricEvidence;
