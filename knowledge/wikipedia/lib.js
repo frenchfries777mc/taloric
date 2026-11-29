@@ -4,12 +4,15 @@
 'use strict';
 const crypto = require('crypto');
 
-const UA = 'knowledge-collector/1.0 (offline study index; low rate)';
+const UA_BASE = 'knowledge-collector/1.0 (offline study index';
+// 연락처(WIKI_CONTACT)를 밝히는 건 사장님이 허락했을 때만(워크플로 입력 identify). 없으면 이름 없는 요청이라 위키백과가 속도를 강하게 제한한다.
+const uaFor = (contact) => UA_BASE + (contact ? '; ' + contact : '; low rate') + ')';
+const UA = uaFor(process.env.WIKI_CONTACT);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // api(base)(params) → JSON. 429/5xx/maxlag 는 늦춰서 다시 보낸다.
 function apiClient(o) {
-  const f = o.fetch || fetch, gap = o.gap == null ? 250 : o.gap, retries = o.retries == null ? 5 : o.retries;
+  const f = o.fetch || fetch, gap = o.gap == null ? 1000 : o.gap, retries = o.retries == null ? 8 : o.retries;
   let last = 0;
   return async function api(base, params) {
     const u = new URL(base);
@@ -20,12 +23,15 @@ function apiClient(o) {
       last = Date.now();
       try {
         const r = await f(u.toString(), { headers: { 'user-agent': UA, 'accept-encoding': 'gzip' } });
-        if (r.status === 429 || r.status >= 500) throw new Error('HTTP ' + r.status);
+        if (r.status === 429 || r.status >= 500) {
+          const ra = Number(r.headers && r.headers.get && r.headers.get('retry-after'));
+          throw Object.assign(new Error('HTTP ' + r.status), { retryAfter: Number.isFinite(ra) && ra > 0 ? Math.min(ra, 120) * 1000 : 0 });
+        }
         if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status + ' ' + u.hostname), { fatal: true });
         const j = await r.json();
         if (j && j.error) { if (j.error.code === 'maxlag') throw new Error('maxlag'); throw Object.assign(new Error('API ' + j.error.code), { fatal: true }); }
         return j;
-      } catch (e) { err = e; if (e.fatal) throw e; await sleep((o.wait == null ? 1500 : o.wait) * Math.pow(2, a)); }
+      } catch (e) { err = e; if (e.fatal) throw e; await sleep(Math.max(e.retryAfter || 0, Math.min((o.wait == null ? 3000 : o.wait) * Math.pow(2, a), 60000))); }
     }
     throw new Error('재시도 끝: ' + (err && err.message));
   };
@@ -44,9 +50,12 @@ async function continued(api, base, params, pick) {
   return out;
 }
 
-// "Wikipedia:Vital articles/Level/4/Technology/Foo" 들
+// 진짜 목록 쪽: "Wikipedia:Vital articles/Level 4/Technology" 처럼 띄어쓰기 쓴 이름(옛 "Level/4/..." 이름은 전부 리다이렉트라서 nonredirects 만 본다).
+// 알림·보관·삭제 목록 같은 관리용 쪽은 뺀다.
+const SKIP = /Article alerts|\/Archive|\/Removed|\/Draft|\/Talk|\/Assessment|\/Log|\/Proposals|\/Sandbox|\/$/i;
 async function vitalPages(api, level) {
-  return continued(api, EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level/' + level + '/', aplimit: 'max', apfilterredir: 'nonredirects' }, (j) => (j.query && j.query.allpages || []).map((p) => p.title));
+  const all = await continued(api, EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level ' + level + '/', aplimit: 'max', apfilterredir: 'nonredirects' }, (j) => (j.query && j.query.allpages || []).map((p) => p.title));
+  return all.filter((t) => !SKIP.test(t));
 }
 
 // 한 쪽에서 본문 링크로 걸린 문서(이름공간 0)
@@ -54,9 +63,9 @@ async function pageLinks(api, title) {
   return continued(api, EN, { action: 'query', generator: 'links', titles: title, gpllimit: 'max', gplnamespace: '0', prop: 'info' }, (j) => (j.query && j.query.pages || []).filter((p) => !p.missing).map((p) => p.title));
 }
 
-const TOPICS = { 'people': 'people', 'history': 'history', 'geography': 'geography', 'arts': 'arts', 'philosophy and religion': 'philosophy', 'everyday life': 'everyday', 'society and social sciences': 'society', 'biological and health sciences': 'bio', 'physical sciences': 'physical', 'technology': 'tech', 'mathematics': 'math' };
+const TOPICS = { 'biology and health sciences': 'bio', 'people': 'people', 'history': 'history', 'geography': 'geography', 'arts': 'arts', 'philosophy and religion': 'philosophy', 'everyday life': 'everyday', 'society and social sciences': 'society', 'biological and health sciences': 'bio', 'physical sciences': 'physical', 'technology': 'tech', 'mathematics': 'math' };
 function topicOf(pageTitle) {
-  const m = /Vital articles\/Level\/\d(?:\/([^/]+))?/.exec(pageTitle || '');
+  const m = /Vital articles\/Level[ /]\d(?:\/([^/]+))?/.exec(pageTitle || '');
   const k = m && m[1] ? m[1].toLowerCase() : '';
   return TOPICS[k] || (k ? k.replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '').slice(0, 20) || 'other' : 'other');
 }
@@ -145,4 +154,4 @@ function estimate(sample, counts, o) {
   return out;
 }
 
-module.exports = { UA, apiClient, EN, KO, vitalPages, pageLinks, topicOf, koTitles, koViews, mergeCandidates, rank, tiers, planHash, cut, estimate };
+module.exports = { UA, uaFor, apiClient, EN, KO, vitalPages, pageLinks, topicOf, koTitles, koViews, mergeCandidates, rank, tiers, planHash, cut, estimate };

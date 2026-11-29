@@ -8,11 +8,11 @@ const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error
 
 (async () => {
   await t('topicOf', () => {
-    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level/4/Technology'), 'tech');
-    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level/5/Mathematics/Geometry'), 'math');
-    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level/4/Biological and health sciences'), 'bio');
-    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level/4'), 'other');
-    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level/4/Weird Thing!'), 'weird_thing');
+    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level 4/Technology'), 'tech');
+    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level 5/Mathematics/Geometry'), 'math');
+    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level 4/Biological and health sciences'), 'bio');
+    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level 4'), 'other'); assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level/4/Technology'), 'tech');
+    assert.strictEqual(L.topicOf('Wikipedia:Vital articles/Level 4/Weird Thing!'), 'weird_thing');
   });
   await t('mergeCandidates prefers lower level', () => {
     const m = L.mergeCandidates([{ ko: 'A', en: 'a', level: 5, topic: 'tech', views: 1 }, { ko: 'A', en: 'a', level: 4, topic: 'math', views: 1 }]);
@@ -45,6 +45,11 @@ const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error
     assert.deepStrictEqual(await api(L.EN, { a: '1' }), { ok: 1 }); assert.strictEqual(k, 3);
     await assert.rejects(L.apiClient({ fetch: async () => ({ ok: false, status: 404 }), gap: 0, wait: 1 })(L.EN, {}), /404/);
   });
+  await t('api honors Retry-After and keeps going', async () => {
+    let k = 0; const f = async () => (++k < 3 ? { ok: false, status: 429, headers: { get: () => '0' } } : { ok: true, status: 200, json: async () => ({ ok: 2 }) });
+    assert.deepStrictEqual(await L.apiClient({ fetch: f, gap: 0, wait: 1 })(L.EN, {}), { ok: 2 }); assert.strictEqual(k, 3);
+  });
+  await t('uaFor adds contact only when given', () => { assert.ok(!/github/.test(L.uaFor(''))); assert.ok(/github\.com\/x\/y/.test(L.uaFor('https://github.com/x/y'))); });
   await t('api sends a generic user agent only', async () => {
     let h; await L.apiClient({ fetch: async (u, i) => { h = i.headers; return { ok: true, status: 200, json: async () => ({}) }; }, gap: 0 })(L.EN, {});
     assert.ok(!/frenchfries|taloric|@/i.test(JSON.stringify(h)));
@@ -52,9 +57,9 @@ const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error
 
   // 가짜 위키백과
   const pageLinksByTitle = {
-    'Wikipedia:Vital articles/Level/4/Technology': ['Alpha', 'Beta', 'Gamma'],
-    'Wikipedia:Vital articles/Level/4/Mathematics': ['Delta', 'Alpha'],
-    'Wikipedia:Vital articles/Level/5/Technology/Computing': ['Epsilon', 'Zeta', 'Beta']
+    'Wikipedia:Vital articles/Level 4/Technology': ['Alpha', 'Beta', 'Gamma'],
+    'Wikipedia:Vital articles/Level 4/Mathematics': ['Delta', 'Alpha'],
+    'Wikipedia:Vital articles/Level 5/Technology/Computing': ['Epsilon', 'Zeta', 'Beta']
   };
   const koOf = { Alpha: '알파', Beta: '베타', Delta: '델타', Epsilon: '엡실론', Zeta: '제타' };   // Gamma 는 한국어판 없음
   const views = { 알파: 500, 베타: 300, 델타: 100, 엡실론: 900, 제타: 50 };
@@ -62,7 +67,7 @@ const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error
   const fake = async (url) => {
     const u = new URL(url), p = Object.fromEntries(u.searchParams), ko = u.hostname === 'ko.wikipedia.org';
     if (!ko && p.list === 'allpages') {
-      const lv = /Level\/(\d)\//.exec(p.apprefix)[1], all = Object.keys(pageLinksByTitle).filter((k) => k.includes('Level/' + lv + '/'));
+      const lv = /Level (\d)\//.exec(p.apprefix)[1], all = Object.keys(pageLinksByTitle).filter((k) => k.includes('Level ' + lv + '/')).concat(lv === '4' ? ['Wikipedia:Vital articles/Level 4/Article alerts', 'Wikipedia:Vital articles/Level 4/Removed'] : []);
       if (!p.apcontinue && all.length > 1) return J({ query: { allpages: [{ title: all[0] }] }, continue: { apcontinue: 'x' } });
       return J({ query: { allpages: p.apcontinue ? all.slice(1).map((title) => ({ title })) : all.map((title) => ({ title })) } });
     }

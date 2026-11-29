@@ -33,6 +33,7 @@ async function run(opt, deps) {
   const rows = [];
   for (const level of opt.levels) {
     let pages = await L.vitalPages(api, level);
+    if (!pages.length) throw new Error('Vital articles Level ' + level + ' 쪽을 하나도 못 찾았어요(주소 규칙이 바뀌었을 수 있어요)');
     if (opt.maxPages) pages = pages.slice(0, opt.maxPages);
     log('Level ' + level + ': 쪽 ' + pages.length + '개');
     for (const p of pages) {
@@ -41,6 +42,7 @@ async function run(opt, deps) {
     }
   }
   const enUniq = Array.from(new Set(rows.map((r) => r.en)));
+  if (!enUniq.length) throw new Error('후보 글이 0개예요. 계획을 만들지 않아요');
   log('영어 제목 ' + enUniq.length + '개 → 한국어판 찾는 중');
   const ko = await L.koTitles(api, enUniq);
   const withKo = rows.filter((r) => ko.has(r.en)).map((r) => ({ ...r, ko: ko.get(r.en) }));
@@ -84,7 +86,50 @@ function summaryMd(plan) {
   return L2.join('\n') + '\n';
 }
 
+// 점검용: 위키백과가 실제로 무엇을 돌려주는지 앞부분만 찍는다(--probe)
+// 속도 점검: 요청을 일정 간격으로 보내며 응답 코드와 소요 시간을 찍는다
+async function rate() {
+  const t0 = Date.now();
+  for (let i = 0; i < 12; i++) {
+    const s = Date.now();
+    const u = i % 2 ? 'https://en.wikipedia.org/w/api.php?action=query&format=json&list=allpages&apnamespace=4&apprefix=Vital%20articles%2FLevel%205%2F&aplimit=5&maxlag=5' : 'https://ko.wikipedia.org/w/api.php?action=query&format=json&prop=pageviews&titles=%EC%88%98%ED%95%99&maxlag=5';
+    try {
+      const r = await fetch(u, { headers: { 'user-agent': L.UA } });
+      console.log('## rate ' + i + ' ' + r.status + ' ' + (Date.now() - s) + 'ms retry-after=' + (r.headers.get('retry-after') || '-') + ' ' + (await r.text()).slice(0, 100).replace(/\n/g, ' '));
+    } catch (e) { console.log('## rate ' + i + ' 오류 ' + e.message); }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  console.log('## rate 끝 ' + (Date.now() - t0) + 'ms');
+}
+
+async function probe() {
+  const api = L.apiClient({ gap: 300 });
+  const show = async (label, base, params) => { try { const j = await api(base, params); console.log('## ' + label + '\n' + JSON.stringify(j).slice(0, 1200)); } catch (e) { console.log('## ' + label + ' 실패: ' + e.message); } };
+  await show('allpages L4 (ns 4)', L.EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level/4', aplimit: '10' });
+  await show('allpages L4/ (ns 4)', L.EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: 'Vital articles/Level/4/', aplimit: '10' });
+  await show('prefixsearch', L.EN, { action: 'query', list: 'prefixsearch', pssearch: 'Wikipedia:Vital articles/Level/4', pslimit: '10' });
+  await show('links of Level/4', L.EN, { action: 'query', generator: 'links', titles: 'Wikipedia:Vital articles/Level/4', gpllimit: '15', gplnamespace: '4' });
+  for (const [pre, red] of [['Vital articles/Level/4/', 'nonredirects'], ['Vital articles/Level 4/', 'nonredirects'], ['Vital articles/Level 4', 'all'], ['Vital articles/Level/4/', 'redirects']]) {
+    try {
+      const r = await api(L.EN, { action: 'query', list: 'allpages', apnamespace: '4', apprefix: pre, aplimit: '500', apfilterredir: red });
+      const ps = (r.query && r.query.allpages || []).map((x) => x.title.replace('Wikipedia:Vital articles/', ''));
+      console.log('## prefix "' + pre + '" ' + red + ': ' + ps.length + '개' + (r.continue ? '+' : '') + '\n' + ps.slice(0, 25).join(' | '));
+    } catch (e) { console.log('## prefix ' + pre + ' 실패 ' + e.message); }
+  }
+  try {
+    const pages = await L.vitalPages(api, 4);
+    console.log('## vitalPages(4): ' + pages.length + '개\n' + pages.slice(0, 60).join('\n'));
+    const one = pages.find((x) => /Level\/4\/Technology$/.test(x)) || pages[2];
+    const links = await L.pageLinks(api, one);
+    console.log('## pageLinks(' + one + '): ' + links.length + '개\n' + links.slice(0, 20).join(', '));
+  } catch (e) { console.log('## vitalPages 실패: ' + e.message); }
+  await show('ko pageviews', L.KO, { action: 'query', prop: 'pageviews', pvipdays: '5', titles: '수학|물리학' });
+  await show('ko extracts', L.KO, { action: 'query', prop: 'extracts', explaintext: '1', exlimit: 'max', exintro: '1', titles: '수학|물리학' });
+}
+
 async function main() {
+  if (process.argv.includes('--rate')) return rate();
+  if (process.argv.includes('--probe')) return probe();
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const opt = { levels: String(arg('--levels', '4,5')).split(',').map(Number).filter((x) => x === 4 || x === 5), full: Number(arg('--full', 10000)), lead: Number(arg('--lead', 10000)), sample: Number(arg('--sample', 300)), maxPages: Number(arg('--max-pages', 0)) || 0 };
   const out = arg('--out', 'wiki-plan');
