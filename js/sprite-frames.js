@@ -4,8 +4,8 @@
 (function (root) {
   var DATA = {
     COL: {"Y": "#3d4a42", "C": "#54c7b5", "M": "#91dda1", "N": "#78d7ff", "V": "#9b6a3a", "O": "#467e96", "Q": "#f5b301", "S": "#4cb0a9", "D": "#8f6bff", "T": "#ff8a3d", "W": "#2b3a8f"},
-    TICKS: {"search": 2, "think": 3, "code": 2, "sound": 2, "morning": 5, "night": 6},
-    STILL: {"search": 1, "think": 1, "code": 3, "sound": 1, "morning": 1, "night": 0},
+    TICKS: {"search": 2, "think": 3, "code": 2, "sound": 2, "morning": 5, "night": 6, "ding": 3},
+    STILL: {"search": 1, "think": 1, "code": 3, "sound": 1, "morning": 1, "night": 0, "ding": 0},
     FRAMES: {
       search: [
         ["...GGG....GGG...", "...GGG....GGG...", "....KG....GK....", "GGLLKGGGGGGKLLGG", "G.YYY.KKKKKKKKKG", "GYCCMYLLLLLKGGGG", ".YNCMY....LKG...", ".YNCMY....LKG...", "..YYYVB...LKG...", "...GKLV...LKG...", "GGGGKLLVLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
@@ -38,6 +38,10 @@
       night: [
         ["DD.GGG...QGGG.QQ", ".D.GGG.WW.GGGQ..", ".DD.KGWWWWGK..QQ", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL.BB.LKG...", "...GKL..B.LKG...", "...GKL.B..LKG...", "...GKL.BB.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
         ["DD.GGGQ...GGG.QQ", ".D.GGG.WW.GGGQ..", ".DD.KGWWWWGK..QQ", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL....LKG...", "...GKL....LKG...", "...GKL.BB.LKG...", "...GKL....LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
+      ],
+      ding: [
+        [".Q.GGG....GGGGG.", "QQQGGG....GGG.GG", "QQQLKG....GKLLGG", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL..B.LKG...", "...GKL..B.LKG...", "...GKL....LKG...", "...GKL..B.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
+        [".Q.GGG....GGG.GG", "QQQGGG....GGG.GG", "QQQLKG....GKLLGG", "GGLLKGGGGGGKLLGG", "GGKKKKKKKKKKKKKG", "GGGGKLLLLLLKGGGG", "...GKL..B.LKG...", "...GKL..B.LKG...", "...GKL....LKG...", "...GKL..B.LKG...", "GGGGKLLLLLLKGGGG", "GGKKKKKKKKKKKKKG", "GGGGKGGGGGGKGGGG", "...GKG....GKG...", "...GKG....GKG...", "...GGG....GGG..."],
       ],
     }
   };

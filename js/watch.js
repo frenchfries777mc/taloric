@@ -52,7 +52,21 @@
   }
 
   // ---- 단추와 배지 ----
+  var lastCount = null;   // 직전에 그린 안 읽은 알림 수(처음 그릴 때는 null이라 띵 하지 않는다)
+  // 새 알림이 늘면 캐릭터가 손을 흔들며 「띵!」: 왼쪽 아래에 잠깐 떴다가 사라진다. 누르면 알림 창이 열린다.
+  function ding(n) {
+    var S = window.TaloricSprite; if (!S || document.hidden) return;
+    var old = $('dingToast'); if (old) old.remove();
+    var t = el('button', 'ding-toast'); t.type = 'button'; t.id = 'dingToast'; t.setAttribute('role', 'status');
+    var av = el('span', 'spr sm'); t.appendChild(av); t.appendChild(el('span', null, '띵! 알림 ' + n + '개'));
+    S.mount(av, function () { return 'ding'; }, 2);
+    var gone = setTimeout(function () { t.remove(); }, 6000);
+    t.addEventListener('click', function () { clearTimeout(gone); t.remove(); if (panel.hidden) openPanel(); });
+    document.body.appendChild(t);
+  }
   function paintBadge(n) {
+    if (lastCount !== null && n > lastCount) ding(n);
+    lastCount = n;
     badge.hidden = !n;
     badge.textContent = n > 9 ? '9+' : String(n || '');
     btn.setAttribute('aria-label', n ? '감시와 알림, 안 읽은 알림 ' + n + '개' : '감시와 알림');
@@ -86,7 +100,7 @@
     available = false;
     btn.hidden = true;
     closePanel();
-    paintBadge(0);
+    paintBadge(0); lastCount = null;
     clearInterval(timers.badge);
     watches = []; notifs = [];
   }
