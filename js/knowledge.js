@@ -9,7 +9,7 @@
   function enabled() { return !!cfgUrl(); }
 
   // 링크로 쓰는 주소: 이 사이트와 한국어 위키백과 글(https://ko.wikipedia.org/wiki/…)만. 다른 주소나 javascript: 는 버린다.
-  var URL_OK = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$)/;
+  var URL_OK = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/;
   function safeUrl(u) { return URL_OK.test(String(u || '')) ? String(u) : ''; }
   // 라이선스 이름은 짧은 글자만(예: "CC BY-SA 4.0")
   function safeLicense(l) { return /^[A-Za-z0-9가-힣 .,\-]{1,40}$/.test(String(l || '')) ? String(l) : ''; }
@@ -32,11 +32,12 @@
     return { text: out, n: n };
   }
 
-  // 출처 종류(카드의 아이콘): wp 위키백과, game 게임 소개·게임 위키 글, tool 도구 소개, site 그 밖의 사이트 위키·안내
+  // 출처 종류(카드의 아이콘): wp 위키백과, doc 코딩 문서(MDN·React), game 게임 소개·게임 위키 글, tool 도구 소개, site 그 밖의 사이트 위키·안내
   var GAME_IDS = /^wiki\/(stickseum|crownenvoy|tumblecrown|vowkeep|isleport|dummyparty|gatecrash|beaconfall|seumarena)\//;
   function kindOf(r, url) {
     if (/^https:\/\/ko\.wikipedia\.org\//.test(url)) return 'wp';
     if (/^https:\/\/opendict\.korean\.go\.kr\//.test(url)) return 'dict';
+    if (/^https:\/\/(developer\.mozilla\.org|ko\.react\.dev)\//.test(url)) return 'doc';
     var cat = String(r.category || ''), id = String(r.id || r.doc_id || '');
     if (cat === '게임' || /^game\//.test(id) || GAME_IDS.test(id)) return 'game';
     if (cat === '사이트 안내' && /\/tools\//.test(url)) return 'tool';
