@@ -399,3 +399,6 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .adm-prog.plan { accent-color: var(--warn); }
 .adm-prog.stop { accent-color: var(--err); }
 @media (max-width: 560px) { .adm-kv { grid-template-columns: 1fr; } .adm-kv dd { margin-bottom: 4px; } }
+
+/* 내 활동 기록을 참고한 답 아래 한 줄 */
+.act-note { margin-top: 6px; font-size: 12px; color: var(--muted, #888); }
