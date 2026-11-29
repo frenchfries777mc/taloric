@@ -392,8 +392,10 @@ export default {
     try {
       const vec = await embed(env, q);
       const rows = await match(env, vec, FETCH_ROWS);
-      const results = pick(rows, { minScore: engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45), lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
-      const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, model: ENGINES[engineOf(env)].model };
+      const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
+      const results = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+      // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
+      const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, min: Math.round(minScore * 1000) / 1000, model: ENGINES[engineOf(env)].model };
       // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
       if (b.memory === true && req.headers.get('authorization')) {
         try {

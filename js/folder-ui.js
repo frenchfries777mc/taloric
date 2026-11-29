@@ -184,7 +184,7 @@
   }
 
   function handle(c) {
-    var ac = new AbortController(), node = null, text = '', found = null, status = null, cat = 'wiki', mem = false, searchDone = false;
+    var ac = new AbortController(), node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false;
     running = { abort: ac, c: c };
     App.setBusy(true);
     var ui = {
@@ -227,18 +227,22 @@
           if (!text.trim() && !docs) node.remove();
           else {
             // 출처 칩을 보여 줄 때는 AI가 답 끝에 적은 "출처:" 줄을 지운다(겹쳐 보이지 않게)
+            var declined = !!(window.TaloricKnowledge && text.length <= 200 && TaloricKnowledge.declines(text));   // 짧게 "모르겠어요"라고 한 답(근거 보기가 "자료가 부족하다고 답함"으로 알린다)
             if (found && window.TaloricKnowledge && TaloricKnowledge.declines(text)) found = null;   // 모른다고 답했으면 출처 칩을 붙이지 않는다
             if (found && window.TaloricKnowledge) text = TaloricKnowledge.stripSources(text);
             App.renderBot(node.firstChild, text);
             node.firstChild.hidden = !text.trim();
             if (docs) TaloricArtifact.sync(node, P.files, true);
             if (!found && !docs && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
-            App.persistBot(c, text, found, docs); if (found && App.addSources) App.addSources(node, found);
+            var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text }) : null;
+            App.persistBot(c, text, found, docs, ev); if (found && App.addSources) App.addSources(node, found);
+            if (ev && App.addEvidence) App.addEvidence(node, ev);
           }
         }
-        node = null; text = ''; found = null;
+        node = null; text = ''; found = null; evFound = null;
       },
       sources: function (s) { found = s; },
+      evidence: function (f) { evFound = f; },
       approve: approve, wrote: wrote
     };
     return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal }).then(function () {}, function (e) {
