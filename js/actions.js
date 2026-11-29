@@ -18,6 +18,10 @@
     'watch.create':     { risk: 'cost',      approve: true,  undo: true,  days: 30, title: '감시 만들기' },
     'watch.delete':     { risk: 'delete',    approve: true,  undo: true,  days: 30, title: '감시 지우기' },
     'watch.state':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '감시 멈춤·다시 시작' },
+    'sched.create':     { risk: 'cost',      approve: true,  undo: true,  days: 30, title: '예약 만들기', local: true },   // 활동 기록 서버 표는 건드리지 않고 이 브라우저에만 남긴다
+    'sched.update':     { risk: 'low',       approve: false, undo: true,  days: 30, title: '예약 고치기', local: true },
+    'sched.delete':     { risk: 'delete',    approve: true,  undo: true,  days: 30, title: '예약 지우기', local: true },
+    'sched.state':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '예약 쉬기·다시 켜기', local: true },
     'site.subscribe':   { risk: 'cost',      approve: true,  undo: true,  days: 30, title: '사이트 소식 받기' },
     'site.unsubscribe': { risk: 'low',       approve: false, undo: true,  days: 30, title: '사이트 소식 끄기' },
     'memory.add':       { risk: 'low',       approve: false, undo: true,  days: 7,  title: '기억 추가' },

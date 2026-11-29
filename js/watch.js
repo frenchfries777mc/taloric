@@ -16,7 +16,8 @@
       notifsEl = $('wNotifs'), listEl = $('wList'), readAll = $('wReadAll'), proactive = $('wProactive');
   if (!btn || !panel) return;
 
-  var available = false, watches = [], notifs = [], timers = { badge: null, panel: null };
+  var available = false, watches = [], notifs = [], timers = { badge: null, panel: null }, tab = 'watch';
+  var TABS = ['watch', 'sched', 'inbox'];
 
   function db() { return A.client(); }
   function signedIn() { return !!A.state().signedIn; }
@@ -61,7 +62,7 @@
     var av = el('span', 'spr sm'); t.appendChild(av); t.appendChild(el('span', null, '띵! 알림 ' + n + '개'));
     S.mount(av, function () { return 'ding'; }, 2);
     var gone = setTimeout(function () { t.remove(); }, 6000);
-    t.addEventListener('click', function () { clearTimeout(gone); t.remove(); if (panel.hidden) openPanel(); });
+    t.addEventListener('click', function () { clearTimeout(gone); t.remove(); if (panel.hidden) openPanel('inbox'); else showTab('inbox'); });
     document.body.appendChild(t);
   }
   function paintBadge(n) {
@@ -69,7 +70,8 @@
     lastCount = n;
     badge.hidden = !n;
     badge.textContent = n > 9 ? '9+' : String(n || '');
-    btn.setAttribute('aria-label', n ? '감시와 알림, 안 읽은 알림 ' + n + '개' : '감시와 알림');
+    var ib = $('wInboxBadge'); if (ib) { ib.hidden = !n; ib.textContent = n > 9 ? '9+' : String(n || ''); }
+    btn.setAttribute('aria-label', n ? '감시와 예약, 안 읽은 알림 ' + n + '개' : '감시와 예약');
   }
 
   function refreshBadge() {
@@ -98,7 +100,7 @@
 
   function reset() {
     available = false;
-    btn.hidden = true;
+    btn.hidden = true;   // 로그인 전 자물쇠 표시는 js/locked.js 가 맡는다(여기서 숨겨도 거기서 다시 보여 준다)
     closePanel();
     paintBadge(0); lastCount = null;
     clearInterval(timers.badge);
@@ -119,7 +121,7 @@
       var n = r.data[0];
       try { localStorage.setItem(DAY_KEY, today()); } catch (e) { /* 무시 */ }
       var site = n.kind === 'site';
-      T.botSay(site ? '사이트 소식' : '감시 알림', (site ? '구독한 소식이 올라왔어요.' : '지켜보던 페이지에서 알려 드릴 게 있어요.') + '\n\n' + n.title + '\n' + n.body + (safeHttp(n.url) ? '\n(' + host(n.url) + ')' : '') + '\n\n"감시와 알림"에서 자세히 볼 수 있어요.');
+      T.botSay(site ? '사이트 소식' : '감시 알림', (site ? '구독한 소식이 올라왔어요.' : '지켜보던 페이지에서 알려 드릴 게 있어요.') + '\n\n' + n.title + '\n' + n.body + (safeHttp(n.url) ? '\n(' + host(n.url) + ')' : '') + '\n\n"감시와 예약"에서 자세히 볼 수 있어요.');
     }).catch(function () { /* 조용히 넘어간다 */ });
   }
 
@@ -129,7 +131,8 @@
     readAll.hidden = !notifs.some(function (n) { return !n.read_at; });
     if (!notifs.length) { notifsEl.appendChild(el('li', 'wp-empty', '아직 알림이 없어요. 감시를 만들면 첫 확인 결과가 여기에 와요.')); return; }
     notifs.forEach(function (n) {
-      var li = el('li', 'wp-item' + (n.read_at ? '' : ' unread') + (n.kind === 'unreadable' ? ' warn' : ''));
+      var li = el('li', 'wp-item' + (n.read_at ? '' : ' unread') + (n.kind === 'unreadable' || n.kind === 'schedule_fail' ? ' warn' : ''));
+      if (n.kind === 'schedule' || n.kind === 'schedule_fail') li.insertBefore(el('p', 'wp-kind', n.kind === 'schedule' ? '⏰ 예약 결과' : '⏰ 예약'), null);
       li.appendChild(el('p', 'wp-title', n.title));
       if (n.body) li.appendChild(el('p', 'wp-body', n.body));
       var meta = el('p', 'wp-meta');
@@ -141,6 +144,17 @@
         meta.appendChild(a);
       }
       li.appendChild(meta);
+      if (n.kind === 'schedule' && n.run_id && window.TaloricSched) {
+        var row = el('div', 'wp-actions'), o = el('button', 'wp-btn', '대화로 열기'); o.type = 'button';
+        o.addEventListener('click', function () {
+          window.TaloricSched.openRun(n.run_id, n.title).then(function (done) {
+            if (!done) return;
+            if (!n.read_at) db().then(function (c) { return c.rpc('taloric_mark_read', { p_ids: [n.id] }); }).then(function () { n.read_at = new Date().toISOString(); refreshBadge(); renderNotifs(); }).catch(function () { /* 다음에 다시 */ });
+            closePanel();
+          });
+        });
+        row.appendChild(o); li.appendChild(row);
+      }
       notifsEl.appendChild(li);
     });
   }
@@ -227,19 +241,27 @@
     return db().then(function (c) {
       return Promise.all([
         c.from('taloric_watches').select(WATCH_COLS).order('created_at', { ascending: false }),
-        c.from('taloric_notifications').select('id,kind,title,body,url,created_at,read_at').order('created_at', { ascending: false }).limit(50)
+        c.from('taloric_notifications').select('id,kind,title,body,url,created_at,read_at,run_id').order('created_at', { ascending: false }).limit(50)
       ]);
     }).then(function (rs) {
       if (rs[0].error || rs[1].error) { say('목록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.', true); return; }
       watches = rs[0].data || []; notifs = rs[1].data || [];
       renderWatches(); renderNotifs();
+      document.dispatchEvent(new CustomEvent('watch:loaded'));
       paintBadge(notifs.filter(function (n) { return !n.read_at; }).length);
     }).catch(function () { say('목록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.', true); });
   }
 
   // ---- 열고 닫기 ----
-  function openPanel() {
+  function showTab(name) {
+    tab = TABS.indexOf(name) >= 0 ? name : 'watch';
+    panel.setAttribute('data-tab', tab);
+    TABS.forEach(function (t) { var b = $('wTab' + t.charAt(0).toUpperCase() + t.slice(1)); if (b) { b.setAttribute('aria-selected', String(t === tab)); b.tabIndex = t === tab ? 0 : -1; } });
+    document.dispatchEvent(new CustomEvent('watch:tab', { detail: { tab: tab } }));
+  }
+  function openPanel(name) {
     if (!available) return;
+    showTab(typeof name === 'string' ? name : tab);
     var scrim = $('scrim');
     if (scrim && !scrim.hidden) scrim.click();      // 모바일 서랍을 닫는다
     panel.hidden = false;
@@ -257,6 +279,8 @@
     clearInterval(timers.panel);
   }
 
+  TABS.forEach(function (t) { var b = $('wTab' + t.charAt(0).toUpperCase() + t.slice(1)); if (b) b.addEventListener('click', function () { showTab(t); }); });
+  showTab('watch');
   btn.addEventListener('click', function () { if (panel.hidden) openPanel(); else closePanel(); });
   closeBtn.addEventListener('click', function () { closePanel(); btn.focus(); });
   document.addEventListener('keydown', function (e) {
@@ -306,5 +330,6 @@
 
   // ---- 로그인 상태 따라가기 ----
   A.onChange(function (s) { if (s.signedIn) probe(); else reset(); });
+  window.TaloricWatch = { open: function (name) { if (available) openPanel(name || 'watch'); return available; }, tab: showTab, reload: load, close: closePanel };
   if (signedIn()) probe();
 })();
