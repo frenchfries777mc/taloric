@@ -1,0 +1,19 @@
+name = "taloric-knowledge"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Workers AI 바인딩: 질문을 숫자(임베딩)로 바꾸는 데 쓴다. 토큰은 필요 없다.
+[ai]
+binding = "AI"
+
+[vars]
+SUPABASE_URL = "https://kebsbuvuutilitwlvxzv.supabase.co"
+# 이 점수 아래의 조각은 버린다(1.0 = 똑같음). 평가 질문으로 맞춘 뒤 고친다.
+MIN_SCORE = "0.45"
+# 한 사람(주소)이 1분에 보낼 수 있는 검색 수
+RATE_PER_MIN = "30"
+# Taloric 이 올라가는 주소가 frenchfries777.com 이나 github.io 가 아니면 쉼표로 구분해서 넣는다
+# ALLOW_ORIGINS = "https://taloric.example"
+
+# 비밀 값은 여기에 쓰지 않는다. 올리기 전에 한 번만:
+#   wrangler secret put SUPABASE_SERVICE_KEY
