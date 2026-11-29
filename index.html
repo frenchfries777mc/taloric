@@ -208,6 +208,12 @@
           <p>폴더를 고치거나 파일을 만드는 것처럼 큰 부탁은, 시작하기 전에 "이렇게 이해했어요"를 먼저 보여 드리고 [맞아요]를 받아요. 짧은 질문과 대화에는 나오지 않아요. 이 확인은 AI를 부르지 않는 간단한 규칙으로 해서 돈이 들지 않아요.</p>
           <div class="row"><div class="t"><b>큰 부탁은 먼저 확인하기</b><span id="intentNote"></span></div><button class="sw" id="intentSw" type="button" role="switch" aria-checked="true" aria-label="큰 부탁은 먼저 확인하기"></button></div>
         </section>
+        <section class="pane" id="paneFeedback" data-title="답변 평가" role="tabpanel">
+          <h4>답변 평가</h4>
+          <p>로그인하면 답 아래에 👍/👎가 보여요. 평가를 남기면 <b>평가, 그 질문 한 줄(최대 300자), AI가 읽은 자료 번호와 점수</b>가 내 계정으로 서버에 저장돼요. 연락처, 긴 번호, 비밀번호가 보이는 질문은 빼고 저장해요. <b>대화 전체와 답 내용은 보내지 않아요.</b> 답을 더 낫게 만드는 데만 쓰고 다른 사람에게 보이지 않아요. 언제든 끄거나 지울 수 있어요.</p>
+          <div class="row"><div class="t"><b>평가 보내기</b><span id="fbNote"></span></div><button class="sw" id="fbSw" type="button" role="switch" aria-checked="true" aria-label="평가 보내기"></button></div>
+          <div class="row"><div class="t"><b>내가 남긴 평가 지우기</b><span id="fbCount"></span></div><button class="btn danger" id="fbClear" type="button">지우기</button></div>
+        </section>
       </div>
     </div>
   </div>
@@ -227,6 +233,7 @@
 <script src="js/knowledge.js" defer></script>
 <script src="js/evidence.js" defer></script>
 <script src="js/panel.js" defer></script>
+<script src="js/feedback.js" defer></script>
 <script src="js/activity.js" defer></script>
 <script src="js/local-model.js" defer></script>
 <script src="js/memory.js" defer></script>

@@ -6,6 +6,7 @@
 // 공개 글(visibility = public)만 돌려주고, 서비스 키는 이 Worker 안에만 있다.
 // 기억(/memory, 선택 변수 MEM_MIN_SCORE 기본 0.55, SUPABASE_PUBLISHABLE_KEY): 로그인 토큰을 Supabase 에 물어 확인한 사용자 번호로만 읽고 쓴다(요청 본문의 사용자 번호는 쓰지 않는다).
 // 기억 정리(/memory/compact/*): 60개가 가득 차면 브라우저가 AI(Haiku)를 1번 불러 오래된 기억을 합칠 묶음을 받아 오고, 이 Worker 가 다시 거른 뒤 DB 함수(kb_mem_compact)로 한 번에 적용한다. 원본은 30일 보관(되돌리기). 고정·직접 고친 기억은 건드리지 않는다.
+// 답변 평가(/feedback): 로그인 사용자의 👍/👎 한 표(답 하나에 한 표)와 이유, 질문 한 줄(300자, 연락처·번호·비밀 값이 보이면 질문은 저장하지 않음), 읽은 자료 번호와 점수를 저장한다. 대화 전체와 답 내용은 받지 않는다. 사용자가 공유를 끄면(kb_feedback_settings.share) 받지 않고, 하루 200표까지만 받는다.
 // 관리자 대시보드(/admin/overview, 읽기 전용, 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 ADMIN_USER_IDS 에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
 // 이 파일 하나로 올라가게 두었다(대시보드에 붙여 넣어도 된다).
 const ENGINES = {
@@ -275,6 +276,71 @@ const compactFail = (req, e) => {
   throw e;
 };
 
+// ---- 답변 평가 ----
+const FB_REASONS = ['wrong', 'source', 'long', 'declined', 'other'], FB_STATES = ['ok', 'none', 'declined', 'failed'], FB_PER_DAY = 200, FB_Q = 300;
+const FB_ANSWER = /^[A-Za-z0-9_-]{4,40}$/;
+const unit = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1 ? Math.round(v * 1000) / 1000 : null);
+// 질문 글: 연락처, 긴 숫자, 비밀 값이 보이면 질문은 저장하지 않는다(null). 아니면 공백을 정리하고 300자까지.
+export function cleanQuestion(raw) {
+  if (typeof raw !== 'string') return null;
+  const t = raw.replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  if (EMAIL.test(t) || SECRET_WORDS.test(t) || SECRET_SHAPES.test(t) || /https?:\/\/[^\s/]*:[^\s/]*@/.test(t)) return null;
+  if ((t.match(/\d[\d ().-]{6,}\d/g) || []).some((r) => r.replace(/\D/g, '').length >= 9)) return null;
+  return [...t].slice(0, FB_Q).join('');
+}
+// 읽은 자료: 번호(글 id, 제어 문자·꺾쇠·따옴표 뺀 120자 이하)와 점수만 5개까지
+export function cleanCited(arr) {
+  return (Array.isArray(arr) ? arr : []).slice(0, 5).map((c) => {
+    const id = c && typeof c.id === 'string' ? c.id.replace(/[\u0000-\u001f\u007f<>"'\\]+/g, '').trim().slice(0, 120) : '';
+    return id ? { id, score: unit(c.score) } : null;
+  }).filter(Boolean);
+}
+// 본문 → DB 줄. 올바르지 않으면 null.
+export function feedbackRow(uid, b) {
+  if (!b || typeof b.answer !== 'string' || !FB_ANSWER.test(b.answer) || (b.vote !== 1 && b.vote !== -1)) return null;
+  const reason = b.vote === -1 && FB_REASONS.includes(b.reason) ? b.reason : null;
+  return { user_id: uid, answer_id: b.answer, vote: b.vote, reason, question: cleanQuestion(b.question), state: FB_STATES.includes(b.state) ? b.state : null, top_score: unit(b.top), min_score: unit(b.min), cited: cleanCited(b.cited), updated_at: new Date().toISOString() };
+}
+async function fbShare(env, uid) {
+  const r = await rest(env, 'kb_feedback_settings?user_id=eq.' + uid + '&select=share');
+  return !(r && r[0] && r[0].share === false);   // 행이 없으면 기본 켜짐
+}
+async function feedbackApi(req, env, parts) {
+  const uid = await authUser(req, env);
+  if (!uid) return reply(req, { error: 'auth' }, 401);
+  const m = req.method, sub = parts[1] || '';
+  if (parts.length === 1 && m === 'GET') {
+    const [share, rows] = await Promise.all([fbShare(env, uid), rest(env, 'kb_feedback?user_id=eq.' + uid + '&select=id&limit=5000')]);
+    return reply(req, { share, count: (rows || []).length });
+  }
+  if (sub === 'settings' && parts.length === 2 && m === 'PUT') {
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    if (typeof b.share !== 'boolean') return reply(req, { error: 'bad' }, 400);
+    await rest(env, 'kb_feedback_settings?on_conflict=user_id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ user_id: uid, share: b.share, updated_at: new Date().toISOString() }] });
+    return reply(req, { share: b.share });
+  }
+  if (parts.length === 1 && m === 'POST') {
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    const row = feedbackRow(uid, b);
+    if (!row) return reply(req, { error: 'bad' }, 400);
+    if (!(await fbShare(env, uid))) return reply(req, { error: 'off' }, 403);
+    const day = await rest(env, 'kb_feedback?user_id=eq.' + uid + '&created_at=gte.' + encodeURIComponent(new Date(Date.now() - 86400000).toISOString()) + '&select=id&limit=' + (FB_PER_DAY + 1));
+    if ((day || []).length >= FB_PER_DAY) return reply(req, { error: 'day', message: '오늘 남길 수 있는 평가를 다 썼어요.' }, 429);
+    await rest(env, 'kb_feedback?on_conflict=user_id,answer_id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: [row] });
+    return reply(req, { ok: true, vote: row.vote, reason: row.reason }, 201);
+  }
+  if (parts.length === 1 && m === 'DELETE') {   // 내 평가 전부 지우기
+    await rest(env, 'kb_feedback?user_id=eq.' + uid, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+    return reply(req, { ok: true, count: 0 });
+  }
+  if (parts.length === 2 && FB_ANSWER.test(sub) && m === 'DELETE') {   // 한 답의 평가 취소
+    await rest(env, 'kb_feedback?user_id=eq.' + uid + '&answer_id=eq.' + encodeURIComponent(sub), { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+    return reply(req, { ok: true });
+  }
+  return reply(req, { error: 'not found' }, 404);
+}
+
 // ---- 관리자 대시보드 (읽기 전용) ----
 export const adminIds = (env) => String((env && env.ADMIN_USER_IDS) || '').split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter((x) => UUID.test(x));
 const MB_ = 1048576;
@@ -307,6 +373,14 @@ export function shapeOverview(raw, env) {
   else out.eval = null;
   const pick2 = (o, keys) => { if (!o || typeof o !== 'object') return null; const r = {}; keys.forEach((k) => { r[k] = n0(o[k]); }); return r; };
   out.memory = pick2(raw.memory, ['users_on', 'users_with_items', 'items', 'auto_items']);
+  if (out.memory && raw.memory && raw.memory.compactions != null) Object.assign(out.memory, pick2(raw.memory, ['compactions', 'compactions_7d', 'undone', 'archived', 'compact_micro']));
+  const fb = raw.feedback && typeof raw.feedback === 'object' ? raw.feedback : null;
+  out.feedback = fb ? {
+    ...pick2(fb, ['users', 'total', 'up', 'down', 'week_up', 'week_down', 'share_off']),
+    reasons: Object.fromEntries(FB_REASONS.map((k) => [k, n0(fb.reasons && fb.reasons[k])])),
+    states: Object.fromEntries(FB_STATES.map((k) => [k, { up: n0(fb.states && fb.states[k] && fb.states[k].up), down: n0(fb.states && fb.states[k] && fb.states[k].down) }])),
+    weak: (Array.isArray(fb.weak) ? fb.weak : []).slice(0, 5).map((w) => ({ id: String((w && w.id) || '').replace(/[\u0000-\u001f]+/g, ' ').slice(0, 120), down: n0(w && w.down), up: n0(w && w.up) }))
+  } : null;
   out.watcher = pick2(raw.watcher, ['users', 'watches', 'active', 'paused', 'unreadable', 'notifications', 'unread']);
   out.usage = pick2(raw.usage, ['today_calls', 'today_micro', 'month_calls', 'month_micro']);
   return out;
@@ -606,9 +680,10 @@ export default {
     const isMemory = parts[0] === 'memory';
     const isAdmin = parts[0] === 'admin';
     const isPanel = parts.length === 1 && parts[0] === 'panel';
-    if (!isMemory && !isAdmin && !isPanel && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
-    if (!isMemory && !isAdmin && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    const isFeedback = parts[0] === 'feedback';
+    if (!isMemory && !isAdmin && !isPanel && !isFeedback && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isAdmin && !isFeedback && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
@@ -623,6 +698,9 @@ export default {
     }
     if (isMemory) {
       try { return await memoryApi(req, env, parts); } catch (e) { return reply(req, { error: 'memory' }, 502); }
+    }
+    if (isFeedback) {
+      try { return await feedbackApi(req, env, parts); } catch (e) { return reply(req, { error: 'feedback' }, 502); }
     }
 
     if (parseInt(req.headers.get('content-length') || '0', 10) > 4000) return reply(req, { error: 'big' }, 413);

@@ -241,9 +241,11 @@
             if (docs) TaloricArtifact.sync(node, P.files, true);
             if (!found && !docs && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
             var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
-            App.persistBot(c, text, found, docs, ev, act); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
+            var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
+            var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
             if (ev && App.addEvidence) App.addEvidence(node, ev);
             if (evFound && !declined && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다)
+            if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
           }
         }
         node = null; text = ''; found = null; evFound = null;
