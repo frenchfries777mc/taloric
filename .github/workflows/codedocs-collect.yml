@@ -1,0 +1,56 @@
+name: codedocs-collect
+
+# 코딩 문서(MDN 한국어, React 한국어 문서)를 GitHub 저장소에서 받아 넣을 글을 고르고 크기를 잰다("계획"). DB는 건드리지 않고 비밀 값도 쓰지 않는다.
+# 결과 표는 실행 화면의 Summary 에 나오고, 계획 파일은 codedocs-plan 브랜치에 올라간다. 사장님이 Summary 의 지문을 승인해야 넣기 단계가 돈다.
+# 검색 전용이며 학습에는 쓰지 않는다. 표기: MDN CC BY-SA 2.5(저작자 표시, 같은 조건), React CC BY 4.0(저작자 표시)
+on:
+  workflow_dispatch:
+    inputs:
+      mdn_include:
+        description: 'MDN 에서 받을 분야(쉼표로 구분)'
+        default: 'javascript,html,css,http,api'
+      react_include:
+        description: 'React 문서에서 받을 폴더(쉼표로 구분)'
+        default: 'learn,reference'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: codedocs-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/codedocs.test.js
+      - name: 문서 받기 (필요한 폴더만)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/mdn/translated-content.git /tmp/mdn
+          git -C /tmp/mdn sparse-checkout set files/ko/web
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/reactjs/ko.react.dev.git /tmp/react
+          git -C /tmp/react sparse-checkout set src/content
+          git -C /tmp/mdn rev-parse HEAD > /tmp/mdn.rev; git -C /tmp/react rev-parse HEAD > /tmp/react.rev
+      - name: 계획 만들고 크기 재기
+        env:
+          IN_MDN: ${{ inputs.mdn_include }}
+          IN_REACT: ${{ inputs.react_include }}
+        run: node knowledge/codedocs/collect.js --mdn /tmp/mdn/files/ko --mdn-include "$IN_MDN" --react /tmp/react/src/content --react-include "$IN_REACT" --out code-plan
+      - name: 계획 파일을 codedocs-plan 브랜치에 올리기
+        run: |
+          mkdir -p /tmp/planout && cp code-plan/plan.json code-plan/summary.md /tmp/mdn.rev /tmp/react.rev /tmp/planout/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan codedocs-plan
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p plan && cp /tmp/planout/* plan/
+          git add plan
+          git commit -m "codedocs plan $(date -u +%F)"
+          git push -f origin codedocs-plan

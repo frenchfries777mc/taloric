@@ -63,6 +63,16 @@ function client(o) {
       }
       return set;
     },
+    // 한 분류에 들어 있는 글의 id 집합(제목이 겹칠 수 있는 분류용)
+    async listIds(category) {
+      const set = new Set();
+      for (let from = 0; ; from += 1000) {
+        const rows = await call('kb_docs?select=id&category=eq.' + encodeURIComponent(category) + '&order=id&limit=1000&offset=' + from, { method: 'GET' });
+        rows.forEach((r) => set.add(r.id));
+        if (rows.length < 1000) break;
+      }
+      return set;
+    },
     async dbBytes() {
       const n = Number(await call('rpc/kb_db_size', { method: 'POST', body: '{}' }));
       if (!Number.isFinite(n) || n <= 0) throw new Error('DB 크기를 못 읽었어요');
