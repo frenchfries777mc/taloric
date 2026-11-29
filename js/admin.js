@@ -1,0 +1,130 @@
+/* 관리자 대시보드 (TaloricAdmin): 운영 상태를 한 곳에 모아 보여 주는 읽기 전용 화면. 설정 창에 "관리자" 탭으로 붙는다.
+   누구에게 보이는가는 서버가 정한다: taloric-knowledge Worker 의 /admin/overview 가 로그인 토큰으로 확인한 사용자 번호가
+   Worker 변수 ADMIN_USER_IDS 에 있을 때만 200 을 준다. 그 밖(로그아웃, 일반 사용자, 서버 미설정)은 탭 자체가 안 생긴다.
+   관리자 계정이어도 스위치는 기본 꺼짐이다. 꺼져 있으면 숫자를 불러오지 않는다(탭에는 스위치만 보인다).
+   받아 쓰는 것은 개수와 크기뿐이다. 모든 글은 textContent 로만 화면에 넣는다. 서비스 키는 이 파일에 없다. */
+(function (root) {
+  'use strict';
+  var PREF = 'taloric.v1.admin', TIMEOUT = 15000;
+
+  function cfgUrl() { var c = root.TALORIC_CONFIG || {}; return String(c.knowledgeUrl || '').replace(/\/+$/, ''); }
+  function store(k, v) { try { if (v == null) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* 저장소가 막혀도 동작한다 */ } return null; }
+
+  // ---- 순수 함수 (화면 없이 시험한다) ----
+  function nf(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+  function when(iso) {
+    var t = Date.parse(iso); if (!isFinite(t)) return '-';
+    var d = new Date(t), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function usd(micro) { return '$' + ((Number(micro) || 0) / 1e6).toFixed(2); }
+  var LEVEL = { ok: '여유 있음', plan: '계획 상한(70%) 넘음 · 새 큰 작업은 사장님 승인', stop: '멈춤선(85%) 넘음 · 넣기를 멈춰야 해요' };
+  function runLine(r) {
+    var s = r.summary || {}, keys = Object.keys(s).slice(0, 5);
+    return keys.map(function (k) { return k + ' ' + (typeof s[k] === 'number' ? nf(s[k]) : s[k]); }).join(' · ') || '(요약 없음)';
+  }
+  // 서버가 준 숫자 묶음 → 화면에 그릴 칸들. 없는 부분은 "아직 안 켜졌어요" 한 줄로 만든다.
+  function sections(d) {
+    d = d || {};
+    var out = [], db = d.db || {};
+    out.push({ title: 'DB 크기', progress: { value: db.pct || 0, level: db.level || 'ok' }, rows: [
+      ['사용', nf(db.mb) + ' MB / ' + nf(db.limitMb) + ' MB (' + (db.pct || 0) + '%)'],
+      ['상태', LEVEL[db.level] || LEVEL.ok],
+      ['가입한 사용자', nf(d.users) + '명']] });
+    var lib = d.library || { categories: [] };
+    out.push({ title: '지식 라이브러리', rows: [['전체', nf(lib.docs) + '개 글 · ' + nf(lib.chunks) + '개 조각 · 벡터 대기 ' + nf(lib.pending) + '개']].concat((lib.categories || []).map(function (c) {
+      return [c.category, nf(c.docs) + '글 · ' + nf(c.chunks) + '조각' + (c.pending ? ' · 대기 ' + nf(c.pending) : '') + ' · 마지막 ' + when(c.lastSync)];
+    })) });
+    var w = d.wikipedia;
+    out.push(w ? { title: '위키백과 넣기', progress: w.pct == null ? null : { value: w.pct, level: 'ok' }, rows: [
+      ['넣은 글', nf(w.docs) + (w.target ? ' / ' + nf(w.target) + ' (' + w.pct + '%)' : '개')],
+      ['조각', nf(w.chunks) + '개 · 벡터 대기 ' + nf(w.pending) + '개'],
+      ['마지막 넣은 시각', when(w.lastSync)]] } : { title: '위키백과 넣기', rows: [['상태', '아직 넣은 글이 없어요']] });
+    var runs = d.runs || [];
+    out.push({ title: '최근 동기화', rows: runs.length ? runs.map(function (r) { return [when(r.at) + ' · ' + (r.source || '').split('/').slice(-1)[0].slice(0, 40), runLine(r)]; }) : [['기록', '아직 없어요']] });
+    var ev = d.eval;
+    out.push({ title: '검색 평가', rows: ev && ev.results && ev.results.length ? [['실행', when(ev.at)]].concat(ev.results.map(function (x) {
+      return [x.name, '1등 ' + (x.hit1 == null ? '-' : x.hit1) + ' · 5등 안 ' + (x.hit5 == null ? '-' : x.hit5) + ' · MRR ' + (x.mrr == null ? '-' : x.mrr) + ' · AUC ' + (x.auc == null ? '-' : x.auc) + ' (' + nf(x.n) + '문항)'];
+    })) : [['기록', '평가 요약이 아직 없어요. knowledge-eval 을 --record 로 돌리면 여기에 나와요.']] });
+    var m = d.memory;
+    out.push({ title: '대화 기억', rows: m ? [['켠 사용자', nf(m.users_on) + '명'], ['기억이 있는 사용자', nf(m.users_with_items) + '명'], ['기억 개수', nf(m.items) + '개 (자동 ' + nf(m.auto_items) + ')']] : [['상태', '표가 아직 없어요']] });
+    var wa = d.watcher, u = d.usage;
+    out.push({ title: '알림 감시', rows: wa ? [['감시 중인 사용자', nf(wa.users) + '명'], ['감시', nf(wa.watches) + '개 (켜짐 ' + nf(wa.active) + ' · 멈춤 ' + nf(wa.paused) + ' · 읽을 수 없음 ' + nf(wa.unreadable) + ')'], ['알림', nf(wa.notifications) + '개 (안 읽음 ' + nf(wa.unread) + ')']].concat(u ? [['AI 판단 사용량', '오늘 ' + nf(u.today_calls) + '회 ' + usd(u.today_micro) + ' · 이번 달 ' + nf(u.month_calls) + '회 ' + usd(u.month_micro)]] : []) : [['상태', '표가 아직 없어요']] });
+    out.push({ title: '모델 학습', rows: [['상태', '이 화면에는 아직 연결되지 않았어요(Kaggle 실행 기록은 따로 봐요)']] });
+    return out;
+  }
+
+  // ---- 서버 ----
+  function call(path) {
+    var A = root.TaloricAuth, base = cfgUrl();
+    if (!base || !A || !A.token) return Promise.resolve(null);
+    return A.token().then(function (t) {
+      if (!t) return null;
+      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
+      return fetch(base + path, { signal: ctl.signal, headers: { authorization: 'Bearer ' + t } })
+        .then(function (r) { clearTimeout(timer); return r.ok ? r.json().catch(function () { return null; }) : null; }, function () { clearTimeout(timer); return null; });
+    });
+  }
+  var probe = function () { return call('/admin/overview?probe=1').then(function (j) { return !!(j && j.admin === true); }); };
+  var overview = function () { return call('/admin/overview').then(function (j) { return j && j.admin === true ? j : null; }); };
+
+  // ---- 설정 창 탭 ----
+  function mount() {
+    var doc = root.document, S = root.TaloricSettings, A = root.TaloricAuth;
+    if (!doc || !S || !S.removeSection || !A || !cfgUrl()) return;
+    var pane = null, checkedFor = '', probeSeq = 0;
+    function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+    function build() {
+      var box = S.addSection('관리자'), on = store(PREF) === '1', seq = 0;
+      var row = el('div', 'row'), t = el('div', 't'), title = el('b', null, '관리자 대시보드 '), note = el('span', null, '나에게만 보여요. 숫자만 모아 보여 주는 읽기 전용 화면이에요.');
+      var badge = el('span', 'badge-exp', '관리자'); title.appendChild(badge);
+      var btn = el('button', 'sw'); btn.type = 'button'; btn.setAttribute('role', 'switch'); btn.setAttribute('aria-label', '관리자 대시보드'); btn.setAttribute('aria-checked', String(on));
+      t.appendChild(title); t.appendChild(note); row.appendChild(t); row.appendChild(btn); box.appendChild(row);
+      var body = el('div', 'adm'); box.appendChild(body);
+      function draw(d, msg) {
+        body.textContent = '';
+        if (!on) return;
+        var bar = el('div', 'adm-bar'), re = el('button', 'btn', '새로고침'); re.type = 'button'; re.onclick = load;
+        bar.appendChild(el('span', 'adm-at', d ? '불러온 시각 ' + when(d.at) : (msg || '불러오는 중…'))); bar.appendChild(re); body.appendChild(bar);
+        if (!d) return;
+        sections(d).forEach(function (s) {
+          var h = el('h5', null, s.title); body.appendChild(h);
+          if (s.progress) { var p = el('progress'); p.max = 100; p.value = Math.min(Number(s.progress.value) || 0, 100); p.className = 'adm-prog ' + s.progress.level; p.setAttribute('aria-label', s.title); body.appendChild(p); }
+          var dl = el('dl', 'adm-kv');
+          s.rows.forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
+          body.appendChild(dl);
+        });
+      }
+      function load() {
+        var my = ++seq; draw(null);
+        overview().then(function (d) { if (my !== seq) return; if (!d) { draw(null, '불러오지 못했어요. 로그인과 서버 설정을 확인해 주세요.'); return; } draw(d); });
+      }
+      btn.addEventListener('click', function () {
+        on = !on;
+        btn.setAttribute('aria-checked', String(on)); store(PREF, on ? '1' : '0');
+        if (on) load(); else { seq++; body.textContent = ''; }
+      });
+      if (on) load();
+      return box;
+    }
+    function drop() { probeSeq++; if (pane) { S.removeSection(pane); pane = null; } checkedFor = ''; }
+    function check() {
+      var st = A.state();
+      if (!st.signedIn) { drop(); return; }
+      var mark = st.name + '|' + (st.ff ? 'f' : 'g');
+      if (checkedFor === mark) return;
+      checkedFor = mark;
+      var mine = ++probeSeq;
+      probe().then(function (ok) {
+        if (mine !== probeSeq || !A.state().signedIn) return;
+        if (ok && !pane) pane = build(); else if (!ok && pane) drop();
+      });
+    }
+    A.onChange(check); check();
+  }
+
+  var api = { mount: mount, sections: sections, runLine: runLine, nf: nf, when: when, usd: usd, LEVEL: LEVEL, PREF: PREF };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else { root.TaloricAdmin = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
+})(typeof window !== 'undefined' ? window : globalThis);
