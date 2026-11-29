@@ -131,22 +131,39 @@
     return '[연결된 폴더: ' + F.name() + (F.mode() === 'virtual' ? ' (이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요)' : '') + ']';
   }
 
+  // 질문을 검색에 알맞은 짧은 검색어로 다듬는다(서버 AI, 도구 없이 한 번). 실패하면 원래 질문 그대로 검색한다.
+  async function rewriteQuery(q, list, signal) {
+    var prev = '';
+    for (var i = list.length - 2; i >= 0; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) { prev = String(list[i].text).slice(0, 200); break; }
+    var ask = '다음 질문을 사이트 자료 검색에 알맞은 짧은 검색어 한 줄로만 바꿔 쓰세요. 설명 없이 검색어만 쓰세요.' +
+      (prev ? '\n앞선 질문: ' + prev : '') + '\n질문: ' + q.slice(0, 300);
+    try {
+      var out = await realTransport([{ role: 'user', content: ask }], function () {}, signal);
+      return window.TaloricLocal.cleanQuery(out.text, q);
+    } catch (e) { if (e && e.code === 'stop') throw e; return q; }
+  }
+
   // opts: {messages:[{role,text}] (마지막이 방금 보낸 말), ui:{stream, endBubble, approve, wrote}, signal}
   async function run(opts) {
     var ui = opts.ui, ctx = { ui: ui, writes: 0, cancelled: false };
     if (opts.signal) opts.signal.addEventListener('abort', function () { ctx.cancelled = true; });
     // 지식 서고에서 이 질문과 관련된 자료를 찾아 붙인다(꺼져 있으면 건너뛴다). 찾은 출처는 마지막 답 아래에 보여 준다.
     var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] };
+    // "내 브라우저에서 실행"(실험)이 켜져 있으면 답은 이 기기의 작은 모델이 만든다. 폴더 도구와 사진이 필요한 요청은 서버 AI 가 맡는다.
+    var LM = window.TaloricLocal, local = !!(LM && LM.wanted() && K && K.enabled() && !F.connected() && last && !(last.files && last.files.length));
     if (K && K.enabled() && last && last.role !== 'bot' && String(last.text || '').trim()) {
       if (ui.wait) ui.wait();
-      found = await K.lookup(String(last.text), opts.signal);
+      var q = String(last.text);
+      if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
+      if (ctx.cancelled) throw agentError('stop');
+      found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined);
       if (ctx.cancelled) throw agentError('stop');
     }
     var msgs = history(opts.messages, context(), found.block), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
-      var res = await transport(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var res = await (local ? LM.transport : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       var blocks = [];
       if (res.text) blocks.push({ type: 'text', text: res.text });
