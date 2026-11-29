@@ -109,7 +109,7 @@
 
   function attach(node, ctx) {
     if (!enabled() || !node || !ctx || !ctx.q || !String(ctx.answer || '').trim() || node.querySelector(':scope > .panel')) return null;   // 자료가 없어도 쓴다(아이디어 모으기)
-    var box = el('div', 'panel'), btn = el('button', 'ev-btn panel-btn', '여러 AI에게 물어보기'), body = el('div', 'panel-body');
+    var box = el('div', 'panel'), btn = el('button', 'panel-btn', '여러 AI에게 물어보기'), body = el('div', 'panel-body');
     btn.type = 'button'; body.hidden = true;
     box.appendChild(btn); box.appendChild(body); node.appendChild(box);
     var started = false;
@@ -118,7 +118,7 @@
       if (store(CONSENT_KEY) === '1') return go();
       body.hidden = false; body.textContent = '';
       body.appendChild(el('p', 'panel-note', '질문이(그리고 있으면 사이트 자료가) Google Gemini와 Cloudflare의 AI에게도 전달돼요. 기억, 파일, 사진은 보내지 않아요. ' + GEMINI_NOTICE));
-      var ok = el('button', 'ev-btn', '이해했어요, 시작'); ok.type = 'button';
+      var ok = el('button', 'panel-btn', '이해했어요, 시작'); ok.type = 'button';
       ok.addEventListener('click', function () { store(CONSENT_KEY, '1'); go(); });
       body.appendChild(ok);
     });
