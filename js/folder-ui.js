@@ -189,20 +189,26 @@
     App.setBusy(true);
     var ui = {
       wait: function () {
-        if (!node) { node = App.addBubble('bot', ''); node.classList.add('typing'); App.scrollDown(); }
+        if (!node) {
+          node = App.addBubble('bot', ''); node.classList.add('typing');
+          // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 위키에서 찾는 중이라고 알린다
+          node.firstChild.setAttribute('data-label', window.TaloricKnowledge && TaloricKnowledge.enabled() ? '위키에서 찾는 중…' : '생각하는 중…');
+          App.scrollDown();
+        }
       },
       stream: function (t) {
         if (!node) ui.wait();
-        text = t; node.classList.remove('typing'); App.renderBot(node.firstChild, t); App.scrollDown();
+        text = t; node.classList.remove('typing'); node.classList.add('live'); App.renderBot(node.firstChild, t); App.scrollDown();
       },
       endBubble: function () {
         if (node) {
-          node.classList.remove('typing');
+          node.classList.remove('typing', 'live');
           if (!text.trim()) node.remove();
           else {
             // 출처 칩을 보여 줄 때는 AI가 답 끝에 적은 "출처:" 줄을 지운다(겹쳐 보이지 않게)
             if (found && window.TaloricKnowledge && TaloricKnowledge.declines(text)) found = null;   // 모른다고 답했으면 출처 칩을 붙이지 않는다
             if (found && window.TaloricKnowledge) { text = TaloricKnowledge.stripSources(text); App.renderBot(node.firstChild, text); }
+            if (!found && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
             App.persistBot(c, text, found); if (found && App.addSources) App.addSources(node, found);
           }
         }

@@ -30,6 +30,16 @@
     return out;
   }
 
+  // 출처 종류(카드의 아이콘): wp 위키백과, game 게임 소개·게임 위키 글, tool 도구 소개, site 그 밖의 사이트 위키·안내
+  var GAME_IDS = /^wiki\/(stickseum|crownenvoy|tumblecrown|vowkeep|isleport|dummyparty|gatecrash|beaconfall|seumarena)\//;
+  function kindOf(r, url) {
+    if (/^https:\/\/ko\.wikipedia\.org\//.test(url)) return 'wp';
+    var cat = String(r.category || ''), id = String(r.id || r.doc_id || '');
+    if (cat === '게임' || /^game\//.test(id) || GAME_IDS.test(id)) return 'game';
+    if (cat === '사이트 안내' && /\/tools\//.test(url)) return 'tool';
+    return 'site';
+  }
+
   // 답 아래에 보여 줄 출처: 같은 글(주소나 제목이 같은 것)은 한 번만, 허용된 주소만(이 사이트, 한국어 위키백과),
   // 1등과 점수 차가 SCORE_GAP 보다 큰 약한 결과는 빼고, 최대 3개. 점수가 없는 결과는 점수로 거르지 않는다.
   function sources(results) {
@@ -40,7 +50,7 @@
       if (!url || seen[url] || (tk && seenTitle[tk]) || out.length >= MAX_SOURCES) return;
       if (typeof r.score === 'number' && top >= 0 && r.score < top - SCORE_GAP) return;
       seen[url] = 1; if (tk) seenTitle[tk] = 1;
-      var o = { title: attr(r.title) || url, url: url }, lic = safeLicense(r.license);
+      var o = { title: attr(r.title) || url, url: url, kind: kindOf(r, url) }, lic = safeLicense(r.license);
       if (lic) o.license = lic;
       out.push(o);
     });
@@ -96,6 +106,6 @@
     });
   }
 
-  var api = { enabled: enabled, search: search, lookup: lookup, block: block, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources, declines: declines };
+  var api = { enabled: enabled, search: search, lookup: lookup, block: block, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources, declines: declines, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricKnowledge = api;
 })(typeof window !== 'undefined' ? window : globalThis);
