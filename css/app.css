@@ -402,6 +402,22 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 
 /* 내 활동 기록을 참고한 답 아래 한 줄 */
 .act-note { margin-top: 6px; font-size: 12px; color: var(--muted, #888); }
+
+/* 코드 계산 카드 (js/runner.js): 결과만 크게, 코드는 "코드 보기" 안에 */
+.bubble.rcard { width: min(640px, 100%); border-color: rgba(34, 177, 76, .7); }
+.rc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-tag { padding: 1px 8px; border-radius: 10px; font-size: .75rem; border: 1px solid var(--green); }
+.rc-why { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; }
+.rc-state { margin-top: 6px; font-size: .8125rem; color: var(--muted); }
+.rc-out { margin: 6px 0 0; padding: 8px 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--pre-bg); font: .875rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.bubble.rcard[data-state="err"] { border-color: var(--err-border); }
+.bubble.rcard[data-state="err"] .rc-out { color: var(--err-text); }
+.rc-code { margin-top: 8px; font-size: .8125rem; color: var(--muted); }
+.rc-code summary { cursor: pointer; }
+.rc-code pre { margin: 6px 0; padding: 8px 10px; max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--pre-bg); color: inherit; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.rc-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .75rem; cursor: pointer; }
+.rc-btn:hover { background: rgba(34, 177, 76, .16); }
+
 .ev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ev-conf { padding: 2px 8px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 8px; color: var(--muted); white-space: nowrap; }
 .ev-conf.high { color: var(--lime); border-color: var(--lime); }

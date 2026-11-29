@@ -7,6 +7,7 @@
   var F = window.TaloricFolder, L = F.LIMITS;
   var cfg = window.TALORIC_CONFIG || {};
   var MSG_CHARS = 4000, HISTORY = 12, RESULT_CHARS = 11500;
+  var COST_CAP = 0.03;   // 질문 하나가 쓸 수 있는 돈(달러). 서버가 스트림 끝에 알려 주는 비용(q.cost)을 더해서 넘으면 멈춘다. 사용자 편의용이고 진짜 한도는 ff-ai 의 사람별 몫이다.
 
   var ERRORS = {
     day: '오늘 쓸 수 있는 양을 다 썼어요. 내일 다시 해 주세요.',
@@ -16,6 +17,8 @@
     off: 'AI가 지금 꺼져 있어요.',
     bad: '서버가 아직 이 요청을 받을 준비가 안 됐어요. (Worker에 agent.step 작업이 필요하고, 사진은 사진을 받는 업데이트도 필요해요)',
     steps: '한 번에 너무 많은 단계를 거쳤어요. 요청을 나눠서 해 주세요.',
+    cost: '이번 질문에 쓸 수 있는 양을 넘겨서 멈췄어요. 요청을 나눠서 해 주세요.',
+    loop: 'AI가 같은 일을 되풀이해서 멈췄어요. 요청을 바꿔서 다시 해 주세요.',
     big: '대화나 파일이 너무 길어요. 새 대화에서 다시 해 주세요.',
     refusal: 'AI가 이 요청에는 답하지 않았어요.',
     net: '인터넷 연결이 끊겼어요.',
@@ -32,14 +35,14 @@
       return fetch(cfg.agentUrl, { method: 'POST', headers: h, signal: signal, body: JSON.stringify({ task: 'agent.step', messages: messages }) });
     }).then(function (res) {
       if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw agentError(j.error || 'api'); });
-      var rd = res.body.getReader(), dec = new TextDecoder(), buf = '', out = { text: '', tools: [], stop: '' };
+      var rd = res.body.getReader(), dec = new TextDecoder(), buf = '', out = { text: '', tools: [], stop: '', cost: 0 };
       function line(l) {
         if (l.indexOf('data:') !== 0) return;
         var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
         if (typeof j.t === 'string') { out.text += j.t; onText(out.text); }
         else if (j.tool && j.tool.name) out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} });
         else if (j.err) throw agentError(j.err);
-        else if (j.done) out.stop = j.stop || 'end_turn';
+        else if (j.done) { out.stop = j.stop || 'end_turn'; if (j.q && typeof j.q.cost === 'number' && j.q.cost >= 0 && j.q.cost < 10) out.cost = j.q.cost; }
       }
       function pump() {
         return rd.read().then(function (r) {
@@ -78,6 +81,28 @@
   async function exec(tu, ctx) {
     var inp = tu.input || {}, ui = ctx.ui;
     try {
+      if (tu.name === 'wiki_search') {
+        var K = window.TaloricKnowledge;
+        if (!K || !K.enabled()) return resultBlock(tu.id, '지식 검색이 꺼져 있어요.', true);
+        var q = String(inp.query || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+        if (!q) return resultBlock(tu.id, '검색어가 비었어요.', true);
+        var r = await K.lookup(q, ctx.signal);
+        if (r && !r.failed && r.sources && r.sources.length && !ctx.toolFound) ctx.toolFound = r;   // 답 아래 출처 칩에 쓴다
+        return resultBlock(tu.id, r && r.block ? r.block : '검색 결과가 없어요.');
+      }
+      if (tu.name === 'run_code') {
+        var R = window.TaloricRunner;
+        if (!R || !R.enabled()) return resultBlock(tu.id, '코드 실행이 꺼져 있어요.', true);
+        if (ctx.runs >= R.LIMITS.perTask) return resultBlock(tu.id, '이 질문에서 코드를 실행할 수 있는 횟수(' + R.LIMITS.perTask + '번)를 넘었어요. 지금까지의 결과로 답하세요.', true);
+        var chk = R.checkInput(inp);
+        if (!chk.ok) return resultBlock(tu.id, chk.why, true);
+        if (ctx.cancelled) return resultBlock(tu.id, '사용자가 대화를 닫았어요.', true);
+        ctx.runs++;
+        var h = ui.runStart ? ui.runStart({ language: chk.language, purpose: chk.purpose, code: chk.code }) : null;
+        var res = await R.run(inp, { onState: function (s) { if (h) h.state(s); } });
+        if (h) h.done(res);
+        return resultBlock(tu.id, R.toResult(res, chk.language), !res.ok);
+      }
       if (tu.name === 'folder_list') return resultBlock(tu.id, fitList(await F.list(inp.path)));
       if (tu.name === 'folder_read') return resultBlock(tu.id, wrapFile(await F.read(inp.path)));
       if (tu.name === 'folder_write') {
@@ -133,7 +158,8 @@
     var base = !F.connected() ? '[연결된 폴더 없음: 폴더 도구는 쓸 수 없어요]'
       : '[연결된 폴더: ' + F.name() + (F.mode() === 'virtual' ? ' (이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요)' : '') + ']';
     var A = window.TaloricArtifact;
-    return !local && A && A.enabled() ? base + '\n' + A.instruction() : base;
+    var R = window.TaloricRunner, code = !local && R && R.enabled() ? '\n' + R.instruction() : '';
+    return (!local && A && A.enabled() ? base + '\n' + A.instruction() : base) + code;
   }
 
   // 질문을 검색에 알맞은 짧은 검색어로 다듬는다(서버 AI, 도구 없이 한 번). 실패하면 원래 질문 그대로 검색한다.
@@ -150,7 +176,7 @@
 
   // opts: {messages:[{role,text}] (마지막이 방금 보낸 말), ui:{stream, endBubble, approve, wrote}, signal}
   async function run(opts) {
-    var ui = opts.ui, ctx = { ui: ui, writes: 0, cancelled: false };
+    var ui = opts.ui, ctx = { ui: ui, writes: 0, runs: 0, cost: 0, seen: {}, toolFound: null, signal: opts.signal, cancelled: false };
     if (opts.signal) opts.signal.addEventListener('abort', function () { ctx.cancelled = true; });
     // 지식 서고에서 이 질문과 관련된 자료를 찾아 붙인다(꺼져 있으면 건너뛴다). 찾은 출처는 마지막 답 아래에 보여 준다.
     var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] };
@@ -171,17 +197,25 @@
       if (ui.wait) ui.wait();
       var res = await (local ? LM.transport : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
+      ctx.cost += res.cost || 0;
       var blocks = [];
       if (res.text) blocks.push({ type: 'text', text: res.text });
       res.tools.forEach(function (t) { blocks.push({ type: 'tool_use', id: t.id, name: t.name, input: t.input }); });
       if (!blocks.length) blocks.push({ type: 'text', text: '(빈 답)' });
       msgs.push({ role: 'assistant', content: blocks });
-      if (!res.tools.length && found.sources.length && ui.sources) ui.sources(found.sources);
+      if (!res.tools.length && ui.sources) { var fs = found.sources.length ? found.sources : (ctx.toolFound ? ctx.toolFound.sources : []); if (fs.length) ui.sources(fs); }
       if (!res.tools.length && found.results && ui.evidence) ui.evidence(found);   // 근거 보기: 검색 결과 전체(점수와 자료 글 포함)
       ui.endBubble();
       if (!res.tools.length) { final = res.text; return { text: final, steps: step + 1 }; }
       var results = [];
-      for (var i = 0; i < res.tools.length; i++) results.push(await exec(res.tools[i], ctx));
+      if (ctx.cost > COST_CAP) throw agentError('cost');
+      for (var i = 0; i < res.tools.length; i++) {
+        var tu = res.tools[i], n = 0;
+        // 같은 입력의 계산, 검색은 결과가 같으니 되풀이를 막는다(폴더 도구는 쓰기 뒤에 같은 목록이 달라질 수 있어서 센다고 하지 않는다)
+        if (tu.name === 'run_code' || tu.name === 'wiki_search') { var key = tu.name + ':' + JSON.stringify(tu.input || {}); n = ctx.seen[key] = (ctx.seen[key] || 0) + 1; }
+        if (n >= 3) throw agentError('loop');
+        results.push(n === 2 ? resultBlock(tu.id, '같은 도구를 같은 입력으로 이미 불렀어요. 앞의 결과를 쓰거나 다른 방법으로 해 보세요.', true) : await exec(tu, ctx));
+      }
       msgs.push({ role: 'user', content: results });
     }
     throw agentError('steps');
@@ -194,6 +228,7 @@
 
   window.TaloricAgent = {
     run: run, complete: complete, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
+    COST_CAP: COST_CAP,
     setTransport: function (f) { transport = f || realTransport; },
     _history: history
   };

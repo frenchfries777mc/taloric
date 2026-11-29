@@ -4,5 +4,7 @@ window.TALORIC_CONFIG = {
   backupUrl: 'https://taloric-backup.frenchfries777mc.workers.dev',  // 되돌리기용 백업 Worker (worker/backup)
   knowledgeUrl: 'https://taloric-knowledge.frenchfries777mc.workers.dev',  // 지식 검색 Worker (worker/knowledge). 비우면 꺼진다(채팅은 시제품 답으로 돌아간다)
   // "내 브라우저에서 실행"(실험). enabled 가 false 면 설정에 스위치가 나오지 않는다. id 를 비우면 기기 힘에 맞춰 고른다.
-  localModel: { enabled: false, id: '' }
+  localModel: { enabled: false, id: '' },
+  // 코드 계산(js/runner.js). ff-ai Worker 에 run_code 도구가 올라가 배포된 뒤에 enabled 를 true 로 바꾼다. python 을 false 로 하면 파이썬 스위치가 아예 안 나온다.
+  codeRunner: { enabled: false, python: true }
 };
