@@ -4,7 +4,7 @@ const assert = require('assert');
 const S = require('../js/sprite.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy,search,code,sound,morning,night,ding,guide,quiz,sum', '표정 7종(기본 4 + 신뢰도 3) + 일하는 상태 3종 + 시간대 인사 2종 + 알림 띵 + 스킬 의상 3벌');
+ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy,search,code,sound,morning,night,ding,guide,quiz,sum,celebrate', '표정 7종(기본 4 + 신뢰도 3) + 일하는 상태 3종 + 시간대 인사 2종 + 알림 띵 + 스킬 의상 3벌');
 ok(S.BASE.length === 16 && S.BASE.every((r) => r.length === 16), '16x16');
 const diff = (a, b) => { let d = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (a[y][x] !== b[y][x]) d++; return d; };
 const idle = S.grid('idle', 'o');
@@ -13,9 +13,9 @@ ok(diff(S.grid('idle', 'b'), S.BASE) === 4 && S.grid('idle', 'b')[2].slice(2, 4)
 const wait = S.grid('wait', 'oc');
 ok(diff(wait, S.BASE) === 4 && wait[7][7] === 'B' && wait[8][8] === 'B' && diff(S.grid('wait', 'o-'), S.BASE) === 0, '대기: 가운데 커서가 깜빡');
 // 일하는 상태 4가지(search, think, code, sound): 각각 서로 다른 4프레임이고, 16x16에 들어가는 글자만 쓴다
-const work = ['search', 'think', 'code', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum'];
+const work = ['search', 'think', 'code', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum', 'celebrate'];
 work.forEach((st) => {
-  const N = ['morning', 'night', 'ding', 'guide', 'quiz', 'sum'].includes(st) ? 2 : 4;
+  const N = st === 'celebrate' ? 3 : ['morning', 'night', 'ding', 'guide', 'quiz', 'sum'].includes(st) ? 2 : 4;
   const fr = Array.from({ length: N }, (_, i) => S.grid(st, String(i)));
   ok(new Set(fr.map((g) => g.join(''))).size === N, st + ': 프레임이 모두 다름');
   ok(fr.every((g) => g.length === 16 && g.every((r) => r.length === 16 && /^[.A-Za-z]+$/.test(r))), st + ': 16x16');

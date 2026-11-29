@@ -46,7 +46,13 @@ const RV = { v: 1, game: 'stickseum', matches: [M({}), M({ win: true, k: 10, d: 
   ok((await A.lookup('위키에서 고양이 찾아줘')) === null && calls.length === 0, '일반 질문엔 안 부른다');
   const r = await A.lookup('이번 판 복기해줘');
   ok(r && r.block.includes('<match_review>') && !r.block.includes('<activity>') && r.count === 3 && calls.length === 1 && /rpc\/taloric_match_review$/.test(calls[0]), '복기 질문에만 가져온다(개인 요약은 안 부름)');
-  await A.lookup('방금 판 왜 졌어'); ok(calls.length === 1, '5분 캐시');
+  ok(r.won === false, '가장 최근 판을 졌으면 축하하지 않음');
+  A.forget(); rpcs.taloric_match_review = { v: 1, game: 'stickseum', matches: [M({ win: true }), M({})] };
+  ok((await A.lookup('이번 판 복기해줘')).won === true, '가장 최근 판을 이겼으면 won(캐릭터 축하)');
+  A.forget(); rpcs.taloric_match_review = { v: 1, game: 'stickseum', matches: [M({}), M({ win: true })] };
+  ok((await A.lookup('이번 판 복기해줘')).won === false, '예전에 이긴 판은 상관없음');
+  A.forget(); rpcs.taloric_match_review = RV; await A.lookup('이번 판 복기해줘'); calls = [];
+  await A.lookup('방금 판 왜 졌어'); ok(calls.length === 0, '5분 캐시');
   ok(A.takeUsed() === true, '사용 표시(답 아래 표시, 기억 저장 제외)');
   // 개인 질문과 복기가 같이 오면 둘 다
   rpcs.taloric_my_activity = { v: 1, games: [{ g: 'stickseum', plays: 5 }] };
