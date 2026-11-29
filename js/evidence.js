@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
 
-  var KEY = 'taloric.v1.evidence', KEY_CONF = 'taloric.v1.evconf', KEY_DIFF = 'taloric.v1.evdiff', KEY_CHECK = 'taloric.v1.evcheck';
+  var KEY = 'taloric.v1.evidence', KEY_CONF = 'taloric.v1.evconf', KEY_DIFF = 'taloric.v1.evdiff', KEY_CHECK = 'taloric.v1.evcheck', KEY_FACE = 'taloric.v1.evface';
   // 신뢰도: 1등 점수가 기준선보다 STRONG_GAP 이상 높고, 문장 중 SUPPORT_MIN 아래인 것이 WEAK_SHARE 이하면 "근거 충분"
   var STRONG_GAP = 0.05, STRONG_NO_MIN = 0.85, SUPPORT_MIN = 0.3, WEAK_SHARE = 0.34, WEAK_MAX = 5, MIN_SENT = 2;
   // 이전 답과 비교: 질문이 SAME_Q 이상 비슷하면 같은 질문, 답이 SAME_A 이상 비슷하면 달라진 게 아니라고 본다
@@ -37,6 +37,9 @@
   function confOn() { return flag(KEY_CONF, true); }
   function diffOn() { return flag(KEY_DIFF, true); }
   function checkOn() { return flag(KEY_CHECK, false); }
+  // 신뢰도를 캐릭터 표정으로 보이기(기본 켜짐). 그림만 바뀌고 AI 호출은 없다. 배지 스위치와는 따로 움직인다.
+  function faceOn() { return flag(KEY_FACE, true); }
+  var FACE = { high: 'happy', part: 'tilt', none: 'shy' };
 
   // ---- 답의 문장과 자료 조각이 글자로 얼마나 겹치는지(추정) ----
   // 두 글자씩 끊은 조각(bigram)의 집합. 띄어쓰기, 문장부호, 마크다운 기호는 빼고 소문자로 맞춘다.
@@ -268,6 +271,7 @@
     btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', id);
     btn.textContent = none ? '자료 없이 답함 · 근거 보기' : '근거 보기 · 자료 ' + ev.items.length + '개';
     if (none) box.classList.add('none');
+    var fc = confidence(ev); if (fc) node.setAttribute('data-face', FACE[fc.level]);   // 캐릭터 표정(js/app.js 의 avatarState 가 읽는다). 배지를 꺼도 표정은 따로 켜고 끈다.
     panel.id = id; panel.hidden = true; panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', '답의 근거');
     var h = headline(ev), hd = el('div', 'ev-h');
     hd.appendChild(el('b', null, h.label)); hd.appendChild(el('span', null, h.note));
@@ -307,6 +311,7 @@
   function mount() {
     [['evSw', 'evNote', enabled, setEnabled, '켜져 있어요. 답 아래 "근거 보기"를 누르면 읽은 자료를 볼 수 있어요.', '꺼져 있어요. 답 아래에 근거 보기가 나오지 않고, 새 답의 근거는 저장하지 않아요.'],
      ['confSw', 'confNote', confOn, function (v) { setFlag(KEY_CONF, v); }, '켜져 있어요. 답 아래에 "근거 충분 / 일부 추측 / 모름" 표시가 나와요.', '꺼져 있어요. 신뢰도 표시를 숨겨요.'],
+     ['faceSw', 'faceNote', faceOn, function (v) { setFlag(KEY_FACE, v); }, '켜져 있어요. 답 옆 캐릭터가 근거 충분이면 웃고, 일부 추측이면 갸웃하고, 모름이면 머쓱해해요.', '꺼져 있어요. 답 옆 캐릭터는 표정이 바뀌지 않아요.'],
      ['diffSw', 'diffNote', diffOn, function (v) { setFlag(KEY_DIFF, v); }, '켜져 있어요. 앞선 답과 달라지면 이유와 새 자료를 알려 줘요.', '꺼져 있어요. 앞선 답과 달라져도 알리지 않아요.'],
      ['chkSw', 'chkNote', checkOn, function (v) { setFlag(KEY_CHECK, v); }, '켜져 있어요. 새 답에서 자료와 거의 안 겹치는 문장을 "근거가 약한 문장"으로 알려 줘요. AI를 더 부르지는 않아요.', '꺼져 있어요(기본). 켜면 새 답부터 근거가 약한 문장을 알려 줘요.']].forEach(function (c) {
       var sw = doc().getElementById(c[0]), note = doc().getElementById(c[1]);
@@ -317,7 +322,7 @@
     });
   }
 
-  var api = { enabled: enabled, setEnabled: setEnabled, confOn: confOn, diffOn: diffOn, checkOn: checkOn, confidence: confidence, compare: compare, history: history, diffText: diffText, support: support, build: build, sanitize: sanitize, link: link, grams: grams, sentences: sentences, headline: headline, render: render, LIMITS: { items: MAX_ITEMS, snippet: SNIPPET } };
+  var api = { enabled: enabled, setEnabled: setEnabled, confOn: confOn, faceOn: faceOn, FACE: FACE, diffOn: diffOn, checkOn: checkOn, confidence: confidence, compare: compare, history: history, diffText: diffText, support: support, build: build, sanitize: sanitize, link: link, grams: grams, sentences: sentences, headline: headline, render: render, LIMITS: { items: MAX_ITEMS, snippet: SNIPPET } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TaloricEvidence = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
 })(typeof window !== 'undefined' ? window : globalThis);
