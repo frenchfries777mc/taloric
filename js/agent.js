@@ -179,19 +179,19 @@
     var ui = opts.ui, ctx = { ui: ui, writes: 0, runs: 0, cost: 0, seen: {}, toolFound: null, signal: opts.signal, cancelled: false };
     if (opts.signal) opts.signal.addEventListener('abort', function () { ctx.cancelled = true; });
     // 지식 서고에서 이 질문과 관련된 자료를 찾아 붙인다(꺼져 있으면 건너뛴다). 찾은 출처는 마지막 답 아래에 보여 준다.
-    var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] };
+    var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] }, pj = opts.project || null;   // pj: 프로젝트 맥락(js/projects.js forConv). 지침과 자료 글, 위키·기억을 쓸지
     // "내 브라우저에서 실행"(실험)이 켜져 있으면 답은 이 기기의 작은 모델이 만든다. 폴더 도구와 사진이 필요한 요청은 서버 AI 가 맡는다.
     var LM = window.TaloricLocal, local = !!(LM && LM.wanted() && K && K.enabled() && !F.connected() && last && !(last.files && last.files.length));
-    if (K && K.enabled() && last && last.role !== 'bot' && String(last.text || '').trim()) {
+    if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {
       if (ui.wait) ui.wait();
       var q = String(last.text);
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
       if (ctx.cancelled) throw agentError('stop');
-      found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined);
+      found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
-    var msgs = history(opts.messages, context(local), found.block), final = '';
+    var msgs = history(opts.messages, context(local), [found.block, pj && pj.block].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();

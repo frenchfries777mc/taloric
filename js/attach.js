@@ -239,7 +239,7 @@
     busy: function () { return pending > 0; },
     clear: function () { items = []; errors = []; changed(); },
     onChange: function (f) { listeners.push(f); },
-    blocks: blocks, wrapText: wrapText, LIMITS: LIMITS
+    blocks: blocks, wrapText: wrapText, LIMITS: LIMITS, ACCEPT: ACCEPT, classify: classify, cleanName: cleanName, decodeText: decodeText
   };
   paint();
 })(typeof window !== 'undefined' ? window : globalThis);
