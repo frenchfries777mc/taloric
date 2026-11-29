@@ -340,6 +340,70 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(dl.includes('검색할 수 없어요') && await page.locator('.msg.bot .source-chip').count() === 0, '검색이 실패해도 답은 가고, 출처는 없다');
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });
 
+  // 설정 창: 따로 뜨는 창, 닫기(버튼·Esc·바깥), 포커스 가두기, 테마와 글자 크기
+  await page.evaluate(() => { localStorage.removeItem('taloric.v1.theme'); localStorage.removeItem('taloric.v1.fontsize'); });
+  await page.reload();
+  ok(await page.locator('#settingsModal').isHidden() && await page.locator('#settingsMenu').count() === 0, '설정 창은 처음엔 닫혀 있고 옛 메뉴는 없다');
+  await page.click('#settingsBtn');
+  ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
+  ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
+  ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width <= 560; }), '가운데 뜨는 창');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsCard h3')].map((h) => h.textContent).join(',') === '화면,계정,기억,대화'), '구역: 화면, 계정, 기억, 대화');
+  for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Tab 이 창 안에서만 돈다'); }
+  for (let i = 0; i < 25; i++) { await page.keyboard.press('Shift+Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Shift+Tab 도 창 안에서만'); }
+  await page.keyboard.press('Escape');
+  ok(await page.locator('#settingsModal').isHidden() && await page.evaluate(() => document.activeElement.id === 'settingsBtn' && !document.getElementById('app').hasAttribute('inert') && !document.documentElement.classList.contains('modal-open')), 'Esc 로 닫히고 포커스가 톱니로 돌아옴');
+  await page.click('#settingsBtn'); await page.mouse.click(4, 4);
+  ok(await page.locator('#settingsModal').isHidden(), '바깥을 누르면 닫힘');
+  await page.click('#settingsBtn'); await page.click('#settingsClose');
+  ok(await page.locator('#settingsModal').isHidden(), '닫기 버튼');
+  await page.click('#settingsBtn'); await page.click('#settingsCard .modal-head h2');
+  ok(await page.locator('#settingsModal').isVisible(), '창 안을 눌러도 닫히지 않음');
+  await page.click('#memBtn');
+  ok(await page.locator('#settingsModal').isHidden() && await page.locator('#memPanel').isVisible(), '내 기억을 누르면 설정 창이 닫히고 기억 화면이 열림');
+  await page.keyboard.press('Escape'); await page.click('#settingsBtn');
+  // 테마
+  ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.fs === 'm'), '기본은 어둡게·보통');
+  const bgOf = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  ok(await bgOf() === 'rgb(0, 0, 0)', '어두운 바탕');
+  await page.check('input[name="theme"][value="light"]');
+  ok(await page.evaluate(() => document.documentElement.dataset.theme === 'light' && localStorage.getItem('taloric.v1.theme') === 'light' && document.querySelector('meta[name="theme-color"]').content === '#f6faf6'), '밝게: 속성·저장·주소창 색');
+  ok(await bgOf() === 'rgb(246, 250, 246)', '밝은 바탕');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/settings-light.png' });
+  await page.check('input[name="theme"][value="system"]');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  ok(true, '기기 설정 따라(밝음)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  ok(true, '기기 설정 따라(어두움) 실시간 반영');
+  // 글자 크기
+  const fsOf = () => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+  ok(await fsOf() === '16px', '보통 16px');
+  await page.check('input[name="fontsize"][value="xl"]');
+  ok(await fsOf() === '20.8px' && await page.evaluate(() => getComputedStyle(document.querySelector('.history .none, .conv-open') || document.body).fontSize) !== '', '아주 크게');
+  await page.check('input[name="fontsize"][value="s"]');
+  ok(await fsOf() === '14px', '작게');
+  await page.check('input[name="theme"][value="light"]'); await page.check('input[name="fontsize"][value="l"]');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  ok(await page.evaluate(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.fs === 'l'), '새로 열어도 고른 값이 남음');
+  await page.click('#settingsBtn');
+  ok(await page.evaluate(() => document.querySelector('input[name="theme"]:checked').value === 'light' && document.querySelector('input[name="fontsize"]:checked').value === 'l'), '창을 열면 현재 값이 골라져 있음');
+  // 대화 지우기는 창 안에서 두 번 눌러야 하고, 지우면 창이 닫힌다
+  ok(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') && JSON.parse(localStorage.getItem('taloric.v1.convos')).length > 0), '지울 대화가 있다');
+  await page.click('#clearAll'); ok(await page.locator('#settingsModal').isVisible() && /정말/.test(await page.textContent('#clearAll')), '첫 클릭은 확인만');
+  await page.click('#clearAll');
+  ok(await page.locator('#settingsModal').isHidden() && await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos')).length === 0), '두 번째 클릭에 지우고 창이 닫힘');
+  // 폰: 화면 가득 찬 시트, 서랍은 닫히고, 닫으면 햄버거로 포커스
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.click('#burger'); await page.click('#settingsBtn');
+  ok(await page.evaluate(() => { const r = document.getElementById('settingsCard').getBoundingClientRect(); return r.width === innerWidth && r.height === innerHeight && !document.getElementById('app').classList.contains('drawer'); }), '폰에서는 전체 화면 시트, 서랍은 닫힘');
+  await page.click('#settingsClose');
+  ok(await page.evaluate(() => document.activeElement.id === 'burger'), '폰에서 닫으면 햄버거로 포커스');
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.evaluate(() => { localStorage.removeItem('taloric.v1.theme'); localStorage.removeItem('taloric.v1.fontsize'); });
+
   ok(errors.length === 0, '콘솔 오류 없음: ' + errors.join(' | '));
   await page.screenshot({ path: process.env.SHOT || '/tmp/claude-0/taloric-folder.png' });
   await browser.close(); srv.close();
