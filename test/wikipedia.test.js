@@ -45,6 +45,10 @@ const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error
     assert.deepStrictEqual(await api(L.EN, { a: '1' }), { ok: 1 }); assert.strictEqual(k, 3);
     await assert.rejects(L.apiClient({ fetch: async () => ({ ok: false, status: 404 }), gap: 0, wait: 1 })(L.EN, {}), /404/);
   });
+  await t('api honors Retry-After and keeps going', async () => {
+    let k = 0; const f = async () => (++k < 3 ? { ok: false, status: 429, headers: { get: () => '0' } } : { ok: true, status: 200, json: async () => ({ ok: 2 }) });
+    assert.deepStrictEqual(await L.apiClient({ fetch: f, gap: 0, wait: 1 })(L.EN, {}), { ok: 2 }); assert.strictEqual(k, 3);
+  });
   await t('api sends a generic user agent only', async () => {
     let h; await L.apiClient({ fetch: async (u, i) => { h = i.headers; return { ok: true, status: 200, json: async () => ({}) }; }, gap: 0 })(L.EN, {});
     assert.ok(!/frenchfries|taloric|@/i.test(JSON.stringify(h)));

@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // api(base)(params) → JSON. 429/5xx/maxlag 는 늦춰서 다시 보낸다.
 function apiClient(o) {
-  const f = o.fetch || fetch, gap = o.gap == null ? 250 : o.gap, retries = o.retries == null ? 5 : o.retries;
+  const f = o.fetch || fetch, gap = o.gap == null ? 1000 : o.gap, retries = o.retries == null ? 8 : o.retries;
   let last = 0;
   return async function api(base, params) {
     const u = new URL(base);
@@ -20,12 +20,15 @@ function apiClient(o) {
       last = Date.now();
       try {
         const r = await f(u.toString(), { headers: { 'user-agent': UA, 'accept-encoding': 'gzip' } });
-        if (r.status === 429 || r.status >= 500) throw new Error('HTTP ' + r.status);
+        if (r.status === 429 || r.status >= 500) {
+          const ra = Number(r.headers && r.headers.get && r.headers.get('retry-after'));
+          throw Object.assign(new Error('HTTP ' + r.status), { retryAfter: Number.isFinite(ra) && ra > 0 ? Math.min(ra, 120) * 1000 : 0 });
+        }
         if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status + ' ' + u.hostname), { fatal: true });
         const j = await r.json();
         if (j && j.error) { if (j.error.code === 'maxlag') throw new Error('maxlag'); throw Object.assign(new Error('API ' + j.error.code), { fatal: true }); }
         return j;
-      } catch (e) { err = e; if (e.fatal) throw e; await sleep((o.wait == null ? 1500 : o.wait) * Math.pow(2, a)); }
+      } catch (e) { err = e; if (e.fatal) throw e; await sleep(Math.max(e.retryAfter || 0, Math.min((o.wait == null ? 3000 : o.wait) * Math.pow(2, a), 60000))); }
     }
     throw new Error('재시도 끝: ' + (err && err.message));
   };
