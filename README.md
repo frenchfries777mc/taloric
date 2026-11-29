@@ -102,6 +102,19 @@ node test/markdown.test.js              # 답변 마크다운 렌더러(굵게, 
 node test/browser.test.js               # 크롬에서 출처 표시, 저장, 검색 실패까지 전체 흐름
 ```
 
+## AI 회의 모드 (같은 질문을 여러 AI에게 동시에 물어 비교한다)
+
+설계: 프로젝트 파일 `taloric-panel/design.md`. 서버(`worker/knowledge`의 `/panel`)와 화면(`js/panel.js`)이 있다.
+
+- **화면**: `config.js`의 `panel: { enabled: true }`일 때만 답 아래에 「여러 AI에게 물어보기」가 나온다(기본 꺼짐, 설정에 「AI 회의」 탭과 「항상 회의로 답하기」 스위치도 같이 나온다). 처음 누를 때 Google 무료 등급 안내에 동의를 받는다. Haiku 자리는 이미 나온 답을 그대로 쓰고, 종합은 Haiku가 하며(도구 없음, JSON만), 내 기기의 작은 모델이 켜져 있으면 늦게 합류한다. 신뢰 배지 쪽은 `TaloricPanel.agreement(노드)`로 `{v, level, score, answered, total, disagreements, numberMismatch}`를 읽는다(안 돌렸으면 `level: 'na'`). 시험: `node test/panel.test.js`.
+
+- **꺼짐이 기본**: 변수 `PANEL=on` 이어야 열린다(아니면 404). 로그인한 사용자만(401), 한 사람 하루 `PANEL_USER_DAY`(10), 서비스 전체 하루 `PANEL_DAY_MAX`(300). 횟수는 Supabase `taloric_panel_hit`(마이그레이션 `20261129200000_taloric_panel_usage.sql`)가 센다. 표가 없으면 닫힌 채로 실패한다(비용이 새지 않게).
+- **흐름**: 질문 → 검색 한 번(기존 `/search`와 같은 코드) → 자료가 없으면 AI를 안 부르고 `note: nosource` → 자료가 있으면 Gemma 4, taloric(LoRA `taloric-v1`), Gemini(+선택 GLM)를 동시에 불러 답이 끝나는 대로 한 줄씩(NDJSON) 보낸다: `{meta}` → `{id, ok, text, ms}` 또는 `{id, err}` → `{done:1}`.
+- **다른 AI에는 질문과 공개 자료 조각만** 간다(고정 시스템 글, 자료는 읽을 데이터). 기억, 파일, 사진, 로그인 정보는 이 경로에 들어오지도 않는다. 이메일, 긴 번호, 비밀 값 모양이 있으면 Gemini 자리만 건너뛴다(`err: 'private'`).
+- **Gemini 무료 등급**: 입력이 Google 제품 개선에 쓰일 수 있다. `meta.seats[].notice`에 안내 문구가 있고 화면이 항상 보여 줘야 한다. 한도(429)가 오면 그 자리만 `err: 'limit'`으로 조용히 빠진다. 키는 비밀값 `GEMINI_API_KEY`(헤더로만 보내고 오류 본문은 읽지 않는다).
+- **모델 이름은 설정값**: `PANEL_MODELS`(예: `{"gemini":"gemini-3.5-flash-lite"}`), 끌 자리는 `PANEL_OFF`. 폐기(410)는 `err: 'gone'`.
+- 시험: `node worker/knowledge/panel.test.mjs`.
+
 ## 관리자 대시보드
 
 운영 상태(DB 크기와 70%·85% 선, 지식 라이브러리 글·조각 수, 위키백과 넣기 진행, 최근 동기화, 검색 평가 점수, 대화 기억·감시 사용 수)를 한 곳에서 본다. **읽기 전용이고 숫자만** 보여 준다(다른 사람의 기억 내용, 감시 주소, 알림 내용은 읽지 않는다).

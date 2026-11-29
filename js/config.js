@@ -4,5 +4,7 @@ window.TALORIC_CONFIG = {
   backupUrl: 'https://taloric-backup.frenchfries777mc.workers.dev',  // 되돌리기용 백업 Worker (worker/backup)
   knowledgeUrl: 'https://taloric-knowledge.frenchfries777mc.workers.dev',  // 지식 검색 Worker (worker/knowledge). 비우면 꺼진다(채팅은 시제품 답으로 돌아간다)
   // "내 브라우저에서 실행"(실험). enabled 가 false 면 설정에 스위치가 나오지 않는다. id 를 비우면 기기 힘에 맞춰 고른다.
-  localModel: { enabled: false, id: '' }
+  localModel: { enabled: false, id: '' },
+  // "AI 회의 모드"(여러 AI에게 같은 질문). false 면 버튼도 설정도 없다. 켜기 전에 knowledge Worker 에 /panel 이 올라가 있어야 한다(README)
+  panel: { enabled: false }
 };
