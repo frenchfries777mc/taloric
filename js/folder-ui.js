@@ -184,7 +184,7 @@
   }
 
   function handle(c) {
-    var ac = new AbortController(), node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false;
+    var ac = new AbortController(), node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false;
     running = { abort: ac, c: c };
     App.setBusy(true);
     var ui = {
@@ -204,6 +204,7 @@
         var K = window.TaloricKnowledge; searchDone = true;
         cat = window.TaloricStatus && K ? TaloricStatus.categoryOf(r && r.results, K.kindOf) : 'wiki';
         mem = !!(r && r.memories > 0);
+        act = !!(r && r.activity > 0);   // 내 활동 기록을 이번 답에 썼는지(답 아래 표시, 기억 자동 저장에서 제외)
         if (status) { status.setCategory(cat); status.setMemory(mem); }
       },
       stream: function (t) {
@@ -235,7 +236,7 @@
             if (docs) TaloricArtifact.sync(node, P.files, true);
             if (!found && !docs && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
             var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text }) : null;
-            App.persistBot(c, text, found, docs, ev); if (found && App.addSources) App.addSources(node, found);
+            App.persistBot(c, text, found, docs, ev, act); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
             if (ev && App.addEvidence) App.addEvidence(node, ev);
           }
         }
