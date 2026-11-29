@@ -156,11 +156,11 @@ const PY = process.env.PYODIDE_DIR;
   ok(ui.state === 'ok' && ui.code === 'return "<b>x</b>"' && ui.open === false, '코드는 접혀 있고 코드 보기에서만 보임');
 
   // ---- 설정 창: 꺼져 있으면 탭이 없고, 켜 두면 탭과 스위치가 나온다 ----
-  ok(await page.evaluate(() => !document.getElementById('paneCode') && ![...document.querySelectorAll('#settingsTabs [role=tab]')].some((t) => t.textContent === '코드 계산')), '꺼져 있는 동안은 설정에 코드 계산 탭이 없음');
+  ok(await page.evaluate(() => !document.getElementById('paneCode') && !document.querySelector('#settingsPanes .pane[data-title="코드 계산"]')), '꺼져 있는 동안은 설정에 코드 계산 탭이 없음');
   const page2 = await context.newPage();
   await page2.route('**/js/config.js', async (route) => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replace('codeRunner: { enabled: false', 'codeRunner: { enabled: true') }); });
   await page2.goto('http://localhost:' + srv.address().port + '/');
-  await page2.click('#settingsBtn'); await page2.click('#tab-paneCode');
+  await page2.click('#settingsBtn'); await page2.click('#tab-g-tools');
   ok(await page2.evaluate(() => document.getElementById('codeSw').getAttribute('aria-checked') === 'true' && document.getElementById('codePySw').getAttribute('aria-checked') === 'false'), '켜 두면 탭이 나오고 코드는 켜짐, 파이썬은 꺼짐이 기본');
   await page2.click('#codePySw');
   ok(await page2.evaluate(() => localStorage.getItem('taloric.v1.codepy') === '1' && TaloricRunner.pythonOn()), '파이썬 스위치를 켬');

@@ -208,7 +208,7 @@ const srv = http.createServer((q, r) => {
   await page.waitForSelector('#settingsModal:not([hidden])');
   ok(true, '설정 창이 열린다');
   // 설정: 브라우저 동작 탭, 끄면 보통 대화
-  await page.click('#settingsTabs button:has-text("브라우저 동작")');
+  await page.click('#tab-g-tools');
   ok(await page.getAttribute('#baSw', 'aria-checked') === 'true' && /켜져/.test(await page.textContent('#baNote')), '설정: 기본은 켜짐');
   await page.click('#baSw');
   ok(await page.getAttribute('#baSw', 'aria-checked') === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.browseract')) === '0', '끄면 저장');
