@@ -219,7 +219,11 @@
   function avatarState(m) {
     var b = m.firstChild;
     if (m.classList.contains('typing') && b && !b.textContent) return 'think';
-    return m.classList.contains('unknown') ? 'unknown' : 'idle';
+    if (m.classList.contains('unknown')) return 'unknown';
+    // 근거 보기의 신뢰도를 표정으로(설정에서 끌 수 있다). 스위치를 바꾸면 다음 틱에 바로 반영된다.
+    var face = m.getAttribute('data-face'), E = window.TaloricEvidence;
+    if (face && window.TaloricSprite && TaloricSprite.STATES.indexOf(face) >= 0 && E && E.faceOn && E.faceOn()) return face;
+    return 'idle';
   }
   function addAvatar(m) {
     if (!window.TaloricSprite) return;
