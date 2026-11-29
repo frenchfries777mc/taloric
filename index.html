@@ -32,6 +32,9 @@
       <button class="ni" id="projNav" type="button" title="프로젝트" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z"/></svg><span class="nm">프로젝트</span>
       </button>
+      <button class="ni" id="meetNav" type="button" title="AI 회의" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="9" r="2.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 18c.5-3 2-4 4-4s3.5 1 4 4M13 18c.5-3 2-4 4-4s3.5 1 4 4"/></svg><span class="nm">AI 회의</span>
+      </button>
       <button class="ni watch-open" id="watchBtn" type="button" title="감시와 알림" aria-controls="watchPanel" aria-expanded="false" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M5 4L3 6M19 4l2 2"/></svg><span class="nm">감시와 알림</span><span class="badge" id="watchBadge" hidden></span>
       </button>
@@ -55,6 +58,7 @@
     </button>
 
     <div class="proj-banner" id="projBanner" hidden></div>
+    <div class="proj-banner" id="meetBanner" hidden></div>
 
     <section class="stage" id="stage" aria-live="polite" aria-label="대화">
       <div class="empty" id="empty">
@@ -118,6 +122,7 @@
 
     <form class="composer" id="composer" autocomplete="off">
       <div class="proj-chip-bar" id="projChipBar" hidden></div>
+      <div class="proj-chip-bar" id="meetChipBar" hidden></div>
       <div class="attach-bar" id="attachBar" aria-label="붙인 사진과 파일" hidden></div>
       <div class="folder-bar" id="folderBar" hidden><button class="folder-chip" id="folderChip" type="button" aria-haspopup="true"></button></div>
       <div class="folder-panel" id="folderPanel" role="dialog" aria-label="폴더 설정" hidden></div>
@@ -288,6 +293,7 @@
 <script src="js/sitewatch.js" defer></script>
 <script src="js/goals-ui.js" defer></script>
 <script src="js/projects-ui.js" defer></script>
+<script src="js/meeting-ui.js" defer></script>
 <script src="js/admin.js" defer></script>
 </body>
 </html>
