@@ -49,6 +49,8 @@
             if (m.role === 'bot' && m.evidence && window.TaloricEvidence) { var ev = TaloricEvidence.sanitize(m.evidence); if (ev) o.evidence = ev; }
             // 목표 체크리스트 카드: 목표 id 만 저장한다(내용은 서버에서 다시 불러온다)
             if (m.role === 'bot' && typeof m.goalId === 'string' && GOAL_ID.test(m.goalId)) o.goalId = m.goalId;
+            // 답 평가(👍/👎): 답 번호와 누른 표. 불러올 때 다시 걸러낸다
+            if (m.role === 'bot' && typeof m.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(m.id) && m.fb && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(m.fb); if (fb) { o.id = m.id; o.fb = fb; } }
             return o;
           })
         };
@@ -205,6 +207,7 @@
     if (role === 'bot' && msg && msg.goalId && window.TaloricGoalsUI) TaloricGoalsUI.card(m, msg.goalId);   // 목표 체크리스트 카드(내용은 서버에서)
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
     if (role === 'bot' && msg && msg.act) addActNote(m);
+    if (role === 'bot' && msg && msg.id && msg.fb) addFeedback(m, msg);   // 👍/👎 (로그인한 사용자에게만 그려진다)
     else if (role === 'bot' && msg && unknownLike(text, false)) markUnknown(m);   // 저장된 "모르겠어요" 답은 다시 열어도 같은 표정
     if (role === 'bot' && msg && msg.evidence && window.TaloricEvidence) TaloricEvidence.render(m, msg.evidence);   // 저장된 근거 보기
     thread.appendChild(m);
@@ -287,6 +290,20 @@
     });
     if (row.children.length) node.appendChild(row);
   }
+
+  // 답 아래 👍/👎. 평가에 붙는 질문은 이 답 바로 앞의 사용자 말이다.
+  function questionOf(msg) {
+    for (var i = 0; i < convos.length; i++) {
+      var k = convos[i].messages.indexOf(msg);
+      if (k < 0) continue;
+      for (var j = k - 1; j >= 0; j--) if (convos[i].messages[j].role === 'user') return convos[i].messages[j].text;
+      return '';
+    }
+    return '';
+  }
+  function addFeedback(node, msg) { if (window.TaloricFeedback) TaloricFeedback.render(node, msg, { question: questionOf, save: save }); }
+  // 설정에서 "내가 남긴 평가 지우기"를 하면 이 브라우저 기록의 누른 표시도 지운다
+  function clearVotes() { convos.forEach(function (c) { c.messages.forEach(function (m) { if (m.fb) { m.fb.vote = 0; m.fb.reason = null; } }); }); save(); showThread(); }
 
   function renderBot(b, t) { if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
@@ -636,7 +653,7 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
-  function persist(c, role, text, sources, docs, evidence, act, goalId) {
+  function persist(c, role, text, sources, docs, evidence, act, goalId, meta) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
     if (docs && docs.length) m.docs = docs;
@@ -644,6 +661,8 @@
     if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { var y = { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
     if (evidence && window.TaloricEvidence) { var ev = TaloricEvidence.sanitize(evidence); if (ev) m.evidence = ev; }
     if (goalId && GOAL_ID.test(goalId)) m.goalId = goalId;
+    // AI 가 한 답에만 평가 번호를 붙인다(공지·저장 알림에는 안 붙인다)
+    if (meta && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(meta); if (fb) { m.id = uid(); m.fb = fb; } }
     c.messages.push(m);
     c.updated = Date.now();
     save();
@@ -652,9 +671,10 @@
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources, docs, evidence, act) { return persist(c, 'bot', text, sources, docs, evidence, act); },
+    persistBot: function (c, text, sources, docs, evidence, act, meta) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta); },
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
+    addFeedback: addFeedback, clearVotes: clearVotes,
     addEvidence: function (node, ev) { if (window.TaloricEvidence) TaloricEvidence.render(node, ev); },
     addActNote: addActNote,
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }

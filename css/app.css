@@ -458,3 +458,15 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .panel-claim.differ .panel-sym, .panel-warn { color: var(--warn); }
 .panel-claim.none .panel-sym { color: #e0685f; }
 .panel-warn { margin: 0; }
+
+/* 답 평가 👍/👎 (js/feedback.js): 근거 보기와 같은 작은 터미널 느낌 */
+.fb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: min(640px, 100%); margin-top: 6px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.fb[hidden], .fb-why[hidden] { display: none; }
+.fb-btn, .fb-chip { padding: 1px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }
+.fb-btn:hover:not(:disabled), .fb-chip:hover:not(:disabled) { color: inherit; background: rgba(34, 177, 76, .16); }
+.fb-btn.on, .fb-chip.on { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
+.fb-btn:disabled, .fb-chip:disabled { cursor: default; opacity: .6; }
+.fb-btn:focus-visible, .fb-chip:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.fb-note { min-width: 5em; }
+.fb-why { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
+.fb-l { color: var(--muted); }

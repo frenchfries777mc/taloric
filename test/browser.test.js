@@ -489,10 +489,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
   ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
   ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width === 720; }), '가운데 뜨는 창');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,계정과 대화,기억,알림 감시,폴더,파일 만들기,근거 보기,큰 작업 확인' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 계정과 대화, 기억, 알림 감시, 폴더, 파일 만들기(내용은 한 번에 하나)');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,계정과 대화,기억,알림 감시,폴더,파일 만들기,근거 보기,큰 작업 확인,답변 평가' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 계정과 대화, 기억, 알림 감시, 폴더, 파일 만들기(내용은 한 번에 하나)');
   await page.focus('#tab-paneLook'); await page.keyboard.press('ArrowDown');
   ok(await page.evaluate(() => document.activeElement.id === 'tab-paneAcct' && !document.getElementById('paneAcct').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭');
-  await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement.id === 'tab-paneIntent'), 'End 로 마지막 탭'); await page.keyboard.press('Home');
+  await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement.id === 'tab-paneFeedback'), 'End 로 마지막 탭'); await page.keyboard.press('Home');
   ok(await page.evaluate(() => document.activeElement.id === 'tab-paneLook'), 'Home 으로 첫 탭');
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Tab 이 창 안에서만 돈다'); }
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Shift+Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Shift+Tab 도 창 안에서만'); }

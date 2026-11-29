@@ -28,13 +28,17 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
 // ---- 순수 함수 ----
 ok(A.nf(15637) === '15,637' && A.nf('x') === '0' && A.usd(1500000) === '$1.50' && A.when('nope') === '-', '숫자·시각 글자');
 const sec = A.sections(OV), titles = sec.map((s) => s.title);
-ok(titles.join('|') === 'DB 크기|지식 라이브러리|위키백과 넣기|최근 동기화|검색 평가|대화 기억|알림 감시|모델 학습', '칸 순서');
+ok(titles.join('|') === 'DB 크기|지식 라이브러리|위키백과 넣기|최근 동기화|검색 평가|대화 기억|답변 평가|알림 감시|모델 학습', '칸 순서');
 ok(sec[0].progress.value === 15.2 && sec[0].rows[0][1] === '76 MB / 500 MB (15.2%)', 'DB 칸');
-ok(sec[2].rows[0][1] === '아직 넣은 글이 없어요' && sec[6].rows[0][1] === '표가 아직 없어요', '없는 부분은 안내 한 줄');
+ok(sec[2].rows[0][1] === '아직 넣은 글이 없어요' && sec[6].rows[0][1].indexOf('표가 아직 없어요') === 0 && sec[7].rows[0][1] === '표가 아직 없어요', '없는 부분은 안내 한 줄');
 ok(A.sections({ db: { level: 'stop', pct: 90 } })[0].rows[1][1].indexOf('85%') >= 0 && A.sections({ db: { level: 'plan', pct: 72 } })[0].rows[1][1].indexOf('70%') >= 0, '70%·85% 안내');
 const w = A.sections({ wikipedia: { docs: 5000, chunks: 100, pending: 3, target: 20000, pct: 25, lastSync: null } })[2];
 ok(w.progress.value === 25 && w.rows[0][1] === '5,000 / 20,000 (25%)', '위키백과 진행');
-ok(A.sections(null).length === 8, 'null 이어도 그린다');
+const fbSec = A.sections({ memory: { users_on: 1, users_with_items: 1, items: 3, auto_items: 1, compactions: 2, compactions_7d: 1, undone: 1, archived: 4, compact_micro: 800 }, feedback: { users: 2, total: 4, up: 3, down: 1, week_up: 1, week_down: 1, share_off: 1, reasons: { wrong: 1 }, states: { ok: { up: 3, down: 1 } }, weak: [{ id: 'wiki/a', down: 1, up: 0 }] } });
+ok(fbSec[5].rows[3][0] === '자동 정리' && fbSec[5].rows[3][1].indexOf('2번') === 0 && fbSec[5].rows[3][1].indexOf('$0.00') > 0, '기억 정리 숫자 한 줄');
+ok(fbSec[6].title === '답변 평가' && fbSec[6].rows[0][1].indexOf('만족 75%') > 0 && fbSec[6].rows[2][1].indexOf('틀림 1') === 0 && fbSec[6].rows[3][1].indexOf('자료 읽고 답함 👍3 👎1') === 0 && fbSec[6].rows[4][1] === 'wiki/a (👎1 👍0)' && fbSec[6].rows[5][1] === '1명', '답변 평가 칸');
+ok(A.sections({ feedback: { total: 0, users: 0, up: 0, down: 0 } })[6].rows[0][1].indexOf('만족') < 0, '평가가 없으면 만족률을 안 낸다');
+ok(A.sections(null).length === 9, 'null 이어도 그린다');
 ok(A.runLine({ summary: { added: 1500, note: 'ok' } }) === 'added 1,500 · note ok' && A.runLine({}) === '(요약 없음)', '기록 한 줄');
 
 (async () => {

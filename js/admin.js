@@ -18,6 +18,8 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
   function usd(micro) { return '$' + ((Number(micro) || 0) / 1e6).toFixed(2); }
+  var REASON = { wrong: '틀림', source: '출처 이상', long: '너무 김', declined: '모른다고만 함', other: '기타' }, REASON_ORDER = ['wrong', 'source', 'long', 'declined', 'other'];
+  var STATE = { ok: '자료 읽고 답함', none: '자료 없이 답함', declined: '모른다고 답함', failed: '검색 실패' }, STATE_ORDER = ['ok', 'none', 'declined', 'failed'];
   var LEVEL = { ok: '여유 있음', plan: '계획 상한(70%) 넘음 · 새 큰 작업은 사장님 승인', stop: '멈춤선(85%) 넘음 · 넣기를 멈춰야 해요' };
   function runLine(r) {
     var s = r.summary || {}, keys = Object.keys(s).slice(0, 5);
@@ -47,7 +49,16 @@
       return [x.name, '1등 ' + (x.hit1 == null ? '-' : x.hit1) + ' · 5등 안 ' + (x.hit5 == null ? '-' : x.hit5) + ' · MRR ' + (x.mrr == null ? '-' : x.mrr) + ' · AUC ' + (x.auc == null ? '-' : x.auc) + ' (' + nf(x.n) + '문항)'];
     })) : [['기록', '평가 요약이 아직 없어요. knowledge-eval 을 --record 로 돌리면 여기에 나와요.']] });
     var m = d.memory;
-    out.push({ title: '대화 기억', rows: m ? [['켠 사용자', nf(m.users_on) + '명'], ['기억이 있는 사용자', nf(m.users_with_items) + '명'], ['기억 개수', nf(m.items) + '개 (자동 ' + nf(m.auto_items) + ')']] : [['상태', '표가 아직 없어요']] });
+    out.push({ title: '대화 기억', rows: m ? [['켠 사용자', nf(m.users_on) + '명'], ['기억이 있는 사용자', nf(m.users_with_items) + '명'], ['기억 개수', nf(m.items) + '개 (자동 ' + nf(m.auto_items) + ')']]
+      .concat(m.compactions == null ? [] : [['자동 정리', nf(m.compactions) + '번 (최근 7일 ' + nf(m.compactions_7d) + ' · 되돌림 ' + nf(m.undone) + ') · 보관 중인 원본 ' + nf(m.archived) + '개 · AI 비용 약 $' + ((Number(m.compact_micro) || 0) / 1e6).toFixed(4)]]) : [['상태', '표가 아직 없어요']] });
+    var f = d.feedback;
+    out.push({ title: '답변 평가', rows: !f ? [['상태', '표가 아직 없어요(0009 SQL 이 필요해요)']] : [
+      ['전체', nf(f.total) + '개 · 👍 ' + nf(f.up) + ' · 👎 ' + nf(f.down) + (f.total ? ' · 만족 ' + Math.round(f.up / f.total * 100) + '%' : '') + ' · 평가한 사용자 ' + nf(f.users) + '명'],
+      ['최근 7일', '👍 ' + nf(f.week_up) + ' · 👎 ' + nf(f.week_down)],
+      ['👎 이유', REASON_ORDER.map(function (k) { return REASON[k] + ' ' + nf(f.reasons && f.reasons[k]); }).join(' · ')],
+      ['자료 상태별', STATE_ORDER.map(function (k) { var s = (f.states && f.states[k]) || {}; return STATE[k] + ' 👍' + nf(s.up) + ' 👎' + nf(s.down); }).join(' · ')],
+      ['👎 많은 자료', (f.weak || []).length ? f.weak.map(function (w) { return w.id + ' (👎' + nf(w.down) + ' 👍' + nf(w.up) + ')'; }).join(' / ') : '아직 없어요'],
+      ['평가를 끈 사용자', nf(f.share_off) + '명']] });
     var wa = d.watcher, u = d.usage;
     out.push({ title: '알림 감시', rows: wa ? [['감시 중인 사용자', nf(wa.users) + '명'], ['감시', nf(wa.watches) + '개 (켜짐 ' + nf(wa.active) + ' · 멈춤 ' + nf(wa.paused) + ' · 읽을 수 없음 ' + nf(wa.unreadable) + ')'], ['알림', nf(wa.notifications) + '개 (안 읽음 ' + nf(wa.unread) + ')']].concat(u ? [['AI 판단 사용량', '오늘 ' + nf(u.today_calls) + '회 ' + usd(u.today_micro) + ' · 이번 달 ' + nf(u.month_calls) + '회 ' + usd(u.month_micro)]] : []) : [['상태', '표가 아직 없어요']] });
     out.push({ title: '모델 학습', rows: [['상태', '이 화면에는 아직 연결되지 않았어요(Kaggle 실행 기록은 따로 봐요)']] });
