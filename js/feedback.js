@@ -85,13 +85,18 @@
   function doc() { return root.document; }
   function el(tag, cls, text) { var e = doc().createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+  // 엄지 그림: 이모지 대신 초록 테두리 비트맵(PNG 32x32, 16px 로 보여 준다). 눌린 상태는 안쪽이 반투명 초록으로 찬 그림.
+  var ICON = 'assets/';
+  function icon(name) { var i = el('img', 'fb-ico'); i.src = ICON + 'fb-' + name + '.png'; i.alt = ''; i.width = 16; i.height = 16; i.draggable = false; return i; }
+
   // node(.msg) 맨 아래에 👍/👎 줄을 붙인다. msg 는 저장된 메시지(id, fb 가 있어야 한다). ctx.question(msg) 는 이 답을 부른 질문 글, ctx.save() 는 대화 기록 저장.
   function render(node, msg, ctx) {
     if (!node || !msg || !ID_OK.test(String(msg.id || '')) || !msg.fb || !enabled() || node.querySelector(':scope > .fb')) return null;
     ctx = ctx || {};
     if (!serverOk) { ready().then(function (ok) { if (ok) render(node, msg, ctx); }); return null; }   // 서버가 준비된 뒤에 그린다
-    var box = el('div', 'fb'), up = el('button', 'fb-btn', '👍'), dn = el('button', 'fb-btn', '👎'), note = el('span', 'fb-note'), why = el('div', 'fb-why');
+    var box = el('div', 'fb'), up = el('button', 'fb-btn'), dn = el('button', 'fb-btn'), upImg = icon('up'), dnImg = icon('down'), note = el('span', 'fb-note'), why = el('div', 'fb-why');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', '답변 평가');
+    up.appendChild(upImg); dn.appendChild(dnImg);
     up.type = 'button'; dn.type = 'button'; up.setAttribute('aria-label', '도움이 됐어요'); dn.setAttribute('aria-label', '도움이 안 됐어요');
     up.title = '도움이 됐어요'; dn.title = '도움이 안 됐어요';
     note.setAttribute('role', 'status');
@@ -101,6 +106,7 @@
       var v = msg.fb.vote;
       up.setAttribute('aria-pressed', String(v === 1)); dn.setAttribute('aria-pressed', String(v === -1));
       up.classList.toggle('on', v === 1); dn.classList.toggle('on', v === -1);
+      upImg.src = ICON + 'fb-up' + (v === 1 ? '-on' : '') + '.png'; dnImg.src = ICON + 'fb-down' + (v === -1 ? '-on' : '') + '.png';
       up.disabled = dn.disabled = busy;
       why.textContent = ''; why.hidden = v !== -1;
       if (v === -1) {
