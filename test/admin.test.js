@@ -20,7 +20,14 @@ globalThis.TaloricAuth = { state: () => ({ signedIn: signed, name, ff: false }),
 globalThis.TaloricSettings = S;
 globalThis.TALORIC_CONFIG = { knowledgeUrl: 'https://k.test/' };
 const OV = { admin: true, at: '2026-11-29T07:00:00Z', users: 3, db: { mb: 76, limitMb: 500, pct: 15.2, level: 'ok' }, library: { docs: 10, chunks: 20, pending: 0, categories: [{ category: 'wiki', docs: 10, chunks: 20, pending: 0, lastSync: '2026-11-29T05:00:00Z' }] }, wikipedia: null, runs: [], eval: null, memory: { users_on: 1, users_with_items: 1, items: 2, auto_items: 1 }, watcher: null, usage: null };
-globalThis.fetch = async (url) => { urls.push(String(url)); if (!isAdmin) return new Response('{"error":"not found"}', { status: 404 }); return new Response(JSON.stringify(/probe=1/.test(url) ? { admin: true } : OV), { status: 200 }); };
+let INS = null, posts = [], postOut = { status: 'wikipedia', changed: true };
+globalThis.fetch = async (url, init) => {
+  urls.push(String(url));
+  if (!isAdmin) return new Response('{"error":"not found"}', { status: 404 });
+  if (init && init.method === 'POST') { posts.push({ url: String(url), body: JSON.parse(init.body), auth: init.headers.authorization }); return new Response(JSON.stringify(postOut), { status: 200 }); }
+  if (/\/admin\/feedback$/.test(url)) return INS ? new Response(JSON.stringify(INS), { status: 200 }) : new Response('{}', { status: 500 });
+  return new Response(JSON.stringify(/probe=1/.test(url) ? { admin: true } : OV), { status: 200 });
+};
 globalThis.document = { createElement: node, addEventListener() {} };
 const A = require('../js/admin.js');
 const settle = () => new Promise((r) => setTimeout(r, 20));
@@ -39,6 +46,12 @@ ok(fbSec[5].rows[3][0] === '자동 정리' && fbSec[5].rows[3][1].indexOf('2번'
 ok(fbSec[6].title === '답변 평가' && fbSec[6].rows[0][1].indexOf('만족 75%') > 0 && fbSec[6].rows[2][1].indexOf('틀림 1') === 0 && fbSec[6].rows[3][1].indexOf('자료 읽고 답함 👍3 👎1') === 0 && fbSec[6].rows[4][1] === 'wiki/a (👎1 👍0)' && fbSec[6].rows[5][1] === '1명', '답변 평가 칸');
 ok(A.sections({ feedback: { total: 0, users: 0, up: 0, down: 0 } })[6].rows[0][1].indexOf('만족') < 0, '평가가 없으면 만족률을 안 낸다');
 ok(A.sections(null).length === 9, 'null 이어도 그린다');
+// 평가 대시보드: 이유 칩, 약한 주제, 서고 후보 글자
+ok(JSON.stringify(A.reasonChips({ wrong: 2, source: 5, long: 0, other: 1 }).map((c) => c.label + c.n)) === JSON.stringify(['출처 이상5', '틀림2', '기타1']), '이유 칩은 0 을 빼고 많은 순');
+ok(A.reasonChips(null).length === 0, '이유가 없으면 칩도 없다');
+ok(A.weakTopicRows({ topics: [{ topic: 'wikipedia · tech', down: 3, up: 1, topReason: 'wrong' }] })[0][1] === '👎 3 · 👍 1 · 만족 25% · 가장 많은 이유: 틀림' && A.weakTopicRows({ topics: [] })[0][1].indexOf('아직') === 0 && A.weakTopicRows(null).length === 1, '약한 주제 줄');
+ok(A.gapMeta({ users: 3, asks: 4, down: 2, nodata: 1, top: 0.5, reasons: { wrong: 1, declined: 1 } }) === '3명 · 4번 물음 · 👎 2 · 자료 없이 답함 1 · 최고 점수 0.5 · 틀림 1, 모른다고만 함 1' && A.gapMeta({ users: 1, asks: 1, top: null }) === '1명 · 1번 물음', '후보 설명은 숫자만');
+ok(A.gapStatusLabel({ status: 'wikipedia', topic: '세종대왕' }).indexOf('위키백과 승인: 세종대왕') === 0 && A.gapStatusLabel({ status: 'hub', topic: '' }) === '내 사이트에 쓸 글' && A.gapStatusLabel({ status: null }) === '', '결정 글자');
 ok(A.runLine({ summary: { added: 1500, note: 'ok' } }) === 'added 1,500 · note ok' && A.runLine({}) === '(요약 없음)', '기록 한 줄');
 
 (async () => {
@@ -51,6 +64,32 @@ ok(A.runLine({ summary: { added: 1500, note: 'ok' } }) === 'added 1,500 · note 
   sw.click(); await settle();
   ok(sw.getAttribute('aria-checked') === 'true' && mem[A.PREF] === '1' && urls.some((u) => /overview$/.test(u)), '켜면 숫자를 불러와 그린다');
   ok(body.textContent.indexOf('DB 크기') >= 0 && body.textContent.indexOf('76 MB / 500 MB') >= 0, '화면에 숫자가 나온다');
+  ok(body.textContent.indexOf('약한 주제') >= 0 && body.textContent.indexOf('평가 대시보드를 불러오지 못했어요') >= 0, '평가 대시보드가 안 와도 나머지 숫자는 그대로 나온다');
+  INS = { admin: true, ready: false };
+  sw.click(); await settle(); sw.click(); await settle();
+  ok(body.textContent.indexOf('0010 SQL') >= 0, 'SQL 전에는 안내 한 줄');
+  INS = { admin: true, ready: true, reasons: { wrong: 2, source: 1 }, topics: [{ topic: 'wikipedia · tech', down: 3, up: 1, topReason: 'wrong' }], decided: { wikipedia: 1, hub: 0, added: 2, dismissed: 0 },
+    gaps: [{ key: 'q1', question: '세종대왕 업적 알려줘?', asks: 3, users: 3, down: 2, nodata: 1, top: 0.5, status: null, topic: null, reasons: { wrong: 1 } },
+           { key: 'q2', question: '이미 승인한 질문', asks: 1, users: 1, down: 1, nodata: 0, top: null, status: 'wikipedia', topic: '이순신', reasons: {} }] };
+  sw.click(); await settle(); sw.click(); await settle();
+  const all = (e, f, out) => { out = out || []; if (f(e)) out.push(e); e.children.forEach((c) => all(c, f, out)); return out; };
+  ok(body.textContent.indexOf('틀림 2') >= 0 && body.textContent.indexOf('wikipedia · tech') >= 0 && body.textContent.indexOf('세종대왕 업적 알려줘?') >= 0 && body.textContent.indexOf('3명 · 3번 물음') >= 0, '이유 칩, 약한 주제, 후보가 그려진다');
+  ok(body.textContent.indexOf('결정한 것: 위키백과 승인 1') >= 0 && body.textContent.indexOf('위키백과 승인: 이순신') >= 0, '승인한 후보는 상태로 보인다');
+  const btn = (label) => all(body, (e) => e.tag === 'button' && e.textContent === label);
+  ok(btn('위키백과에 추가 승인').length === 1 && btn('결정 취소').length === 1, '새 후보에만 승인 단추, 결정한 후보에는 취소 단추');
+  btn('위키백과에 추가 승인')[0].click(); await settle();
+  ok(posts.length === 0 && body.textContent.indexOf('위키백과 글 제목을 먼저 적어 주세요') >= 0, '제목 없이 승인하면 보내지 않는다');
+  all(body, (e) => e.tag === 'input')[0].value = '  세종대왕 ';
+  btn('위키백과에 추가 승인')[0].click(); await settle();
+  ok(posts.length === 1 && posts[0].url === 'https://k.test/admin/gaps' && posts[0].body.key === 'q1' && posts[0].body.status === 'wikipedia' && posts[0].body.topic === '세종대왕' && /^Bearer /.test(posts[0].auth), '승인: 키·상태·제목만 서버로(질문 글은 보내지 않는다)');
+  btn('필요 없음')[0].click(); await settle();
+  ok(posts[1].body.key === 'q1' && posts[1].body.status === 'dismissed', '필요 없음');
+  btn('결정 취소')[0].click(); await settle();
+  ok(posts[2].body.key === 'q2' && posts[2].body.status === 'reset', '결정 취소');
+  ok(urls.filter((u) => /\/admin\/feedback$/.test(u)).length >= 4, '결정 뒤에는 목록을 다시 불러온다');
+  postOut = { error: 'bad' };
+  btn('필요 없음')[0].click(); await settle();
+  ok(body.textContent.indexOf('저장하지 못했어요') >= 0, '저장이 안 되면 알려 준다');
   sw.click(); await settle();
   ok(sw.getAttribute('aria-checked') === 'false' && mem[A.PREF] === '0' && body.textContent === '', '끄면 내용이 사라진다');
   signed = false; listeners.forEach((f) => f({})); await settle();
