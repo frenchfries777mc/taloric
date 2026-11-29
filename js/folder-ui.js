@@ -199,7 +199,11 @@
         if (node) {
           node.classList.remove('typing');
           if (!text.trim()) node.remove();
-          else { App.persistBot(c, text, found); if (found && App.addSources) App.addSources(node, found); }
+          else {
+            // 출처 칩을 보여 줄 때는 AI가 답 끝에 적은 "출처:" 줄을 지운다(겹쳐 보이지 않게)
+            if (found && window.TaloricKnowledge) { text = TaloricKnowledge.stripSources(text); node.firstChild.textContent = text; }
+            App.persistBot(c, text, found); if (found && App.addSources) App.addSources(node, found);
+          }
         }
         node = null; text = ''; found = null;
       },

@@ -28,6 +28,15 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   ok(K.sources(Array.from({ length: 9 }, (_, i) => R({ url: 'https://frenchfries777.com/p' + i }))).length === 5, '최대 5개');
   ok(K.sources(null).length === 0, '빈 입력');
 
+  // stripSources: 답 끝의 "출처:" 줄만 지운다
+  const SS = K.stripSources;
+  ok(SS('방향키로 움직여요.\n\n출처: https://frenchfries777.com/games/stickseum/ , https://frenchfries777.com/wiki/#a/b') === '방향키로 움직여요.', '출처 줄 하나(주소 두 개)');
+  ok(SS('답이에요.\n출처: Stickseum › 조작\n더 궁금한 게 있으면 말해 주세요!') === '답이에요.\n더 궁금한 게 있으면 말해 주세요!', '출처 줄 뒤의 마무리 문장은 남긴다');
+  ok(SS('답이에요.\n\nSources:\n- https://frenchfries777.com/a\n- https://frenchfries777.com/b\n') === '답이에요.', '목록 모양 출처');
+  ok(SS('출처를 밝히는 건 중요해요. 출처: 사이트') === '출처를 밝히는 건 중요해요. 출처: 사이트', '문장 중간의 출처는 건드리지 않는다');
+  ok(SS('출처: https://frenchfries777.com/a') === '출처: https://frenchfries777.com/a', '지우면 비는 답은 원문 그대로');
+  ok(SS('') === '' && SS(null) === '', '빈 입력');
+
   // search / lookup
   let calls = [];
   globalThis.fetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ results: [R()] }), { status: 200 }); };
