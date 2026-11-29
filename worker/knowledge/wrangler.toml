@@ -15,7 +15,7 @@ MIN_SCORE = "0.45"
 MIN_SCORE_256 = "0.80"
 # 한 사람(주소)이 1분에 보낼 수 있는 검색 수
 RATE_PER_MIN = "30"
-# Taloric 이 올라가는 주소가 frenchfries777.com 이나 github.io 가 아니면 쉼표로 구분해서 넣는다
+# Taloric 이 올라가는 주소가 frenchfries777.com(taloric., tlrc. 서브도메인 포함)이나 github.io 가 아니면 쉼표로 구분해서 넣는다
 # ALLOW_ORIGINS = "https://taloric.example"
 
 # 비밀 값은 여기에 쓰지 않는다. 올리기 전에 한 번만:

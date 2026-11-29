@@ -11,7 +11,7 @@ const ENGINES = {
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
 };
 export const engineOf = (env) => (env && env.ENGINE === 'gemma256' ? 'gemma256' : 'bge');
-const DEFAULT_ORIGINS = ['https://frenchfries777.com', 'https://www.frenchfries777.com', 'https://frenchfries777mc.github.io'];
+const DEFAULT_ORIGINS = ['https://frenchfries777.com', 'https://www.frenchfries777.com', 'https://taloric.frenchfries777.com', 'https://tlrc.frenchfries777.com', 'https://frenchfries777mc.github.io'];
 const MAX_Q = 300, FETCH_ROWS = 40, PER_DOC = 2, TEXT_MAX = 700, LANG_TIE = 0.03;
 
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : d; };

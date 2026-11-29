@@ -4,7 +4,7 @@
 const SB_URL = 'https://kebsbuvuutilitwlvxzv.supabase.co';
 const SB_KEY = 'sb_publishable_4Egu0zm3p6cxWGvP_-GlIw_mlCpO1Nf';   // 공개 키라서 코드에 있어도 된다 (사이트 코드에도 있다)
 const MAX_BYTES = 1048576, ID_RE = /^[0-9a-z]{6,12}-[0-9a-z]{6,12}$/, UID_RE = /^[0-9a-fA-F-]{20,40}$/;
-const DEFAULT_ORIGINS = ['https://frenchfries777.com', 'https://www.frenchfries777.com', 'https://frenchfries777mc.github.io'];
+const DEFAULT_ORIGINS = ['https://frenchfries777.com', 'https://www.frenchfries777.com', 'https://taloric.frenchfries777.com', 'https://tlrc.frenchfries777.com', 'https://frenchfries777mc.github.io'];
 
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : d; };
 const tokens = new Map();   // 토큰 → {uid, exp} (5분)

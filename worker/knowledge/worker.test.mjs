@@ -22,6 +22,7 @@ const call = async (body, { origin = O, method = 'POST', path = '/search', ip = 
 };
 const row = (doc_id, score, extra) => ({ chunk_id: 1, doc_id, idx: 0, heading: '', text: '본문 ' + doc_id, title: '제목 ' + doc_id, url: 'https://frenchfries777.com/wiki/#' + doc_id, category: 'wiki', lang: (/@([a-z]+)$/.exec(doc_id) || [0, 'ko'])[1], score, ...extra });
 
+ok(originOk('https://taloric.frenchfries777.com', {}) && originOk('https://tlrc.frenchfries777.com', {}) && !originOk('https://x.frenchfries777.com', {}), '서브도메인 taloric, tlrc');
 ok(originOk('http://localhost:8000', {}), 'localhost');
 ok(!originOk('https://evil.example', {}) && !originOk('', {}), '나쁜 출처');
 ok(detectLang('스틱시움 어떻게 해?') === 'ko' && detectLang('how to play') === 'en' && detectLang('これは') === 'ja' && detectLang('123') === null, '언어 감지');
