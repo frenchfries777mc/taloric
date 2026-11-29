@@ -123,6 +123,11 @@ async function gemmaRanks(questions, chunks, o) {
   return res;
 }
 
+// 관리자 대시보드에 보여 줄 짧은 요약(방식별 전체 1등·5등·MRR·AUC). 질문 내용이나 긴 표는 담지 않는다.
+function compactRun(results, only) {
+  return { only, when: new Date().toISOString(), results: results.map((r) => { const g = (r.ev.groups && r.ev.groups['전체']) || {}; return { name: r.name, n: g.n || 0, hit1: g.hit1 == null ? null : g.hit1, hit5: g.hit5 == null ? null : g.hit5, mrr: g.mrr == null ? null : g.mrr, auc: r.ev.auc == null ? null : r.ev.auc }; }) };
+}
+
 async function main(argv, env, deps) {
   deps = deps || {};
   const log = deps.log || ((s) => console.log(s));
@@ -161,9 +166,14 @@ async function main(argv, env, deps) {
   fs.writeFileSync(outFile, JSON.stringify({ results, md }, null, 1));
   if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, md + '\n');
   log(md);
+  // --record: 요약을 kb_sync_runs(source = 'eval')에 남겨 관리자 대시보드가 최근 점수를 보여 주게 한다. 실패해도 평가 결과는 그대로다.
+  if (argv.includes('--record')) {
+    try { await require('../lib/supabase').client({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY, fetch: o.fetch }).recordRun('eval', compactRun(results, only)); log('평가 요약을 남겼어요(관리자 대시보드용).'); }
+    catch (e) { log('평가 요약은 못 남겼어요: ' + String(e && e.message || e).replace(/Bearer\s+\S+/g, 'Bearer ***')); }
+  }
   return { results, md };
 }
 
-module.exports = { gameModeRank, top1Changes, extractVectors, gemmaEmbed, shrink, rankAll, loadChunks, bgeRank, db256Rank, gemmaRanks, loadQuestions, main, DIMS };
+module.exports = { compactRun, gameModeRank, top1Changes, extractVectors, gemmaEmbed, shrink, rankAll, loadChunks, bgeRank, db256Rank, gemmaRanks, loadQuestions, main, DIMS };
 
 if (require.main === module) main(process.argv.slice(2), process.env).catch((e) => { console.error(String(e && e.message || e).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
