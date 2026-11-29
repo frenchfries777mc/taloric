@@ -76,8 +76,7 @@ button { font: inherit; color: inherit; }
 .bubble.md hr { border: 0; border-top: 1px solid rgba(34, 177, 76, .5); margin: .8em 0; }
 .msg.user .bubble { background: rgba(181, 230, 29, .14); border: 1px solid rgba(181, 230, 29, .55); }
 .msg.bot .bubble { border: 1px solid rgba(34, 177, 76, .7); }
-.msg.bot.typing .bubble::after { content: "▍"; color: var(--lime); animation: blink 1s steps(2) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
+.msg.bot.typing .bubble::after { content: "-"; content: attr(data-spin) / ""; color: var(--lime); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
 
 .composer { padding: 0 24px 22px; }
 .pill { display: flex; align-items: flex-end; gap: 6px; width: min(920px, 100%); margin: 0 auto; padding: 8px 10px; border: 2px solid var(--green); border-radius: 30px; background: #000; }
@@ -102,7 +101,6 @@ button { font: inherit; color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none !important; }
-  .msg.bot.typing .bubble::after { animation: none; }
 }
 
 /* 폴더 연결 */

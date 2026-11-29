@@ -35,6 +35,7 @@ source code is secret, but sauce code is tomato ketchup
 node test/folder-core.test.js          # 경로 검사, 줄 비교, 인코딩
 node worker/backup/worker.test.mjs     # 백업 Worker (R2와 로그인은 가짜)
 node test/attach.test.js               # 사진·파일 붙이기의 순수 함수
+node test/spinner.test.js              # 답 기다리는 회전 표시(- \ | /)
 node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴더는 브라우저 OPFS, AI 응답은 가짜)
 ```
 
