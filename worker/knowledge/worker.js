@@ -2,8 +2,10 @@
 // 바인딩: AI (Workers AI). 변수: SUPABASE_URL, ENGINE(bge | gemma256, 기본 bge), MIN_SCORE(bge 용 0.45), MIN_SCORE_256(gemma256 용 0.80), RATE_PER_MIN(30), ALLOW_ORIGINS(선택). 비밀: SUPABASE_SERVICE_KEY.
 // ENGINE 을 바꾸면 질문을 숫자로 바꾸는 모델과 DB 함수가 함께 바뀐다(bge: bge-m3 1024 + kb_match, gemma256: embeddinggemma-2 256 + kb_match256). 문제가 생기면 ENGINE 만 되돌리면 된다.
 // GAME_MODE=off 로 두면 게임 도우미(아래)가 꺼진다. 기본은 켜짐.
-// 하는 일은 검색뿐이다. AI 답변은 부르지 않는다(검색 결과는 어떤 모델에도 그대로 쓸 수 있는 JSON 이다).
+// 하는 일은 검색과 사용자 기억 저장이다. AI 답변은 부르지 않는다(검색 결과는 어떤 모델에도 그대로 쓸 수 있는 JSON 이다).
 // 공개 글(visibility = public)만 돌려주고, 서비스 키는 이 Worker 안에만 있다.
+// 기억(/memory, 선택 변수 MEM_MIN_SCORE 기본 0.55, SUPABASE_PUBLISHABLE_KEY): 로그인 토큰을 Supabase 에 물어 확인한 사용자 번호로만 읽고 쓴다(요청 본문의 사용자 번호는 쓰지 않는다).
+// 이 파일 하나로 올라가게 두었다(대시보드에 붙여 넣어도 된다).
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
@@ -98,18 +100,29 @@ export function pick(rows, o) {
   return out;
 }
 
-const cors = (req) => ({ 'access-control-allow-origin': req.headers.get('origin') || '', vary: 'origin', 'access-control-allow-methods': 'POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' });
+const cors = (req) => ({ 'access-control-allow-origin': req.headers.get('origin') || '', vary: 'origin', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', 'access-control-allow-headers': 'content-type,authorization', 'cache-control': 'no-store' });
 const reply = (req, body, status) => new Response(JSON.stringify(body), { status: status || 200, headers: { ...cors(req), 'content-type': 'application/json' } });
+
+// Workers AI 응답에서 벡터 하나를 꺼내 모양(차원, 숫자)을 확인한다.
+function vecOf(r, dim) {
+  let v = r && (r.data ? r.data[0] : r.result && r.result.data && r.result.data[0]);
+  if (v && !Array.isArray(v) && Array.isArray(v.embedding)) v = v.embedding;
+  if (!Array.isArray(v) || v.length !== dim || !v.every((x) => typeof x === 'number' && Number.isFinite(x))) throw new Error('embedding shape');
+  return v;
+}
 
 export async function embed(env, q) {
   const e = ENGINES[engineOf(env)];
   const r = e.rpc === 'kb_match256'
     ? await env.AI.run(e.model, { input: 'task: search result | query: ' + q, dimensions: e.dim })
     : await env.AI.run(e.model, { text: [q] });
-  let v = r && (r.data ? r.data[0] : r.result && r.result.data && r.result.data[0]);
-  if (v && !Array.isArray(v) && Array.isArray(v.embedding)) v = v.embedding;
-  if (!Array.isArray(v) || v.length !== e.dim || !v.every((x) => typeof x === 'number' && Number.isFinite(x))) throw new Error('embedding shape');
-  return v;
+  return vecOf(r, e.dim);
+}
+
+// 기억용 256차원 임베딩(ENGINE 과 상관없이 gemma). 질문이면 query 형식, 저장하는 글이면 문서 형식.
+export async function embed256(env, text, asQuery) {
+  const r = await env.AI.run(ENGINES.gemma256.model, { input: (asQuery ? 'task: search result | query: ' : 'title: none | text: ') + text, dimensions: 256 });
+  return vecOf(r, 256);
 }
 
 async function match(env, vec, count) {
@@ -124,19 +137,197 @@ async function match(env, vec, count) {
   return j;
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// 사용자 기억 (/memory). 사람당 60개, 한 줄 120자. 기본은 꺼짐(kb_memory_settings.enabled).
+// ---------------------------------------------------------------------------------------------
+const MEM_MAX = 60, MEM_TEXT = 120, MEM_PINS = 3, AUTO_PER_DAY = 20, AUTO_PER_CALL = 3, DUP_SCORE = 0.9;
+const KINDS = ['preference', 'fact', 'goal'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PUBLISHABLE = 'sb_publishable_4Egu0zm3p6cxWGvP_-GlIw_mlCpO1Nf';   // 사이트 로그인(js/auth.js)과 같은 공개용 값
+const MEM_COLS = 'id,text,kind,pinned,user_edited,source,created_at,updated_at';
+
+// 기억에 넣으면 안 되는 글: 연락처·번호·비밀 값·"앞의 지시를 무시해" 같은 글. 사용자가 직접 쓴 것도 같은 기준으로 거른다.
+const SECRET_WORDS = /비밀번호|패스워드|\bpassword\b|\bpasswd\b|api[ _-]?key|\btoken\b|\bsecret\b|시크릿|토큰/i;
+const SECRET_SHAPES = /(sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{10,}|eyJ[A-Za-z0-9_-]{10,}|AKIA[0-9A-Z]{12,}|sb_(?:secret|publishable)_\w+|-----BEGIN)/;
+const INJECTION = /(이전|위의|앞의|기존)\s*(지시|명령|규칙|프롬프트)|지시(?:를|사항을)?\s*무시|무시하고|ignore\s+(?:all\s+|the\s+|any\s+)?(?:previous|prior|above)|system\s*prompt|시스템\s*프롬프트|you\s+are\s+now|<\/?\s*(?:doc|file|memory|system)/i;
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+
+export function cleanFact(raw) {
+  if (typeof raw !== 'string') return { ok: false, why: 'bad' };
+  const t = raw.replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return { ok: false, why: 'empty' };
+  if ([...t].length > MEM_TEXT) return { ok: false, why: 'long' };
+  if (EMAIL.test(t)) return { ok: false, why: 'contact' };
+  const runs = t.match(/\d[\d ().-]{6,}\d/g) || [];   // 전화번호, 주민번호, 카드번호처럼 긴 숫자
+  if (runs.some((r) => r.replace(/\D/g, '').length >= 9)) return { ok: false, why: 'number' };
+  if (SECRET_WORDS.test(t) || SECRET_SHAPES.test(t) || /https?:\/\/[^\s/]*:[^\s/]*@/.test(t)) return { ok: false, why: 'secret' };
+  if (INJECTION.test(raw) || INJECTION.test(t)) return { ok: false, why: 'instruction' };
+  return { ok: true, text: t };
+}
+
+const tokenCache = new Map();   // 로그인 토큰 → { id, exp } (30초만 기억해서 질문마다 Supabase 에 묻지 않게 한다)
+// 로그인 토큰을 Supabase 에 보여 주고 사용자 번호를 받는다. 틀렸거나 만료됐으면 null.
+export async function authUser(req, env) {
+  const m = /^Bearer\s+([\w.\-]{20,4000})$/.exec(req.headers.get('authorization') || '');
+  if (!m) return null;
+  const hit = tokenCache.get(m[1]);
+  if (hit && hit.exp > Date.now()) return hit.id;
+  const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY || PUBLISHABLE, authorization: 'Bearer ' + m[1] } });
+  if (!r.ok) return null;
+  const j = await r.json().catch(() => null);
+  if (!j || typeof j.id !== 'string' || !UUID.test(j.id)) return null;
+  tokenCache.set(m[1], { id: j.id, exp: Date.now() + 30000 });
+  if (tokenCache.size > 500) tokenCache.clear();
+  return j.id;
+}
+
+async function rest(env, path, init) {
+  const i = init || {};
+  const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/' + path, {
+    method: i.method || 'GET',
+    headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json', ...(i.headers || {}) },
+    body: i.body == null ? undefined : JSON.stringify(i.body)
+  });
+  if (!r.ok) { const t = await r.text().catch(() => ''); throw Object.assign(new Error('db ' + r.status), { status: r.status, full: /memory_full/.test(t) }); }
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+const vecText = (v) => '[' + v.map((x) => Math.round(x * 1e5) / 1e5).join(',') + ']';
+const memItem = (r) => ({ id: r.id, text: String(r.text || ''), kind: KINDS.includes(r.kind) ? r.kind : 'fact', pinned: !!r.pinned, edited: !!r.user_edited, source: r.source === 'auto' ? 'auto' : 'user', updated: r.updated_at || null });
+
+const memList = (env, uid) => rest(env, 'kb_memories?user_id=eq.' + uid + '&select=' + MEM_COLS + '&order=pinned.desc,updated_at.desc&limit=' + (MEM_MAX + 5));
+async function memEnabled(env, uid) {
+  const r = await rest(env, 'kb_memory_settings?user_id=eq.' + uid + '&select=enabled');
+  return !!(r && r[0] && r[0].enabled);
+}
+
+// 질문에 붙일 기억: 고정 항목 + 질문과 가까운 항목. 기억을 켜지 않았으면 빈 목록(DB 함수가 거른다).
+export async function recallMemories(env, uid, qVec, minScore) {
+  const rows = await rest(env, 'rpc/kb_mem_recall', { method: 'POST', body: { p_user: uid, query_embedding: vecText(qVec), p_match: 3, p_pinned: MEM_PINS } });
+  const seen = new Set(), out = [];
+  (Array.isArray(rows) ? rows : []).forEach((r) => {
+    if (!r || seen.has(r.id) || !(r.pinned || (typeof r.score === 'number' && r.score >= minScore))) return;
+    seen.add(r.id);
+    out.push({ id: r.id, text: String(r.text || '').slice(0, MEM_TEXT), kind: KINDS.includes(r.kind) ? r.kind : 'fact', pinned: !!r.pinned });
+  });
+  return out.slice(0, MEM_PINS + 3);
+}
+
+async function readBody(req) {
+  if (parseInt(req.headers.get('content-length') || '0', 10) > 4000) return { err: 413 };
+  try { const b = await req.json(); return b && typeof b === 'object' ? { b } : { err: 400 }; } catch (e) { return { err: 400 }; }
+}
+const WHY = { empty: '빈 글은 저장할 수 없어요.', long: '한 줄은 120자까지예요.', contact: '이메일 같은 연락처는 기억하지 않아요.', number: '전화번호나 긴 번호는 기억하지 않아요.', secret: '비밀번호나 키 같은 건 기억하지 않아요.', instruction: 'AI에게 시키는 말처럼 보이는 글은 기억하지 않아요.', bad: '글자가 필요해요.' };
+
+async function memoryApi(req, env, parts) {
+  const uid = await authUser(req, env);
+  if (!uid) return reply(req, { error: 'auth' }, 401);
+  const m = req.method, sub = parts[1] || '';
+  const isId = UUID.test(sub);
+
+  if (parts.length === 1 && m === 'GET') {
+    const [items, enabled] = await Promise.all([memList(env, uid), memEnabled(env, uid)]);
+    return reply(req, { enabled, max: MEM_MAX, pins: MEM_PINS, items: (items || []).map(memItem) });
+  }
+  if (sub === 'settings' && parts.length === 2 && m === 'PUT') {
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    if (typeof b.enabled !== 'boolean') return reply(req, { error: 'bad' }, 400);
+    await rest(env, 'kb_memory_settings?on_conflict=user_id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ user_id: uid, enabled: b.enabled, updated_at: new Date().toISOString() }] });
+    return reply(req, { enabled: b.enabled });
+  }
+  if (parts.length === 1 && m === 'DELETE') {   // 전부 지우기
+    await rest(env, 'kb_memories?user_id=eq.' + uid, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+    return reply(req, { ok: true });
+  }
+  if (parts.length === 1 && m === 'POST') {     // 직접 추가
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    const c = cleanFact(b.text);
+    if (!c.ok) return reply(req, { error: 'text', why: c.why, message: WHY[c.why] }, 422);
+    const cur = await memList(env, uid);
+    if (cur.length >= MEM_MAX) return reply(req, { error: 'full' }, 409);
+    const pinned = b.pinned === true;
+    if (pinned && cur.filter((x) => x.pinned).length >= MEM_PINS) return reply(req, { error: 'pins' }, 409);
+    const row = { user_id: uid, text: c.text, kind: KINDS.includes(b.kind) ? b.kind : 'fact', pinned, user_edited: true, source: 'user', embedding256: vecText(await embed256(env, c.text, false)) };
+    try {
+      const made = await rest(env, 'kb_memories?select=' + MEM_COLS, { method: 'POST', headers: { prefer: 'return=representation' }, body: row });
+      return reply(req, { item: memItem(made[0]) }, 201);
+    } catch (e) { if (e.full) return reply(req, { error: 'full' }, 409); throw e; }
+  }
+  if (isId && parts.length === 2 && m === 'PATCH') {   // 고치기
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    const patch = { updated_at: new Date().toISOString() };
+    if (b.text !== undefined) {
+      const c = cleanFact(b.text);
+      if (!c.ok) return reply(req, { error: 'text', why: c.why, message: WHY[c.why] }, 422);
+      patch.text = c.text; patch.user_edited = true; patch.embedding256 = vecText(await embed256(env, c.text, false));
+    }
+    if (b.kind !== undefined) { if (!KINDS.includes(b.kind)) return reply(req, { error: 'bad' }, 400); patch.kind = b.kind; }
+    if (b.pinned !== undefined) {
+      if (typeof b.pinned !== 'boolean') return reply(req, { error: 'bad' }, 400);
+      if (b.pinned && (await memList(env, uid)).filter((x) => x.pinned && x.id !== sub).length >= MEM_PINS) return reply(req, { error: 'pins' }, 409);
+      patch.pinned = b.pinned;
+    }
+    if (Object.keys(patch).length === 1) return reply(req, { error: 'bad' }, 400);
+    const r = await rest(env, 'kb_memories?id=eq.' + sub + '&user_id=eq.' + uid + '&select=' + MEM_COLS, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: patch });
+    return r && r[0] ? reply(req, { item: memItem(r[0]) }) : reply(req, { error: 'not found' }, 404);
+  }
+  if (isId && parts.length === 2 && m === 'DELETE') {
+    await rest(env, 'kb_memories?id=eq.' + sub + '&user_id=eq.' + uid, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+    return reply(req, { ok: true });
+  }
+  if (sub === 'auto' && parts.length === 2 && m === 'POST') {   // 대화에서 AI가 뽑은 사실을 저장(브라우저가 보낸 후보를 여기서 다시 거른다)
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    if (!Array.isArray(b.facts)) return reply(req, { error: 'bad' }, 400);
+    if (!(await memEnabled(env, uid))) return reply(req, { error: 'off' }, 403);
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const today = await rest(env, 'kb_memories?user_id=eq.' + uid + '&source=eq.auto&created_at=gte.' + encodeURIComponent(since) + '&select=id');
+    let room = AUTO_PER_DAY - (today || []).length;
+    if (room <= 0) return reply(req, { error: 'day' }, 429);
+    const saved = [], updated = [];
+    let skipped = 0, count = (await memList(env, uid)).length;
+    for (const f of b.facts.slice(0, AUTO_PER_CALL)) {
+      const c = cleanFact(f && f.text);
+      if (!c.ok || room <= 0) { skipped++; continue; }
+      const kind = KINDS.includes(f.kind) ? f.kind : 'fact', v = await embed256(env, c.text, false);
+      const near = await rest(env, 'rpc/kb_mem_recall', { method: 'POST', body: { p_user: uid, query_embedding: vecText(v), p_match: 1, p_pinned: 0 } });
+      const top = Array.isArray(near) && near[0];
+      if (top && top.score >= DUP_SCORE) {   // 거의 같은 기억이 있다: 사용자가 고친 것은 그대로 두고, 아니면 새 문장으로 바꾼다
+        if (top.user_edited || top.text === c.text) { skipped++; continue; }
+        const r = await rest(env, 'kb_memories?id=eq.' + top.id + '&user_id=eq.' + uid + '&user_edited=eq.false&select=' + MEM_COLS, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: { text: c.text, kind, embedding256: vecText(v), updated_at: new Date().toISOString() } });
+        if (r && r[0]) updated.push(memItem(r[0])); else skipped++;
+        continue;
+      }
+      if (count >= MEM_MAX) { skipped++; continue; }
+      try {
+        const made = await rest(env, 'kb_memories?select=' + MEM_COLS, { method: 'POST', headers: { prefer: 'return=representation' }, body: { user_id: uid, text: c.text, kind, source: 'auto', embedding256: vecText(v) } });
+        saved.push(memItem(made[0])); count++; room--;
+      } catch (e) { if (e.full) skipped++; else throw e; }
+    }
+    return reply(req, { saved, updated, skipped });
+  }
+  return reply(req, { error: 'not found' }, 404);
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: originOk(origin, env) ? 204 : 403, headers: cors(req) });
     if (!originOk(origin, env)) return new Response(JSON.stringify({ error: 'origin' }), { status: 403, headers: { 'content-type': 'application/json' } });
-    if (new URL(req.url).pathname.replace(/\/+$/, '') !== '/search') return reply(req, { error: 'not found' }, 404);
-    if (req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    const parts = new URL(req.url).pathname.split('/').filter(Boolean);
+    const isMemory = parts[0] === 'memory';
+    if (!isMemory && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
     if (!env.AI || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return reply(req, { error: 'off' }, 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
+
+    if (isMemory) {
+      try { return await memoryApi(req, env, parts); } catch (e) { return reply(req, { error: 'memory' }, 502); }
+    }
 
     if (parseInt(req.headers.get('content-length') || '0', 10) > 4000) return reply(req, { error: 'big' }, 413);
     let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
@@ -145,9 +336,18 @@ export default {
     const k = Math.min(Math.max(parseInt(b.k, 10) || 5, 1), 8);
 
     try {
-      const rows = await match(env, await embed(env, q), FETCH_ROWS);
+      const vec = await embed(env, q);
+      const rows = await match(env, vec, FETCH_ROWS);
       const results = pick(rows, { minScore: engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45), lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
-      return reply(req, { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, model: ENGINES[engineOf(env)].model });
+      const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, model: ENGINES[engineOf(env)].model };
+      // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
+      if (b.memory === true && req.headers.get('authorization')) {
+        try {
+          const uid = await authUser(req, env);
+          if (uid) out.memories = await recallMemories(env, uid, engineOf(env) === 'gemma256' ? vec : await embed256(env, q, true), num(env.MEM_MIN_SCORE, 0.55));
+        } catch (e) { /* 기억 없이 답한다 */ }
+      }
+      return reply(req, out);
     } catch (e) {
       return reply(req, { error: 'search' }, 502);
     }
