@@ -18,7 +18,7 @@ work.forEach((st) => {
   const N = ['morning', 'night', 'ding', 'guide', 'quiz', 'sum'].includes(st) ? 2 : 4;
   const fr = Array.from({ length: N }, (_, i) => S.grid(st, String(i)));
   ok(new Set(fr.map((g) => g.join(''))).size === N, st + ': 프레임이 모두 다름');
-  ok(fr.every((g) => g.length === 16 && g.every((r) => r.length === 16 && /^[.A-Z]+$/.test(r))), st + ': 16x16');
+  ok(fr.every((g) => g.length === 16 && g.every((r) => r.length === 16 && /^[.A-Za-z]+$/.test(r))), st + ': 16x16');
   ok(fr.every((g) => g.join('').split('').every((c) => c === '.' || S.COL[c])), st + ': 쓰는 글자마다 색이 있음');
   ok(fr.every((g) => g.join('') !== S.BASE.join('')), st + ': 기본 모습과 다름');
   ok(S.svgInner(st, '2').includes('<rect') && !S.svgInner(st, '2').includes('undefined'), st + ': 그림 만들기');
@@ -34,6 +34,15 @@ const at = (h) => S.greeting(new Date(2026, 10, 29, h));
 ok(at(4) === 'night' && at(5) === 'morning' && at(10) === 'morning' && at(11) === 'idle' && at(20) === 'idle' && at(21) === 'night' && at(0) === 'night', '시간대 인사: 5~10시 아침, 21~4시 밤, 그 밖은 기본');
 ok(S.costumeOf('b:guide') === 'guide' && S.costumeOf('b:quiz') === 'quiz' && S.costumeOf('b:sum') === 'sum' && S.costumeOf('b:idea') === null && S.costumeOf('abc') === null, '스킬 의상: 공략·퀴즈·요약만, 그 밖의 스킬은 의상 없음');
 ['guide', 'quiz', 'sum'].forEach((st) => ok(new Set(['guide', 'quiz', 'sum'].map((k) => S.grid(k, '0').join(''))).size === 3, '세 의상은 서로 다름'));
+// AI 회의 자리 4명: 서로 다른 몸 색과 모자, 말하는 모습은 입이 열림
+const seatsArt = ['haiku', 'gemini', 'gemma', 'taloric'];
+ok(new Set(seatsArt.map((k) => S.grid('m-' + k, '0').join(''))).size === 4, '회의 자리 4명은 모두 다른 모습');
+seatsArt.forEach((k) => {
+  const a = S.grid('m-' + k, '0'), b = S.grid('m-' + k + '-t', '1');
+  ok(a.join('') !== b.join(''), k + ': 말하는 모습이 다름');
+  ok(a.every((r) => r.length === 16) && a.join('').split('').every((c) => c === '.' || S.COL[c]), k + ': 16x16, 색 있음');
+  ok(S.variant('m-' + k, 9, false) === '0' && S.variant('m-' + k + '-t', 0, false) === '0' && new Set([0, 3, 6].map((f) => S.variant('m-' + k + '-t', f, false))).size === 2, k + ': 가만히는 한 장, 말할 때만 두 장이 번갈아');
+});
 const unk = S.grid('unknown', 'u');
 ok(unk[2].slice(2, 4) === 'LL' && unk[2].slice(12, 14) === '..' && unk[8][6] === 'B' && unk[9][7] === 'B', '모르겠어요: 눈이 짝짝이, 가운데는 물결');
 // 눈과 가운데 화면 밖은 어떤 표정에서도 원본과 같다
