@@ -1,12 +1,12 @@
 // 허브 글 목록과 DB를 맞춘다: 새 글·바뀐 글만 임베딩해서 올리고, 파일에서 사라진 글은 지운다.
 // 바깥 세상(네트워크)은 deps 로 주입받아서 시험에서 가짜로 바꿀 수 있다.
 'use strict';
-const { chunkDoc, embedInput } = require('./chunk');
+const { chunkDoc, embedInput, embedInputG } = require('./chunk');
 const { validateDoc } = require('./validate');
 
 const DEFAULTS = { minKeepRatio: 0.8, maxErrors: 5, maxEmbedChars: 9000000 };
 
-// deps: { existing: Map(id→hash), embed(texts)→vectors, upsert(doc,chunks), remove(ids)→n, model }
+// deps: { existing: Map(id→hash), embed(texts)→vectors, embed256?(texts)→vectors (있으면 gemma 256 도 같이 저장), upsert(doc,chunks), remove(ids)→n, model }
 async function runSync(rawDocs, deps, options) {
   const opt = { ...DEFAULTS, ...(options || {}) };
   const sum = { total: 0, valid: 0, added: 0, changed: 0, unchanged: 0, deleted: 0, skipped: [], errors: [], capped: false, aborted: null, embeddedChars: 0, chunks: 0, dryRun: !!opt.dryRun };
@@ -58,7 +58,9 @@ async function runSync(rawDocs, deps, options) {
     if (sum.embeddedChars + chars > opt.maxEmbedChars) { sum.capped = true; break; }   // 남은 글은 다음 실행에서 이어서
     try {
       const vecs = await deps.embed(inputs);
-      await deps.upsert(t.d, chunks.map((c, i) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: '[' + vecs[i].join(',') + ']', model: deps.model })));
+      const v256 = deps.embed256 ? await deps.embed256(chunks.map((c) => embedInputG(t.d, c))) : null;
+      if (v256 && v256.length !== chunks.length) throw new Error('256차원 임베딩 개수가 달라요');
+      await deps.upsert(t.d, chunks.map((c, i) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: '[' + vecs[i].join(',') + ']', model: deps.model, embedding256: v256 ? '[' + v256[i].join(',') + ']' : null })));
       sum.embeddedChars += chars;
       sum.chunks += chunks.length;
       if (t.isNew) sum.added++; else sum.changed++;
