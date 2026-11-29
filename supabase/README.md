@@ -77,3 +77,36 @@ node --test supabase/functions/_shared/tests/*.test.mjs
 ```
 
 주소 검사, 가져오기(이동·크기·형식), robots.txt, 본문 추출(쇼핑·RSS·자바스크립트 전용), 판단 프롬프트와 주입 방어, 확인 흐름(첫 확인, 변화 없음, 가격 변화, 한도, 실패, 읽을 수 없음)을 DB 없이 시험해요.
+
+---
+
+# 사이트 소식 (허브 글 변화 알림)
+
+"이 게임에 업데이트가 있거나 새 글이 올라오면 알려줘". 같은 Edge Function(`taloric-watch`)의 5분 tick 에 얹혀 돌아서 **새 크론도 새 함수도 없어요.**
+
+```
+tick (5분마다)
+ ├ 사이트 소식 (먼저)
+ │   ├ 1시간에 한 번 frenchfries777.com/ai/hub-content.json 확인 (ETag 로 안 바뀌었으면 304, 거의 공짜)
+ │   ├ 한국어 글만 지난 모습(taloric_site_docs)과 비교 → 새 글·바뀐 줄·없어진 글
+ │   ├ 구독자가 있는 주제만 taloric_site_changes 에 쌓음 (없으면 기준만 갱신, AI 0)
+ │   └ 주제마다 Haiku 한 번으로 요약 → taloric_site_publish() 가 그 주제 구독자 모두의 알림함에 넣음
+ └ 감시 (기존)
+화면: 설정 > 사이트 소식 (js/sitewatch.js). 알림은 감시와 같은 알림함. 먼저 말 걸기를 켠 사람만 대화로도 하루 한 번.
+```
+
+- **주제**: 게임마다 하나(위키 글 + 게임 카드), 그 밖에 도구·교육·사이트 안내·허브, 그리고 "새 게임 공개". 주제 목록은 허브 파일에서 서버가 만들어요(`taloric_site_topics`).
+- **구독은 사람당 8곳까지**(`taloric_site_sub_limit()`), 같은 주제 알림은 6시간에 한 번까지, 그 사이 바뀐 것은 모아서 한 번에.
+- **비용**: 같은 주제를 구독한 사람들이 AI 호출 한 번을 같이 써요. 구독자 수와 상관없이 주제당 하루 한두 번, 호출당 약 $0.0004. 사이트 소식은 하루 $0.05(월 약 $1.5)에서 멈추고, 감시와 합친 하루 $0.5 상한에도 같이 세요. 상한에 닿거나 AI가 안 되면 12시간 뒤에 AI 없이 "바뀐 글 제목 목록"으로 알려요.
+- **안전장치**: 허브 파일이 이전보다 20% 넘게 줄면 잘못된 파일로 보고 아무것도 바꾸지 않아요(`TALORIC_SITE_FORCE=1` 이면 받아들임). 한꺼번에 40%(60개 이상) 넘게 바뀌면 전체 개편으로 보고 알림 없이 기준만 갱신해요. 처음 실행도 알림 없이 기준만 만들어요. 3일 넘게 묵은 변화는 알리지 않아요. 파일 주소는 우리 사이트 https 주소만 허용해요.
+- **올리는 순서**: 위 감시 1~5가 끝난 뒤, (1) `supabase/migrations/20261129010000_taloric_site_alerts.sql` 을 SQL Editor에서 실행 (2) `supabase functions deploy taloric-watch --no-verify-jwt --project-ref kebsbuvuutilitwlvxzv` 로 함수를 다시 올리기. 화면은 이 표가 없으면 탭이 아예 안 보여요.
+- **확인**: 함수를 올리고 5분 안에 `select * from taloric_site_state;`(`doc_count` 가 채워짐), `select topic, label, doc_count from taloric_site_topics order by 1;` 로 주제 목록이 보여요.
+
+| 이름 | 기본 | 뜻 |
+|---|---|---|
+| `TALORIC_SITE_OFF` | 없음 | `1` 이면 사이트 소식만 끔 |
+| `TALORIC_SITE_DAILY_USD` | 0.05 | 사이트 소식 하루 AI 비용 상한 |
+| `TALORIC_HUB_URL` | `https://frenchfries777.com/ai/hub-content.json` | 허브 파일 주소 (우리 사이트 https 주소만) |
+| `TALORIC_SITE_FORCE` | 없음 | `1` 이면 파일 속 글이 20% 넘게 줄어도 받아들임 |
+
+시험: `node --test supabase/functions/_shared/tests/*.test.mjs` (사이트 소식은 `site.test.mjs`), 화면은 `node test/sitewatch.test.js` (Playwright).
