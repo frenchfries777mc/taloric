@@ -44,20 +44,20 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   const p0 = await open({ viewport: { width: 1100, height: 800 } }, {}, false);
   await p0.waitForTimeout(300);
   ok(await p0.locator('#projNav').isHidden() && await p0.locator('#sideProjects').isHidden(), '로그인 전: 프로젝트 메뉴 없음');
-  ok(await p0.evaluate(() => !Array.from(document.querySelectorAll('#settingsTabs button')).some((b) => b.textContent === '프로젝트')), '로그인 전: 설정 탭 없음');
+  ok(await p0.evaluate(() => !document.querySelector('#settingsPanes .pane[data-title="프로젝트"]')), '로그인 전: 설정 탭 없음');
   await p0.close();
   const p1 = await open({ viewport: { width: 1100, height: 800 } }, { missing: true });
   await p1.waitForTimeout(400);
-  ok(await p1.locator('#projNav').isHidden() && await p1.evaluate(() => !Array.from(document.querySelectorAll('#settingsTabs button')).some((b) => b.textContent === '프로젝트')), 'SQL 적용 전: 메뉴도 탭도 없음');
+  ok(await p1.locator('#projNav').isHidden() && await p1.evaluate(() => !document.querySelector('#settingsPanes .pane[data-title="프로젝트"]')), 'SQL 적용 전: 메뉴도 탭도 없음');
   await p1.close();
 
   // ================= 켜기 =================
   const page = await open({ viewport: { width: 1100, height: 800 } });
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('#settingsTabs button')).some((b) => b.textContent === '프로젝트'));
+  await page.waitForFunction(() => !!document.querySelector('#settingsPanes .pane[data-title="프로젝트"]'));
   ok(await page.locator('#projNav').isHidden(), '기본은 꺼짐: 메뉴 항목이 안 보인다');
   ok(await page.evaluate(() => window.__fake.db.calls.filter((c) => /projects|items/.test(c)).length === 0), '켜기 전에는 프로젝트 표를 읽지 않는다');
-  await page.click('#settingsBtn'); await page.click('#settingsTabs button:has-text("프로젝트")');
-  const pane = '.pane:not([hidden])';
+  await page.click('#settingsBtn'); await page.click('#tab-g-memory');
+  const pane = '.pane[data-title="프로젝트"]';
   ok(await page.getAttribute(pane + ' .sw', 'aria-checked') === 'false' && /꺼져 있어요/.test(await page.textContent(pane + ' .row .t span')), '설정 탭: 꺼짐');
   ok(/Anthropic|AI\(Haiku\)/.test(await page.textContent(pane)) && /AI 회의의 다른 AI에게는 보내지 않아요/.test(await page.textContent(pane)) && /0\.7원/.test(await page.textContent(pane)), '설정 탭: 비용과 개인정보 안내');
   await page.click(pane + ' .sw');
@@ -192,7 +192,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   ok(/5 \/ 5개/.test(await page.textContent('.pj-foot')), '5 / 5개');
   await shot(page, 'projects-list');
   // 끄면 화면에서 사라지고 서버 데이터는 그대로
-  await page.click('#settingsBtn'); await page.click('#settingsTabs button:has-text("프로젝트")');
+  await page.click('#settingsBtn'); await page.click('#tab-g-memory');
   await page.click(pane + ' .sw');
   await page.waitForFunction(() => document.getElementById('projNav').hidden);
   ok(await page.locator('#projView').isHidden() && await page.locator('#sideProjects').isHidden() && await page.evaluate(() => window.__fake.db.projects.length === 5), '끄면 메뉴와 화면이 사라지고 서버 데이터는 그대로');

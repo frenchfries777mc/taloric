@@ -281,9 +281,8 @@
         var acts = el('div', 'g-acts'), sg = btn('다음 할 일 추천', 'btn small', function () { suggest(g, paint); });
         sg.title = G.COST; sg.disabled = !!(sug[g.id] && sug[g.id].busy);
         acts.appendChild(sg);
-        acts.appendChild(btn('목표 탭에서 보기', 'btn small', function () {
-          if (!S) return; S.open();
-          var t = box && document.getElementById('tab-' + box.id); if (t) t.click();
+        acts.appendChild(btn('설정에서 목표 보기', 'btn small', function () {
+          if (S && box) S.go(box); else if (S) S.open();
         }));
         b.appendChild(acts);
       });

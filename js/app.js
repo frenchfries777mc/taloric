@@ -529,7 +529,7 @@
   }
   function openPanel(name) {
     var S = window.TaloricSettings;
-    function tab(title) { if (!S) return false; closeDrawer(); S.open(); var t = Array.prototype.filter.call(document.querySelectorAll('#settingsTabs button'), function (b) { return b.textContent === title; })[0]; if (t) t.click(); return !!t; }
+    function tab(title) { if (!S) return false; closeDrawer(); return S.go(title); }
     if (name === 'settings') { if (!S) return false; closeDrawer(); S.open(); return true; }
     if (name === 'activity') return tab('활동 기록');
     if (name === 'look') return tab('화면');

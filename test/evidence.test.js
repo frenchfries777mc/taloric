@@ -93,12 +93,11 @@ ok(E.sanitize(Object.assign({}, withDiff, { diff: { kind: 'evil', title: 'x' } }
 // 설정(localStorage 가 없어도 켜짐)
 ok(E.enabled() === true, '기본 켜짐');
 const store = {}; globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
-E.setEnabled(false); ok(E.enabled() === false && store['taloric.v1.evidence'] === '0', '끄면 저장');
-E.setEnabled(true); ok(E.enabled() === true, '다시 켬');
+store['taloric.v1.evidence'] = '0'; ok(E.enabled() === true, '예전에 저장된 꺼짐 값은 무시한다(스위치는 없앴다)');
 ok(E.confOn() === true && E.diffOn() === true && E.checkOn() === false, '신뢰도와 달라요는 기본 켜짐, 문장 점검은 기본 꺼짐');
 
 ok(E.faceOn() === true, '표정으로 보기는 기본 켜짐');
-E.setEnabled(true); store['taloric.v1.evface'] = '0'; ok(E.faceOn() === false, '끌 수 있음(배지 스위치와 따로)'); delete store['taloric.v1.evface'];
+store['taloric.v1.evface'] = '0'; ok(E.faceOn() === false, '끌 수 있음(배지 스위치와 따로)'); delete store['taloric.v1.evface'];
 const SP = require('../js/sprite.js');
 ok(Object.keys(E.FACE).every((k) => SP.FACE_OF[k] === E.FACE[k]) && Object.keys(SP.FACE_OF).length === 3, '근거의 신뢰도 수준과 캐릭터 표정 표가 같음');
 

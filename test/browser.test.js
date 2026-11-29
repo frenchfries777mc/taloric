@@ -427,16 +427,15 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(dl.includes('검색할 수 없어요') && await page.locator('.msg.bot .source-chip').count() === 0, '검색이 실패해도 답은 가고, 출처는 없다');
   ok(/자료 없이 답함/.test(await page.locator('.msg.bot .ev-btn').innerText()) && await page.locator('.evidence.none').count() === 1, '검색이 실패하면 "자료 없이 답함"');
   await page.click('.ev-btn'); ok(/검색|찾는 데 실패/.test(await page.locator('.ev-h').innerText()) && await page.locator('.ev-item').count() === 0, '실패 이유가 보임');
-  // 설정에서 끄면 새 답에 근거 보기가 안 붙고 저장도 안 한다
-  await page.click('#settingsBtn'); await page.click('#tab-paneEvidence');
-  ok(await page.getAttribute('#evSw', 'aria-checked') === 'true' && /켜져/.test(await page.textContent('#evNote')), '설정: 근거 보기는 기본 켜짐');
-  await page.click('#evSw');
-  ok(await page.getAttribute('#evSw', 'aria-checked') === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.evidence')) === '0' && /꺼져/.test(await page.textContent('#evNote')), '스위치를 끄면 저장됨');
+  // 설정 스위치는 없앴다: 예전에 저장된 꺼짐 값이 있어도 새 답에 근거 보기가 그대로 붙는다
+  await page.click('#settingsBtn'); await page.click('#tab-g-answer');
+  ok(await page.evaluate(() => !document.getElementById('evSw')), '설정: 근거 보기 스위치는 없다');
   await page.keyboard.press('Escape');
+  await page.evaluate(() => localStorage.setItem('taloric.v1.evidence', '0'));
   kmode = 'ok'; await page.evaluate(() => document.getElementById('newBtn').click());
   await say('스틱시움 어떻게 해?');
   await page.waitForFunction(() => document.querySelectorAll('.msg.bot .source-chip').length === 2);
-  ok(await page.locator('.evidence').count() === 0 && await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('taloric.v1.convos'))[0]; return c.messages.length === 2 && !('evidence' in c.messages[1]) && !!c.messages[1].sources; }), '꺼져 있으면 근거 보기가 안 붙고 새 근거는 저장 안 함');
+  ok(await page.locator('.evidence').count() === 1, '예전에 꺼 둔 값이 남아 있어도 근거 보기는 붙는다');
   await page.evaluate(() => localStorage.removeItem('taloric.v1.evidence'));
 
   // 파일 카드: AI가 <taloric-file> 로 만든 파일은 카드로 보인다. 미리보기는 글자로만, 복사와 받기는 눌러야만, 저장된 대화에도 남는다
@@ -476,17 +475,14 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
   const prevAsst = bodies[0].messages.filter((m) => m.role === 'assistant').map((m) => JSON.stringify(m.content)).join('');
   ok(prevAsst.includes('<taloric-file name=\\"정리.md\\">') && prevAsst.includes('- 항목 3'), '고쳐 달라는 부탁에는 앞서 만든 파일 내용이 같이 감');
-  // 설정에서 끄면 AI에게 안내를 붙이지 않는다(이미 만든 카드는 그대로)
-  await page.click('#settingsBtn'); await page.click('#tab-paneFiles');
-  ok(await page.getAttribute('#filesSw', 'aria-checked') === 'true' && /켜져/.test(await page.textContent('#filesNote')), '설정: 파일 만들기는 기본 켜짐');
-  await page.click('#filesSw');
-  ok(await page.getAttribute('#filesSw', 'aria-checked') === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.files')) === '0' && /꺼져/.test(await page.textContent('#filesNote')), '스위치를 끄면 저장됨');
+  // 설정 스위치는 없앴다: 예전에 저장된 꺼짐 값이 있어도 AI에게 안내가 그대로 붙는다
+  await page.click('#settingsBtn'); await page.click('#tab-g-tools');
+  ok(await page.evaluate(() => !document.getElementById('filesSw')), '설정: 파일 만들기 스위치는 없다');
   await page.keyboard.press('Escape');
+  await page.evaluate(() => localStorage.setItem('taloric.v1.files', '0'));
   bodies = []; await say('한 번 더 알려 줘');
-  await page.waitForFunction(() => document.querySelectorAll('.msg.bot .bubble').length >= 4);
   while (!bodies.length) await page.waitForTimeout(50);
-  ok(!JSON.stringify(bodies[0].messages[bodies[0].messages.length - 1].content).includes('파일 만들기 켜짐'), '꺼져 있으면 안내가 붙지 않는다');
-  ok(await page.locator('.file-card').count() === 1, '끈 뒤에도 이미 만든 카드는 남는다');
+  ok(JSON.stringify(bodies[0].messages[bodies[0].messages.length - 1].content).includes('파일 만들기 켜짐'), '예전에 꺼 둔 값이 남아 있어도 안내가 붙는다');
   await page.evaluate(() => localStorage.removeItem('taloric.v1.files'));
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });
 
@@ -498,11 +494,11 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
   ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
   ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width === 720; }), '가운데 뜨는 창');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,계정과 대화,기억,알림 감시,폴더,파일 만들기,근거 보기,큰 작업 확인,브라우저 동작,선택한 글 묻기,답변 평가,활동 기록,AI 회의' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 계정과 대화, 기억, 알림 감시, 폴더, 파일 만들기(내용은 한 번에 하나)');
-  await page.focus('#tab-paneLook'); await page.keyboard.press('ArrowDown');
-  ok(await page.evaluate(() => document.activeElement.id === 'tab-paneAcct' && !document.getElementById('paneAcct').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,답변,도구,기억·활동,감시·알림,계정' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 답변, 도구, 기억·활동, 감시·알림, 계정(관리자는 주인만)');
+  await page.focus('#tab-g-look'); await page.keyboard.press('ArrowDown');
+  ok(await page.evaluate(() => document.activeElement.id === 'tab-g-answer' && !document.getElementById('paneEvidence').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭(그 묶음의 항목들이 이어서 보임)');
   await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement === [...document.querySelectorAll('#settingsTabs [role=tab]')].pop()), 'End 로 마지막 탭'); await page.keyboard.press('Home');
-  ok(await page.evaluate(() => document.activeElement.id === 'tab-paneLook'), 'Home 으로 첫 탭');
+  ok(await page.evaluate(() => document.activeElement.id === 'tab-g-look'), 'Home 으로 첫 탭');
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Tab 이 창 안에서만 돈다'); }
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Shift+Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Shift+Tab 도 창 안에서만'); }
   await page.keyboard.press('Escape');
@@ -513,10 +509,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isHidden(), '닫기 버튼');
   await page.click('#settingsBtn'); await page.click('#settingsCard .dh h2');
   ok(await page.locator('#settingsModal').isVisible(), '창 안을 눌러도 닫히지 않음');
-  await page.click('#tab-paneMem'); await page.click('#memBtn');
+  await page.click('#tab-g-memory'); await page.click('#memBtn');
   ok(await page.locator('#settingsModal').isHidden() && await page.locator('#memPanel').isVisible(), '내 기억을 누르면 설정 창이 닫히고 기억 화면이 열림');
   await page.keyboard.press('Escape'); await page.click('#settingsBtn');
-  await page.click('#tab-paneLook');
+  await page.click('#tab-g-look');
   // 테마
   ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.fs === 'm'), '기본은 어둡게·보통');
   const bgOf = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -547,7 +543,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.evaluate(() => document.querySelector('input[name="theme"]:checked').value === 'light' && document.querySelector('input[name="fontsize"]:checked').value === 'l'), '창을 열면 현재 값이 골라져 있음');
   // 대화 지우기는 창 안에서 두 번 눌러야 하고, 지우면 창이 닫힌다
   ok(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') && JSON.parse(localStorage.getItem('taloric.v1.convos')).length > 0), '지울 대화가 있다');
-  await page.click('#tab-paneAcct');
+  await page.click('#tab-g-account');
   await page.click('#clearAll'); ok(await page.locator('#settingsModal').isVisible() && /정말/.test(await page.textContent('#clearAll')), '첫 클릭은 확인만');
   await page.click('#clearAll');
   ok(await page.locator('#settingsModal').isHidden() && await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos')).length === 0), '두 번째 클릭에 지우고 창이 닫힘');

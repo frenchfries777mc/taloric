@@ -9,7 +9,6 @@
 (function (root) {
   'use strict';
 
-  var KEY = 'taloric.v1.files';
   var LIMITS = { files: 3, chars: 30000, name: 60, lines: 8, history: 12000 };
   var EXT = 'md txt csv tsv json html css js ts py xml yaml yml sql log'.split(' ');
   var EXT_SET = {}; EXT.forEach(function (e) { EXT_SET[e] = 1; });
@@ -102,8 +101,7 @@
   }
 
   // ---- 설정(기본은 켜짐). 끄면 AI 에게 파일 만드는 법을 알려 주지 않는다. 이미 만든 카드와 AI가 보낸 파일 글은 계속 카드로 보인다. ----
-  function enabled() { try { return root.localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } }
-  function setEnabled(v) { try { root.localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ } }
+  function enabled() { return true; }   // 설정 스위치를 없앴다: 예전에 저장된 꺼짐 값은 무시한다
 
   // 서버 AI 에게 보내는 안내(방금 보낸 말 앞에 붙는다).
   function instruction() {
@@ -215,23 +213,10 @@
     while (box.children.length > files.length) box.lastChild.remove();
   }
 
-  // ---- 설정 창 스위치(index.html 의 #filesSw) ----
-  function mount() {
-    var sw = doc().getElementById('filesSw'), note = doc().getElementById('filesNote');
-    if (!sw) return;
-    function paint() {
-      var on = enabled();
-      sw.setAttribute('aria-checked', String(on));
-      if (note) note.textContent = on ? '켜져 있어요. 문서나 코드를 부탁하면 파일 카드로 보여 줘요.' : '꺼져 있어요. 문서나 코드도 말풍선 안의 글로 나와요.';
-    }
-    sw.addEventListener('click', function () { setEnabled(!enabled()); paint(); });
-    paint();
-  }
-
   var api = {
-    LIMITS: LIMITS, EXT: EXT, parse: parse, safeName: safeName, toDocs: toDocs, toBlocks: toBlocks, enabled: enabled, setEnabled: setEnabled,
+    LIMITS: LIMITS, EXT: EXT, parse: parse, safeName: safeName, toDocs: toDocs, toBlocks: toBlocks, enabled: enabled,
     instruction: instruction, sync: sync, _copy: copyText
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else { root.TaloricArtifact = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
+  else root.TaloricArtifact = api;
 })(typeof window !== 'undefined' ? window : globalThis);
