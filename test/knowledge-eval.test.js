@@ -93,9 +93,20 @@ const rk = (...a) => a.map(([doc_id, score, text]) => ({ doc_id, score, text: te
   await t('--only db256 searches the real 256 column', async () => {
     calls.length = 0;
     const r2 = await R.main(['--questions', qf, '--out', out, '--only', 'db256'], env, { fetch: fake, log() {}, wait: 1 });
-    assert.deepStrictEqual(r2.results.map((x) => x.name), ['DB gemma 256 (실제 열)', 'bge-m3 1024 (실제 열)']);
+    assert.deepStrictEqual(r2.results.map((x) => x.name), ['DB gemma 256 (실제 열)', 'DB gemma 256 + 게임 도우미', 'bge-m3 1024 (실제 열)']);
+    assert.strictEqual(r2.results[1].ev.groups['전체'].hit1, 1);
     assert.strictEqual(r2.results[0].ev.groups['전체'].hit1, 1);
     assert.ok(calls.some((u) => u.includes('kb_match256')) && !calls.some((u) => u.includes('kb_chunks')));
+  });
+  await t('game mode reorders only game questions, scores untouched', async () => {
+    const mk = (id, score) => ({ doc_id: id, text: '', score });
+    const ranks = { g: [mk('wiki/stickseum/getting-started', 0.86), mk('wiki/stickseum/characters', 0.84)], n: [mk('wiki/stickseum/getting-started', 0.86), mk('wiki/stickseum/characters', 0.84)] };
+    const qs = [{ id: 'g', type: 'G', q: 'Stickseum 캐릭터 추천', gold: 'wiki/stickseum/characters' }, { id: 'n', type: 'A', q: '오늘 날씨', gold: 'x' }];
+    const out = await R.gameModeRank(qs, ranks);
+    assert.deepStrictEqual(out.g.map((x) => x.doc_id), ['wiki/stickseum/characters', 'wiki/stickseum/getting-started']);
+    assert.deepStrictEqual(out.g.map((x) => x.score), [0.84, 0.86]);
+    assert.deepStrictEqual(out.n.map((x) => x.doc_id), ['wiki/stickseum/getting-started', 'wiki/stickseum/characters']);
+    assert.strictEqual(R.top1Changes(qs, ranks, out).length, 1);
   });
   await t('missing env', async () => assert.rejects(R.main([], {}, { fetch: fake, log() {} }), /환경변수/));
   await t('gemma bad shape is fatal', async () => assert.rejects(R.gemmaEmbed(['x'], { fetch: async () => ({ ok: true, status: 200, json: async () => ({ success: true, result: { nope: 1 } }) }), accountId: 'a', token: 't', wait: 1 }), /모양/));

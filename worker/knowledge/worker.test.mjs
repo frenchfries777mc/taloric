@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { originOk, detectLang, pick } from './worker.js';
+import w, { originOk, detectLang, pick, gameIntent, gameBias, gameRerank } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -97,6 +97,45 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   dbRows = [row('wikipedia/ko/9', 0.9, { license: 'CC BY-SA 4.0', url: 'https://ko.wikipedia.org/wiki/x' }), row('wiki/a', 0.8)];
   const w = await call({ q: '수학' }, { e: e3, ip: '5.5.5.5' });
   ok(w.j.results[0].license === 'CC BY-SA 4.0' && w.j.results[1].license === '', '위키백과 글은 license 를 돌려주고 허브 글은 빈 값');
+}
+
+// 게임 도우미: 게임 질문이면 규칙·공략 글이 "시작하기" 글보다 앞에 온다(순서만, 점수와 기준선은 그대로)
+{
+  const gi = gameIntent('Stickseum 랭크전 규칙이 뭐야');
+  ok(gi && gi.games.join() === 'stickseum' && gi.start === false, '게임 이름과 의도 읽기');
+  ok(gameIntent('스틱시움 공략').games[0] === 'stickseum' && gameIntent('crown envoy tips').games[0] === 'crownenvoy' && gameIntent('Dummy Party 규칙').games[0] === 'dummyparty', '한글 표기와 띄어쓰기');
+  ok(gameIntent('공략 알려 줘').games.length === 0 && gameIntent('보스 공략') !== null, '이름 없이 게임 낱말만 있어도 게임 질문');
+  ok(gameIntent('오늘 날씨 어때') === null && gameIntent('FRY DOCS 쓰는 법') === null && gameIntent('') === null, '게임 질문이 아니면 null');
+  ok(gameIntent('Stickseum 시작하기').start === true && gameIntent('Gatecrash 처음 열면 어때').start === true, '시작 의도');
+
+  const g = gameIntent('Stickseum 캐릭터 추천');
+  ok(gameBias('wiki/stickseum/getting-started', g) < 0 && gameBias('wiki/stickseum/getting-started@en', g) < 0, '시작하기는 뒤로(번역본도)');
+  ok(gameBias('wiki/stickseum/characters', g) > gameBias('wiki/crownenvoy/how-to-play', g) && gameBias('wiki/crownenvoy/how-to-play', g) > 0, '같은 게임 글 > 다른 게임 글 > 0');
+  ok(gameBias('wiki/stickseum/patch-history', g) === 0 && gameBias('wiki/stickseum/v0-8', g) === 0 && gameBias('wiki/stickseum/release-dates', g) === 0, '패치·출시 글은 그대로');
+  ok(gameBias('wiki/tools/getting-started', g) === 0 && gameBias('wiki/account/faq', g) === 0 && gameBias('wikipedia/ko/9', g) === 0 && gameBias('site/games', g) === 0 && gameBias('game/stickseum', g) === 0, '게임 위키가 아닌 글은 그대로');
+  ok(gameBias('wiki/constructor/getting-started', g) === 0 && gameBias('wiki/stickseum/getting-started', null) === 0, '없는 이름·질문이 게임이 아니면 0');
+  ok(gameBias('wiki/stickseum/getting-started', gameIntent('Stickseum 시작하기')) === 0, '시작을 묻는 질문이면 시작하기를 안 내린다');
+
+  const rows = [row('wiki/stickseum/getting-started', 0.86), row('wiki/stickseum/characters', 0.84), row('wiki/tools/getting-started', 0.83), row('wiki/stickseum/second-skill', 0.80)];
+  ok(gameRerank(rows, 'Stickseum 캐릭터 추천').map((r) => r.id || r.doc_id).join() === 'wiki/stickseum/characters,wiki/stickseum/second-skill,wiki/tools/getting-started,wiki/stickseum/getting-started', 'gameRerank 순서: ' + gameRerank(rows, 'Stickseum 캐릭터 추천').map((r) => r.doc_id));
+  ok(gameRerank(rows, '오늘 날씨') === rows && gameRerank(rows, 'Stickseum 시작하기')[0].doc_id === 'wiki/stickseum/getting-started', '게임 질문이 아니거나 시작 질문이면 순서 그대로');
+
+  const sorted = (q, k, extra) => pick(rows, { minScore: 0.79, lang: 'ko', k: k || 8, intent: gameIntent(q), ...extra });
+  ok(sorted('Stickseum 캐릭터 추천')[0].id === 'wiki/stickseum/characters', 'pick: 규칙·공략 글이 1등');
+  ok(pick(rows, { minScore: 0.79, lang: 'ko', k: 8 })[0].id === 'wiki/stickseum/getting-started', 'pick: intent 없으면 예전 순서 그대로');
+  ok(sorted('Stickseum 캐릭터 추천').find((r) => r.id === 'wiki/stickseum/getting-started').score === 0.86, 'pick: 돌려주는 score 는 원래 점수');
+  const low = [row('wiki/stickseum/characters', 0.785), row('wiki/stickseum/getting-started', 0.80)];
+  ok(pick(low, { minScore: 0.79, lang: 'ko', k: 8, intent: gameIntent('Stickseum 캐릭터') }).map((r) => r.id).join() === 'wiki/stickseum/getting-started', '기준선은 원래 점수로: 보정으로 기준선 아래 글이 들어오지 않는다');
+
+  // 전체 흐름: GAME_MODE=off 로 끌 수 있다
+  const e4 = { ...env, ENGINE: 'gemma256', MIN_SCORE_256: '0.79', RATE_PER_MIN: '50' };
+  aiOut = { data: [{ embedding: Array.from({ length: 256 }, () => 0.1) }] };
+  dbRows = rows;
+  const on = await call({ q: 'Stickseum 캐릭터 추천' }, { e: e4, ip: '6.6.6.1' });
+  const off = await call({ q: 'Stickseum 캐릭터 추천' }, { e: { ...e4, GAME_MODE: 'off' }, ip: '6.6.6.2' });
+  ok(on.j.results[0].id === 'wiki/stickseum/characters' && on.j.top === 0.86, '게임 도우미 켜짐: 순서만 바뀌고 top 은 원래 점수: ' + JSON.stringify(on.j.results.map((r) => r.id)));
+  ok(off.j.results[0].id === 'wiki/stickseum/getting-started', 'GAME_MODE=off 면 예전 순서');
+  aiOut = { data: [vec] };
 }
 
 console.log('worker/knowledge: ' + n + ' ok');
