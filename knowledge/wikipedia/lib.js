@@ -122,16 +122,16 @@ function tiers(ranked, nFull, nLead) {
   return ranked.slice(0, nFull + nLead).map((c, i) => ({ ko: c.ko, en: c.en, tier: i < nFull ? 'full' : 'lead', topic: c.topic, level: c.level, views: c.views }));
 }
 
-// 계획의 지문: 제목·등급·주제만 순서대로. 이 값을 사장님이 승인한다.
-function planHash(items) {
-  return crypto.createHash('sha256').update(JSON.stringify(items.map((x) => [x.ko, x.tier, x.topic]))).digest('hex');
+// 계획의 지문: 제목·등급·주제와 조각 크기. 이 값을 사장님이 승인한다.
+function planHash(items, chunk) {
+  return crypto.createHash('sha256').update(JSON.stringify({ chunk: chunk || 500, items: items.map((x) => [x.ko, x.tier, x.topic]) })).digest('hex');
 }
 
 // 글 한 개의 본문을 등급에 맞게 자른다. full: 4000자, lead: 1500자(문장 끝에서). 너무 짧으면 null.
 function cut(text, tier) {
   const cap = tier === 'full' ? 4000 : 1500;
   let t = String(text || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
-  if (tier === 'lead') { const i = t.indexOf('\n\n=='); if (i > 200) t = t.slice(0, i); }   // 첫 소제목 앞까지
+  if (tier === 'lead') { const m = /\n\n(?:==|## )/.exec(t); if (m && m.index > 200) t = t.slice(0, m.index); }   // 첫 소제목 앞까지
   if (t.length > cap) {
     let c = Math.max(t.lastIndexOf('. ', cap), t.lastIndexOf('다. ', cap), t.lastIndexOf('\n', cap));
     if (c < cap * 0.6) c = cap; else c += 1;
