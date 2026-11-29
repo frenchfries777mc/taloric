@@ -40,7 +40,7 @@
     if (/^https:\/\/(developer\.mozilla\.org|ko\.react\.dev)\//.test(url)) return 'doc';
     if (/^https:\/\/ko\.(wikibooks|wikiversity|wikisource)\.org\//.test(url)) return 'wm';
     var cat = String(r.category || ''), id = String(r.id || r.doc_id || '');
-    if (cat === '게임' || /^game\//.test(id) || GAME_IDS.test(id)) return 'game';
+    if (cat === '게임' || cat === 'gamesrc' || /^(game|gamesrc)\//.test(id) || GAME_IDS.test(id)) return 'game';
     if (cat === '사이트 안내' && /\/tools\//.test(url)) return 'tool';
     return 'site';
   }
