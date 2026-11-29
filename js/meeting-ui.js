@@ -37,6 +37,7 @@
   // 새 회의 자리를 연다: 빈 대화 화면 + 회의 머리띠. 첫 말을 보내면 그 대화가 회의 대화가 된다.
   function open() {
     var U = window.TaloricProjectsUI; if (U && U.leave) U.leave();
+    if (window.TaloricSkillsUI) TaloricSkillsUI.leave();
     var a = App(); if (a && a.startIn) a.startIn();
     pending = true; sync();
     input.focus({ preventScroll: true });

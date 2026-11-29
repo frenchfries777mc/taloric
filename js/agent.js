@@ -192,9 +192,10 @@
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
+    if (opts.skill && ui.skillUsed) ui.skillUsed(opts.skill);   // 스킬을 썼다는 걸 답 밑에 보여 주도록 알린다(js/skills.js plan)
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
     var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
-    var msgs = history(opts.messages, context(local), [pick, found.block, pj && pj.block].filter(Boolean).join('\n\n')), final = '';
+    var msgs = history(opts.messages, context(local), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
