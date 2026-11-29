@@ -1,0 +1,29 @@
+name: watcher-tests
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'js/**'
+      - '.github/workflows/watcher-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - 'js/**'
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 감시 모듈 시험 (주소 검사, 가져오기, robots, 본문 추출, 판단, 확인 흐름)
+        run: node --test supabase/functions/_shared/tests/*.test.mjs
+      - name: 화면 파일 문법 검사
+        run: for f in js/*.js; do node --check "$f"; done
