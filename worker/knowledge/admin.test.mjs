@@ -5,11 +5,12 @@ import w, { adminIds, shapeOverview, slimSummary, COMPARE_SET, scoreCompare, tra
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const OWNER = 'a'.repeat(8) + '-1111-4111-8111-' + '1'.repeat(12), OTHER = 'b'.repeat(8) + '-2222-4222-8222-' + '2'.repeat(12);
 const TOK = { 'owner.aaaaaaaaaaaaaaaaaaaaaaaa': OWNER, 'other.bbbbbbbbbbbbbbbbbbbbbbbb': OTHER };
-let dbCalls = [], rpcOut = null, rpcStatus = 200;
+let dbCalls = [], rpcOut = null, rpcStatus = 200, tableOn = false, adminTable = [];
 globalThis.fetch = async (url, init) => {
   const u = new URL(String(url)), hd = (init && init.headers) || {};
   dbCalls.push({ path: u.pathname, init });
   if (u.pathname === '/auth/v1/user') { const t = /^Bearer (.+)$/.exec(hd.authorization || ''); return t && TOK[t[1]] ? new Response(JSON.stringify({ id: TOK[t[1]] })) : new Response('{}', { status: 401 }); }
+  if (u.pathname === '/rest/v1/taloric_admins') { if (!tableOn) return new Response('{}', { status: 404 }); const m = /^eq\.(.+)$/.exec(u.searchParams.get('user_id') || ''); return new Response(JSON.stringify(m && adminTable.includes(m[1]) ? [{ user_id: m[1] }] : [])); }
   if (u.pathname === '/rest/v1/rpc/kb_admin_stats') return new Response(JSON.stringify(rpcOut), { status: rpcStatus });
   return new Response('[]', { status: 404 });
 };
@@ -63,6 +64,20 @@ r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: { 
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: { ...env, ADMIN_USER_IDS: undefined } }); ok(r.s === 404, '변수가 없어도 404');
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', method: 'POST' }); ok(r.s === 405, 'POST 는 405(읽기 전용)');
 r = await call('/admin/other', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa' }); ok(r.s === 404, '없는 경로');
+// 관리자 표(taloric_admins): 변수가 비어 있어도 표에 번호가 있으면 관리자, 표에 없거나 표가 아직 없으면 변수만 본다
+{
+  const noVar = { ...env, ADMIN_USER_IDS: '' };
+  tableOn = true; adminTable = [OWNER];
+  r = await call('/admin/overview?probe=1', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: noVar }); ok(r.s === 200 && r.j.admin === true, '표에 있으면 변수가 비어 있어도 관리자');
+  r = await call('/admin/overview?probe=1', { tok: 'other.bbbbbbbbbbbbbbbbbbbbbbbb', e: noVar }); ok(r.s === 404, '표에 없는 사람은 404');
+  r = await call('/admin/overview?probe=1', { tok: 'other.bbbbbbbbbbbbbbbbbbbbbbbb', e: { ...env, ADMIN_USER_IDS: OTHER } }); ok(r.s === 200, '변수에만 있어도 관리자(예비)');
+  r = await call('/admin/overview?probe=1', { e: noVar }); ok(r.s === 401, '로그인 없으면 표가 있어도 401');
+  tableOn = false;
+  r = await call('/admin/overview?probe=1', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: noVar }); ok(r.s === 404, '표가 아직 없으면(SQL 전) 변수 없이는 404');
+  r = await call('/admin/overview?probe=1', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa' }); ok(r.s === 200, '표가 없어도 변수로는 관리자');
+  adminTable = [];
+}
+
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', origin: 'https://evil.example' }); ok(r.s === 403, '허용 안 된 출처 403');
 rpcStatus = 404; rpcOut = { message: 'function not found' };
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa' }); ok(r.s === 502 && r.j.error === 'admin' && !r.text.includes('function'), 'SQL 을 아직 안 돌렸으면 502(내용은 안 새어 나감)');

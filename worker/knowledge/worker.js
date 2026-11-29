@@ -7,7 +7,7 @@
 // 기억(/memory, 선택 변수 MEM_MIN_SCORE 기본 0.55, SUPABASE_PUBLISHABLE_KEY): 로그인 토큰을 Supabase 에 물어 확인한 사용자 번호로만 읽고 쓴다(요청 본문의 사용자 번호는 쓰지 않는다).
 // 기억 정리(/memory/compact/*): 60개가 가득 차면 브라우저가 AI(Haiku)를 1번 불러 오래된 기억을 합칠 묶음을 받아 오고, 이 Worker 가 다시 거른 뒤 DB 함수(kb_mem_compact)로 한 번에 적용한다. 원본은 30일 보관(되돌리기). 고정·직접 고친 기억은 건드리지 않는다.
 // 답변 평가(/feedback): 로그인 사용자의 👍/👎 한 표(답 하나에 한 표)와 이유, 질문 한 줄(300자, 연락처·번호·비밀 값이 보이면 질문은 저장하지 않음), 읽은 자료 번호와 점수를 저장한다. 대화 전체와 답 내용은 받지 않는다. 사용자가 공유를 끄면(kb_feedback_settings.share) 받지 않고, 하루 200표까지만 받는다.
-// 관리자 대시보드(/admin/overview, 읽기 전용, 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 ADMIN_USER_IDS 에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
+// 관리자 대시보드(/admin/overview, 읽기 전용, 관리자는 표 taloric_admins(0020 SQL) 또는 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 그 표나 변수에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
 // 이 파일 하나로 올라가게 두었다(대시보드에 붙여 넣어도 된다).
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
@@ -405,15 +405,20 @@ export function shapeInsights(raw) {
     decided: Object.fromEntries(['wikipedia', 'hub', 'dismissed', 'added'].map((k) => [k, n0(dec[k])]))
   };
 }
+// 관리자인가: 변수 ADMIN_USER_IDS 에 있거나 표 taloric_admins(0020 SQL)에 번호가 있으면 맞다. 표가 없거나 읽지 못하면 변수만 본다.
+async function isAdmin(env, uid) {
+  const id = String(uid).toLowerCase();
+  if (adminIds(env).includes(id)) return true;
+  if (!UUID.test(id)) return false;
+  try { const rows = await rest(env, 'taloric_admins?select=user_id&limit=1&user_id=eq.' + id); return Array.isArray(rows) && rows.length > 0; } catch (e) { return false; }
+}
 async function adminApi(req, env, parts) {
   const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps', 'lora-compare'].includes(sub);
   if (req.method !== (sub === 'gaps' || sub === 'lora-compare' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
   if (!known) return reply(req, { error: 'not found' }, 404);
-  const ids = adminIds(env);
-  if (!ids.length) return reply(req, { error: 'not found' }, 404);   // 설정 전에는 아무에게도 열리지 않는다
   const uid = await authUser(req, env);
   if (!uid) return reply(req, { error: 'auth' }, 401);
-  if (!ids.includes(uid.toLowerCase())) return reply(req, { error: 'not found' }, 404);   // 관리자가 아니면 있는지도 알려 주지 않는다
+  if (!(await isAdmin(env, uid))) return reply(req, { error: 'not found' }, 404);   // 관리자가 아니면 있는지도 알려 주지 않는다. 표도 변수도 비어 있으면 아무에게도 열리지 않는다
   if (sub === 'feedback') {
     let raw; try { raw = await rest(env, 'rpc/kb_feedback_insights', { method: 'POST', body: { p_limit: 30 } }); } catch (e) { if (e && e.status === 404) return reply(req, { admin: true, ready: false }); throw e; }   // 0010 SQL 전에는 ready:false
     return reply(req, shapeInsights(raw));
