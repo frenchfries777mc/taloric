@@ -14,6 +14,10 @@ on:
       sample:
         description: '크기를 잴 표본 수'
         default: '300'
+      identify:
+        description: '위키백과 요청에 이 저장소 주소를 밝힌다(위키백과 권장, 속도 제한이 훨씬 느슨해짐). 사장님이 허락했을 때만'
+        type: boolean
+        default: false
       probe:
         description: '점검용: 위키백과 응답 앞부분만 찍고 끝낸다'
         type: boolean
@@ -42,6 +46,8 @@ jobs:
         run: node test/wikipedia.test.js
       - name: 점검 (응답 앞부분만 찍기)
         if: ${{ inputs.probe }}
+        env:
+          WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
         run: node knowledge/wikipedia/collect.js --probe && node knowledge/wikipedia/collect.js --rate
       - name: 후보 모으고 크기 재기
         if: ${{ !inputs.probe }}
@@ -50,6 +56,7 @@ jobs:
           IN_LEAD: ${{ inputs.lead }}
           IN_SAMPLE: ${{ inputs.sample }}
           IN_MAX: ${{ inputs.max_pages }}
+          WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
         run: node knowledge/wikipedia/collect.js --full "$IN_FULL" --lead "$IN_LEAD" --sample "$IN_SAMPLE" --max-pages "$IN_MAX" --out wiki-plan
       - name: 계획 파일을 wikipedia-plan 브랜치에 올리기
         if: ${{ !inputs.probe }}

@@ -4,7 +4,10 @@
 'use strict';
 const crypto = require('crypto');
 
-const UA = 'knowledge-collector/1.0 (offline study index; low rate)';
+const UA_BASE = 'knowledge-collector/1.0 (offline study index';
+// 연락처(WIKI_CONTACT)를 밝히는 건 사장님이 허락했을 때만(워크플로 입력 identify). 없으면 이름 없는 요청이라 위키백과가 속도를 강하게 제한한다.
+const uaFor = (contact) => UA_BASE + (contact ? '; ' + contact : '; low rate') + ')';
+const UA = uaFor(process.env.WIKI_CONTACT);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // api(base)(params) → JSON. 429/5xx/maxlag 는 늦춰서 다시 보낸다.
@@ -151,4 +154,4 @@ function estimate(sample, counts, o) {
   return out;
 }
 
-module.exports = { UA, apiClient, EN, KO, vitalPages, pageLinks, topicOf, koTitles, koViews, mergeCandidates, rank, tiers, planHash, cut, estimate };
+module.exports = { UA, uaFor, apiClient, EN, KO, vitalPages, pageLinks, topicOf, koTitles, koViews, mergeCandidates, rank, tiers, planHash, cut, estimate };
