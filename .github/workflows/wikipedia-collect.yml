@@ -22,6 +22,9 @@ on:
         description: '점검용: 위키백과 응답 앞부분만 찍고 끝낸다'
         type: boolean
         default: false
+      chunk:
+        description: '넣을 때 쓸 조각 크기(글자). 500 또는 800'
+        default: '500'
       max_pages:
         description: '시험용: Vital 쪽 수 제한(0이면 전부)'
         default: '0'
@@ -56,8 +59,9 @@ jobs:
           IN_LEAD: ${{ inputs.lead }}
           IN_SAMPLE: ${{ inputs.sample }}
           IN_MAX: ${{ inputs.max_pages }}
+          IN_CHUNK: ${{ inputs.chunk }}
           WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
-        run: node knowledge/wikipedia/collect.js --full "$IN_FULL" --lead "$IN_LEAD" --sample "$IN_SAMPLE" --max-pages "$IN_MAX" --out wiki-plan
+        run: node knowledge/wikipedia/collect.js --full "$IN_FULL" --lead "$IN_LEAD" --sample "$IN_SAMPLE" --max-pages "$IN_MAX" --chunk "$IN_CHUNK" --out wiki-plan
       - name: 계획 파일을 wikipedia-plan 브랜치에 올리기
         if: ${{ !inputs.probe }}
         run: |
