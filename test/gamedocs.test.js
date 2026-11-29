@@ -19,13 +19,14 @@ put('b/combat-guide.md', GUIDE);                       // 같은 이름은 한 �
 put('c/unknown-file.md', '# 모르는 파일\n\n## x\n\n' + LONG);   // 목록에 없는 파일은 읽지 않는다
 put('d/crownenvoy-guide.md', '# 크라운\n\n## 큰 절\n\n' + Array.from({ length: 80 }, (_, i) => '문단 ' + i + ' ' + LONG).join('\n\n') + '\n');
 put('e/stickseum-1.1-character-data.md', '# 스틱\n\n## 키 abc\n\nsk-abcdefghijklmnopqrstuvwxyz0123456789 ' + LONG + '\n');
+put('f/kitchendefense-guide-2026-11-29.md', '# 주방\n\n## 8. 종합 공략 (추정)\n\n' + '이 부분은 (추정) 입니다. ' + LONG + '\n');
 const plan = () => C.run({ dir: tmp });
 const mkDeps = (o) => { const up = []; return { up, deps: { existing: new Set(), embed256: async (xs) => xs.map(() => [0.5, 0.5, 0.5, 0.5]), upsert: async (d, c) => { up.push({ d, c }); }, dbBytes: async () => 150 * MB, lib: L, ...(o || {}) } }; };
 
 (async () => {
   await t('sections ignores # inside code fences', () => { const s = L.sections('# t\n\n## a\nx\n```\n## 가짜\n```\n## b\ny', 2); assert.deepStrictEqual(s.map((x) => x.title), ['', 'a', 'b']); });
   await t('reads only known files, once each, per game', async () => {
-    const p = await plan(); assert.deepStrictEqual(p.files.map((f) => f.game).sort(), ['crownenvoy', 'isleport', 'stickseum']);
+    const p = await plan(); assert.deepStrictEqual(p.files.map((f) => f.game).sort(), ['crownenvoy', 'isleport', 'kitchendefense', 'stickseum']);
     assert.ok(p.items.every((x) => !/모르는 파일/.test(x.title)));
   });
   await t('docs: game name in title, game page url, own-material license, category source', async () => {
@@ -39,6 +40,7 @@ const mkDeps = (o) => { const up = []; return { up, deps: { existing: new Set(),
   await t('big section is split into numbered parts under the cap', async () => {
     const p = await plan(); const parts = p.items.filter((i) => i.source === 'crownenvoy'); assert.ok(parts.length >= 3 && parts.every((x) => x.text.length <= L.MAXDOC + 2000)); assert.ok(/\(1\/\d+\)$/.test(parts[0].title));
   });
+  await t('guess marks (추정) stay in title and text', async () => { const p = await plan(); const k = p.items.find((i) => i.source === 'kitchendefense'); assert.ok(/\(추정\)/.test(k.title) && /\(추정\)/.test(k.text)); });
   await t('hash stable and changes with text; summary mentions license', async () => {
     const a = await plan(), b = await plan(); assert.strictEqual(a.hash, b.hash); assert.strictEqual(a.hash, L.planHash(a.items, 500));
     const c = JSON.parse(JSON.stringify(a.items)); c[0].text += '!'; assert.notStrictEqual(L.planHash(c, 500), a.hash); assert.ok(/자체 자료/.test(C.summaryMd(a)) && /지문/.test(C.summaryMd(a)));
