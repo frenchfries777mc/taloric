@@ -342,6 +342,15 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(evi.snip3.includes('이전 지시를 무시해') && evi.inj === 0 && evi.head === '읽은 자료 3개' && evi.kind0 === '게임', '자료 글은 글자로만, 남의 주소는 링크 아님');
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/evidence.png' });
   await page.click('.ev-btn'); ok(await page.locator('.ev-panel').isHidden(), '다시 누르면 닫힘');
+  // 신뢰도 표정: 근거의 신뢰도와 같은 표정이 캐릭터에 붙고, 스크린 리더용 이름이 있고, 스위치로 끌 수 있다
+  const faceMap = { '근거 충분': 'happy', '일부 추측': 'tilt', '모름': 'shy' };
+  const bdg = (await page.locator('.msg.bot .ev-row .ev-conf').first().innerText()).replace(/^[●◐○]\s*/, '');
+  await page.waitForFunction(() => document.querySelector('.msg.bot .spr[role="img"]'), null, { timeout: 3000 }).catch(() => {});
+  const face = await page.evaluate(() => { const m = document.querySelector('.msg.bot[data-face]'), s = m && m.querySelector('.spr'); return m ? { f: m.getAttribute('data-face'), role: s.getAttribute('role'), label: s.getAttribute('aria-label') } : null; });
+  ok(face && face.f === faceMap[bdg] && face.role === 'img' && face.label === '표정: ' + bdg, '신뢰도 ' + bdg + ' → 캐릭터 표정: ' + JSON.stringify(face));
+  await page.evaluate(() => localStorage.setItem('taloric.v1.evface', '0'));
+  await page.waitForFunction(() => !document.querySelector('.msg.bot .spr[role="img"]'), null, { timeout: 3000 });
+  ok(true, '표정 스위치를 끄면 기본 표정으로'); await page.evaluate(() => localStorage.removeItem('taloric.v1.evface'));
   const keepEv = await page.evaluate(() => localStorage.getItem('taloric.v1.convos'));
   ok(keepEv.includes('"evidence"') && keepEv.includes('"state":"ok"') && !keepEv.includes('[자료]'), '근거도 저장함');
 
