@@ -1,4 +1,6 @@
-/* 관리자 대시보드 (TaloricAdmin): 운영 상태를 한 곳에 모아 보여 주는 읽기 전용 화면. 설정 창에 "관리자" 탭으로 붙는다.
+/* 관리자 대시보드 (TaloricAdmin): 운영 상태를 한 곳에 모아 보여 주는 화면. 설정 창에 "관리자" 탭으로 붙는다.
+   숫자 칸은 읽기 전용이다. 평가 대시보드(약한 주제)도 숫자만이고, 「서고 후보」만 사장님이 누르는 단추가 있다:
+   👎 를 받았거나 자료 없이 답한 질문을 묶어 보여 주고, 사장님이 승인한 것만 목록에 오른다(자동으로 서고에 넣지 않는다. 넣기는 GitHub Actions 의 wikipedia-requests 가 사장님이 지문을 승인한 뒤에 한다).
    누구에게 보이는가는 서버가 정한다: taloric-knowledge Worker 의 /admin/overview 가 로그인 토큰으로 확인한 사용자 번호가
    Worker 변수 ADMIN_USER_IDS 에 있을 때만 200 을 준다. 그 밖(로그아웃, 일반 사용자, 서버 미설정)은 탭 자체가 안 생긴다.
    관리자 계정이어도 스위치는 기본 꺼짐이다. 꺼져 있으면 숫자를 불러오지 않는다(탭에는 스위치만 보인다).
@@ -21,6 +23,31 @@
   var REASON = { wrong: '틀림', source: '출처 이상', long: '너무 김', declined: '모른다고만 함', other: '기타' }, REASON_ORDER = ['wrong', 'source', 'long', 'declined', 'other'];
   var STATE = { ok: '자료 읽고 답함', none: '자료 없이 답함', declined: '모른다고 답함', failed: '검색 실패' }, STATE_ORDER = ['ok', 'none', 'declined', 'failed'];
   var LEVEL = { ok: '여유 있음', plan: '계획 상한(70%) 넘음 · 새 큰 작업은 사장님 승인', stop: '멈춤선(85%) 넘음 · 넣기를 멈춰야 해요' };
+  // 평가 대시보드(/admin/feedback)에서 온 것을 화면 칸으로. 이유 칩 + 약한 주제.
+  function reasonChips(reasons) {
+    return REASON_ORDER.map(function (k) { return { key: k, label: REASON[k], n: Number(reasons && reasons[k]) || 0 }; })
+      .filter(function (c) { return c.n > 0; }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function weakTopicRows(ins) {
+    var t = (ins && ins.topics) || [];
+    return t.length ? t.map(function (x) {
+      var tot = (x.down || 0) + (x.up || 0);
+      return [x.topic || '(이름 없음)', '👎 ' + nf(x.down) + ' · 👍 ' + nf(x.up) + (tot ? ' · 만족 ' + Math.round((x.up || 0) / tot * 100) + '%' : '') + (x.topReason ? ' · 가장 많은 이유: ' + REASON[x.topReason] : '')];
+    }) : [['상태', '아직 👎 를 받은 주제가 없어요']];
+  }
+  // 서고 후보 한 건의 설명 줄(숫자만)
+  function gapMeta(g) {
+    var bits = [nf(g.users) + '명 · ' + nf(g.asks) + '번 물음'];
+    if (g.down) bits.push('👎 ' + nf(g.down));
+    if (g.nodata) bits.push('자료 없이 답함 ' + nf(g.nodata));
+    if (g.top != null) bits.push('최고 점수 ' + g.top);
+    var rs = reasonChips(g.reasons).map(function (c) { return c.label + ' ' + c.n; }).join(', ');
+    if (rs) bits.push(rs);
+    return bits.join(' · ');
+  }
+  function gapStatusLabel(g) {
+    return g.status === 'wikipedia' ? '위키백과 승인: ' + (g.topic || '') + ' (넣기 대기)' : g.status === 'hub' ? '내 사이트에 쓸 글' + (g.topic ? ': ' + g.topic : '') : '';
+  }
   function runLine(r) {
     var s = r.summary || {}, keys = Object.keys(s).slice(0, 5);
     return keys.map(function (k) { return k + ' ' + (typeof s[k] === 'number' ? nf(s[k]) : s[k]); }).join(' · ') || '(요약 없음)';
@@ -66,18 +93,22 @@
   }
 
   // ---- 서버 ----
-  function call(path) {
+  function call(path, body) {
     var A = root.TaloricAuth, base = cfgUrl();
     if (!base || !A || !A.token) return Promise.resolve(null);
     return A.token().then(function (t) {
       if (!t) return null;
       var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
-      return fetch(base + path, { signal: ctl.signal, headers: { authorization: 'Bearer ' + t } })
+      var init = { signal: ctl.signal, headers: { authorization: 'Bearer ' + t } };
+      if (body) { init.method = 'POST'; init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }
+      return fetch(base + path, init)
         .then(function (r) { clearTimeout(timer); return r.ok ? r.json().catch(function () { return null; }) : null; }, function () { clearTimeout(timer); return null; });
     });
   }
   var probe = function () { return call('/admin/overview?probe=1').then(function (j) { return !!(j && j.admin === true); }); };
   var overview = function () { return call('/admin/overview').then(function (j) { return j && j.admin === true ? j : null; }); };
+  var insights = function () { return call('/admin/feedback').then(function (j) { return j && j.admin === true ? j : null; }); };
+  var decide = function (key, status, topic) { return call('/admin/gaps', { key: key, status: status, topic: topic || '' }); };
 
   // ---- 설정 창 탭 ----
   function mount() {
@@ -93,7 +124,53 @@
       var btn = el('button', 'sw'); btn.type = 'button'; btn.setAttribute('role', 'switch'); btn.setAttribute('aria-label', '관리자 대시보드'); btn.setAttribute('aria-checked', String(on));
       t.appendChild(title); t.appendChild(note); row.appendChild(t); row.appendChild(btn); box.appendChild(row);
       var body = el('div', 'adm'); box.appendChild(body);
+      var ins = null, insMsg = '';
+      // 평가 대시보드: 이유 칩, 약한 주제, 서고 후보(사장님이 누르는 단추)
+      function drawInsights() {
+        body.appendChild(el('h5', null, '약한 주제 (👎 가 많은 곳)'));
+        if (!ins || ins.ready !== true) { body.appendChild(el('p', 'adm-at', ins && ins.ready === false ? '0010 SQL 을 먼저 실행해 주세요(없으면 이 칸은 비어 있어요).' : (insMsg || '불러오는 중…'))); return; }
+        var chips = reasonChips(ins.reasons), cw = el('div', 'adm-chips');
+        if (chips.length) chips.forEach(function (c) { cw.appendChild(el('span', 'adm-chip', c.label + ' ' + nf(c.n))); }); else cw.appendChild(el('span', 'adm-at', '아직 👎 이유가 없어요'));
+        body.appendChild(cw);
+        var dl = el('dl', 'adm-kv'); weakTopicRows(ins).forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); }); body.appendChild(dl);
+        body.appendChild(el('h5', null, '서고 후보 (모르는 질문)'));
+        body.appendChild(el('p', 'adm-at', '👎 를 받았거나 자료 없이 답한 질문이에요. 승인한 것만 목록에 오르고, 자동으로 넣지 않아요. 승인한 위키백과 글은 GitHub Actions 의 wikipedia-requests 에서 지문을 확인한 뒤 넣어요.'));
+        var dec = ins.decided || {};
+        if (dec.wikipedia || dec.hub || dec.added) body.appendChild(el('p', 'adm-at', '결정한 것: 위키백과 승인 ' + nf(dec.wikipedia) + ' · 내 사이트 ' + nf(dec.hub) + ' · 넣음 ' + nf(dec.added) + ' · 필요 없음 ' + nf(dec.dismissed)));
+        var gaps = ins.gaps || [];
+        if (!gaps.length) { body.appendChild(el('p', 'adm-at', '지금은 후보가 없어요.')); return; }
+        gaps.forEach(function (g) {
+          var card = el('div', 'adm-gap'), busy = false, note = el('div', 'adm-at');
+          card.appendChild(el('div', 'adm-gap-q', g.question || g.key));
+          card.appendChild(el('div', 'adm-at', gapMeta(g)));
+          function act(status, topic) {
+            if (busy) return; busy = true; note.textContent = '저장 중…';
+            decide(g.key, status, topic).then(function (r) {
+              busy = false;
+              if (!r || r.error) { note.textContent = '저장하지 못했어요.'; return; }
+              reloadInsights();
+            });
+          }
+          if (g.status) {
+            card.appendChild(el('div', 'adm-gap-st', gapStatusLabel(g)));
+            var undo = el('button', 'btn', '결정 취소'); undo.type = 'button'; undo.onclick = function () { act('reset'); };
+            var row = el('div', 'adm-gap-row'); row.appendChild(undo); card.appendChild(row);
+          } else {
+            var inp = el('input', 'adm-gap-in'); inp.type = 'text'; inp.maxLength = 100; inp.placeholder = '위키백과 글 제목(예: 세종대왕)'; inp.setAttribute('aria-label', '위키백과 글 제목');
+            var ok = el('button', 'btn', '위키백과에 추가 승인'), mine = el('button', 'btn', '내 사이트에 쓸 글'), no = el('button', 'btn', '필요 없음');
+            [ok, mine, no].forEach(function (b) { b.type = 'button'; });
+            ok.onclick = function () { var t = (inp.value || '').trim(); if (!t) { note.textContent = '위키백과 글 제목을 먼저 적어 주세요.'; return; } act('wikipedia', t); };
+            mine.onclick = function () { act('hub', (inp.value || '').trim()); };
+            no.onclick = function () { act('dismissed'); };
+            var r2 = el('div', 'adm-gap-row'); r2.appendChild(inp); r2.appendChild(ok); r2.appendChild(mine); r2.appendChild(no); card.appendChild(r2);
+          }
+          card.appendChild(note); body.appendChild(card);
+        });
+      }
+      function reloadInsights() { insights().then(function (j) { ins = j; insMsg = j ? '' : '평가 대시보드를 불러오지 못했어요.'; if (lastD) draw(lastD); }); }
+      var lastD = null;
       function draw(d, msg) {
+        lastD = d;
         body.textContent = '';
         if (!on) return;
         var bar = el('div', 'adm-bar'), re = el('button', 'btn', '새로고침'); re.type = 'button'; re.onclick = load;
@@ -106,9 +183,11 @@
           s.rows.forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
           body.appendChild(dl);
         });
+        drawInsights();
       }
       function load() {
-        var my = ++seq; draw(null);
+        var my = ++seq; ins = null; insMsg = ''; draw(null);
+        insights().then(function (j) { if (my !== seq) return; ins = j; insMsg = j ? '' : '평가 대시보드를 불러오지 못했어요.'; if (lastD) draw(lastD); });
         overview().then(function (d) { if (my !== seq) return; if (!d) { draw(null, '불러오지 못했어요. 로그인과 서버 설정을 확인해 주세요.'); return; } draw(d); });
       }
       btn.addEventListener('click', function () {
@@ -135,7 +214,7 @@
     A.onChange(check); check();
   }
 
-  var api = { mount: mount, sections: sections, runLine: runLine, nf: nf, when: when, usd: usd, LEVEL: LEVEL, PREF: PREF };
+  var api = { mount: mount, sections: sections, reasonChips: reasonChips, weakTopicRows: weakTopicRows, gapMeta: gapMeta, gapStatusLabel: gapStatusLabel, runLine: runLine, nf: nf, when: when, usd: usd, LEVEL: LEVEL, PREF: PREF };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TaloricAdmin = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
 })(typeof window !== 'undefined' ? window : globalThis);
