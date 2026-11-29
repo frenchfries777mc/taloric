@@ -185,13 +185,16 @@
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {
       if (ui.wait) ui.wait();
       var q = String(last.text);
+      if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
       if (ctx.cancelled) throw agentError('stop');
       found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
-    var msgs = history(opts.messages, context(local), [found.block, pj && pj.block].filter(Boolean).join('\n\n')), final = '';
+    // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
+    var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
+    var msgs = history(opts.messages, context(local), [pick, found.block, pj && pj.block].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
