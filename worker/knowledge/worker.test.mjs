@@ -55,7 +55,7 @@ ok(aiCalls.length === 0 && dbCalls.length === 0, '거절된 요청은 AI 도 DB 
 // 정상 검색
 dbRows = [row('wiki/a', 0.8), row('wiki/a@en', 0.79), row('wiki/z', 0.2)];
 const good = await call({ q: '  스틱시움\n하는 법  ', k: 3 }, { ip: '2.2.2.2' });
-ok(good.s === 200 && good.j.results.length === 1 && good.j.results[0].id === 'wiki/a' && good.j.top === 0.8, '정상 검색: ' + JSON.stringify(good.j));
+ok(good.s === 200 && good.j.results.length === 1 && good.j.results[0].id === 'wiki/a' && good.j.top === 0.8 && good.j.min === 0.45, '정상 검색(기준선 min 도 같이 돌려준다): ' + JSON.stringify(good.j));
 ok(aiCalls.length === 1 && aiCalls[0].model === '@cf/baai/bge-m3' && aiCalls[0].input.text[0] === '스틱시움 하는 법', '질문 정리 후 임베딩');
 ok(dbCalls[0].url === 'https://db.test/rest/v1/rpc/kb_match' && dbCalls[0].init.headers.apikey === 'sb_secret_TESTKEY', 'kb_match 호출');
 const sent = JSON.parse(dbCalls[0].init.body);

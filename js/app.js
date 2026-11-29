@@ -44,6 +44,8 @@
             // 답 아래 출처(제목과 이 사이트 주소만 다시 불러온다)
             if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && SRC_URL.test(x.url); }).slice(0, 5)
               .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
+            // 답의 근거(읽은 자료 조각과 점수). 불러올 때 다시 걸러낸다
+            if (m.role === 'bot' && m.evidence && window.TaloricEvidence) { var ev = TaloricEvidence.sanitize(m.evidence); if (ev) o.evidence = ev; }
             return o;
           })
         };
@@ -199,6 +201,7 @@
     }
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
     else if (role === 'bot' && msg && unknownLike(text, false)) markUnknown(m);   // 저장된 "모르겠어요" 답은 다시 열어도 같은 표정
+    if (role === 'bot' && msg && msg.evidence && window.TaloricEvidence) TaloricEvidence.render(m, msg.evidence);   // 저장된 근거 보기
     thread.appendChild(m);
     return m;
   }
@@ -565,11 +568,12 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
-  function persist(c, role, text, sources, docs) {
+  function persist(c, role, text, sources, docs, evidence) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
     if (docs && docs.length) m.docs = docs;
     if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { var y = { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
+    if (evidence && window.TaloricEvidence) { var ev = TaloricEvidence.sanitize(evidence); if (ev) m.evidence = ev; }
     c.messages.push(m);
     c.updated = Date.now();
     save();
@@ -577,7 +581,8 @@
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources, docs) { persist(c, 'bot', text, sources, docs); },
+    persistBot: function (c, text, sources, docs, evidence) { persist(c, 'bot', text, sources, docs, evidence); },
+    addEvidence: function (node, ev) { if (window.TaloricEvidence) TaloricEvidence.render(node, ev); },
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 
