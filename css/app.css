@@ -491,6 +491,9 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 
 /* AI 회의 모드: 답 아래 버튼, 탭, 종합 (js/panel.js). 근거 보기와 같은 톤 */
 .panel { width: min(640px, 100%); margin-top: 8px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.panel-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }   /* .ev-btn 과 같은 모양, 클래스는 따로(근거 보기 버튼과 섞이지 않게) */
+.panel-btn:hover { color: inherit; background: rgba(34, 177, 76, .16); }
+.panel-btn[aria-expanded="true"] { color: var(--lime); border-color: var(--lime); }
 .panel-btn:disabled { opacity: .7; cursor: progress; }
 .panel-body { margin-top: 6px; padding: 10px 12px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); }
 .panel-body[hidden] { display: none; }
