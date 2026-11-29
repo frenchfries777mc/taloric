@@ -2,7 +2,7 @@
    닫기 버튼, Esc, 바깥(어두운 바탕) 누르기로 닫고, 열려 있는 동안 Tab 이 창 안에서만 돌며 뒤 화면은 스크롤되지 않는다.
    폰에서는 화면 가득 차는 시트가 된다.
    모양은 시안 6-A: 왼쪽 탭(폰에서는 위쪽 탭) + 오른쪽 내용. 탭은 #settingsPanes 안의 .pane(data-title 이 탭 이름)에서 자동으로 만든다.
-   항목을 더하려면: TaloricSettings.addSection('제목') 이 새 탭의 내용 상자를 돌려준다. 거기에 .row(제목과 설명 + 오른쪽 버튼이나 .sw 스위치)를 넣는다. */
+   항목을 더하려면: TaloricSettings.addSection('제목') 이 새 탭의 내용 상자를 돌려준다(치울 때는 removeSection(상자)). 거기에 .row(제목과 설명 + 오른쪽 버튼이나 .sw 스위치)를 넣는다. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -141,7 +141,14 @@
     return pane;
   }
 
+  // addSection 이 돌려준 상자를 탭째로 치운다(로그아웃하면 사라져야 하는 탭용).
+  function removeSection(pane) {
+    if (!pane || pane.parentNode !== panesEl) return;
+    panesEl.removeChild(pane);
+    buildTabs();
+  }
+
   buildTabs();
 
-  window.TaloricSettings = { open: open, close: close, isOpen: isOpen, addSection: addSection };
+  window.TaloricSettings = { open: open, close: close, isOpen: isOpen, addSection: addSection, removeSection: removeSection };
 })();
