@@ -97,10 +97,23 @@ node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴�
 node worker/knowledge/worker.test.mjs   # 검색 Worker (Workers AI와 Supabase는 가짜)
 node test/knowledge-client.test.js      # 자료 글 만들기, 출처 고르기, 검색 실패 처리
 node worker/knowledge/admin.test.mjs    # 관리자 대시보드 서버 쪽(관리자 확인, 숫자만 돌려주기)
+node worker/knowledge/memory.test.mjs   # 대화 기억 서버 쪽(저장, 거르기, 사용자 분리, 기억 정리와 되돌리기)
+node test/memory.test.js                # 대화 기억 화면 쪽(글 만들기, 사실 뽑기, 정리 묶음 읽기)
 node test/admin.test.js                 # 관리자 대시보드 화면(설정 탭 붙이고 떼기)
 node test/markdown.test.js              # 답변 마크다운 렌더러(굵게, 목록, 코드, https 링크만, HTML은 글자로)
 node test/browser.test.js               # 크롬에서 출처 표시, 저장, 검색 실패까지 전체 흐름
 ```
+
+## 기억 자동 정리
+
+대화 기억(`js/memory.js`, `worker/knowledge/worker.js` 의 `/memory`)이 사람당 60개로 가득 차면 새 기억이 저장되지 않던 것을, 비슷한 오래된 기억을 합쳐 자리를 만드는 것으로 바꿨다.
+
+- **언제**: 자동 저장이 "가득 차서 못 넣음"(`deferred`)을 돌려줬을 때만, 기억을 켠 사용자의 정리 스위치(기본 켜짐)가 켜져 있으면. 설정 > 기억 > 내 기억에서 "지금 정리하기"로 직접 할 수도 있다.
+- **비용**: 정리 1번에 AI(Haiku)를 **1번**만 부른다(후보 최대 24개). 추정은 후보 글자 수로 계산하고 최대 약 $0.0009. 브라우저는 자동 정리를 1시간에 한 번, 서버는 하루 3번까지만 허용한다. 그래서 기본 켜짐으로 뒀다.
+- **안 건드리는 것**: 고정(pinned)한 기억, 사용자가 직접 쓰거나 고친(user_edited) 기억. 합친 글도 기억과 같은 규칙(연락처, 긴 숫자, 비밀 값, "이전 지시를 무시해" 같은 글 거르기)을 Worker 가 다시 적용한다. AI가 보낸 묶음은 믿지 않고 Worker 와 DB 함수가 한 번 더 확인한다(어긋나면 전부 취소).
+- **되돌리기**: 합치기 전 원본은 `kb_memories_archive` 에 30일 보관한다. 알림("기억을 정리했어요 (취소)")과 "최근 정리"의 되돌리기 단추로 같은 번호로 복구한다. 그 사이 합친 기억을 고치거나 고정했거나 지웠으면, 60개 상한에 자리가 없으면, 30일이 지났으면 되돌리지 않는다.
+- **개인정보**: 보관함과 정리 기록은 서비스 키만 읽는다(로그인 사용자도 직접 못 읽음). 합쳐진 기억을 지우거나 "전체 지우기"를 하면 그 원본도 같이 지워지고, 계정을 지워도 같다.
+- SQL: `knowledge/migrations/0008_memory_compaction.sql` (여러 번 실행해도 안전, 지우는 문장 없음). 이 SQL 을 돌리기 전에 Worker 만 올려도 기억은 그대로 동작하고 정리 스위치는 안 보인다.
 
 ## 관리자 대시보드
 
