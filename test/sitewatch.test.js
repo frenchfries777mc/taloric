@@ -46,14 +46,32 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok((await page.textContent('.pane:not([hidden]) .sw-count')).includes('1 / 8'), '개수 표시');
 
   await page.click('.pane:not([hidden]) .sw[aria-label^="Beaconfall"]');
+  // 켜기는 비용이 드는 일이라 먼저 보여 주고 승인을 받는다(js/actions.js)
+  await page.waitForSelector('.act-back .act-card');
+  ok((await page.textContent('.act-card')).includes('Beaconfall'), '켜기 전에 승인 창이 먼저 뜸');
+  ok(await page.evaluate(() => window.__rpc.length) === 0, '승인 전에는 서버를 부르지 않음');
+  await page.click('.act-card .fp-btn.pri');
   await page.waitForFunction(() => document.querySelector('.pane:not([hidden]) .sw[aria-label^="Beaconfall"]').getAttribute('aria-checked') === 'true');
   ok(JSON.stringify(await page.evaluate(() => window.__rpc[0])) === JSON.stringify(['taloric_site_subscribe', { p_topic: 'beaconfall', p_on: true }]), '켜면 서버 함수를 부름');
   ok((await page.textContent('.pane:not([hidden]) .sw-count')).includes('2 / 8'), '개수가 늘어남');
 
   await page.evaluate(() => { window.__fail = 'taloric_limit'; });
   await page.click('.pane:not([hidden]) .sw[aria-label^="새 게임"]');
+  await page.click('.act-card .fp-btn.pri');
   await page.waitForFunction(() => /8곳까지/.test(document.querySelector('.pane:not([hidden]) .wp-msg').textContent));
   ok(await page.getAttribute('.pane:not([hidden]) .sw[aria-label^="새 게임"]', 'aria-checked') === 'false', '한도를 넘으면 켜지지 않고 안내함');
+
+  // 끄기는 가벼운 일: 승인 창 없이 바로 하고 "되돌리기" 토스트가 뜬다
+  await page.evaluate(() => { window.__fail = null; window.__rpc.length = 0; });
+  await page.click('.pane:not([hidden]) .sw[aria-label^="도구"]');
+  await page.waitForSelector('.act-toast:not([hidden])');
+  ok(await page.$('.act-back') === null, '끄기에는 승인 창이 없음');
+  ok(JSON.stringify(await page.evaluate(() => window.__rpc[0])) === JSON.stringify(['taloric_site_subscribe', { p_topic: 'tools', p_on: false }]), '끄면 서버 함수를 부름');
+  await page.click('.act-toast .fp-btn');
+  await page.waitForFunction(() => window.__rpc.filter((r) => r[0] === 'taloric_site_subscribe').length >= 2);
+  ok(JSON.stringify(await page.evaluate(() => window.__rpc.filter((r) => r[0] === 'taloric_site_subscribe')[1])) === JSON.stringify(['taloric_site_subscribe', { p_topic: 'tools', p_on: true }]), '되돌리기는 다시 켜는 함수를 부름');
+  await page.waitForFunction(() => document.querySelector('.pane:not([hidden]) .sw[aria-label^="도구"]').getAttribute('aria-checked') === 'true');
+  ok(true, '되돌리면 화면 스위치도 다시 켜짐');
 
   ok(errors.length === 0, '화면 오류 없음: ' + errors.join(' | '));
   await browser.close(); srv.close();

@@ -668,10 +668,23 @@
     save();
     return m;
   }
+  // 파일 카드 하나를 지운다(활동 기록의 되돌리기). 내용도 비우고, 보이는 대화면 다시 그린다. 지울 게 없으면 false.
+  function removeDoc(convId, ts, name) {
+    var c = find(convId), hit = false;
+    if (!c) return false;
+    c.messages.forEach(function (m) {
+      if (m.ts !== ts || !Array.isArray(m.docs)) return;
+      m.docs.forEach(function (d) { if (d.name === name && !d.gone) { d.text = ''; d.gone = true; d.removed = true; hit = true; } });
+    });
+    if (!hit) return false;
+    save();
+    if (activeId === convId) showThread();
+    return true;
+  }
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources, docs, evidence, act, meta) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta); },
+    persistBot: function (c, text, sources, docs, evidence, act, meta) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta); }, removeDoc: removeDoc,
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
     addFeedback: addFeedback, clearVotes: clearVotes,

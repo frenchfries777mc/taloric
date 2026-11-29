@@ -30,6 +30,8 @@ jobs:
         run: node test/activity.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
+      - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)
+        run: node test/actions.test.js
       - name: AI 회의 모드 Worker 시험(/panel)
         run: node worker/knowledge/panel.test.mjs && node worker/knowledge/worker.test.mjs
       - name: AI 회의 모드 화면 시험

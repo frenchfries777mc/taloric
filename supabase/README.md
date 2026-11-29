@@ -111,6 +111,10 @@ tick (5분마다)
 
 시험: `node --test supabase/functions/_shared/tests/*.test.mjs` (사이트 소식은 `site.test.mjs`), 화면은 `node test/sitewatch.test.js` (Playwright).
 
+## 활동 기록 (되돌리기)
+
+`migrations/20261129020000_taloric_actions.sql` 은 사람별 "활동 기록" 표(`taloric_actions`)와 함수 3개(`taloric_action_log`, `taloric_action_undone`, `taloric_action_clear`)만 만들어요. 다른 표를 참조하지 않고, 여러 번 실행해도 안전해요. 자세한 규칙은 `docs/actions.md`.
+
 ## 목표 (설정 > 목표)
 
 감시와 별개라서 먼저 적용할 것이 없어요(감시 연결을 쓰려면 감시 표가 있어야 해요). 함수 배포도 필요 없어요: 화면이 Supabase에 직접 읽고 써요(행 단위 보안: 내 행만).

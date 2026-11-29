@@ -83,7 +83,7 @@
       if (out.length >= LIMITS.files || !f || typeof f.name !== 'string' || typeof f.text !== 'string') return;
       var name = safeName(f.name), d = { name: name, text: f.text.slice(0, LIMITS.chars) };
       if (f.cut || f.text.length > LIMITS.chars) d.cut = true;
-      if (f.gone) { d.gone = true; d.text = ''; }
+      if (f.gone) { d.gone = true; d.text = ''; if (f.removed) d.removed = true; }
       out.push(d);
     });
     return out;
@@ -178,7 +178,7 @@
       card.classList.toggle('open', st.open);
       name.textContent = f.name; name.title = f.name;
       var n = lineCount(f.text);
-      meta.textContent = gone ? '저장 공간이 모자라 내용이 지워졌어요' :
+      meta.textContent = gone ? (f.removed ? '되돌리기로 지웠어요' : '저장 공간이 모자라 내용이 지워졌어요') :
         live ? '만드는 중… ' + n + '줄' :
         f.ext.toUpperCase() + ' · ' + n + '줄 · ' + kb(bytes(f.text)) + (f.cut ? ' · 일부만 있을 수 있어요' : '');
       tog.textContent = st.open ? '접기' : '펼치기'; tog.setAttribute('aria-expanded', String(st.open));
@@ -210,7 +210,7 @@
     files.forEach(function (f, i) {
       var card = box.children[i];
       if (!card) { card = buildCard(); box.appendChild(card); }
-      card._set({ name: f.name, ext: f.ext || extOf(f.name), text: f.text || '', done: f.done !== false, cut: !!f.cut, gone: !!f.gone, final: !!final });
+      card._set({ name: f.name, ext: f.ext || extOf(f.name), text: f.text || '', done: f.done !== false, cut: !!f.cut, gone: !!f.gone, removed: !!f.removed, final: !!final });
     });
     while (box.children.length > files.length) box.lastChild.remove();
   }

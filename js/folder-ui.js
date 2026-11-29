@@ -2,7 +2,7 @@
    화면에 넣는 글은 전부 textContent 로만 넣는다(파일 내용이나 AI의 글이 HTML 로 해석되지 않게). */
 (function () {
   'use strict';
-  var F = window.TaloricFolder, Core = window.TaloricFolderCore, App = window.TaloricApp;
+  var F = window.TaloricFolder, Core = window.TaloricFolderCore, App = window.TaloricApp, Act = window.TaloricActions;
   var $ = function (id) { return document.getElementById(id); };
   var btn = $('folderBtn'), bar = $('folderBar'), chip = $('folderChip'), panel = $('folderPanel');
   if (!btn || !App) return;
@@ -86,6 +86,7 @@
       button.textContent = '되돌렸어요';
       var m = '↩️ 되돌렸어요: ' + entry.path;
       App.persistNote && App.persistNote(m);
+      if (Act) Act.markUndoneWhere('folder.write', function (x) { return x.before && x.before.id === entry.id; });
       if (host && host.classList.contains('ap-done')) host.dataset.state = 'undone';
     }, function (e) {
       button.disabled = false; button.textContent = '되돌리기';
@@ -164,6 +165,9 @@
     var line = el('div', 'ap-status ok', entry.mode === 'virtual' ? '✅ 내려받았어요. 원래 폴더로 직접 옮겨 주세요.' : '✅ 저장했어요.');
     b.appendChild(line);
     App.persistNote && App.persistNote('저장했어요: ' + prep.path + (prep.exists ? ' (덮어씀)' : ' (새 파일)'));
+    if (entry.mode === 'real' && Act) {   // 활동 기록에도 남긴다(승인 카드가 이 종류의 "먼저 보여 주고 허락받기"이다)
+      Act.record({ kind: 'folder.write', label: (prep.exists ? '폴더 파일을 덮어썼어요: ' : '폴더에 새 파일을 만들었어요: ') + prep.path, before: { id: entry.id, folder: entry.folder, path: prep.path, kind: entry.kind } });
+    }
     if (entry.mode === 'real') {
       var u = el('button', 'fp-btn small', '되돌리기'); u.type = 'button';
       u.onclick = function () { doUndo(entry, u, b); };
@@ -243,6 +247,9 @@
             var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
             var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
             var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
+            if (docs && saved && Act) docs.forEach(function (d, i) {   // 만든 파일 카드마다 기록(되돌리기 = 카드와 저장된 내용 지우기). 토스트는 마지막 한 번만
+              Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
+            });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
             if (evFound && !declined && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다)
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
@@ -273,6 +280,20 @@
   document.addEventListener('click', function (e) {
     if (!panel.hidden && !panel.contains(e.target) && e.target !== chip && !btn.contains(e.target) && !e.target.closest('.fp-btn')) panel.hidden = true;
   });
+
+  if (Act) {
+    // 활동 기록에서 되돌리기: 폴더 저장은 폴더 백업으로, 파일 카드는 카드와 저장된 내용을 지우는 걸로
+    Act.register('folder.write', { undo: function (e) {
+      var id = e.before && e.before.id, le = F.recent().filter(function (x) { return x.id === id; })[0];
+      if (!le) return Promise.reject(new Error('이미 되돌렸거나, 이 폴더의 기록이 아니에요. 폴더를 연결한 뒤에 다시 해 주세요.'));
+      return F.undo(le, { server: window.TaloricBackup }).then(function () { App.persistNote && App.persistNote('↩️ 되돌렸어요: ' + le.path); });
+    } });
+    Act.register('file.create', { undo: function (e) {
+      var a = e.after || {};
+      if (!App.removeDoc || !App.removeDoc(a.conv, a.ts, a.name)) return Promise.reject(new Error('이미 없어졌거나 대화를 지워서 되돌릴 게 없어요.'));
+      return Promise.resolve();
+    } });
+  }
 
   paint();
   window.TaloricFolderUI = { active: active, busy: busy, handle: handle, cancel: cancel, connect: connect, paint: paint };
