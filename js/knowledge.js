@@ -100,9 +100,10 @@
   // 질문 하나에 대해: 검색 → { block, sources }
   function lookup(q, signal, max) {
     return search(q, signal).then(function (r) {
-      if (r.failed) return { block: '[자료] 지금은 자료를 검색할 수 없어요. 자료 없이 지어내지 말고, 잠시 뒤에 다시 물어봐 달라고 안내하세요.', sources: [] };
+      if (r.failed) return { block: '[자료] 지금은 자료를 검색할 수 없어요. 자료 없이 지어내지 말고, 잠시 뒤에 다시 물어봐 달라고 안내하세요.', sources: [], results: [], memories: 0 };
       var M = root.TaloricMemory, mem = M && M.block && M.want() ? M.block(r.memories) : '';
-      return { block: block(r.results, max) + (mem ? '\n\n' + mem : ''), sources: sources(r.results) };
+      // results 와 memories 는 상태줄 문구를 고르는 데만 쓴다(1등 자료의 종류, 기억을 읽었는지)
+      return { block: block(r.results, max) + (mem ? '\n\n' + mem : ''), sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0 };
     });
   }
 

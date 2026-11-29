@@ -179,6 +179,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       const cut = FILE.indexOf('<taloric-file') + 6, cut2 = FILE.indexOf('항목 4');
       return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: [FILE.slice(0, cut), FILE.slice(cut, cut2), FILE.slice(cut2)].map((t) => 'data: ' + JSON.stringify({ t })).concat(['data: {"done":1,"stop":"end_turn"}']).join('\n\n') + '\n\n' });
     }
+    if (mode === 'slow') { await new Promise((r) => setTimeout(r, 6500)); return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"늦었지만 답이에요."}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' }); }
     if (mode === 'plain') return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"봤어요."}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' });
     const turn = bodies.length;
     const lines = turn === 1
@@ -367,6 +368,26 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const withsrc = await page.locator('.msg.bot .bubble').first().innerText();
   ok(withsrc === '방향키로 움직여요.\n\n더 궁금하면 말해 주세요!' || withsrc === '방향키로 움직여요.\n더 궁금하면 말해 주세요!', '출처 줄은 지워지고 마무리 문장은 남음: ' + JSON.stringify(withsrc));
   ok((await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('더 궁금하면') && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('출처: https'), '저장된 답에도 출처 줄이 없다');
+  mode = 'plain';
+
+  // 기다리는 동안 상태줄 문구: 위키 문구로 시작 → 검색 결과(게임 글)에 맞는 문구 → 5.5초가 넘으면 '오래 걸릴 때' 문구. 안내(aria-label)는 한 줄로 그대로
+  mode = 'slow'; await page.evaluate(() => { window.__rand = Math.random; Math.random = () => 0.99; document.getElementById('newBtn').click(); });   // 난수를 고정해 '랜덤' 문구가 끼지 않게
+  await say('스틱시움 오래 걸리는 질문');
+  const lab = () => page.evaluate(() => { const b = document.querySelector('.msg.bot.typing .bubble'); return b ? { l: b.getAttribute('data-label'), a: b.getAttribute('aria-label'), r: b.getAttribute('role') } : null; });
+  await page.waitForFunction(() => document.querySelector('.msg.bot.typing .bubble[data-label]'));
+  const PH = await page.evaluate(() => TaloricStatus.PHRASES);
+  const l0 = await lab(); const labels = [l0.l];
+  ok(PH.wiki.includes(l0.l) && l0.a === '답변을 찾는 중' && l0.r === 'status', '처음엔 위키 문구와 고정 안내: ' + JSON.stringify(l0));
+  let got = null; const t1 = Date.now();
+  while (Date.now() - t1 < 4500 && !got) { const x = await lab(); if (x && x.l !== labels[labels.length - 1]) { labels.push(x.l); got = x; } else await page.waitForTimeout(100); }
+  ok(got && PH.game.includes(got.l) && got.a === '답변을 찾는 중', '검색 결과가 게임 글이면 게임 문구로 바뀜(3초 안): ' + JSON.stringify(got));
+  let slow = null; const t2 = Date.now();
+  while (Date.now() - t2 < 5000 && !slow) { const x = await lab(); if (x && PH.slow.includes(x.l)) slow = x; else await page.waitForTimeout(100); }
+  ok(slow && slow.a === '답변을 찾는 중', '5.5초가 넘으면 오래 걸릴 때 문구: ' + JSON.stringify(slow));
+  await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '늦었지만 답이에요.'));
+  const after = await page.evaluate(() => { const b = [...document.querySelectorAll('.msg.bot .bubble')].find((x) => x.textContent === '늦었지만 답이에요.'); return { r: b.getAttribute('role'), a: b.getAttribute('aria-label'), l: b.getAttribute('data-label') }; });
+  ok(after.r === null && after.a === null && after.l === null, '답이 오면 상태용 속성이 걷힘(답 글이 중복해서 읽히지 않음): ' + JSON.stringify(after));
+  await page.evaluate(() => { Math.random = window.__rand; });
   mode = 'plain';
 
   // 개그 부탁은 검색도 AI 도 안 부른다. 검색이 죽어도 대화는 이어진다
