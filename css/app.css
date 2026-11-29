@@ -95,7 +95,9 @@ button { font: inherit; color: inherit; }
 .stage { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
 .empty { margin: auto; padding: 24px; display: grid; place-items: center; }
 /* 캐릭터에 검은 칸이 있어 검은 배경에서는 묻히므로 밝은 판을 깐다 */
-.empty img { box-sizing: border-box; width: min(46vmin, 336px); height: auto; padding: 8px; background: var(--plate); outline: 2px solid var(--plate-edge); border-radius: 12%; image-rendering: pixelated; }
+.empty .spr.big { box-sizing: border-box; display: block; width: min(46vmin, 336px); padding: 8px; outline-width: 2px; border-radius: 12%; }
+.empty .spr.big svg { width: 100%; height: auto; }
+.empty .spr.big > img { display: block; width: 100%; height: auto; image-rendering: pixelated; }   /* 자바스크립트가 그림을 바꾸기 전 잠깐만 보인다 */
 .thread { width: min(780px, 100%); margin: 0 auto; padding: 28px 20px 12px; }
 .msg { display: flex; margin: 14px 0; }
 .msg.user { justify-content: flex-end; }
@@ -144,7 +146,7 @@ button { font: inherit; color: inherit; }
   .burger { display: inline-grid; position: absolute; z-index: 5; top: 8px; left: 8px; border: 2px solid var(--green); background: var(--bg); }
   .composer { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
   .thread { padding-top: 60px; }
-  .empty img { width: min(80vw, 272px); padding: 8px; }
+  .empty .spr.big { width: min(80vw, 272px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none !important; }
