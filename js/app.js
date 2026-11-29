@@ -40,8 +40,8 @@
             if (Array.isArray(m.files)) o.files = m.files.filter(function (f) { return f && typeof f.name === 'string'; }).slice(0, 8)
               .map(function (f) { return { name: f.name.slice(0, 80), kind: f.kind === 'image' ? 'image' : 'text' }; });
             // 답 아래 출처(제목과 이 사이트 주소만 다시 불러온다)
-            if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && /^https:\/\/(www\.)?frenchfries777\.com\//.test(x.url); }).slice(0, 5)
-              .map(function (x) { return { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; });
+            if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && SRC_URL.test(x.url); }).slice(0, 5)
+              .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; return y; });
             return o;
           })
         };
@@ -177,7 +177,8 @@
     return m;
   }
 
-  // 답 아래 출처 줄. 이 사이트(https://frenchfries777.com/)의 주소만 링크로 만든다.
+  // 답 아래 출처 줄. 이 사이트와 한국어 위키백과 글의 주소만 링크로 만든다. 위키백과 글은 라이선스 이름(CC BY-SA 4.0)도 같이 보인다.
+  var SRC_URL = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/)/, SRC_LIC = /^[A-Za-z0-9 .\-]{1,30}$/;
   function addSources(node, sources) {
     var row = document.createElement('div');
     row.className = 'sources';
@@ -186,14 +187,16 @@
     lab.textContent = '출처';
     row.appendChild(lab);
     sources.forEach(function (s) {
-      if (!s || !/^https:\/\/(www\.)?frenchfries777\.com\//.test(String(s.url))) return;
+      if (!s || !SRC_URL.test(String(s.url))) return;
       var a = document.createElement('a');
       a.className = 'source-chip';
       a.href = s.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.textContent = String(s.title || s.url).slice(0, 60);
-      a.title = String(s.title || s.url);
+      var lic = typeof s.license === 'string' && SRC_LIC.test(s.license) ? s.license : '';
+      a.title = String(s.title || s.url) + (lic ? ' (' + lic + ')' : '');
+      if (lic) { var sm = document.createElement('small'); sm.className = 'source-license'; sm.textContent = lic; a.appendChild(sm); }
       row.appendChild(a);
     });
     if (row.children.length > 1) node.appendChild(row);
@@ -433,7 +436,7 @@
   function persist(c, role, text, sources) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
-    if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { return { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; });
+    if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { var y = { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; return y; });
     c.messages.push(m);
     c.updated = Date.now();
     save();

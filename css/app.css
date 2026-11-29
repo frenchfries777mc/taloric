@@ -123,6 +123,7 @@ button { font: inherit; color: inherit; }
 .sources-label { color: var(--muted); }
 .source-chip { color: var(--lime); text-decoration: none; border: 1px solid rgba(34, 177, 76, .7); border-radius: 999px; padding: 2px 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .source-chip:hover, .source-chip:focus-visible { background: rgba(181, 230, 29, .14); }
+.source-license { margin-left: 6px; font-size: 11px; opacity: .75; }
 .msg.bot.info .bubble { border-style: dashed; color: var(--muted); }
 .msg.bot.err .bubble { border-color: #d9674f; color: #ffb4a4; }
 .ap-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
