@@ -4,7 +4,8 @@ import w, { adminIds, shapeOverview, slimSummary, COMPARE_SET, scoreCompare, tra
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const OWNER = 'a'.repeat(8) + '-1111-4111-8111-' + '1'.repeat(12), OTHER = 'b'.repeat(8) + '-2222-4222-8222-' + '2'.repeat(12);
-const TOK = { 'owner.aaaaaaaaaaaaaaaaaaaaaaaa': OWNER, 'other.bbbbbbbbbbbbbbbbbbbbbbbb': OTHER };
+const BIG = 'big.' + 'c'.repeat(7000);   // 계정 정보가 많은 사용자의 긴 로그인 토큰(실제 관리자 계정이 6천 자를 넘는다)
+const TOK = { [BIG]: OWNER, 'owner.aaaaaaaaaaaaaaaaaaaaaaaa': OWNER, 'other.bbbbbbbbbbbbbbbbbbbbbbbb': OTHER };
 let dbCalls = [], rpcOut = null, rpcStatus = 200, tableOn = false, adminTable = [];
 globalThis.fetch = async (url, init) => {
   const u = new URL(String(url)), hd = (init && init.headers) || {};
@@ -63,6 +64,8 @@ r = await call('/admin/overview', { tok: 'bad.cccccccccccccccccccccccc' }); ok(r
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: { ...env, ADMIN_USER_IDS: '' } }); ok(r.s === 404, '관리자 번호를 안 정하면 관리자도 404');
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: { ...env, ADMIN_USER_IDS: undefined } }); ok(r.s === 404, '변수가 없어도 404');
 r = await call('/admin/overview', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', method: 'POST' }); ok(r.s === 405, 'POST 는 405(읽기 전용)');
+r = await call('/admin/overview?probe=1', { tok: BIG }); ok(r.s === 200 && r.j.admin === true, '7천 자 토큰도 인증된다');
+r = await call('/admin/overview?probe=1', { tok: 'd'.repeat(17000) }); ok(r.s === 401, '너무 긴 토큰은 401');
 r = await call('/admin/other', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa' }); ok(r.s === 404, '없는 경로');
 // 관리자 표(taloric_admins): 변수가 비어 있어도 표에 번호가 있으면 관리자, 표에 없거나 표가 아직 없으면 변수만 본다
 {

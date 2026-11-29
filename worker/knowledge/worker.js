@@ -171,8 +171,9 @@ export function cleanFact(raw) {
 
 const tokenCache = new Map();   // 로그인 토큰 → { id, exp } (30초만 기억해서 질문마다 Supabase 에 묻지 않게 한다)
 // 로그인 토큰을 Supabase 에 보여 주고 사용자 번호를 받는다. 틀렸거나 만료됐으면 null.
+// 토큰 길이 한도는 넉넉히(16000자): 게임 저장 같은 계정 정보가 많은 사용자의 토큰은 4000자를 넘어서, 예전 한도에서는 그런 사용자가 로그인하고도 인증에 실패했다.
 export async function authUser(req, env) {
-  const m = /^Bearer\s+([\w.\-]{20,4000})$/.exec(req.headers.get('authorization') || '');
+  const m = /^Bearer\s+([\w.\-]{20,16000})$/.exec(req.headers.get('authorization') || '');
   if (!m) return null;
   const hit = tokenCache.get(m[1]);
   if (hit && hit.exp > Date.now()) return hit.id;
