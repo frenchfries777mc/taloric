@@ -170,7 +170,8 @@
       });
       b.appendChild(row);
       if (text) b.appendChild(document.createTextNode(text));
-    } else b.textContent = text;
+    } else if (role === 'bot' && text && window.TaloricMarkdown) TaloricMarkdown.render(b, text);   // 답변의 마크다운(굵게, 목록, 코드, 링크)을 안전하게 그린다
+    else b.textContent = text;
     m.appendChild(b);
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
     thread.appendChild(m);
@@ -202,6 +203,7 @@
     if (row.children.length > 1) node.appendChild(row);
   }
 
+  function renderBot(b, t) { if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
 
   function showThread() {
@@ -442,7 +444,7 @@
     save();
   }
   window.TaloricApp = {
-    thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, scrollDown: scrollDown, renderHistory: renderHistory,
+    thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
     persistBot: function (c, text, sources) { persist(c, 'bot', text, sources); },
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }

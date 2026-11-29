@@ -193,7 +193,7 @@
       },
       stream: function (t) {
         if (!node) ui.wait();
-        text = t; node.classList.remove('typing'); node.firstChild.textContent = t; App.scrollDown();
+        text = t; node.classList.remove('typing'); App.renderBot(node.firstChild, t); App.scrollDown();
       },
       endBubble: function () {
         if (node) {
@@ -201,7 +201,8 @@
           if (!text.trim()) node.remove();
           else {
             // 출처 칩을 보여 줄 때는 AI가 답 끝에 적은 "출처:" 줄을 지운다(겹쳐 보이지 않게)
-            if (found && window.TaloricKnowledge) { text = TaloricKnowledge.stripSources(text); node.firstChild.textContent = text; }
+            if (found && window.TaloricKnowledge && TaloricKnowledge.declines(text)) found = null;   // 모른다고 답했으면 출처 칩을 붙이지 않는다
+            if (found && window.TaloricKnowledge) { text = TaloricKnowledge.stripSources(text); App.renderBot(node.firstChild, text); }
             App.persistBot(c, text, found); if (found && App.addSources) App.addSources(node, found);
           }
         }

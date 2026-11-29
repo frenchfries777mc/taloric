@@ -3,7 +3,7 @@
    config.js 의 knowledgeUrl 이 비어 있으면 꺼져 있다(enabled() = false). 검색이 안 돼도 대화는 막지 않는다. */
 (function (root) {
   'use strict';
-  var TIMEOUT = 8000, MAX_SOURCES = 5, MAX_BLOCK = 6000;
+  var TIMEOUT = 8000, MAX_SOURCES = 3, SCORE_GAP = 0.05, MAX_BLOCK = 6000;
 
   function cfgUrl() { var c = root.TALORIC_CONFIG || {}; return String(c.knowledgeUrl || '').replace(/\/+$/, ''); }
   function enabled() { return !!cfgUrl(); }
@@ -29,13 +29,16 @@
     return out;
   }
 
-  // 답 아래에 보여 줄 출처: 같은 글은 한 번만, 허용된 주소만(이 사이트, 한국어 위키백과), 최대 5개
+  // 답 아래에 보여 줄 출처: 같은 글(주소나 제목이 같은 것)은 한 번만, 허용된 주소만(이 사이트, 한국어 위키백과),
+  // 1등과 점수 차가 SCORE_GAP 보다 큰 약한 결과는 빼고, 최대 3개. 점수가 없는 결과는 점수로 거르지 않는다.
   function sources(results) {
-    var seen = {}, out = [];
-    (results || []).forEach(function (r) {
-      var url = safeUrl(r.url), key = url || r.title;
-      if (!url || seen[key] || out.length >= MAX_SOURCES) return;
-      seen[key] = 1;
+    var seen = {}, seenTitle = {}, out = [], list = (results || []).filter(function (r) { return r && typeof r === 'object'; }), top = -1;
+    list.forEach(function (r) { if (typeof r.score === 'number' && r.score > top) top = r.score; });
+    list.forEach(function (r) {
+      var url = safeUrl(r.url), tk = attr(r.title).toLowerCase();
+      if (!url || seen[url] || (tk && seenTitle[tk]) || out.length >= MAX_SOURCES) return;
+      if (typeof r.score === 'number' && top >= 0 && r.score < top - SCORE_GAP) return;
+      seen[url] = 1; if (tk) seenTitle[tk] = 1;
       var o = { title: attr(r.title) || url, url: url }, lic = safeLicense(r.license);
       if (lic) o.license = lic;
       out.push(o);
@@ -58,6 +61,10 @@
     return res.trim() ? res : String(text || '');
   }
 
+  // AI 가 "자료에 없어요/모르겠어요"라고 답했으면 출처 칩은 보여 주지 않는다(관련 없는 글을 근거처럼 보이게 하지 않으려고).
+  var DECLINE = /(자료(?:에서|에는|에)?[^.\n]{0,12}(?:찾지 못|없|나와 있지 않)|찾지 못했|찾을 수 없|(?:잘\s)?모르겠|알 수 없|확인할 수 없|정보가 없|couldn'?t find|don'?t know|no information)/i;
+  function declines(text) { return DECLINE.test(String(text || '')); }
+
   // 검색한다. 실패하면 results 가 빈 채로 failed: true 를 돌려준다(던지지 않는다).
   function search(q, signal) {
     var base = cfgUrl();
@@ -79,6 +86,6 @@
     });
   }
 
-  var api = { enabled: enabled, search: search, lookup: lookup, block: block, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources };
+  var api = { enabled: enabled, search: search, lookup: lookup, block: block, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources, declines: declines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricKnowledge = api;
 })(typeof window !== 'undefined' ? window : globalThis);
