@@ -27,13 +27,25 @@ ok((pr.match(/<\/answer>/g) || []).length === 2 && (pr.match(/<\/sources>/g) || 
 ok(/untrusted data/.test(pr) && /Output ONLY one JSON/.test(pr), '지시문');
 ok(P.synthPrompt('q', [], [{ letter: 'A', text: 'x'.repeat(5000) }]).length < 2500, '긴 답은 잘림');
 
-// 종합 파싱
+// 종합 파싱 (아이디어 모음)
 const L = ['A', 'B', 'C'];
-let s = P.parseSynth('설명 {"summary":"요약","claims":[{"text":"한 번 결제","support":["A","B","C"],"inSources":true},{"text":"5,000원","support":["B","Z","B"],"inSources":false}]} 끝', L);
-ok(s && s.summary === '요약' && s.claims.length === 2 && s.claims[1].support.join() === 'B' && s.claims[0].inSources === true && s.claims[1].inSources === false, '정상 파싱, 모르는 글자와 중복 제거');
-ok(P.parseSynth('', L) === null && P.parseSynth('{"claims":[]}', L) === null && P.parseSynth('{"claims":"x"}', L) === null && P.parseSynth('{bad', L) === null && P.parseSynth('{"claims":[{"text":3}]}', L) === null, '모양이 틀리면 null');
-ok(P.parseSynth('{"claims":[{"text":"a","support":["A"],"inSources":"true"}]}', L).claims[0].inSources === false, 'inSources 는 true 일 때만');
-ok(P.parseSynth(JSON.stringify({ claims: Array.from({ length: 20 }, (_, i) => ({ text: 'c' + i, support: ['A'] })) }), L).claims.length === 6, '주장은 6개까지');
+let s = P.parseSynth('설명 {"summary":"요약","ideas":[{"text":"이름을 투표로 정해요","by":["A","C"],"standout":true},{"text":"AI에게 후보 100개 받기","by":["B","Z","B"],"standout":true},{"text":"셋째","by":[],"standout":true}],"views":[{"topic":"정하는 방식","options":[{"text":"투표","by":["A"]},{"text":"운영자가 결정","by":["B"]}]},{"topic":"하나뿐","options":[{"text":"x","by":["A"]}]}]} 끝', L);
+ok(s && s.summary === '요약' && s.ideas.length === 3 && s.ideas[0].by.join() === 'A,C' && s.ideas[1].by.join() === 'B', '아이디어 파싱, 모르는 글자와 중복 제거');
+ok(s.ideas.filter((c) => c.standout).length === 2 && s.ideas[2].standout === false, '눈에 띄는 아이디어는 2개까지');
+ok(s.views.length === 1 && s.views[0].topic === '정하는 방식' && s.views[0].options.length === 2 && s.views[0].options[1].by.join() === 'B', '관점은 선택지가 2개 이상일 때만');
+ok(P.parseSynth('{"ideas":[{"text":"a"}]}', L).views.length === 0 && P.parseSynth('{"ideas":[{"text":"a"}],"views":"x"}', L).views.length === 0, '관점이 없어도 됨');
+ok(P.parseSynth('', L) === null && P.parseSynth('{"ideas":[]}', L) === null && P.parseSynth('{"ideas":"x"}', L) === null && P.parseSynth('{bad', L) === null && P.parseSynth('{"ideas":[{"text":3}]}', L) === null && P.parseSynth('{"claims":[{"text":"옛 모양"}]}', L) === null, '모양이 틀리면 null');
+ok(P.parseSynth('{"ideas":[{"text":"a","standout":"true"}]}', L).ideas[0].standout === false, 'standout 은 true 일 때만');
+ok(P.parseSynth(JSON.stringify({ ideas: Array.from({ length: 30 }, (_, i) => ({ text: 'i' + i, by: ['A'] })) }), L).ideas.length === 10, '아이디어는 10개까지');
+ok(P.parseSynth(JSON.stringify({ ideas: [{ text: '<b>x</b> \u0007벨' }] }), L).ideas[0].text.indexOf('\u0007') < 0, '제어 문자는 지움');
+ok(/Do NOT pick a winner/.test(pr) && /Merge duplicates/.test(pr) && !/inSources/.test(pr), '아이디어 종합 지시문(승자를 정하지 않음, 중복 합치기)');
+ok(!/<sources>/.test(P.synthPrompt('q', [], [{ letter: 'A', text: 'a' }])) && /<sources>/.test(P.synthPrompt('q', [{ title: 't', text: 'x' }], [{ letter: 'A', text: 'a' }])), '자료가 없으면 sources 블록 자체를 안 넣는다');
+
+// 버튼 조건: 켜져 있어도 답이 없으면 안 붙는다. 자료(found)는 없어도 된다(회의는 아이디어용).
+globalThis.TALORIC_CONFIG.panel.enabled = true;
+ok(P.enabled() === true && P.attach({}, { q: 'q', answer: '' }) === null && P.attach({}, { q: '', answer: 'a' }) === null && P.attach(null, { q: 'q', answer: 'a' }) === null, '답이나 질문이 없으면 버튼 없음');
+globalThis.TALORIC_CONFIG.panel.enabled = false;
+ok(P.agreement({}).level === 'na', '아이디어 모드는 일치도를 계산하지 않아 늘 na(신뢰 배지에 연결 안 함)');
 
 // 일치도
 let a = P.computeAgreement([{ support: ['A', 'B', 'C'] }, { support: ['A', 'B', 'C'] }], 3, 4, false);

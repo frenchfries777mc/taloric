@@ -134,6 +134,7 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 
 설계: 프로젝트 파일 `taloric-panel/design.md`. 서버(`worker/knowledge`의 `/panel`)와 화면(`js/panel.js`)이 있다.
 
+- **용도는 아이디어 모으기**(사실 확인용이 아니다): 요청에 `mode: 'ideas'`를 주면 서버는 자료가 없어도 돌고(자료는 있으면 참고만), AI들에게 "각자 다른 아이디어를 짧게 6개까지"를 시킨다. 종합은 AI별 아이디어를 중복 없이 묶고, 서로 다른 관점과 눈에 띄는 아이디어(★)를 보여 줄 뿐 정답을 정하지 않는다. 일치도(`agreement`)는 이 모드에서 계산하지 않아 늘 `na`라 신뢰 배지에는 연결하지 않는다. `mode`를 안 주면 옛 동작(자료로만 답하기, 자료 없으면 `nosource`)이다. 비용과 개인정보 규칙은 그대로다.
 - **화면**: `config.js`의 `panel: { enabled: true }`일 때만 답 아래에 「여러 AI에게 물어보기」가 나온다(기본 꺼짐, 설정에 「AI 회의」 탭과 「항상 회의로 답하기」 스위치도 같이 나온다). 처음 누를 때 Google 무료 등급 안내에 동의를 받는다. Haiku 자리는 이미 나온 답을 그대로 쓰고, 종합은 Haiku가 하며(도구 없음, JSON만), 내 기기의 작은 모델이 켜져 있으면 늦게 합류한다. 신뢰 배지 쪽은 `TaloricPanel.agreement(노드)`로 `{v, level, score, answered, total, disagreements, numberMismatch}`를 읽는다(안 돌렸으면 `level: 'na'`). 시험: `node test/panel.test.js`.
 
 - **꺼짐이 기본**: 변수 `PANEL=on` 이어야 열린다(아니면 404). 로그인한 사용자만(401), 한 사람 하루 `PANEL_USER_DAY`(10), 서비스 전체 하루 `PANEL_DAY_MAX`(300). 횟수는 Supabase `taloric_panel_hit`(마이그레이션 `20261129200000_taloric_panel_usage.sql`)가 센다. 표가 없으면 닫힌 채로 실패한다(비용이 새지 않게).
