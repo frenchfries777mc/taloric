@@ -1,7 +1,4 @@
 /* 감시와 알림: 기본 화면과 같은 검정 바탕, 초록 테두리, 라임 강조 */
-.watch-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: calc(100% - 20px); margin: 0 10px 4px; padding: 9px 12px; background: none; border: 1px solid var(--green); border-radius: 10px; text-align: left; font-size: .875rem; cursor: pointer; }
-.watch-open:hover, .watch-open[aria-expanded="true"] { background: rgba(34, 177, 76, .14); }
-.watch-open:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .badge { min-width: 22px; padding: 1px 7px; border-radius: 11px; background: var(--fill); color: var(--on-fill); font-size: .75rem; font-weight: 700; text-align: center; }
 
 .watch-panel { position: absolute; z-index: 4; inset: 0 0 auto 0; bottom: 0; overflow-y: auto; background: var(--bg); scrollbar-width: thin; scrollbar-color: var(--green) transparent; }

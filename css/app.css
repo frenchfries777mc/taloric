@@ -66,11 +66,23 @@ button { font: inherit; color: inherit; }
 
 .app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); height: 100vh; height: 100dvh; }
 
-/* sidebar */
+/* sidebar: 위에서부터 로고와 접기 버튼, 메뉴(같은 급 항목), 프로젝트와 지난 대화, 계정 */
+.sb-top { display: flex; align-items: center; }
+.sb-top .brand { flex: 1; min-width: 0; }
+.fold { flex: none; width: 34px; height: 34px; margin-right: 8px; color: var(--muted); }
+.fold:hover { color: var(--lime); }
+.side-nav { display: grid; gap: 2px; padding: 0 10px 4px; }
+.ni { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 8px 10px; background: none; border: 1px solid transparent; border-radius: 10px; color: var(--text); font-size: .9rem; text-align: left; cursor: pointer; white-space: nowrap; }
+.ni:hover { background: rgba(34, 177, 76, .14); }
+.ni.active, .ni[aria-expanded="true"] { border-color: var(--green); background: rgba(34, 177, 76, .14); }
+.ni:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.ni svg { flex: none; width: 18px; height: 18px; color: var(--lime); }
+.ni .badge { margin-left: auto; }
 .sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 2px solid var(--green); background: var(--bg); }
 .brand { padding: 20px 18px 12px; }
 .brand img { display: block; width: 100%; max-width: 168px; height: auto; }
-.history { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 10px 10px; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
+.side-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
+.history { padding: 4px 10px 10px; }
 .history h2 { margin: 14px 8px 4px; font-size: .75rem; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
 .history .none { margin: 18px 8px; font-size: .875rem; color: var(--muted); }
 .conv { position: relative; display: flex; align-items: center; margin: 2px 0; border: 1px solid transparent; border-radius: 10px; }
@@ -152,9 +164,23 @@ button { font: inherit; color: inherit; }
 .send[disabled] { opacity: .35; cursor: default; }
 .send[disabled]:hover { background: none; }
 
+/* 접힌 사이드바(컴퓨터 화면만): 아이콘만 남는 좁은 줄. 폰에서는 접기 버튼이 없고 서랍으로 열린다 */
+@media (min-width: 761px) {
+  .app.railed { --side-w: 60px; }
+  .railed .brand, .railed .side-scroll, .railed .nm, .railed .who-name { display: none; }
+  .railed .sb-top { flex-direction: column; padding-top: 12px; gap: 6px; }
+  .railed .fold { margin: 0; }
+  .railed .side-nav { padding: 0 8px; }
+  .railed .ni { justify-content: center; padding: 9px 0; }
+  .railed .ni .badge { position: absolute; top: 0; right: 2px; min-width: 16px; padding: 0 4px; font-size: .62rem; }
+  .railed .sidebar { overflow: hidden; }
+  .railed .side-foot { margin-top: auto; flex-direction: column; padding: 10px 0 14px; }
+  .railed .side-foot .gear { margin: 0; }
+}
 /* phone: the sidebar becomes a drawer */
 .burger, .scrim { display: none; }
 @media (max-width: 760px) {
+  .fold { display: none; }
   .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: min(82vw, 300px); transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; padding-top: env(safe-area-inset-top); }
   .app.drawer .sidebar { transform: none; visibility: visible; transition: transform .2s ease; }
@@ -249,9 +275,6 @@ button { font: inherit; color: inherit; }
 .bubble.approve[data-state="undone"] { border-color: #666; }
 
 /* 새 대화 버튼(사이드바) */
-.side-new { padding: 0 14px 6px; }
-.side-new-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; background: none; border: 1px solid var(--green); border-radius: 10px; color: var(--lime); font-size: .875rem; cursor: pointer; }
-.side-new-btn:hover { background: rgba(34, 177, 76, .14); }
 
 /* 사진·파일 붙이기 */
 .drop-hint { position: absolute; z-index: 8; inset: 8px; display: grid; place-items: center; border: 2px dashed var(--lime); border-radius: 18px; background: var(--overlay); color: var(--lime); font-size: 1.125rem; pointer-events: none; }
