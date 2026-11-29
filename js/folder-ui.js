@@ -222,9 +222,11 @@
         text = t; node.classList.remove('typing'); node.classList.add('live');
         // AI가 파일을 만들면(<taloric-file>) 글에서 떼어 카드로 보여 준다
         var P = window.TaloricArtifact ? TaloricArtifact.parse(t, false) : { text: t, files: [] };
-        App.renderBot(node.firstChild, P.text);
-        node.firstChild.hidden = !P.text.trim();
+        var S = window.TaloricChiptune ? TaloricChiptune.parse(P.text, false) : { text: P.text, sounds: [] };   // 8비트 소리 데이터(<taloric-sound>)도 글에서 떼어 카드로 보여 준다
+        App.renderBot(node.firstChild, S.text);
+        node.firstChild.hidden = !S.text.trim();
         if (P.files.length) TaloricArtifact.sync(node, P.files, false);
+        if (window.TaloricSoundUI && S.sounds.length) TaloricSoundUI.sync(node, S.sounds, false);
         App.scrollDown();
       },
       endBubble: function () {
@@ -233,8 +235,10 @@
           node.classList.remove('typing', 'live');
           var P = window.TaloricArtifact ? TaloricArtifact.parse(text, true) : { text: text, files: [] };
           var docs = P.files.length ? TaloricArtifact.toDocs(P.files) : null;
-          text = P.text;
-          if (!text.trim() && !docs) node.remove();
+          var S = window.TaloricChiptune ? TaloricChiptune.parse(P.text, true) : { text: P.text, sounds: [] };
+          var snds = S.sounds.filter(function (x) { return x.doc; }).map(function (x) { return x.doc; });
+          text = S.text;
+          if (!text.trim() && !docs && !snds.length) node.remove();
           else {
             // 출처 칩을 보여 줄 때는 AI가 답 끝에 적은 "출처:" 줄을 지운다(겹쳐 보이지 않게)
             var declined = !!(window.TaloricKnowledge && text.length <= 200 && TaloricKnowledge.declines(text));   // 짧게 "모르겠어요"라고 한 답(근거 보기가 "자료가 부족하다고 답함"으로 알린다)
@@ -243,15 +247,17 @@
             App.renderBot(node.firstChild, text);
             node.firstChild.hidden = !text.trim();
             if (docs) TaloricArtifact.sync(node, P.files, true);
-            if (!found && !docs && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
+            if (snds.length && window.TaloricSoundUI) TaloricSoundUI.sync(node, S.sounds, true);
+            if (!found && !docs && !snds.length && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
             var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
             var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
-            var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta); if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
+            var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta);
+            if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장 if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);
             if (docs && saved && Act) docs.forEach(function (d, i) {   // 만든 파일 카드마다 기록(되돌리기 = 카드와 저장된 내용 지우기). 토스트는 마지막 한 번만
               Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
-            if (!act && !docs && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다). 자료가 없는 답에도 붙는다(아이디어 모으기)
+            if (!act && !docs && !snds.length && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다). 자료가 없는 답에도 붙는다(아이디어 모으기)
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
           }
         }

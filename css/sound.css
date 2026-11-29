@@ -1,0 +1,40 @@
+/* 소리 카드: AI가 만든 8비트 배경음악과 효과음 (js/chiptune-ui.js) */
+.snds { display: flex; flex-direction: column; gap: 8px; width: min(640px, 100%); margin-top: 10px; }
+.msg.bot > .bubble[hidden] + .snds, .msg.bot > .bubble[hidden] + .files + .snds { margin-top: 0; }
+.snd-card { min-width: 0; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); overflow: hidden; }
+.snd-card.playing { border-color: var(--lime); }
+.snd-card[data-check="warn"] .sc-line { color: var(--warn); }
+.sc-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.sc-ic { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--lime); background: color-mix(in srgb, var(--lime) 16%, transparent); }
+.sc-ic svg { display: block; }
+.sc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: .875rem; }
+.sc-name { overflow-wrap: anywhere; }
+.sc-meta { font: .6875rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.sc-ctl, .sc-sl, .sc-quick, .sc-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(34, 177, 76, .35); }
+.sc-btn { padding: 4px 12px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .8125rem; cursor: pointer; }
+.sc-btn:hover:not([disabled]) { background: rgba(34, 177, 76, .16); }
+.sc-btn[disabled] { opacity: .45; cursor: default; }
+.sc-btn.pri { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
+.sc-btn.pri:hover:not([disabled]) { background: var(--fill-hover); }
+.sc-btn:focus-visible, .sc-s input:focus-visible, .sc-loop input:focus-visible, .sc-det summary:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.sc-loop { display: inline-flex; align-items: center; gap: 4px; font-size: .8125rem; cursor: pointer; }
+.sc-loop[hidden], .sc-s[hidden] { display: none; }
+.sc-prog { flex: 1 1 120px; min-width: 80px; height: 8px; accent-color: var(--lime); }
+.sc-sl { gap: 8px 18px; }
+.sc-s { display: flex; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0; font-size: .8125rem; }
+.sc-sl-t { flex: none; min-width: 2.2em; color: var(--muted); }
+.sc-s input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--lime); }
+.sc-out { flex: none; min-width: 5.2em; text-align: right; font: .75rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.sc-check { padding: 8px 12px; border-top: 1px solid rgba(34, 177, 76, .35); font-size: .78rem; }
+.sc-line { margin: 0; color: var(--lime); overflow-wrap: anywhere; line-height: 1.5; }
+.sc-det { margin-top: 4px; color: var(--muted); }
+.sc-det summary { cursor: pointer; width: fit-content; }
+.sc-tab { width: 100%; margin-top: 4px; border-collapse: collapse; }
+.sc-tab th, .sc-tab td { padding: 2px 6px 2px 0; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: anywhere; }
+.sc-tab th { white-space: nowrap; color: var(--text); }
+.sc-tab tr.warn td, .sc-tab tr.warn th { color: var(--warn); }
+.sc-ok { min-width: 0; font-size: .75rem; color: var(--lime); }
+@media (max-width: 520px) {
+  .sc-ctl .sc-prog { flex-basis: 100%; }
+  .sc-out { min-width: 4.4em; }
+}
