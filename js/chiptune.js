@@ -10,7 +10,6 @@
 (function (root) {
   'use strict';
 
-  var KEY = 'taloric.v1.sound';
   var SR = 44100;
   var LIMITS = {
     channels: 8, bars: 64, maxSec: 180, steps: 1024, tokens: 1024, notesChars: 8000,
@@ -21,10 +20,6 @@
   var DUTIES = [0.125, 0.25, 0.5, 0.75];
   var MIX = 0.24, PEAK = 0.89, ARP_HZ = 50, TAIL = Math.ceil(2.6 * SR);
   var TAG = '<taloric-sound', CLOSE = '</taloric-sound>', OPEN_RE = /<taloric-sound\s*>/;
-
-  // ---- 설정(기본은 켜짐): 끄면 AI 에게 소리 만드는 법을 알려 주지 않는다. 이미 만든 카드는 계속 보인다. ----
-  function enabled() { try { return root.localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } }
-  function setEnabled(v) { try { root.localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ } }
 
   // ---- 음 이름 ----
   var SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -574,7 +569,7 @@
   function play(d, opts) { return start(render(d), opts); }
 
   var api = {
-    LIMITS: LIMITS, SR: SR, enabled: enabled, setEnabled: setEnabled,
+    LIMITS: LIMITS, SR: SR,
     validate: validate, fromJSON: fromJSON, sanitizeSaved: sanitizeSaved, parseNotes: parseNotes, shiftNotes: shiftNotes, midiOf: midiOf, nameOf: nameOf,
     render: render, analyze: analyze, wav: wav, faster: faster, setBpm: setBpm, transpose: transpose,
     parse: parse, wants: wants, instruction: instruction, toBlocks: toBlocks, snippet: snippet,

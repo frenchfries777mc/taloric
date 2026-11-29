@@ -121,7 +121,7 @@ ok(C.toBlocks([song()]).length < 6100, '붙이는 글 길이 제한');
 const sn = C.snippet(sfx()); ok(/Chiptune\.play\(sound/.test(sn) && !/loop: true/.test(sn), '효과음 코드'); ok(/loop: true/.test(C.snippet(song())), '곡 코드');
 // 코드 조각의 데이터는 그대로 되읽힌다
 eq(C.validate(JSON.parse(/const sound = (.*);/.exec(C.snippet(song()))[1])).ok, true, '코드 속 데이터가 올바름');
-// 설정(저장소가 없어도 기본 켜짐)
-ok(C.enabled() === true, '기본은 켜짐');
+// 설정 스위치는 없다(항상 켜짐): 안내는 소리 부탁일 때만 붙는다
+ok(C.enabled === undefined && C.setEnabled === undefined, '스위치 함수 없음')
 
 console.log('chiptune.test.js: ' + n + '개 확인 통과');

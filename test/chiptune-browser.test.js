@@ -52,7 +52,7 @@ const sse = (parts) => parts.map((t) => 'data: ' + JSON.stringify({ t })).join('
   const lastReq = () => { const l = agents[agents.length - 1].messages.slice(-1)[0]; return typeof l.content === 'string' ? l.content : l.content.map((x) => x.text || '').join('\n'); };
   await page.goto(base + '/');
   ok(await page.evaluate(() => !!window.TaloricChiptune && !!window.TaloricSoundUI), '소리 모듈이 실려 있음');
-  ok(await page.evaluate(() => document.getElementById('soundSw').getAttribute('aria-checked')) === 'true', '설정 스위치 기본은 켜짐');
+  ok(await page.evaluate(() => !document.getElementById('soundSw') && ![...document.querySelectorAll('#settingsTabs button')].some((b) => b.textContent === '소리 만들기')), '소리 만들기 설정 스위치는 없음(항상 켜짐)');
 
   // 1) 소리가 아닌 질문에는 소리 안내가 안 붙는다
   await sent('스틱시움 조작법 알려줘'); await page.waitForFunction(() => /방향키로 움직여요/.test(document.body.textContent), null, { timeout: 8000 });
@@ -138,13 +138,7 @@ const sse = (parts) => parts.map((t) => 'data: ' + JSON.stringify({ t })).join('
   await sent('깨진 데이터 배경음악 만들어줘'); await page.waitForFunction(() => /소리 카드를 만들지 못했어요/.test(document.body.textContent), null, { timeout: 10000 });
   ok(await page.locator('.snd-card').count() === 1 && /bpm/.test(await page.locator('.msg.bot .bubble').last().innerText()), '틀린 데이터는 카드가 안 생기고 이유가 보임');
 
-  // 9) 설정에서 끄면 안내가 안 붙는다
-  await page.click('#settingsBtn'); await page.locator('#settingsTabs button', { hasText: '소리 만들기' }).click(); await page.click('#soundSw');
-  ok(await page.evaluate(() => document.getElementById('soundSw').getAttribute('aria-checked')) === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.sound')) === '0', '스위치를 끔');
-  await page.keyboard.press('Escape'); const n9 = agents.length; await sent('전투 배경음악 만들어줘'); for (let i = 0; i < 100 && agents.length === n9; i++) await page.waitForTimeout(100); ok(agents.length === n9 + 1, '요청이 감');
-  ok(!/소리 만들기 켜짐/.test(lastReq()), '끄면 AI 에게 소리 안내를 안 붙임');
-
-  // 10) 화면 사진(SHOT_DIR 가 있을 때만): 깨끗한 대화 하나를 심어서 컴퓨터(어두운 테마, 재생 중)와 폰(밝은 테마)으로 찍는다
+  // 9) 화면 사진(SHOT_DIR 가 있을 때만): 깨끗한 대화 하나를 심어서 컴퓨터(어두운 테마, 재생 중)와 폰(밝은 테마)으로 찍는다
   if (SHOT) {
     const conv = [{ id: 'c1', title: '모험 배경음악', updated: Date.now(), messages: [{ role: 'user', text: '8비트 모험 배경음악 하나 만들어줘', ts: 1 }, { role: 'bot', text: 'C 장조의 밝은 모험 곡이에요. 140 BPM 이에요. 들어 보고 박자가 빠르면 템포를 줄여 보세요.', ts: 2, snd: [SONG] }] }];
     for (const v of [{ f: 'player-card-desktop.png', w: 1000, h: 760, t: 'dark', play: true }, { f: 'player-card-phone.png', w: 390, h: 844, t: 'light', play: false }]) {
