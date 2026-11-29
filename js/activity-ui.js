@@ -15,7 +15,7 @@
     title.appendChild(el('span', 'badge-exp', '실험'));
     t.appendChild(title);
     t.appendChild(el('span', null, on
-      ? '켜져 있어요. "내 기록 보고 다음에 뭐 하면 좋아?"처럼 나에 대한 질문에만, 내 게임·교육 기록 요약을 AI가 읽어요.'
+      ? '켜져 있어요. "내 기록 보고 다음에 뭐 하면 좋아?", "이번 판 복기해줘"처럼 나에 대한 질문에만, 내 게임·교육 기록 요약과 최근 Stickseum 경기 숫자를 AI가 읽어요.'
       : '꺼져 있어요. 켜면 "내 기록 보고 다음에 뭐 하면 좋아?" 같은 질문에 내 게임·교육 기록 요약을 AI가 읽고 답해요.'));
     var btn = el('button', 'sw'); btn.type = 'button'; btn.setAttribute('role', 'switch'); btn.setAttribute('aria-label', '내 기록으로 답하기'); btn.setAttribute('aria-checked', String(!!on)); btn.disabled = busy;
     btn.addEventListener('click', function () {
@@ -37,7 +37,7 @@
       pb.addEventListener('click', function () {
         if (busy) return;
         busy = true; msg = ''; draw();
-        A.fetchSummary(true).then(function (a) { busy = false; var ls = A.lines(a); preview = ls.length ? ls.join('\n') : '아직 보여 줄 기록이 없어요. 게임이나 교육 앱을 로그인한 채로 하면 쌓여요.'; draw(); }, function () { busy = false; draw(); });
+        Promise.all([A.fetchSummary(true), A.fetchReview(true)]).then(function (both) { busy = false; var ls = A.lines(both[0]), rl = A.reviewLines(both[1]); if (rl.length) ls = ls.concat(['', '판 복기용 최근 Stickseum 경기:'], rl); preview = ls.length ? ls.join('\n') : '아직 보여 줄 기록이 없어요. 게임이나 교육 앱을 로그인한 채로 하면 쌓여요.'; draw(); }, function () { busy = false; draw(); });
       });
       pr.appendChild(pt); pr.appendChild(pb); pane.appendChild(pr);
       if (preview != null) { var pre = el('pre', null, preview); pre.style.cssText = 'white-space:pre-wrap;overflow:auto;max-height:240px;font-size:12px;margin:0 0 8px;'; pane.appendChild(pre); }
