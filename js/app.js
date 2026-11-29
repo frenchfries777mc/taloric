@@ -200,6 +200,7 @@
       TaloricArtifact.sync(m, msg.docs, true);
     }
     if (msg && msg.sources && msg.sources.length) addSources(m, msg.sources);
+    if (role === 'bot' && msg && msg.act) addActNote(m);
     else if (role === 'bot' && msg && unknownLike(text, false)) markUnknown(m);   // 저장된 "모르겠어요" 답은 다시 열어도 같은 표정
     if (role === 'bot' && msg && msg.evidence && window.TaloricEvidence) TaloricEvidence.render(m, msg.evidence);   // 저장된 근거 보기
     thread.appendChild(m);
@@ -250,6 +251,12 @@
     svg.innerHTML = KIND_ICON[kind];   // 위의 고정 문자열만 넣는다
     box.appendChild(svg);
     return box;
+  }
+  // "내 활동 기록을 참고했어요" 한 줄(내 활동으로 답하기를 켜고 개인 질문을 했을 때만)
+  function addActNote(node) {
+    if (!node || node.querySelector('.act-note')) return;
+    var n = document.createElement('div'); n.className = 'act-note'; n.textContent = '🎮 내 활동 기록을 참고했어요';
+    node.appendChild(n);
   }
   function addSources(node, sources) {
     var row = document.createElement('div');
@@ -373,10 +380,12 @@
   function memExtract(c) {
     var M = window.TaloricMemory;
     if (!M || !c || !M.canSave() || busyNow) return;
-    var from = c.memN || 0, users = c.messages.slice(from).filter(function (m) { return m.role === 'user'; }).length;
+    // 내 활동 기록을 쓴 답과 그 질문은 기억 후보에서 뺀다(게임 기록이 "사실"로 굳지 않게)
+    var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.role === 'user' && a[i + 1] && a[i + 1].act); });
+    var from = c.memN || 0, users = fresh.filter(function (m) { return m.role === 'user'; }).length;
     if (users < 2) return;
     c.memN = c.messages.length; save();   // 같은 말을 두 번 보내지 않게 먼저 표시한다
-    M.extract(c.messages.slice(from)).then(function (r) {
+    M.extract(fresh).then(function (r) {
       if (r === null) { c.memN = from; save(); return; }   // 너무 자주여서 건너뜀: 다음 기회에
       if (window.TaloricMemoryUI) TaloricMemoryUI.saved(r);
     }).catch(function () { c.memN = from; save(); });
@@ -568,10 +577,11 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
-  function persist(c, role, text, sources, docs, evidence) {
+  function persist(c, role, text, sources, docs, evidence, act) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
     if (docs && docs.length) m.docs = docs;
+    if (act) m.act = 1;   // 내 활동 기록을 쓴 답: 다시 열어도 표시하고, 기억 자동 저장에서 뺀다
     if (sources && sources.length) m.sources = sources.slice(0, 5).map(function (x) { var y = { title: String(x.title || '').slice(0, 120), url: String(x.url || '').slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
     if (evidence && window.TaloricEvidence) { var ev = TaloricEvidence.sanitize(evidence); if (ev) m.evidence = ev; }
     c.messages.push(m);
@@ -581,8 +591,9 @@
   window.TaloricApp = {
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
-    persistBot: function (c, text, sources, docs, evidence) { persist(c, 'bot', text, sources, docs, evidence); },
+    persistBot: function (c, text, sources, docs, evidence, act) { persist(c, 'bot', text, sources, docs, evidence, act); },
     addEvidence: function (node, ev) { if (window.TaloricEvidence) TaloricEvidence.render(node, ev); },
+    addActNote: addActNote,
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 
