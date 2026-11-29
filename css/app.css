@@ -435,3 +435,26 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .ev-diff { margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--warn); color: var(--muted); overflow-wrap: anywhere; }
 .ev-diff b { color: var(--warn); }
 .ev-diff a { margin-left: 6px; }
+
+/* AI 회의 모드: 답 아래 버튼, 탭, 종합 (js/panel.js). 근거 보기와 같은 톤 */
+.panel { width: min(640px, 100%); margin-top: 8px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.panel-btn:disabled { opacity: .7; cursor: progress; }
+.panel-body { margin-top: 6px; padding: 10px 12px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); }
+.panel-body[hidden] { display: none; }
+.panel-head { margin: 0 0 8px; color: var(--lime); font-weight: 700; }
+.panel-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+.panel-tab { flex: none; padding: 3px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
+.panel-tab[aria-selected="true"] { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
+.panel-tab:focus-visible, .panel-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.panel-pane { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; min-width: 0; }
+.panel-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.panel-sum { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.panel-claim { display: grid; grid-template-columns: 1.4em 1fr; gap: 6px; min-width: 0; }
+.panel-ct { overflow-wrap: anywhere; }
+.panel-who, .panel-note { color: var(--muted); }
+.panel-note { margin: 0; }
+.panel-sym { font-weight: 700; }
+.panel-claim.agree .panel-sym { color: var(--lime); }
+.panel-claim.differ .panel-sym, .panel-warn { color: var(--warn); }
+.panel-claim.none .panel-sym { color: #e0685f; }
+.panel-warn { margin: 0; }

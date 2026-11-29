@@ -128,9 +128,11 @@ node test/markdown.test.js              # 답변 마크다운 렌더러(굵게, 
 node test/browser.test.js               # 크롬에서 출처 표시, 저장, 검색 실패까지 전체 흐름
 ```
 
-## AI 회의 모드 (같은 질문을 여러 AI에게 동시에 물어 비교한다) — 서버 쪽만, 화면은 아직 없음
+## AI 회의 모드 (같은 질문을 여러 AI에게 동시에 물어 비교한다)
 
-설계: 프로젝트 파일 `taloric-panel/design.md`. 이 PR은 `worker/knowledge`의 `/panel` 경로까지다(화면, Haiku·Qwen 자리, 종합은 다음 PR).
+설계: 프로젝트 파일 `taloric-panel/design.md`. 서버(`worker/knowledge`의 `/panel`)와 화면(`js/panel.js`)이 있다.
+
+- **화면**: `config.js`의 `panel: { enabled: true }`일 때만 답 아래에 「여러 AI에게 물어보기」가 나온다(기본 꺼짐, 설정에 「AI 회의」 탭과 「항상 회의로 답하기」 스위치도 같이 나온다). 처음 누를 때 Google 무료 등급 안내에 동의를 받는다. Haiku 자리는 이미 나온 답을 그대로 쓰고, 종합은 Haiku가 하며(도구 없음, JSON만), 내 기기의 작은 모델이 켜져 있으면 늦게 합류한다. 신뢰 배지 쪽은 `TaloricPanel.agreement(노드)`로 `{v, level, score, answered, total, disagreements, numberMismatch}`를 읽는다(안 돌렸으면 `level: 'na'`). 시험: `node test/panel.test.js`.
 
 - **꺼짐이 기본**: 변수 `PANEL=on` 이어야 열린다(아니면 404). 로그인한 사용자만(401), 한 사람 하루 `PANEL_USER_DAY`(10), 서비스 전체 하루 `PANEL_DAY_MAX`(300). 횟수는 Supabase `taloric_panel_hit`(마이그레이션 `20261129200000_taloric_panel_usage.sql`)가 센다. 표가 없으면 닫힌 채로 실패한다(비용이 새지 않게).
 - **흐름**: 질문 → 검색 한 번(기존 `/search`와 같은 코드) → 자료가 없으면 AI를 안 부르고 `note: nosource` → 자료가 있으면 Gemma 4, taloric(LoRA `taloric-v1`), Gemini(+선택 GLM)를 동시에 불러 답이 끝나는 대로 한 줄씩(NDJSON) 보낸다: `{meta}` → `{id, ok, text, ms}` 또는 `{id, err}` → `{done:1}`.
