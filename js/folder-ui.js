@@ -200,6 +200,7 @@
       wait: function () {
         if (!node) {
           node = App.addBubble('bot', ''); node.classList.add('typing');
+          if (!searchDone && window.TaloricKnowledge && TaloricKnowledge.enabled()) node.setAttribute('data-phase', 'search');   // 자료를 찾는 동안 캐릭터가 돋보기를 든다
           // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 재미있는 문구를 돌리고(js/status-phrases.js), 아니면 '생각하는 중…'
           if (window.TaloricStatus && window.TaloricKnowledge && TaloricKnowledge.enabled()) {
             if (!searchDone && window.TaloricMemory && TaloricMemory.want && TaloricMemory.want()) mem = true;   // 검색 전에는 기억을 읽는 중일 수 있다
@@ -211,6 +212,7 @@
       // 검색이 끝났다: 1등 자료의 종류에 맞는 문구로 바꾸고, 기억을 읽지 않았으면 기억 문구는 뺀다
       searched: function (r) {
         var K = window.TaloricKnowledge; searchDone = true;
+        if (node) node.removeAttribute('data-phase');   // 검색이 끝나면 생각 중 모습으로
         cat = window.TaloricStatus && K ? TaloricStatus.categoryOf(r && r.results, K.kindOf) : 'wiki';
         mem = !!(r && r.memories > 0);
         act = !!(r && r.activity > 0);   // 내 활동 기록을 이번 답에 썼는지(답 아래 표시, 기억 자동 저장에서 제외)
@@ -269,8 +271,9 @@
       // 코드 계산 카드(js/runner.js): 계산하는 동안 "계산하는 중", 끝나면 결과. 코드는 "코드 보기"에서만 보인다
       runStart: function (info) {
         var Rn = window.TaloricRunner; if (!Rn) return null;
-        var rc = Rn.card(info); App.thread.appendChild(rc.el); App.scrollDown();
-        return { state: rc.state, done: function (res) { rc.done(res); App.persistNote && App.persistNote('계산했어요' + (info.purpose ? ': ' + info.purpose : '') + '\n' + Rn.format(res).slice(0, 400)); App.scrollDown(); } };
+        var rc = Rn.card(info), pn = node; App.thread.appendChild(rc.el); App.scrollDown();
+        if (pn) pn.setAttribute('data-phase', 'code');   // 코드를 도는 동안 캐릭터가 타자를 친다
+        return { state: rc.state, done: function (res) { if (pn) pn.removeAttribute('data-phase'); rc.done(res); App.persistNote && App.persistNote('계산했어요' + (info.purpose ? ': ' + info.purpose : '') + '\n' + Rn.format(res).slice(0, 400)); App.scrollDown(); } };
       }
     };
     return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal, project: window.TaloricProjects ? TaloricProjects.forConv(c) : null }).then(function () {}, function (e) {

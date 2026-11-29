@@ -149,7 +149,7 @@ button { font: inherit; color: inherit; }
 .msg.bot .bubble { border: 1px solid rgba(34, 177, 76, .7); }
 /* 답을 기다리는 동안: 말풍선 없이 상태줄만(- \ | / 가 돈다). 글이 오기 시작하면 말풍선이 나오고 끝에 블록 커서가 깜빡인다 */
 .msg.bot.typing .bubble:empty { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0; border: 0; border-radius: 0; font: .8125rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
-.msg.bot.typing .bubble:empty::before { content: "-"; content: attr(data-spin) / ""; width: 1ch; text-align: center; color: var(--lime); font-weight: 700; }
+.msg.bot.typing:not(.has-spr) .bubble:empty::before { content: "-"; content: attr(data-spin) / ""; width: 1ch; text-align: center; color: var(--lime); font-weight: 700; }
 .msg.bot.typing .bubble:empty::after { content: attr(data-label) / ""; }
 .msg.bot.live .bubble:not(.md)::after,
 .msg.bot.live .bubble.md > :is(p, h1, h2, h3, .md-h):last-child::after,
