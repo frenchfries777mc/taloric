@@ -42,7 +42,7 @@ jobs:
         run: node test/wikipedia.test.js
       - name: 점검 (응답 앞부분만 찍기)
         if: ${{ inputs.probe }}
-        run: node knowledge/wikipedia/collect.js --probe
+        run: node knowledge/wikipedia/collect.js --probe && node knowledge/wikipedia/collect.js --rate
       - name: 후보 모으고 크기 재기
         if: ${{ !inputs.probe }}
         env:
