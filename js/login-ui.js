@@ -1,7 +1,7 @@
 /* 통합 로그인 창. 사이드바(와 폰 위쪽)의 "로그인" 버튼과, 로그인해야 쓰는 기능을 눌렀을 때 뜬다.
    창 하나에서 방법(Google, Frenchfries777 계정)을 고른다. 계정과 세션이 만들어지는 방식은 그대로고(js/auth.js), 여기는 들어가는 화면만 맡는다.
    - 화면 가득 찬 어두운 바탕 위의 창(폰에서는 전체 화면). 포커스는 창 안에서만 돌고, Esc 와 바깥 누르기와 [나중에 할게요]로 닫는다.
-   - 위쪽 한 줄 이유(예: "프로젝트는 로그인하면 쓸 수 있어요.")는 open({ reason }) 으로 받는다.
+   - 위쪽 한 줄 이유(예: "프로젝트는 로그인하면 쓸 수 있어요.")는 open({ reason }) 으로 받고, 로그인 뒤 이어서 할 일은 open({ resume }) 으로 받는다.
    - Frenchfries777 계정: 설정 TALORIC_CONFIG.login.ffNewTab 이 켜져 있으면 새 탭에서 frenchfries777.com 로그인 페이지로 가고, 끝나면 이 창이 저절로 닫힌다.
      꺼져 있으면(games 의 ff-auth.js 에 Taloric 주소가 더해지기 전) 이 창 안에서 아이디와 비밀번호를 입력하는 예전 방식으로 로그인한다. */
 (function () {
@@ -13,6 +13,7 @@
   var FF_SVG = '<svg viewBox="0 0 120 120" width="40" height="40" aria-hidden="true" focusable="false"><defs><linearGradient id="lgFfG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc93c"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient></defs><rect width="120" height="120" rx="30" fill="url(#lgFfG)"/><text x="60" y="64" font-size="72" text-anchor="middle" dominant-baseline="central">🍟</text></svg>';
 
   var back = null, lastFocus = null, inerted = [], view = 'pick', opts = {}, pollTimer = 0, onStore = null;
+  var RKEY = 'taloric.v1.resume', resumers = {};   // 로그인 뒤에 이어서 할 일: 이름 → 함수. Google 은 페이지가 새로 열려서 이름을 sessionStorage 에 잠깐 둔다
 
   function cfg() { return (window.TALORIC_CONFIG && window.TALORIC_CONFIG.login) || {}; }
   function newTab() { return !!cfg().ffNewTab; }
@@ -92,7 +93,8 @@
     // 방법 고르기
     body.appendChild(method(G_SVG, 'Google로 계속하기', function () {
       msg.textContent = '';
-      A.login().catch(function () { msg.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
+      try { if (opts.resume) sessionStorage.setItem(RKEY, opts.resume); } catch (e) { /* 이어하기만 못 한다 */ }
+      A.login().catch(function () { try { sessionStorage.removeItem(RKEY); } catch (e) { /* 무시 */ } msg.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
     }, 'lgGoogle'));
     body.appendChild(method(FF_SVG, 'Frenchfries777 계정으로 계속하기', function () {
       msg.textContent = '';
@@ -148,6 +150,7 @@
     if (!back) return;
     stopWait();
     var b = back; back = null;
+    if (done !== true) { try { sessionStorage.removeItem(RKEY); } catch (e) { /* 무시 */ } }
     b.parentNode.removeChild(b);
     inerted.forEach(function (n) { n.removeAttribute('inert'); }); inerted = [];
     // 설정 창이 아직 열려 있으면 모달 고정은 그대로 둔다
@@ -171,13 +174,20 @@
     else if (!back.contains(cur)) { e.preventDefault(); first.focus(); }
   }, true);
 
-  // 로그인이 되면 창을 닫고, 하려던 일이 있으면 이어서 한다
+  // 로그인이 되면 창을 닫고, 하려던 일이 있으면 이어서 한다.
+  // 이어서 할 일은 이름으로 정한다: open({ resume: '이름' }) 과 TaloricLogin.onResume('이름', 함수).
+  // Google 로 들어가면 페이지가 새로 열리므로, 그때는 페이지가 열린 뒤 처음 로그인 상태가 될 때 이어서 한다.
   A.onChange(function (s) {
-    if (!s.signedIn || !back) return;
-    var done = opts.onDone; opts = {};
-    close(true);
+    if (!s.signedIn) return;
+    var key = '', done = null;
+    if (back) { key = opts.resume || ''; done = opts.onDone; opts = {}; close(true); }
+    else { try { key = sessionStorage.getItem(RKEY) || ''; } catch (e) { key = ''; } }
+    try { sessionStorage.removeItem(RKEY); } catch (e) { /* 무시 */ }
     if (typeof done === 'function') { try { done(); } catch (e) { /* 이어서 하기 실패는 무시 */ } }
+    if (key) setTimeout(function () { var f = resumers[key]; if (typeof f === 'function') { try { f(); } catch (e) { /* 무시 */ } } }, 300);
   });
 
-  window.TaloricLogin = { open: open, close: close, isOpen: isOpen };
+  function onResume(key, fn) { resumers[String(key)] = fn; }
+
+  window.TaloricLogin = { open: open, close: close, isOpen: isOpen, onResume: onResume };
 })();

@@ -63,7 +63,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   // ===== 항목이 나오는 조건 =====
   const a = await open({ viewport: { width: 1100, height: 800 } }, { signedIn: false });
   await a.waitForTimeout(300);
-  ok(await a.locator('#meetNav').isHidden(), '로그인 전에는 AI 회의 항목이 없다');
+  ok(await a.locator('#meetNav.locked').isVisible(), '로그인 전에는 AI 회의 항목이 잠긴 모습으로 보인다');
   await a.close();
   const b = await open({ viewport: { width: 1100, height: 800 } }, { panel: false });
   await b.waitForTimeout(300);
@@ -72,7 +72,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
 
   // ===== 회의 화면 =====
   const page = await open({ viewport: { width: 1100, height: 800 } });
-  await page.waitForFunction(() => !document.getElementById('meetNav').hidden);
+  await page.waitForFunction(() => (!document.getElementById('meetNav').hidden && !document.getElementById('meetNav').classList.contains('locked')));
   const order = await page.evaluate(() => Array.from(document.querySelectorAll('#sideNav .ni')).filter((b) => !b.hidden).map((b) => b.id));
   ok(order.indexOf('newBtn') < order.indexOf('meetNav'), '메뉴 순서: 새 대화 다음에 AI 회의: ' + order.join(','));
   await page.click('#meetNav');
@@ -117,7 +117,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
 
   // ===== 폰 =====
   const ph = await open({ viewport: { width: 390, height: 780 } });
-  await ph.waitForFunction(() => !document.getElementById('meetNav').hidden);
+  await ph.waitForFunction(() => (!document.getElementById('meetNav').hidden && !document.getElementById('meetNav').classList.contains('locked')));
   await ph.click('#burger'); await ph.waitForTimeout(350);
   ok(await ph.locator('#meetNav').isVisible(), '폰: 서랍에 AI 회의');
   await ph.click('#meetNav'); await ph.waitForTimeout(350);
