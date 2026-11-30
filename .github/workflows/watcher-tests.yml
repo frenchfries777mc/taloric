@@ -40,8 +40,8 @@ jobs:
         run: node worker/knowledge/panel.test.mjs && node worker/knowledge/worker.test.mjs
       - name: AI 회의 모드 화면 시험
         run: node test/panel.test.js
-      - name: 채팅 답(라마 → Haiku 대체) 시험
-        run: node worker/knowledge/chat.test.mjs && node test/chat-llama.test.js
+      - name: 채팅 답 Worker 시험(/answer)
+        run: node worker/knowledge/chat.test.mjs
       - name: 큰 작업 확인과 목표 시험 (규칙, 프롬프트, AI 사용 막기, 서버 주고받기)
         run: |
           node test/intent.test.js
