@@ -770,7 +770,7 @@ async function panelApi(req, env, ctx) {
 }
 // ---------------------------------------------------------------------------------------------
 // 채팅 답 (/answer). 화면이 검색해 온 자료와 질문을 받아, 학습 때와 같은 글틀(trainRawPrompt)로 taloric 라마(LoRA)에게 묻고 글이 나오는 대로 흘려 보낸다(SSE, ff-ai 와 같은 모양: {t}, {done}, {err}).
-// 어떤 모델이 답할지는 Worker 변수 CHAT_MODEL 하나로 정한다: 비우면 taloric-v2, "taloric-v1" 처럼 LoRA 이름, "haiku"(또는 off)면 이 길은 꺼지고 화면이 알아서 Haiku 로 답한다. 화면 스위치는 없다.
+// 누가 답했는지는 화면에 보이지 않고 Worker 로그(console.log 의 chat 줄: ok/empty/cut/fail, 질문 글은 남기지 않음)에 남는다. 어떤 모델이 답할지는 Worker 변수 CHAT_MODEL 하나로 정한다: 비우면 taloric-v2, "taloric-v1" 처럼 LoRA 이름, "haiku"(또는 off)면 이 길은 꺼지고 화면이 알아서 Haiku 로 답한다. 화면 스위치는 없다.
 // 라마가 실패하거나(무료 한도 포함) 빈 글이면 화면이 같은 질문을 Haiku 에게 다시 맡긴다. 이 길은 로그인이 필요 없고 질문과 공개 자료 조각만 받는다(기억, 파일, 사진은 오지 않는다).
 // ---------------------------------------------------------------------------------------------
 export const CHAT_BASE = '@cf/meta/llama-3.2-11b-vision-instruct', CHAT_LORA_DEFAULT = 'taloric-v2';
@@ -795,12 +795,13 @@ export function chatPrompt(q, results) {
   return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs }), n: docs.length };
 }
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
-function chatStream(out, lora) {
+function chatStream(out, lora, info) {
   const enc = new TextEncoder(), dec = new TextDecoder(), frame = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
   const piece = (j) => (j && typeof j.response === 'string' ? j.response : j && j.choices && j.choices[0] && ((j.choices[0].delta && j.choices[0].delta.content) || (j.choices[0].message && j.choices[0].message.content))) || '';
   return new ReadableStream({
     async start(ctl) {
       let sent = 0;
+      const log = (r, code) => { try { console.log(JSON.stringify({ chat: r, lora, code, docs: info && info.docs, chars: sent, ms: info ? Date.now() - info.t0 : 0 })); } catch (e) { /* 로그 실패는 무시 */ } };   // 질문 글은 남기지 않는다
       const push = (t) => {
         t = String(t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '');
         if (sent + t.length > CHAT_OUT_MAX) t = t.slice(0, CHAT_OUT_MAX - sent);
@@ -815,7 +816,8 @@ function chatStream(out, lora) {
           if (buf) line(buf);
         } else push(aiText(out));
         ctl.enqueue(frame(sent ? { done: true, stop: 'end_turn', q: { cost: 0 } } : { err: 'empty' }));
-      } catch (e) { ctl.enqueue(frame({ err: errCode(e) })); }
+        log(sent ? 'ok' : 'empty');
+      } catch (e) { ctl.enqueue(frame({ err: errCode(e) })); log('cut', errCode(e)); }
       ctl.close();
     }
   });
@@ -834,9 +836,10 @@ async function chatApi(req, env) {
   if (!q || q.length > CHAT_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
   const built = chatPrompt(q, b.results);
   let out;
+  const t0 = Date.now();
   try { out = await withTimeout(Promise.resolve(env.AI.run(CHAT_BASE, { raw: true, prompt: built.prompt, lora, max_tokens: CHAT_TOKENS, stream: true })), 25000); }
-  catch (e) { return reply(req, { error: errCode(e) }, 502); }
-  return new Response(chatStream(out, lora), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+  catch (e) { console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e) }, 502); }
+  return new Response(chatStream(out, lora, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
 // ---------------------------------------------------------------------------------------------
 // 모델 비교(관리자 전용, /admin/lora-compare): 같은 질문 세트를 LoRA 여러 개에게 물어 자동 채점한다. 사용자 질문이나 기억은 쓰지 않는다.

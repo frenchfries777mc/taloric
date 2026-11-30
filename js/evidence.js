@@ -173,7 +173,6 @@
     });
     var state = !items.length ? 'none' : opts.declined ? 'declined' : 'ok';
     var out = { v: 1, state: state, top: top, min: min, sent: Math.min(sent, items.length), items: items };
-    var mdl = clean(found.model, 24); if (mdl) out.model = mdl;   // 어느 AI가 답했는지(taloric-v2, Haiku …)
     // 답 문장과 AI에게 전달한 자료의 겹침(신뢰도와 문장별 점검에 쓴다). 문장이 없으면(짧은 답) 안 붙인다.
     var sup = opts.answer && state === 'ok' ? support(opts.answer, list.filter(function (r, i) { return isSent(i); }).map(function (r) { return String(r.text || ''); })) : [];
     if (sup.length) {
@@ -209,7 +208,6 @@
     }
     if (Array.isArray(ev.weak)) { var wk = ev.weak.slice(0, WEAK_MAX).map(function (x) { return clean(x, SAID_LEN); }).filter(Boolean); if (wk.length) out.weak = wk; }
     var df = cleanDiff(ev.diff); if (df) out.diff = df;
-    var mdl = clean(ev.model, 24); if (mdl) out.model = mdl;
     if (out.state === 'none' && out.items.length) out.state = 'ok';
     if (out.state === 'ok' && !out.items.length) out.state = 'none';
     return out;
@@ -291,7 +289,6 @@
       panel.appendChild(ol);
       if (ev.items.some(function (it) { return it.said; })) panel.appendChild(el('p', 'ev-note', '겹치는 문장은 낱말이 얼마나 겹치는지로 짐작한 것이라 틀릴 수 있어요.'));
     }
-    if (ev.model) panel.appendChild(el('p', 'ev-note', '답한 AI: ' + ev.model));
     btn.addEventListener('click', function () { var on = panel.hidden; panel.hidden = !on; btn.setAttribute('aria-expanded', String(on)); });
     row.appendChild(btn);
     if (cf) { var bd = el('span', 'ev-conf ' + cf.level, CONF_MARK[cf.level] + ' ' + cf.label); bd.title = cf.why; row.appendChild(bd); }
