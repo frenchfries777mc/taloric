@@ -4,5 +4,5 @@
 'use strict';
 const L = require('./lib');
 const I = require('../codedocs/ingest');
-module.exports = { ingest: I.ingest, summaryMd: I.summaryMd };
+module.exports = { ingest: I.ingest, summaryMd: I.summaryMd, docHash: I.docHash };
 if (require.main === module) I.cli(L, '게임 1차 자료');
