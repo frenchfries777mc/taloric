@@ -56,15 +56,15 @@ if (require.main === module) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) throw new Error('SUPABASE_URL, SUPABASE_SERVICE_KEY 가 필요해요');
     const { client } = require('../lib/supabase');
     const sb = client({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY });
-    const byDoc = new Map();
+    const ids = [];
     for (let off = 0; ; off += 1000) {
-      const rows = await sb.chunksByPrefix(prefix, off);
-      rows.forEach((r) => { if (!byDoc.has(r.doc_id)) byDoc.set(r.doc_id, []); byDoc.get(r.doc_id).push(r); });
+      const rows = await sb.docIdsByPrefix(prefix, off);
+      rows.forEach((r) => ids.push(r.id));
       if (rows.length < 1000) break;
     }
     let docs = 0, tables = 0, withT = 0, skipped = 0;
-    for (const [id, cs] of byDoc) {
-      docs++; cs.sort((x, y) => x.idx - y.idx);
+    for (const id of ids) {
+      docs++; const cs = (await sb.chunksOfDoc(id)).sort((x, y) => x.idx - y.idx);
       const direct = extractTables({ id, text: joinChunks(cs) }), t = tablesFromChunks(id, cs);
       skipped += direct.length - t.length;
       if (!t.length) continue;
