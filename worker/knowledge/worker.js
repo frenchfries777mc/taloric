@@ -414,8 +414,8 @@ async function isAdmin(env, uid) {
   try { const rows = await rest(env, 'taloric_admins?select=user_id&limit=1&user_id=eq.' + id); return Array.isArray(rows) && rows.length > 0; } catch (e) { return false; }
 }
 async function adminApi(req, env, parts) {
-  const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps', 'lora-compare'].includes(sub);
-  if (req.method !== (sub === 'gaps' || sub === 'lora-compare' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
+  const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps', 'lora-compare', 'llama-agree'].includes(sub);
+  if (req.method !== (sub === 'gaps' || sub === 'lora-compare' || sub === 'llama-agree' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
   if (!known) return reply(req, { error: 'not found' }, 404);
   const uid = await authUser(req, env);
   if (!uid) return reply(req, { error: 'auth' }, 401);
@@ -423,6 +423,11 @@ async function adminApi(req, env, parts) {
   if (sub === 'feedback') {
     let raw; try { raw = await rest(env, 'rpc/kb_feedback_insights', { method: 'POST', body: { p_limit: 30 } }); } catch (e) { if (e && e.status === 404) return reply(req, { admin: true, ready: false }); throw e; }   // 0010 SQL 전에는 ready:false
     return reply(req, shapeInsights(raw));
+  }
+  if (sub === 'llama-agree') {   // 라마 3.2 라이선스 동의를 한 번 보낸다(보통은 runLlama 가 오류 5016 을 보고 스스로 한다)
+    if (!env.AI) return reply(req, { error: 'off' }, 503);
+    try { await withTimeout(Promise.resolve(env.AI.run(COMPARE_MODEL, { prompt: 'agree' })), 25000); return reply(req, { admin: true, ok: true }); }
+    catch (e) { return reply(req, { admin: true, ok: false, code: errCode(e), msg: errMsg(e) }); }
   }
   if (sub === 'lora-compare') {   // 모델 비교: 질문 세트를 LoRA 여러 개에게 물어 채점한다(비용은 Workers AI 무료 한도 안의 100여 번)
     if (!env.AI) return reply(req, { error: 'off' }, 503);
@@ -663,7 +668,7 @@ export function aiText(out) {
 async function askAi(env, seat, prompt, system) {
   const input = { messages: [{ role: 'system', content: system || PANEL_SYSTEM }, { role: 'user', content: prompt }], max_tokens: PANEL_TOKENS };
   if (seat.lora) input.lora = seat.lora;
-  return aiText(await withTimeout(Promise.resolve(env.AI.run(seat.model, input)), seat.ms));
+  return aiText(seat.model === CHAT_BASE ? await runLlama(env, seat.model, input, seat.ms) : await withTimeout(Promise.resolve(env.AI.run(seat.model, input)), seat.ms));
 }
 // 키는 헤더로만 보내고, 오류 본문은 읽지도 돌려주지도 않는다(키나 개인 정보가 새지 않게).
 async function askGemini(env, seat, prompt, system) {
@@ -711,7 +716,19 @@ async function askOpenAi(env, seat, prompt, system) {
     throw e;
   } finally { clearTimeout(timer); }
 }
-const errCode = (e) => (e && ['timeout', 'limit', 'gone'].includes(e.code) ? e.code : /\b410\b|deprecated|5028/i.test(String(e && e.message)) ? 'gone' : /\b429\b|\b3040\b|capacity|rate/i.test(String(e && e.message)) ? 'limit' : 'fail');
+const errCode = (e) => (e && ['timeout', 'limit', 'gone'].includes(e.code) ? e.code : /\b410\b|deprecated|5028/i.test(String(e && e.message)) ? 'gone' : /\b429\b|\b3040\b|\b4006\b|capacity|rate|allocation|neurons|quota/i.test(String(e && e.message)) ? 'limit' : 'fail');
+// 오류 문구를 짧게(관리자 비교 결과와 로그에 보여 주려고). 키처럼 보이는 긴 글자는 가린다.
+export const errMsg = (e) => String((e && e.message) || e || '').replace(/\s+/g, ' ').replace(/[A-Za-z0-9_\-]{32,}/g, '…').slice(0, 160);
+// 라마 3.2 비전은 처음 한 번 라이선스에 동의(프롬프트 "agree")해야 쓸 수 있다. 그 오류(5016)가 오면 동의를 보내고 한 번만 다시 부른다.
+const LICENSE_ERR = /\b5016\b|submit the prompt ['"]?agree|accept the license|license agreement/i;
+export async function runLlama(env, model, input, ms) {
+  try { return await withTimeout(Promise.resolve(env.AI.run(model, input)), ms); }
+  catch (e) {
+    if (!LICENSE_ERR.test(String(e && e.message))) throw e;
+    await withTimeout(Promise.resolve(env.AI.run(model, { prompt: 'agree' })), ms);
+    return withTimeout(Promise.resolve(env.AI.run(model, input)), ms);
+  }
+}
 
 const panelHits = new Map();
 async function panelApi(req, env, ctx) {
@@ -745,7 +762,7 @@ async function panelApi(req, env, ctx) {
   if (!results.length && !ideas) return reply(req, { ...base, seats: [], note: 'nosource' });
 
   let hit;
-  try { hit = await rest(env, 'rpc/taloric_panel_hit', { method: 'POST', body: { p_user: uid, p_user_max: Math.floor(num(env.PANEL_USER_DAY, 10)), p_total_max: Math.floor(num(env.PANEL_DAY_MAX, 300)) } }); }
+  try { hit = await rest(env, 'rpc/taloric_panel_hit', { method: 'POST', body: { p_user: uid, p_user_max: (await isAdmin(env, uid)) ? 100000 : Math.floor(num(env.PANEL_USER_DAY, 10)), p_total_max: Math.floor(num(env.PANEL_DAY_MAX, 300)) } }); }
   catch (e) { return reply(req, { error: 'setup' }, 503); }
   if (!hit || hit.ok !== true) return reply(req, { error: 'limit', reason: hit && hit.reason === 'total' ? 'total' : 'user' }, 429);
 
@@ -802,7 +819,7 @@ function chatStream(out, lora, info) {
   return new ReadableStream({
     async start(ctl) {
       let sent = 0;
-      const log = (r, code) => { try { console.log(JSON.stringify({ chat: r, lora, code, docs: info && info.docs, chars: sent, ms: info ? Date.now() - info.t0 : 0 })); } catch (e) { /* 로그 실패는 무시 */ } };   // 질문 글은 남기지 않는다
+      const log = (r, code, msg) => { try { console.log(JSON.stringify({ chat: r, lora, code, msg, docs: info && info.docs, chars: sent, ms: info ? Date.now() - info.t0 : 0 })); } catch (e) { /* 로그 실패는 무시 */ } };   // 질문 글은 남기지 않는다
       const push = (t) => {
         t = String(t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '');
         if (sent + t.length > CHAT_OUT_MAX) t = t.slice(0, CHAT_OUT_MAX - sent);
@@ -818,7 +835,7 @@ function chatStream(out, lora, info) {
         } else push(aiText(out));
         ctl.enqueue(frame(sent ? { done: true, stop: 'end_turn', q: { cost: 0 } } : { err: 'empty' }));
         log(sent ? 'ok' : 'empty');
-      } catch (e) { ctl.enqueue(frame({ err: errCode(e) })); log('cut', errCode(e)); }
+      } catch (e) { ctl.enqueue(frame({ err: errCode(e) })); log('cut', errCode(e), errMsg(e)); }
       ctl.close();
     }
   });
@@ -838,8 +855,8 @@ async function chatApi(req, env) {
   const built = chatPrompt(q, b.results);
   let out;
   const t0 = Date.now();
-  try { out = await withTimeout(Promise.resolve(env.AI.run(CHAT_BASE, { raw: true, prompt: built.prompt, lora, max_tokens: CHAT_TOKENS, stream: true })), 25000); }
-  catch (e) { console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e) }, 502); }
+  try { out = await runLlama(env, CHAT_BASE, { raw: true, prompt: built.prompt, lora, max_tokens: CHAT_TOKENS, stream: true }, 25000); }
+  catch (e) { console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e) }, 502); }
   return new Response(chatStream(out, lora, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
 // ---------------------------------------------------------------------------------------------
@@ -924,10 +941,10 @@ async function compareRun(env, from, to, loras, mode) {
     await Promise.all(loras.map(async (lora) => {
       const t0 = Date.now();
       try {
-        const text = cleanAnswer(aiText(await withTimeout(Promise.resolve(env.AI.run(COMPARE_MODEL, compareInput(item, lora, mode))), 28000)));
+        const text = cleanAnswer(aiText(await runLlama(env, COMPARE_MODEL, compareInput(item, lora, mode), 28000)));
         const [pass, why] = scoreCompare(item, text);
         per[lora] = { pass, why, text: text.slice(0, 500), ms: Date.now() - t0 };
-      } catch (e) { per[lora] = { pass: false, why: 'AI 오류(' + errCode(e) + ')', err: errCode(e), text: '', ms: Date.now() - t0 }; }
+      } catch (e) { console.log(JSON.stringify({ compare: 'fail', lora, code: errCode(e), msg: errMsg(e) })); per[lora] = { pass: false, why: 'AI 오류(' + errCode(e) + ': ' + errMsg(e).slice(0, 110) + ')', err: errCode(e), text: '', ms: Date.now() - t0 }; }
     }));
     return { id: item.id, t: item.t, q: item.q, key: item.key || '', per };
   }));
