@@ -471,6 +471,9 @@
     var text = input.value.replace(/\s+$/, '');
     if ((!text.trim() && !att.length) || busyNow || (A && A.busy())) return;
     text = text.slice(0, MAX_TEXT);
+    // "게임 곁에서 훈수해 줘" 같은 말은 AI 를 부르지 않고 게임 곁 판을 연다(js/gamebuddy.js)
+    var GB = window.TaloricGameBuddy;
+    if (GB && GB.enabled() && !att.length && GB.intent(text)) { input.value = ''; autosize(); GB.open(GB.gameOf(text)); return; }
     var c = activeId && find(activeId);
     if (!c) {
       c = { id: uid(), title: '', updated: Date.now(), messages: [] };
