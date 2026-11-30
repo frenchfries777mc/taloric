@@ -30,4 +30,16 @@ const sql = B.sqlFor({ id: "gamesrc/x/it's", tables: [{ idx: 0, cols: ['a'], row
 ok(sql.includes("'gamesrc/x/it''s'") && sql.includes("o''k") && /where exists \(select 1 from public\.kb_docs/.test(sql) && !/delete|drop|truncate/i.test(sql), 'SQL 모양: 따옴표, 있는 글만, 지우는 문장 없음');
 const files = B.toFiles([DOC, { id: 'gamesrc/testgame/b', text: DOC.text }].map((d) => ({ id: d.id, tables: extractTables(d) })), 100);
 ok(files.files.length === 2 && files.docs === 2 && files.tables === 6, '파일 나누기');
+// 조각에서 표 다시 만들기: 글을 조각으로 잘랐다가 이어 붙여도 같은 표가 나온다(조각 경계에서 다시 붙인 머리글은 한 번만)
+const { chunkDoc } = require('../knowledge/lib/chunk');
+const F = require('../knowledge/tables/from-chunks');
+const big = { id: 'gamesrc/g/x', title: 't', text: '## 큰 표\n| 이름 | 값 |\n|---|---|\n' + Array.from({ length: 60 }, (_, i) => '| 항목' + i + ' | ' + (i * 3) + ' |').join('\n') + '\n\n- 합 60입니다.\n\n## 다른 표\n| a | b |\n|---|---|\n| 1 | 2 |' };
+const cs = chunkDoc({ title: big.title, text: big.text }, 500);
+ok(cs.length >= 3 && cs.slice(1).some((c) => c.text.startsWith('| 이름 | 값 |')), '표가 여러 조각에 걸치고 아랫 조각에 머리글이 다시 붙어 있음');
+const rec = F.tablesFromChunks(big.id, cs), dir = extractTables(big);
+ok(rec.length === 2 && JSON.stringify(rec.map((x) => x.rows)) === JSON.stringify(dir.map((x) => x.rows)), '이어 붙여도 같은 행: ' + rec.map((x) => x.rows.length));
+ok(rec[0].heading === '큰 표' && rec[0].total_hint === 60, '소제목과 "합 60" 도 남음');
+// 칸 수가 안 맞는 표(조각 경계에서 줄이 잘림)는 넣지 않는다
+const cut = F.tablesFromChunks('gamesrc/g/y', [{ idx: 0, heading: 'h', text: '| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n| 4 | 5' }, { idx: 1, heading: 'h', text: '| 6 |' }]);
+ok(cut.length === 0, '줄이 잘린 표는 버림: ' + JSON.stringify(cut));
 console.log('tables.test.js OK (' + n + ')');
