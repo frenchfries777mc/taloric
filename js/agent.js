@@ -278,6 +278,11 @@
     }
     if (calcP) {
       var cr = await calcP;
+      if (cr && cr.needPlan && !ctx.cancelled) {   // 서버 AI 가 모두 실패 → Haiku 에게 계획만 받아 서버에 다시 보낸다(계산과 숫자는 서버 코드)
+        var planText = '';
+        try { planText = String((await realTransport([{ role: 'user', content: cr.needPlan }], function () {}, opts.signal) || {}).text || ''); } catch (e) { planText = ''; }
+        cr = planText ? await CA.ask(String(last.text), opts.signal, planText) : null;
+      }
       if (ctx.cancelled) throw agentError('stop');
       if (cr && cr.card) { ui.stream(cr.lead); if (ui.calc) ui.calc(cr.card); ui.endBubble(); return { text: cr.lead, steps: 1 }; }
     }

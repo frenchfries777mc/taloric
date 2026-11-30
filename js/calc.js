@@ -40,15 +40,18 @@
   }
 
   // 서버에 묻는다. 계산이 안 되면 null(던지지 않는다).
-  function ask(q, signal) {
+  // 서버 AI 가 모두 실패하면 서버가 { status:'plan', prompt } 를 주고, 화면이 Haiku 에게 계획만 받아 plan 으로 다시 보낸다(계산은 서버, 숫자는 Haiku 가 만들지 않음).
+  // 돌려주는 값: 카드 { status, lead, card } | { needPlan: 프롬프트 } | null
+  function ask(q, signal, plan) {
     var u = base();
     if (!u || !wanted(q)) return Promise.resolve(null);
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
-    return fetch(u + '/calc', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ q: String(q).trim().slice(0, 300) }) })
+    return fetch(u + '/calc', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(plan ? { q: String(q).trim().slice(0, 300), plan: String(plan).slice(0, 4000) } : { q: String(q).trim().slice(0, 300) }) })
       .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
       .then(function (j) {
         clearTimeout(timer);
+        if (j && j.status === 'plan' && !plan && typeof j.prompt === 'string' && j.prompt) return { needPlan: j.prompt.slice(0, 12000) };
         if (!j || (j.status !== 'ok' && j.status !== 'partial') || typeof j.lead !== 'string' || !j.lead.trim()) return null;
         var card = clean(j.card); return card ? { status: j.status, lead: j.lead.slice(0, 600), card: card } : null;
       }, function () { clearTimeout(timer); return null; });
