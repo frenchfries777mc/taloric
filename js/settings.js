@@ -75,7 +75,7 @@
   // 설정 항목(.pane)은 많아도 탭은 몇 개만 둔다. 각 항목이 어느 묶음에 들어가는지는 아래 표(제목 → 묶음)와 항목의 data-group 이 정한다.
   // 묶음을 고르면 그 묶음의 항목들이 아래로 이어서 보인다. 표에 없는 제목은 '기타' 묶음으로 간다.
   var GROUPS = [
-    ['look', '화면'], ['answer', '답변'], ['tools', '도구'], ['memory', '기억·활동'], ['watch', '감시·알림'], ['account', '계정'], ['etc', '기타'], ['admin', '관리자']
+    ['account', '계정'], ['look', '화면'], ['answer', '답변'], ['tools', '도구'], ['memory', '기억·활동'], ['watch', '감시·알림'], ['etc', '기타'], ['admin', '관리자']
   ];
   var SECTION_GROUP = [   // [제목, 묶음]. 순서가 묶음 안에서 보이는 순서다
     ['화면', 'look'],
@@ -149,7 +149,7 @@
       tabsEl.appendChild(t);
     });
     panesEl.setAttribute('role', 'tabpanel');
-    select(curGroup || activeGroups()[0] || '', hadFocus);
+    select(curGroup || (activeGroups().indexOf('look') >= 0 ? 'look' : activeGroups()[0]) || '', hadFocus);   // 계정이 맨 위 탭이어도 처음 열리는 탭은 화면이다
   }
   tabsEl.addEventListener('keydown', function (e) {
     var keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };

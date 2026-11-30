@@ -1,0 +1,55 @@
+/* API 키 페이지(api.html). 색과 버튼은 app.css 의 것을 그대로 쓰고, 여기는 이 페이지의 자리 잡기만 한다. 버튼은 모두 같은 높이다. */
+.apipage { min-height: 100%; }
+.apipage .view { max-width: 900px; margin: 0 auto; padding: 0 16px 48px; }
+.apipage .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.apipage .btn { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
+.apipage .btn.pri { color: var(--on-fill); }
+.apipage .btn.danger { color: var(--err); }
+.apipage .btn:disabled { opacity: .45; cursor: default; }
+.apipage .muted { color: var(--muted); }
+.apipage .top { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.apipage .top a { color: var(--muted); text-decoration: none; }
+.apipage .top a:hover { color: var(--lime); }
+.apipage .top b { flex: 1; text-align: center; margin-right: 56px; }
+.apipage h1 { font-size: 1.5rem; margin: 24px 0 4px; }
+.apipage .base { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+.apipage .sec { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.apipage .sec:last-child { border-bottom: 0; }
+.apipage h3 { margin: 0 0 10px; font-size: 1rem; color: var(--lime); }
+.apipage h3.gap { margin-top: 20px; }
+.apipage .head { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.apipage .head h3 { margin: 0; }
+.apipage #sumLine { margin: 6px 0 10px; }
+.apipage table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.apipage th { text-align: left; font-weight: 400; color: var(--muted); font-size: .8125rem; padding: 4px 8px 6px 0; }
+.apipage td { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.apipage td:last-child, .apipage th:last-child { text-align: right; padding-right: 0; }
+.apipage table.plain td:last-child { text-align: left; }
+.apipage table.plain td:first-child:not(:last-child) { white-space: nowrap; }
+.apipage .ctabs { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.apipage .ctabs .grow { flex: 1; }
+.apipage .ctabs [role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 0 2px; color: var(--muted); font: inherit; cursor: pointer; }
+.apipage .ctabs [role=tab][aria-selected="true"] { color: var(--lime); border-bottom-color: var(--lime); }
+.apipage pre { margin: 0; background: var(--pre-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; font-size: .8125rem; line-height: 1.6; }
+.apipage .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 760px) {
+  .apipage .two { grid-template-columns: 1fr; gap: 0; }
+  .apipage .wide { display: none; }
+  .apipage .top b { margin-right: 0; }
+}
+
+/* 키 만들기·표시 창 */
+.ap-back { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--scrim); overflow-y: auto; }
+.ap-dlg { width: min(600px, 100%); display: grid; padding: 28px; background: var(--surface); color: var(--text); border: 2px solid var(--green); border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
+.ap-dlg:focus { outline: none; }
+.ap-dlg > div { display: grid; gap: 20px; }
+.ap-dlg h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.ap-dlg .f { display: grid; gap: 6px; }
+.ap-dlg .f > span { font-size: .875rem; color: var(--muted); }
+.ap-dlg input, .ap-dlg select { height: 40px; padding: 0 12px; background: var(--pre-bg); color: var(--text); border: 1px solid var(--green); border-radius: 10px; font: inherit; width: 100%; }
+.ap-dlg input:focus-visible, .ap-dlg select:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.ap-dlg .end { display: flex; gap: 8px; justify-content: flex-end; }
+.ap-dlg .err { margin: 0; color: var(--err); font-size: .875rem; }
+.ap-dlg .keybox { display: flex; gap: 8px; align-items: center; }
+.ap-dlg .keybox code { flex: 1; min-width: 0; min-height: 36px; display: flex; align-items: center; padding: 4px 12px; background: var(--pre-bg); border: 1px solid var(--lime); border-radius: 10px; color: var(--lime); font-size: .8125rem; overflow-wrap: anywhere; }
+.ap-dlg p { margin: 0; }
