@@ -3,7 +3,8 @@
 // API 키 페이지(api.html): 로그인 전/후 화면, 키 목록, 새 키 만들기(한 번만 보임), 폐기(두 번 눌러야), 3개 꽉 참, 키 이름은 글자로만, 폰 폭, 설정에서 들어오는 줄.
 // 서버(/apikeys)와 로그인은 가짜로 바꿔 끼운다. 스크린샷을 남기려면 SHOTS=폴더 를 붙인다.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const { chromium } = require('playwright');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { console.log('api-page: Playwright 가 없어 건너뜀'); process.exit(0); }
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {
