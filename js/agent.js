@@ -255,7 +255,6 @@
       var res = await (local ? LM.transport : useLlama ? llamaFirst(String(last.text), found.results) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
-      if (found.results && !local) found.model = res.model || 'Haiku';   // 근거 보기에 어느 AI가 답했는지 적는다
       var blocks = [];
       if (res.text) blocks.push({ type: 'text', text: res.text });
       res.tools.forEach(function (t) { blocks.push({ type: 'tool_use', id: t.id, name: t.name, input: t.input }); });
