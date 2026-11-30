@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taloric API</title>
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/login.css">
+<link rel="stylesheet" href="css/api.css">
+<script src="js/theme.js"></script>
+</head>
+<body class="apipage">
+<main class="view">
+  <div class="top"><a class="back" href="./">← Taloric</a><b class="mono">API</b></div>
+  <h1>Taloric API</h1>
+  <div class="base mono" id="baseUrl"></div>
+
+  <section class="sec" aria-labelledby="hKeys">
+    <div class="head"><h3 id="hKeys">내 키</h3><button class="btn pri" id="newKey" type="button" hidden>새 키</button><button class="btn pri" id="loginBtn" type="button" hidden>로그인</button></div>
+    <p class="muted" id="sumLine" hidden></p>
+    <div id="keysBox" hidden>
+      <table>
+        <thead><tr><th>이름</th><th>키</th><th class="wide">만료</th><th class="wide">마지막 사용</th><th></th></tr></thead>
+        <tbody id="keysBody"></tbody>
+      </table>
+      <p class="muted" id="keysEmpty" hidden>아직 키가 없어요.</p>
+    </div>
+    <p class="muted" id="keysErr" hidden>키 목록을 불러오지 못했어요.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="hReq">
+    <h3 id="hReq">요청</h3>
+    <div class="ctabs" id="lang" role="tablist"><button type="button" role="tab" aria-selected="true" data-l="curl">curl</button><button type="button" role="tab" aria-selected="false" data-l="js">JavaScript</button><button type="button" role="tab" aria-selected="false" data-l="py">Python</button><span class="grow"></span><button class="btn" id="copyCode" type="button">복사</button></div>
+    <pre class="mono" id="snip"></pre>
+  </section>
+
+  <section class="sec two">
+    <div>
+      <h3>엔드포인트</h3>
+      <table class="plain">
+        <tr><td class="mono">POST /v1/ask</td><td>질문</td></tr>
+        <tr><td class="mono">GET /v1/usage</td><td>사용량</td></tr>
+      </table>
+      <h3 class="gap">인증</h3>
+      <pre class="mono">Authorization: Bearer tlrc_…</pre>
+    </div>
+    <div>
+      <h3>응답</h3>
+      <pre class="mono">{
+  "answer": "…",
+  "sources": [{ "title": "…", "url": "…" }],
+  "usage": { "today": 19, "limit": 45 }
+}</pre>
+      <h3 class="gap">응답 헤더</h3>
+      <table class="plain">
+        <tr><td class="mono">X-RateLimit-Limit</td><td class="mono">45</td></tr>
+        <tr><td class="mono">X-RateLimit-Remaining</td><td class="mono">26</td></tr>
+        <tr><td class="mono">Retry-After</td><td class="mono">초</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="hErr">
+    <h3 id="hErr">오류</h3>
+    <table class="plain">
+      <tr><td class="mono">400</td><td class="mono">bad_request</td><td>q 없음</td></tr>
+      <tr><td class="mono">401</td><td class="mono">invalid_key</td><td>키 오류·폐기·만료</td></tr>
+      <tr><td class="mono">429</td><td class="mono">rate_limited</td><td>분당 초과</td></tr>
+      <tr><td class="mono">429</td><td class="mono">daily_limit</td><td>오늘 한도 초과</td></tr>
+      <tr><td class="mono">503</td><td class="mono">busy</td><td>잠시 후 재시도</td></tr>
+    </table>
+  </section>
+</main>
+
+<div class="ap-back" id="dlgBack" hidden>
+  <div class="ap-dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" tabindex="-1">
+    <div id="dlgMake">
+      <h2 id="dlgTitle">새 API 키</h2>
+      <label class="f"><span>이름</span><input type="text" id="kName" maxlength="40" autocomplete="off" value=""></label>
+      <label class="f"><span>만료</span><select id="kDays"><option value="7">7일</option><option value="30" selected>30일</option><option value="90">90일</option><option value="0">없음</option></select></label>
+      <p class="err" id="dlgErr" hidden></p>
+      <div class="end"><button class="btn" id="dlgCancel" type="button">취소</button><button class="btn pri" id="dlgCreate" type="button">만들기</button></div>
+    </div>
+    <div id="dlgShow" hidden>
+      <h2 id="shownName"></h2>
+      <div class="keybox"><code class="mono" id="shownKey"></code><button class="btn pri" id="copyKey" type="button">복사</button></div>
+      <p class="muted">한 번만 표시</p>
+      <div class="end"><button class="btn" id="dlgDone" type="button">확인</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js" defer></script>
+<script src="js/ffaccount.js" defer></script>
+<script src="js/auth.js" defer></script>
+<script src="js/login-ui.js" defer></script>
+<script src="js/api-page.js" defer></script>
+</body>
+</html>

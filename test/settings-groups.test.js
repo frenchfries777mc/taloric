@@ -31,9 +31,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const page = await open({ viewport: { width: 1100, height: 800 } });
   await page.click('#settingsBtn');
   const t = await tabs(page);
-  ok(t[0] === '화면' && t.includes('답변') && t.includes('도구') && t.includes('기억·활동') && t.includes('계정') && t.length <= 7, '탭은 몇 개의 묶음뿐: ' + t.join(','));
+  ok(t[0] === '계정' && t[1] === '화면' && t.includes('답변') && t.includes('도구') && t.includes('기억·활동') && t.includes('계정') && t.length <= 7, '탭은 몇 개의 묶음뿐: ' + t.join(','));
   ok(!t.includes('관리자'), '관리자는 주인이 아니면 탭도 없다');
-  ok((await shown(page)).join() === '화면', '처음에는 화면 묶음');
+  ok((await shown(page)).join() === '화면', '계정이 맨 위 탭이어도 처음에는 화면 묶음');
 
   await page.click('#tab-g-tools');
   const sh = await shown(page);
@@ -68,7 +68,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.evaluate(() => document.activeElement.id === 'tab-g-answer'), '아래 화살표');
   await page.keyboard.press('End'); const last = await page.evaluate(() => document.activeElement.id);
   await page.keyboard.press('Home');
-  ok(last !== 'tab-g-look' && await page.evaluate(() => document.activeElement.id === 'tab-g-look'), 'End 와 Home');
+  ok(last !== 'tab-g-account' && await page.evaluate(() => document.activeElement.id === 'tab-g-account'), 'End 와 Home(맨 위는 계정)');
   await page.keyboard.press('Escape');
   ok(await page.locator('#settingsModal').isHidden(), 'Esc 로 닫힘');
 
