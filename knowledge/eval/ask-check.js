@@ -16,6 +16,18 @@ const { embedGemma } = require('../lib/embed');
     JSON.parse(t).forEach((x) => md.push('| ' + Number(x.score).toFixed(3) + ' | `' + x.doc_id + '` | ' + String(x.title || '').replace(/\|/g, '/').slice(0, 60) + ' |'));
     md.push('');
   }
+  // WORKER_URL 이 있으면 진짜 서버(/search)가 고른 자료도 보여 준다(기준선과 사용 안내 보정까지 거친 최종 결과)
+  if (env.WORKER_URL) {
+    md.push('## 서버(/search)가 실제로 고른 자료', '');
+    for (const q of qs) {
+      const r = await fetch(env.WORKER_URL.replace(/\/+$/, '') + '/search', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://frenchfries777.com' }, body: JSON.stringify({ q, k: 5 }) });
+      const j = await r.json().catch(() => ({}));
+      md.push('### ' + q, '', '(HTTP ' + r.status + ', 기준선 ' + j.min + ')', '');
+      (j.results || []).forEach((x) => md.push('- `' + x.id + '` ' + x.score));
+      if (!(j.results || []).length) md.push('- (없음)');
+      md.push('');
+    }
+  }
   const out = md.join('\n'); console.log(out);
   if (env.GITHUB_STEP_SUMMARY) require('fs').appendFileSync(env.GITHUB_STEP_SUMMARY, out);
 })().catch((e) => { console.error('::error::' + String(e && e.message || e).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
