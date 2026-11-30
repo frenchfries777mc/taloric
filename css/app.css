@@ -533,6 +533,15 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .fb-note { min-width: 5em; }
 .fb-why { display: grid; grid-template-columns: repeat(auto-fill, var(--ctl-w)); align-items: center; gap: 6px; flex-basis: 100%; }
 .fb-l { color: var(--muted); }
+/* AI 회의 기다리는 줄: 대화창의 「검색하는 중…」 줄과 같은 모양(캐릭터, 도는 글자, 글)으로 AI마다 한 줄 */
+.panel-host { margin: 0; padding-left: 40px; }   /* 위 말풍선 글과 같은 줄 */
+.panel-btn[hidden] { display: none; }
+.panel-sts[hidden], .panel-tabs[hidden], .panel-pane[hidden] { display: none; }
+.panel-sts { display: flex; flex-direction: column; gap: 6px; }
+.panel-head:empty { display: none; }
+.panel-st { display: flex; align-items: center; gap: 8px; min-height: 34px; font: .8125rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.panel-spin { width: 1ch; text-align: center; color: var(--lime); font-weight: 700; }
+.panel-st.ok { color: inherit; }
 .panel-sec { margin: 6px 0 0; color: var(--lime); font-weight: 700; }
 .panel-claim.star .panel-sym { color: var(--warn); }
 .panel-view { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-left: 2px solid rgba(34, 177, 76, .5); min-width: 0; }
