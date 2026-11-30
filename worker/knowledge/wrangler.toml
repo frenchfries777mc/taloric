@@ -19,6 +19,7 @@ binding = "AI"
 SUPABASE_URL = "https://kebsbuvuutilitwlvxzv.supabase.co"
 # 아래 값들은 대시보드(Variables)에서 관리한다. 여기 적으면 대시보드 값을 덮어쓰니 적지 않는다.
 #   ENGINE(bge 또는 gemma256), MIN_SCORE, MIN_SCORE_256(평가 질문으로 맞춘 기준선), RATE_PER_MIN(기본 30), CHAT_MODEL(기본 taloric-v2), TALORIC_LORA, PANEL 등
+#   계산 답변(/calc): CALC_MODEL(기본 gemma-4-26b), CALC_PER_MIN(기본 10), CALC_MODE=off 로 끈다
 # Taloric 이 올라가는 주소가 frenchfries777.com(taloric., tlrc. 서브도메인 포함)이나 github.io 가 아니면 쉼표로 구분해서 넣는다
 # ALLOW_ORIGINS = "https://taloric.example"
 

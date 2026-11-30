@@ -257,6 +257,8 @@
     var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] }, pj = opts.project || null;   // pj: 프로젝트 맥락(js/projects.js forConv). 지침과 자료 글, 위키·기억을 쓸지
     // "내 브라우저에서 실행"(실험)이 켜져 있으면 답은 이 기기의 작은 모델이 만든다. 폴더 도구와 사진이 필요한 요청은 서버 AI 가 맡는다.
     var LM = window.TaloricLocal, local = !!(LM && LM.wanted() && K && K.enabled() && !F.connected() && last && !(last.files && last.files.length));
+    // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
+    var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {
       if (ui.wait) ui.wait();
       var q = String(last.text);
@@ -266,6 +268,11 @@
       found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
+    }
+    if (calcP) {
+      var cr = await calcP;
+      if (ctx.cancelled) throw agentError('stop');
+      if (cr && cr.card) { ui.stream(cr.lead); if (ui.calc) ui.calc(cr.card); ui.endBubble(); return { text: cr.lead, steps: 1 }; }
     }
     if (opts.skill && ui.skillUsed) ui.skillUsed(opts.skill);   // 스킬을 썼다는 걸 답 밑에 보여 주도록 알린다(js/skills.js plan)
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다

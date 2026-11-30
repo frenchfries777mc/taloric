@@ -27,6 +27,16 @@ function client(o) {
       const d = { id: doc.id, category: doc.category, title: doc.title, url: doc.url, lang: doc.lang, visibility: doc.visibility, topic: doc.topic, content_hash: doc.content_hash, updated: doc.updated, license: doc.license || null, revision: doc.revision || null };
       return call('rpc/kb_upsert_doc', { method: 'POST', body: JSON.stringify({ p_doc: d, p_chunks: chunks }) });
     },
+    // 글 안의 표를 kb_tables 에 맞춰 넣는다(계산 답변용). 함수는 덮어쓰기만 하므로, 글에서 표가 줄어 남은 뒤쪽 idx 는 여기서 REST 로 정리한다.
+    async setTables(docId, tables) {
+      const n = tables.length ? await call('rpc/kb_tables_set', { method: 'POST', body: JSON.stringify({ p_doc: docId, p_tables: tables }) }) : 0;
+      await call('kb_tables?doc_id=eq.' + encodeURIComponent(docId) + '&idx=gte.' + tables.length, { method: 'DELETE' });
+      return n;
+    },
+    // 이미 들어간 글의 조각(표 다시 만들기용), prefix 로 시작하는 글만
+    chunksByPrefix(prefix, offset) {
+      return call('kb_chunks?select=doc_id,idx,heading,text&doc_id=like.' + encodeURIComponent(prefix + '*') + '&order=doc_id,idx&limit=1000&offset=' + (offset || 0), { method: 'GET' });
+    },
     async deleteDocs(ids) {
       let n = 0;
       for (let i = 0; i < ids.length; i += 100) n += Number(await call('rpc/kb_delete_docs', { method: 'POST', body: JSON.stringify({ p_ids: ids.slice(i, i + 100) }) })) || 0;

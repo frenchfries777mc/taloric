@@ -72,6 +72,11 @@ jobs:
         run: |
           node test/share.test.js
           node test/share-browser.test.js
+      - name: 계산 답변 시험 (표 뽑기, 분수 계산, 식 안전, AI 계획 검사, 숫자 정확도, /calc 길; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/tables.test.js
+          node worker/knowledge/calc.test.mjs
+          node test/calc-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 
