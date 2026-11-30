@@ -35,3 +35,22 @@
 .coach-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .coach-act .coach-wait { color: var(--muted); font-size: .8125rem; }
 .coach-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(92vw, 420px); padding: 10px 14px; background: var(--surface); border: 1px solid var(--green); border-radius: 12px; font-size: .875rem; z-index: 60; }
+
+/* GitHub(js/github.js): 확인 카드(가지 만들고 PR 열기, 합치기, 저장소 만들기)와 설정 줄. 계산 카드와 같은 모양이고 줄 비교는 폴더 승인 카드와 같다 */
+.gh-card .cc-sec { display: grid; gap: 8px; }
+.gh-dl { display: grid; grid-template-columns: 6.2em 1fr; gap: 3px 10px; margin: 0; font-size: .8125rem; }
+.gh-dl dt { color: var(--muted); }
+.gh-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.gh-dl dd.bad, .gh-out.bad { color: var(--warn); }
+.gh-diff { border: 1px solid rgba(34, 177, 76, .45); border-radius: 10px; overflow: hidden; font: .75rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; max-height: 320px; overflow-y: auto; }
+.gh-diff div { padding: 1px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gh-diff .a { background: rgba(34, 177, 76, .22); }
+.gh-diff .d { background: rgba(217, 103, 79, .22); }
+.gh-diff .c { color: var(--muted); }
+.gh-note { margin: 0; color: var(--muted); font-size: .75rem; }
+.gh-note a, .gh-out a { color: var(--lime); text-underline-offset: 2px; }
+.gh-out { margin: 0; font-size: .8125rem; }
+.gh-btns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; width: max-content; max-width: 100%; }
+.gh-btns .btn { min-width: 8.5em; text-align: center; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 520px) { .gh-dl { grid-template-columns: 5.4em 1fr; } }
