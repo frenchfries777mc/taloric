@@ -55,6 +55,13 @@ psql -f supabase/tests/auth_stub.sql -f supabase/tests/projects.test.sql   # 프
 node test/browser.test.js              # 크롬에서 채팅 전체 흐름 (폴더는 브라우저 OPFS, AI 응답은 가짜). 한글 파일 이름을 보므로 LANG=C.UTF-8 로 돌린다
 ```
 
+## 오늘 남은 양 (설정 > 계정)
+
+- 로그인한 사람에게만 **"오늘 남은 양"** 줄이 보이고, 동그란 게이지와 남은 비율(예: 70%)이 나온다. 20% 이하는 노랑, 0%는 빨강. 스위치와 설명 글은 없다.
+- 값은 ff-ai Worker가 이미 계산하는 "내 오늘 몫"의 남은 비율(`GET /` 의 `me.left`)이다. 새 서버·표는 없고 `js/usage.js`가 설정 창을 열 때와 로그인이 바뀔 때 한 번 받는다. 못 받으면 줄 자체를 숨긴다.
+- 관리자(`/admin/overview?probe=1`이 확인)는 한도가 없어서 ∞로 보인다.
+- 시험: `node test/usage.test.js`. 시안: 프로젝트 파일 `taloric-usage/`(D2-P4).
+
 ## 선택한 글 묻기
 
 사이트 글에서 글을 고르면 "Taloric에게 묻기" 버튼이 뜨고, 고른 글(1,000자까지)을 Taloric 이 먼저 읽고 답한다. 사이트 페이지에 스크립트 한 줄(`embed/ask-taloric.js`)을 붙이면 켜지고, 붙이지 않으면 아무것도 달라지지 않는다. 사용자가 카드를 보고 보내기를 눌러야 가고, 고른 글은 읽을 글로만 쓰이며 저장하지 않는다. 설정 > "선택한 글 묻기"에서 끈다(기본 켜짐). 자세한 내용과 한계: `docs/ask-selection.md`. 시험: `node test/ask-selection.test.js`, `node test/ask-selection-browser.test.js`.
