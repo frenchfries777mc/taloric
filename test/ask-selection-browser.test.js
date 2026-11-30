@@ -63,7 +63,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await pop.waitForSelector('.ask-card', { timeout: 5000 });
   ok(!/ask=/.test(pop.url()), '주소 조각은 바로 지워짐: ' + pop.url());
   ok((await pop.locator('.ask-card-t').innerText()).includes('스페이스로 점프해요'), '카드에 고른 글');
-  ok((await pop.locator('.ask-card-h').innerText()).includes('스틱시움 시작하기'), '카드에 페이지 제목');
+  ok(((await pop.locator('.ask-card').getAttribute('title')) || '').includes('스틱시움 시작하기'), '카드에 페이지 제목(마우스를 올리면)');
   ok(await pop.inputValue('#input') === '이 부분이 무슨 뜻이에요?', '기본 질문이 입력창에');
   ok(await pop.evaluate(() => document.getElementById('sendBtn').disabled === false), '보내기 가능');
   ok(agents.length === 0 && searches.length === 0, '보내기 전에는 아무것도 안 감');
