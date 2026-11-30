@@ -60,6 +60,7 @@
             // 답 평가(👍/👎): 답 번호와 누른 표. 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && typeof m.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(m.id) && m.fb && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(m.fb); if (fb) { o.id = m.id; o.fb = fb; } }
             if (m.role === 'bot' && window.TaloricSkills) { var sk = TaloricSkills.cleanSummary(m.skills); if (sk) o.skills = sk; }   // 이 답에 쓴 스킬 표시
+            if (m.role === 'bot' && window.TaloricQuiz) { var kq = TaloricQuiz.clean(m.quiz); if (kq) o.quiz = kq; }   // 복습 퀴즈 정답표(js/quiz.js): 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && window.TaloricCalc) { var kc = TaloricCalc.clean(m.calc); if (kc) o.calc = kc; }   // 계산 카드(js/calc.js): 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && m.co === 1) o.co = 1;   // 내 기록 코치의 답(js/coach.js): 기억 후보, AI 회의, 공유, 서버 동기화에서 뺀다
             if (m.ba === 1) o.ba = 1;   // 브라우저 동작 명령의 답(js/browser-actions.js): 기억 후보와 "직전 답"에서 뺀다
@@ -275,7 +276,7 @@
 
   // 답 아래 출처 카드. 이 사이트와 한국어 위키백과 글의 주소만 링크로 만든다. 카드에는 종류 아이콘과 종류 이름, 제목, 라이선스(위키백과는 CC BY-SA 4.0)가 보인다.
   var SRC_URL = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|ko\.(wikibooks|wikiversity|wikisource)\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/, SRC_LIC = /^[A-Za-z0-9가-힣 .,\-]{1,40}$/;
-  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서', wm: '위키 자료' };
+  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc', 'help'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서', wm: '위키 자료', help: '사용 안내' };
   var KIND_ICON = {
     site: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
     game: '<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".9" fill="currentColor"/><circle cx="18.3" cy="14" r=".9" fill="currentColor"/>',
@@ -283,6 +284,7 @@
     dict: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 12.5h4"/>',
     doc: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
     wm: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 17h.01"/>',
     wp: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'
   };
   function srcKind(s) {
@@ -469,6 +471,9 @@
     var text = input.value.replace(/\s+$/, '');
     if ((!text.trim() && !att.length) || busyNow || (A && A.busy())) return;
     text = text.slice(0, MAX_TEXT);
+    // "게임 곁에서 훈수해 줘" 같은 말은 AI 를 부르지 않고 게임 곁 판을 연다(js/gamebuddy.js)
+    var GB = window.TaloricGameBuddy;
+    if (GB && GB.enabled() && !att.length && GB.intent(text)) { input.value = ''; autosize(); GB.open(GB.gameOf(text)); return; }
     var c = activeId && find(activeId);
     if (!c) {
       c = { id: uid(), title: '', updated: Date.now(), messages: [] };
@@ -841,6 +846,7 @@
     persistBot: function (c, text, sources, docs, evidence, act, meta, skills) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta, skills); }, removeDoc: removeDoc, setSnd: setSnd,
     setCoach: function (msg, on) { if (msg && on) { msg.co = 1; save(); } },   // 코치 카드가 붙은 답에 표시(기억·회의·공유·동기화에서 뺀다)
     resend: function (t) { if (busyNow || !t) return false; input.value = String(t).slice(0, MAX_TEXT); send(); return true; },   // 연동·켜기를 마친 뒤 같은 질문을 다시 보낸다
+    setQuiz: function (msg, z) { var k = window.TaloricQuiz && TaloricQuiz.clean(z); if (msg && k) { msg.quiz = k; save(); } },   // 복습 퀴즈 정답표를 저장된 답에 붙인다
     setCalc: function (msg, card) { var k = window.TaloricCalc && TaloricCalc.clean(card); if (msg && k) { msg.calc = k; save(); } },   // 계산 카드를 저장된 답에 붙인다
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },

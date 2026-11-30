@@ -193,7 +193,7 @@
   }
 
   function handle(c) {
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null;
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, quizInfo = null;
     var meet = null, meetDone = false;   // AI 회의 화면: 질문을 보내자마자 시작하는 회의의 자리(js/panel.js), Haiku 의 답은 끝나면 넣는다
     running = { abort: ac, c: c };
     App.setBusy(true);
@@ -261,12 +261,13 @@
             node.firstChild.hidden = !text.trim();
             if (docs) TaloricArtifact.sync(node, P.files, true);
             if (snds.length && window.TaloricSoundUI) TaloricSoundUI.sync(node, S.sounds, true);
-            if (!found && !docs && !snds.length && !calcCard && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
+            if (!found && !docs && !snds.length && !calcCard && !quizInfo && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
             var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
             var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
             var skillSum = skillPlan && window.TaloricSkills ? TaloricSkills.summary(skillPlan) : null; skillPlan = null;   // 쓴 스킬 표시(첫 말풍선에만)
             var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta, skillSum);
             if (calcCard && window.TaloricCalc) { TaloricCalc.attach(node, calcCard); if (saved && App.setCalc) App.setCalc(saved, calcCard); }   // 계산 카드: 말풍선 밑에 붙이고 대화에 같이 저장
+            if (quizInfo && saved && App.setQuiz) App.setQuiz(saved, quizInfo);   // 복습 퀴즈: 정답표를 답 말풍선에 같이 저장한다(화면에는 안 보인다)
             if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다
               if (coachInfo.card && window.TaloricCalc) { TaloricCalc.attach(node, coachInfo.card); if (saved && App.setCalc) App.setCalc(saved, coachInfo.card); }
               if (saved && App.setCoach) App.setCoach(saved, !!coachInfo.card);
@@ -283,17 +284,18 @@
               Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
-            if (meet && !meetDone) { meetDone = true; TaloricPanel.settle(meet, coachInfo || ghInfo ? '' : text); }   // AI 회의: 이 답이 Haiku 자리의 답이다(회의는 질문을 보낼 때 이미 시작했다). 코치 답은 회의에 넘기지 않는다
-            else if (!meet && !act && !coachInfo && !ghInfo && !docs && !snds.length && c.meeting && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound, auto: !!c.meeting });   // 회의 자리를 못 만들었을 때만 예전처럼 답 뒤에 붙인다
+            if (meet && !meetDone) { meetDone = true; TaloricPanel.settle(meet, coachInfo || ghInfo || quizInfo ? '' : text); }   // AI 회의: 이 답이 Haiku 자리의 답이다(회의는 질문을 보낼 때 이미 시작했다). 코치 답은 회의에 넘기지 않는다
+            else if (!meet && !act && !coachInfo && !ghInfo && !quizInfo && !docs && !snds.length && c.meeting && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound, auto: !!c.meeting });   // 회의 자리를 못 만들었을 때만 예전처럼 답 뒤에 붙인다
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null;
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; quizInfo = null;
       },
       calc: function (card) { calcCard = card; },
       coach: function (info) { coachInfo = info; },
       github: function (info) { ghInfo = info; },
+      quiz: function (z) { quizInfo = z; },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },
       skillUsed: function (p) { skillPlan = p; dress(); },

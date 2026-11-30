@@ -36,6 +36,8 @@ jobs:
         run: node test/coach.test.js
       - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
         run: node test/match-review.test.js
+      - name: 사용 안내(docs/help) 시험 (글 나누기, 아직 없는 기능 표시, 새로 고침 넣기)
+        run: node test/helpdocs.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)
@@ -81,6 +83,10 @@ jobs:
           node test/tables.test.js
           node worker/knowledge/calc.test.mjs
           node test/calc-browser.test.js
+      - name: 복습 퀴즈 시험 (정답 비교, 번호 쪼개기, 코드 채점, 근거 문장 확인, 저장 거르기; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/quiz.test.js
+          node test/quiz-browser.test.js
       - name: GitHub 연결 시험 (암호화·서명, 파일 고르기와 바꾸기 검사, 비밀 값 가리기, PR 열기·합치기·되돌리기, 한도, 갱신 경합; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node worker/knowledge/github.test.mjs
