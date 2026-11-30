@@ -61,6 +61,7 @@
             if (m.role === 'bot' && typeof m.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(m.id) && m.fb && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(m.fb); if (fb) { o.id = m.id; o.fb = fb; } }
             if (m.role === 'bot' && window.TaloricSkills) { var sk = TaloricSkills.cleanSummary(m.skills); if (sk) o.skills = sk; }   // 이 답에 쓴 스킬 표시
             if (m.role === 'bot' && window.TaloricCalc) { var kc = TaloricCalc.clean(m.calc); if (kc) o.calc = kc; }   // 계산 카드(js/calc.js): 불러올 때 다시 걸러낸다
+            if (m.role === 'bot' && m.co === 1) o.co = 1;   // 내 기록 코치의 답(js/coach.js): 기억 후보, AI 회의, 공유, 서버 동기화에서 뺀다
             if (m.ba === 1) o.ba = 1;   // 브라우저 동작 명령의 답(js/browser-actions.js): 기억 후보와 "직전 답"에서 뺀다
             return o;
           })
@@ -451,7 +452,7 @@
     var pc = window.TaloricProjects && TaloricProjects.forConv(c);
     if (pc && !pc.memory) return;   // 기억을 안 쓰기로 한 프로젝트의 대화는 기억으로 저장하지 않는다
     // 내 활동 기록을 쓴 답과 그 질문은 기억 후보에서 뺀다(게임 기록이 "사실"로 굳지 않게)
-    var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba)); });
+    var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.co) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba || a[i + 1].co)); });
     var from = c.memN || 0, users = fresh.filter(function (m) { return m.role === 'user'; }).length;
     if (users < 2) return;
     c.memN = c.messages.length; save();   // 같은 말을 두 번 보내지 않게 먼저 표시한다
@@ -838,6 +839,8 @@
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
     persistBot: function (c, text, sources, docs, evidence, act, meta, skills) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta, skills); }, removeDoc: removeDoc, setSnd: setSnd,
+    setCoach: function (msg, on) { if (msg && on) { msg.co = 1; save(); } },   // 코치 카드가 붙은 답에 표시(기억·회의·공유·동기화에서 뺀다)
+    resend: function (t) { if (busyNow || !t) return false; input.value = String(t).slice(0, MAX_TEXT); send(); return true; },   // 연동·켜기를 마친 뒤 같은 질문을 다시 보낸다
     setCalc: function (msg, card) { var k = window.TaloricCalc && TaloricCalc.clean(card); if (msg && k) { msg.calc = k; save(); } },   // 계산 카드를 저장된 답에 붙인다
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },

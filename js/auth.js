@@ -141,7 +141,10 @@
     var m = /^#ffsso=([^&]*)/.exec(location.hash || ''), sm = /[#&]st=([0-9a-f]+)/.exec(location.hash || '');
     if (!m) return Promise.resolve();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ }
-    var tok = m[1], good = ssoCheck(sm ? sm[1] : '');
+    var tok = m[1];
+    // 기록 코치 연동 표(js/coach.js 가 만든 st)면 로그인하지 않고 연동만 한다
+    if (window.TaloricCoach && TaloricCoach.claim(sm ? sm[1] : '')) { if (/^[0-9A-Za-z_-]{8,200}$/.test(tok)) return TaloricCoach.finishLink(tok).then(function () {}); return Promise.resolve(); }
+    var good = ssoCheck(sm ? sm[1] : '');
     if (!good || !tok || tok === '0' || !/^[0-9A-Za-z_-]{8,200}$/.test(tok)) return Promise.resolve();
     return getClient().then(function (c) {
       return c.auth.verifyOtp({ token_hash: tok, type: 'magiclink' }).then(function (r) {

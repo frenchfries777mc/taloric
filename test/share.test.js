@@ -50,6 +50,12 @@ eq(S.cleanOpen({ messages: [{ role: 'user', text: 'a' }] }).title, '공유된 �
 eq(S.daysLeft(0), null, '계속이면 남은 날 없음');
 eq(S.daysLeft(Date.now() + 2.5 * 86400000), 3, '남은 날은 올림');
 
+// ---- 내 기록 코치 답(co)은 공유 창에서 비공개로 빠져 있다 ----
+{
+  const cv = { id: 'c1', messages: [{ role: 'user', text: '실버까지 몇 판?', ts: 1 }, { role: 'bot', text: '골드까지 38점 남았어요', ts: 2, co: 1 }, { role: 'bot', text: '평범한 답', ts: 3 }] };
+  const rr = S.rowsOf(cv);
+  ok(rr[1].co === true && rr[1].fixed === true && rr[1].text === '' && !JSON.stringify(rr).includes('38점') && rr[2].text === '평범한 답', '코치 답은 공유 목록에서 내용 없이 비공개');
+}
 // ---- 오류 문구 ----
 ok(/20개/.test(S.errText({ message: 'taloric_share_max' })) && /저장하는 중/.test(S.errText({ message: 'taloric_share_unsynced' })) && /로그인/.test(S.errText({ message: 'taloric_login' })), '오류 문구');
 ok(/지금은/.test(S.errText({ message: 'weird' })) && /지금은/.test(S.errText(null)), '모르는 오류');

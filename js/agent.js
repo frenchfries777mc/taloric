@@ -257,6 +257,13 @@
     var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] }, pj = opts.project || null;   // pj: 프로젝트 맥락(js/projects.js forConv). 지침과 자료 글, 위키·기억을 쓸지
     // "내 브라우저에서 실행"(실험)이 켜져 있으면 답은 이 기기의 작은 모델이 만든다. 폴더 도구와 사진이 필요한 요청은 서버 AI 가 맡는다.
     var LM = window.TaloricLocal, local = !!(LM && LM.wanted() && K && K.enabled() && !F.connected() && last && !(last.files && last.files.length));
+    // 내 기록 코치: "실버까지 몇 판 남았어?" 같은 질문은 연동한 내 Stickseum 기록으로 코드가 계산한다(js/coach.js). AI 도 지식 검색도 거치지 않는다.
+    var CO = window.TaloricCoach;
+    if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && CO.wants(String(last.text || ''))) {
+      var cres = await CO.answer(String(last.text), opts.signal);
+      if (ctx.cancelled) throw agentError('stop');
+      if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
+    }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {

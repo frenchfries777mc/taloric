@@ -41,6 +41,7 @@
     ((conv && conv.messages) || []).slice(-MAX_MSGS).forEach(function (m) {
       if (!m || typeof m.text !== 'string') return;
       var raw = m.text.slice(0, MAX_TEXT), shown = redact(raw);
+      if (m.co === 1) { out.push({ key: keyOf(m), role: 'bot', text: '', masked: false, fixed: true, co: true }); return; }   // 내 기록 코치 답은 공유하지 않는다(서버 동기화에서도 빠져 있다)
       out.push({ key: keyOf(m), role: m.role === 'bot' ? 'bot' : 'user', text: shown, masked: shown !== raw, fixed: !raw.trim() });
     });
     return out;
@@ -163,6 +164,7 @@
     var ttl = 30, skip = {}, busy = false;
     var cur = mine[conv.id] && isShared(conv.id) ? mine[conv.id] : null;
     var rows = rowsOf(conv), nMask = rows.filter(function (r) { return r.masked; }).length;
+    rows.forEach(function (r) { if (r.co) skip[r.key] = 1; });   // 코치 답은 처음부터 빼 둔다
     back = el('div', 'sh-back');
     var sheet = el('div', 'sh-sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'shT'); sheet.tabIndex = -1;
     var head = el('h3', 'sh-h'); var t = el('span', null, '대화 공유'); t.id = 'shT';
@@ -186,7 +188,7 @@
       var ck = el('button', 'sh-ck', r.fixed ? '' : '✓'); ck.type = 'button'; ck.disabled = r.fixed;
       ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', String(!r.fixed)); ck.setAttribute('aria-label', (r.role === 'bot' ? 'AI' : '나') + ' 메시지 포함');
       var who = el('span', 'sh-w', r.role === 'bot' ? 'AI' : '나');
-      var tx = el('span', 'sh-t'); tx.textContent = r.fixed ? '(사진·파일만)' : r.text.slice(0, 160) + (r.text.length > 160 ? '…' : '');
+      var tx = el('span', 'sh-t'); tx.textContent = r.co ? '(비공개)' : r.fixed ? '(사진·파일만)' : r.text.slice(0, 160) + (r.text.length > 160 ? '…' : '');
       if (r.masked && !r.fixed) tx.appendChild(el('span', 'sh-mask', '가려짐'));
       ck.addEventListener('click', function () {
         if (r.fixed) return;
