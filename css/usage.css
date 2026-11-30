@@ -1,0 +1,10 @@
+/* 오늘 남은 양 게이지 (js/usage.js). 설정 > 계정의 한 줄 */
+.use-row[hidden] { display: none; }
+.use-gauge { --c: var(--lime); display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.use-gauge.low { --c: var(--warn); }
+.use-gauge.out { --c: var(--err); }
+.use-gauge svg { width: 34px; height: 34px; flex: none; }
+.use-gauge circle { fill: none; stroke-width: 4.5; }
+.use-gauge .bg { stroke: color-mix(in srgb, var(--green) 28%, transparent); }
+.use-gauge .fg { stroke: var(--c); stroke-linecap: round; }
+.use-gauge b { min-width: 3.2ch; font: 600 .875rem ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--c); text-align: right; }
