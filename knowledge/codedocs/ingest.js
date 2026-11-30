@@ -9,16 +9,34 @@ const L0 = require('./lib');
 const { chunkDoc, embedInputG } = require('../lib/chunk');
 const { scanSecrets } = require('../lib/validate');
 
+const docHash = (id, title, text) => crypto.createHash('sha256').update(JSON.stringify([id, title, text])).digest('hex');
+const scopeOf = (id) => String(id).split('/').slice(0, 2).join('/') + '/';   // 예: gamesrc/stickseum/
 const MB = 1048576, LIMIT = 500 * MB, PLAN_CAP = 0.70, STOP = 0.85;
 
 async function ingest(plan, deps, opt) {
   const L = deps.lib || L0;   // 같은 흐름을 다른 출처(lib)에도 쓴다
-  const sum = { total: plan.items.length, skippedExisting: 0, added: 0, secret: 0, chunks: 0, errors: [], aborted: null, stopped: null, dryRun: !!opt.dryRun, bytesBefore: 0, bytesAfter: 0, projectedMb: null };
+  const sum = { total: plan.items.length, skippedExisting: 0, updated: 0, removed: 0, refresh: !!opt.refresh, added: 0, secret: 0, chunks: 0, errors: [], aborted: null, stopped: null, dryRun: !!opt.dryRun, bytesBefore: 0, bytesAfter: 0, projectedMb: null };
   const chunk = (plan.params && plan.params.chunk) || 500;
   if (!opt.approve || opt.approve !== plan.hash) { sum.aborted = '승인한 지문이 계획의 지문과 달라요'; return sum; }
   if (L.planHash(plan.items, chunk) !== plan.hash) { sum.aborted = '계획 파일이 지문과 맞지 않아요(파일이 바뀐 것 같아요)'; return sum; }
   sum.bytesBefore = await deps.dbBytes();
-  const todo = plan.items.filter((x) => { if (deps.existing.has(x.id)) { sum.skippedExisting++; return false; } return true; });
+  // 새로 고침 모드(opt.refresh): deps.hashes(id→content_hash)와 비교해 바뀐 글만 다시 넣고, 계획에 없는 옛 글은 같은 게임(앞 두 칸이 같은 id) 안에서만 지운다
+  const have = opt.refresh ? deps.hashes : null;
+  const todo = plan.items.filter((x) => {
+    if (have) { if (have.get(x.id) === docHash(x.id, x.title, x.text)) { sum.skippedExisting++; return false; } return true; }
+    if (deps.existing.has(x.id)) { sum.skippedExisting++; return false; } return true;
+  });
+  let stale = [];
+  if (have) {
+    const keep = new Set(plan.items.map((x) => x.id)), scopes = new Set(plan.items.map((x) => scopeOf(x.id)));
+    stale = [...have.keys()].filter((id) => !keep.has(id) && scopes.has(scopeOf(id)));
+    scopes.forEach((sc) => {
+      const inScope = [...have.keys()].filter((id) => id.startsWith(sc)).length, gone = stale.filter((id) => id.startsWith(sc)).length;
+      if (inScope >= 4 && gone > inScope / 2) { sum.aborted = sc + ' 안의 글 ' + inScope + '개 중 ' + gone + '개를 지우게 돼요. 너무 많아서 멈췄어요(자료가 잘못 올라온 것 같아요)'; }
+    });
+    if (sum.aborted) return sum;
+    sum.removed = stale.length;
+  }
   const est = plan.estimate && plan.estimate.totalMb;
   sum.projectedMb = est ? Math.round(sum.bytesBefore / MB + est * (todo.length / Math.max(1, plan.items.length))) : null;
   if (sum.bytesBefore >= LIMIT * STOP) { sum.aborted = 'DB 가 이미 한도의 85% 를 넘었어요'; return sum; }
@@ -50,7 +68,8 @@ async function ingest(plan, deps, opt) {
         const j = jobs[next++];
         try {
           await deps.upsert(j.doc, j.chunks.map((c, k) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: null, model: 'gemma256', embedding256: '[' + j.vecs[k].join(',') + ']' })));
-          sum.added++; sum.chunks += j.chunks.length; deps.existing.add(j.x.id);
+          if (have && have.has(j.x.id)) sum.updated++;
+          sum.added++; sum.chunks += j.chunks.length; if (deps.existing) deps.existing.add(j.x.id);
         } catch (e) { if (sum.errors.length < 10) sum.errors.push({ id: j.doc.id, reason: String(e.message).slice(0, 200) }); if (sum.errors.length >= 10) sum.aborted = '오류가 10번 나서 멈췄어요'; }
       }
     };
@@ -61,6 +80,8 @@ async function ingest(plan, deps, opt) {
       if (deps.log) deps.log('  ' + sum.added + '개 넣음, DB ' + Math.round(b / MB) + 'MB');
     }
   }
+  if (have && stale.length && !opt.dryRun && !sum.aborted && !sum.stopped && !sum.errors.length && sum.added >= todo.length - sum.secret) await deps.remove(stale);
+  else if (have && stale.length) sum.removed = 0;
   sum.bytesAfter = await deps.dbBytes();
   return sum;
 }
@@ -69,13 +90,13 @@ function summaryMd(s, hash, label) {
   const L2 = ['## ' + (label || '코딩 문서') + ' 넣기 결과' + (s.dryRun ? ' (시험 실행, DB는 안 바꿨어요)' : ''), '', '지문: `' + hash + '`', ''];
   if (s.aborted) L2.push('**멈춤:** ' + s.aborted, '');
   if (s.stopped) L2.push('**멈춤선:** ' + s.stopped, '');
-  L2.push('| 항목 | 값 |', '|---|---|', '| 계획의 문서 | ' + s.total + ' |', '| 새로 넣음 | ' + s.added + ' |', '| 이미 있어서 건너뜀 | ' + s.skippedExisting + ' |', '| 만든 조각 | ' + s.chunks + ' |', '| 비밀처럼 보여 뺌 | ' + s.secret + ' |',
+  L2.push('| 항목 | 값 |', '|---|---|', '| 계획의 문서 | ' + s.total + ' |', '| 새로 넣음' + (s.refresh ? '(그중 바뀐 글 ' + s.updated + ')' : '') + ' | ' + s.added + ' |', ...(s.refresh ? ['| 사라진 옛 글 지움 | ' + s.removed + ' |'] : []), '| 이미 있어서 건너뜀(바뀐 게 없음) | ' + s.skippedExisting + ' |', '| 만든 조각 | ' + s.chunks + ' |', '| 비밀처럼 보여 뺌 | ' + s.secret + ' |',
     '| DB 크기 전 → 후 | ' + Math.round(s.bytesBefore / MB) + 'MB → ' + (s.bytesAfter ? Math.round(s.bytesAfter / MB) + 'MB' : '-') + ' |', '| 넣은 뒤 예상 | ' + (s.projectedMb == null ? '-' : s.projectedMb + 'MB') + ' |');
   if (s.errors.length) { L2.push('', '### 오류 (' + s.errors.length + ')'); s.errors.slice(0, 20).forEach((e) => L2.push('- `' + e.id + '` ' + e.reason)); }
   return L2.join('\n') + '\n';
 }
 
-module.exports = { ingest, summaryMd, cli };
+module.exports = { ingest, summaryMd, cli, docHash };
 
 function cli(L, label) {
   return (async () => {
@@ -84,13 +105,15 @@ function cli(L, label) {
     const plan = JSON.parse(fs.readFileSync(arg('--plan', 'plan.json'), 'utf8'));
     const { client } = require('../lib/supabase'), { embedGemma } = require('../lib/embed');
     const sb = client({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY });
-    const existing = await sb.listIds(L.CATEGORY);
+    const refresh = a.includes('--refresh');
+    const existing = refresh ? new Set() : await sb.listIds(L.CATEGORY);
+    const hashes = refresh ? await sb.listHashes([L.CATEGORY]) : null;
     const sum = await ingest(plan, {
-      existing, lib: L,
+      existing, hashes, lib: L, remove: (ids) => sb.deleteDocs(ids),
       embed256: (t) => embedGemma(t, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
       upsert: async (d, c) => { for (let a = 0; ; a++) { try { return await sb.upsertDoc(d, c); } catch (e) { if (a >= 3 || !/57014|timeout|HTTP 5\d\d/.test(String(e.message))) throw e; await new Promise((r) => setTimeout(r, 4000 * (a + 1))); } } },
       dbBytes: () => sb.dbBytes(), log: console.log
-    }, { dryRun: a.includes('--dry-run'), approve: arg('--approve', ''), overCap: a.includes('--over-cap'), maxDocs: Number(arg('--max-docs', 0)) || 0 });
+    }, { dryRun: a.includes('--dry-run'), approve: arg('--approve', ''), overCap: a.includes('--over-cap'), refresh, maxDocs: Number(arg('--max-docs', 0)) || 0 });
     const md = summaryMd(sum, plan.hash, label);
     console.log(md);
     if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, md);
