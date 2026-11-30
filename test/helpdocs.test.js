@@ -28,8 +28,10 @@ const DIR = path.join(__dirname, '../docs/help');
   await t('no help doc looks like a secret (they would be skipped at ingest)', () => { plan.items.forEach((x) => assert.deepStrictEqual(scanSecrets(x.title + '\n' + x.text), [], x.id)); });
   await t('unbuilt features are written as "아직 없어요" (guard against promising what does not exist)', () => {
     const all = plan.items.map((x) => x.title + '\n' + x.text).join('\n');
-    ['게임 동반 AI', 'GitHub 작업', '대화 예약'].forEach((k) => assert.ok(new RegExp(k + '[^\\n]{0,80}(아직|없어요)|아직[^\\n]{0,60}' + k).test(all), k));
-    const notYet = plan.items.find((x) => /게임-동반-ai$/.test(x.id)); assert.ok(notYet && /아직 없어요/.test(notYet.text));
+    ['GitHub 작업', '대화 예약'].forEach((k) => assert.ok(new RegExp(k + '[^\\n]{0,80}(아직|없어요)|아직[^\\n]{0,60}' + k).test(all), k));
+    // 게임 동반 AI 는 출시됐으니 사용 안내(gamebuddy.md)가 있고 「아직 없어요」 목록에는 없다
+    assert.ok(plan.items.some((x) => /^help\/gamebuddy\//.test(x.id)), 'gamebuddy help');
+    assert.ok(!/아직 없는 기능[^\n]*\n[^\n]*게임 동반 AI/.test(all) && !/다음은 아직 없어요: 게임 동반/.test(all));
   });
   await t('hash is stable and changes with text; summary lists counts', () => {
     assert.strictEqual(plan.hash, C.run({ dir: DIR }).hash); const c = JSON.parse(JSON.stringify(plan.items)); c[0].text += '!'; assert.notStrictEqual(L.planHash(c, 500), plan.hash); assert.ok(/지문/.test(C.summaryMd(plan)));
