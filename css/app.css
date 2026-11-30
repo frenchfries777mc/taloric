@@ -247,7 +247,7 @@ button { font: inherit; color: inherit; }
 .card .lic .none { padding-left: 0; border-color: transparent; }
 .t-site { --tc: var(--lime); } .t-game { --tc: var(--green); } .t-tool { --tc: var(--warn); } .t-wp { --tc: var(--muted); } .t-dict { --tc: var(--lime); } .t-doc { --tc: var(--green); } .t-wm { --tc: var(--muted); } .t-help { --tc: var(--lime); }
 /* 말풍선 옆 작은 캐릭터(js/sprite.js). 말풍선은 그대로 두고 왼쪽 칸에 얹는다 */
-.msg.bot.has-spr { position: relative; padding-left: 40px; min-height: 34px; }
+.msg.bot.has-spr { position: relative; padding-left: 54px; min-height: 47px; }
 .msg.bot.has-spr > .spr { position: absolute; left: 0; top: 0; }
 .spr { display: inline-block; line-height: 0; background: var(--plate); outline: 1px solid var(--plate-edge); border-radius: 12%; flex: none; }
 .spr svg { display: block; image-rendering: pixelated; }
