@@ -35,6 +35,7 @@
     <h3 id="hReq">요청</h3>
     <div class="ctabs" id="lang" role="tablist"><button type="button" role="tab" aria-selected="true" data-l="curl">curl</button><button type="button" role="tab" aria-selected="false" data-l="js">JavaScript</button><button type="button" role="tab" aria-selected="false" data-l="py">Python</button><span class="grow"></span><button class="btn" id="copyCode" type="button">복사</button></div>
     <pre class="mono" id="snip"></pre>
+    <pre class="mono" id="snipCalc"></pre>
   </section>
 
   <section class="sec two">
@@ -42,6 +43,7 @@
       <h3>엔드포인트</h3>
       <table class="plain">
         <tr><td class="mono">POST /v1/ask</td><td>질문</td></tr>
+        <tr><td class="mono">POST /v1/calc</td><td>숫자 계산</td></tr>
         <tr><td class="mono">GET /v1/usage</td><td>사용량</td></tr>
       </table>
       <h3 class="gap">인증</h3>
@@ -53,6 +55,15 @@
   "answer": "…",
   "sources": [{ "title": "…", "url": "…" }],
   "usage": { "today": 19, "limit": 45 }
+}</pre>
+      <h3 class="gap">계산 응답</h3>
+      <pre class="mono">{
+  "status": "ok",
+  "lead": "…",
+  "card": { "steps": […], "table": {…} },
+  "source": "Taloric",
+  "data_updated": "2026-11-30",
+  "usage": { "today": 3, "limit": 130 }
 }</pre>
       <h3 class="gap">응답 헤더</h3>
       <table class="plain">
