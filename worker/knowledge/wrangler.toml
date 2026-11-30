@@ -2,19 +2,23 @@ name = "taloric-knowledge"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
+# Cloudflare 의 Git 연동(Workers Builds)이 main 머지마다 이 폴더를 올린다(README 「Worker 자동 배포」).
+# keep_vars: 대시보드에서 넣은 변수(ENGINE, MIN_SCORE_256, ADMIN_USER_IDS, TALORIC_LORA, CHAT_MODEL, PANEL 등)와 비밀 값을 배포가 덮어쓰지 않는다.
+# 그래서 아래 [vars]에는 값이 바뀌지 않는 SUPABASE_URL 만 둔다(같은 이름을 여기에 적으면 여기 값이 대시보드 값을 이긴다).
+keep_vars = true
+
+# 로그 보기: Cloudflare > Workers > taloric-knowledge > Logs. 채팅 답은 {"chat":"ok|empty|cut|fail","lora":...} 한 줄씩 남는다(질문 글은 안 남는다).
+[observability]
+enabled = true
+
 # Workers AI 바인딩: 질문을 숫자(임베딩)로 바꾸는 데 쓴다. 토큰은 필요 없다.
 [ai]
 binding = "AI"
 
 [vars]
 SUPABASE_URL = "https://kebsbuvuutilitwlvxzv.supabase.co"
-# 검색 엔진: bge(기존 bge-m3 1024) 또는 gemma256(embeddinggemma-2 256). 256 열을 채운 뒤에만 gemma256 으로 바꾼다. 문제가 생기면 bge 로 되돌린다.
-ENGINE = "bge"
-# 이 점수 아래의 조각은 버린다(1.0 = 똑같음). 엔진마다 점수 눈금이 달라서 따로 둔다. 평가 질문으로 맞춘 값이다.
-MIN_SCORE = "0.45"
-MIN_SCORE_256 = "0.80"
-# 한 사람(주소)이 1분에 보낼 수 있는 검색 수
-RATE_PER_MIN = "30"
+# 아래 값들은 대시보드(Variables)에서 관리한다. 여기 적으면 대시보드 값을 덮어쓰니 적지 않는다.
+#   ENGINE(bge 또는 gemma256), MIN_SCORE, MIN_SCORE_256(평가 질문으로 맞춘 기준선), RATE_PER_MIN(기본 30), CHAT_MODEL(기본 taloric-v2), TALORIC_LORA, PANEL 등
 # Taloric 이 올라가는 주소가 frenchfries777.com(taloric., tlrc. 서브도메인 포함)이나 github.io 가 아니면 쉼표로 구분해서 넣는다
 # ALLOW_ORIGINS = "https://taloric.example"
 

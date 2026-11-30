@@ -144,7 +144,10 @@
     function stateMark(s) { return s.state === 'ok' ? '✓' : s.state === 'wait' ? '…' : s.state === 'skip' ? '–' : '✕'; }
     function paint() {
       tabsEl.textContent = '';
-      var items = [{ id: 'sum', label: '종합', mark: synthState === 'ok' ? '✓' : synthState === 'wait' ? '…' : '–' }].concat(seats.map(function (s) { return { id: s.id, label: s.label, mark: stateMark(s) }; }));
+      // 답하지 못한 AI(실패, 한도, 빈 답, 개인정보라 건너뜀)는 탭으로 보여 주지 않는다(2026-11-30 사장님). 답한 AI와 기다리는 AI만 보인다.
+      var shown = seats.filter(function (s) { return s.state === 'ok' || s.state === 'wait'; });
+      if (selected !== 'sum' && shown.indexOf(by[selected]) < 0) selected = 'sum';
+      var items = [{ id: 'sum', label: '종합', mark: synthState === 'ok' ? '✓' : synthState === 'wait' ? '…' : '–' }].concat(shown.map(function (s) { return { id: s.id, label: s.label, mark: stateMark(s) }; }));
       items.forEach(function (t) {
         var b = el('button', 'panel-tab', t.mark + ' ' + t.label); b.type = 'button';
         // 회의 자리 캐릭터: 몸 색과 모자가 AI마다 다르고, 지금 보는 탭의 AI가 말하는 모습이다
