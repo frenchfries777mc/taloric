@@ -89,6 +89,15 @@ const PL = '{"op":"chance","table":"T1","rows":["달무리장어"],"col":"가중
   out = await calcAnswer({}, '確率は？ 달무리', mk(PL)); ok(out.status === 'ok' || out.status === 'none', '섞인 글 처리');
   out = await calcAnswer({}, '強い確率', mk(PL)); eq(out.status, 'none', '일본어 질문은 계산 안 함');
 
+  // 계획 AI 가 첫 모델에서 실패해도 기본 라마로 한 번 더 간다(생각만 하고 JSON 이 없거나, 오류거나)
+  { const Q2 = '달무리장어 몇 번 낚아야 나와?', tb = { tables: async () => [FISH] }, seen = [];
+    const env = (f) => ({ AI: { run: async (model, input) => { seen.push(model + ':' + input.max_tokens); return f(model); } } });
+    out = await calcAnswer(env((m) => (m.includes('gemma') ? { choices: [{ message: { content: null, reasoning_content: '생각 중' } }] } : { response: PL })), Q2, tb);
+    eq(out.status, 'ok', '첫 모델이 JSON 을 못 주면 라마로 계산: ' + out.status); ok(seen.length === 2 && /gemma.*:1500/.test(seen[0]), '넉넉한 토큰으로 첫 모델: ' + seen.join(','));
+    seen.length = 0; out = await calcAnswer(env((m) => { if (m.includes('gemma')) throw new Error('3043: failed'); return { response: PL }; }), Q2, tb); eq(out.status, 'ok', '첫 모델이 오류여도 라마로 계산');
+    seen.length = 0; out = await calcAnswer(env(() => ({ response: PL })), Q2, tb); eq(out.status, 'ok', '정상'); eq(seen.length, 1, '첫 모델이 되면 한 번만 부름');
+    out = await calcAnswer(env(() => { throw new Error('down'); }), Q2, tb); eq(out.status, 'none', '둘 다 오류면 none(예외 아님)'); eq(out.why, 'ai', '이유 기록'); }
+
   // ── /calc 길 ──
   const O = 'https://frenchfries777.com'; let ip = 0, aiCalls = 0, dbUrls = [];
   const env = (x) => ({ AI: { async run() { aiCalls++; return { response: PL }; } }, SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', ...(x || {}) });

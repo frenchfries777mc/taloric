@@ -988,17 +988,35 @@ async function calcTables(env, q) {
   }
   return (rows || []).filter((r) => r && Array.isArray(r.cols) && Array.isArray(r.rows)).map((r) => ({ ...r, doc_title: r.kb_docs && r.kb_docs.title || '', doc_url: r.kb_docs && r.kb_docs.url || '', total_hint: r.total_hint == null ? null : Number(r.total_hint) }));
 }
+// 계획을 고르는 AI. 첫 모델(CALC_MODEL, 생각하는 모델이면 토큰을 생각에 다 써 버릴 수 있어 넉넉히 준다)이 오류이거나 JSON 을 못 주면
+// 기본 라마(LoRA 없음)로 한 번 더 묻는다. 둘 다 안 되면 빈 글을 돌려주고 /calc 는 none 으로 간다(화면이 평소 답으로 감).
+// 총 시간은 화면 기다림(22초) 안에 들어가야 해서 12초 + 8초.
+const CALC_TOKENS = 1500;
+async function calcPlanText(env, prompt) {
+  const seats = [{ model: String(env.CALC_MODEL || CALC_MODEL_DEFAULT), ms: 12000 }, { model: CHAT_BASE, ms: 8000 }];
+  for (let i = 0; i < seats.length; i++) {
+    const seat = seats[i];
+    try {
+      const input = { messages: [{ role: 'system', content: CALC_SYSTEM }, { role: 'user', content: prompt }], max_tokens: CALC_TOKENS };
+      const out = seat.model === CHAT_BASE ? await runLlama(env, seat.model, input, seat.ms) : await withTimeout(Promise.resolve(env.AI.run(seat.model, input)), seat.ms);
+      const text = aiText(out);
+      if (readPlan(text)) { if (i) console.log(JSON.stringify({ calc: 'fallback', seat: i })); return text; }
+      console.log(JSON.stringify({ calc: 'noplan', seat: i, len: text.length }));
+    } catch (e) { console.log(JSON.stringify({ calc: 'aifail', seat: i, code: errCode(e), msg: errMsg(e) })); }
+  }
+  return '';
+}
 export async function calcAnswer(env, q, deps) {
   const lang = calcLang(q);
   if (!lang || !numericIntent(q)) return { status: 'none' };
   const all = await (deps && deps.tables ? deps.tables(q) : calcTables(env, q));
-  const ranked = all.map((t) => ({ t, s: scoreTable(q, t) })).filter((x) => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.t);
-  if (!ranked.length) return { status: 'none' };
-  const text = await (deps && deps.plan ? deps.plan(planPrompt(q, ranked)) : askAi(env, { model: String(env.CALC_MODEL || CALC_MODEL_DEFAULT), ms: 20000 }, planPrompt(q, ranked), CALC_SYSTEM));
+  const ranked = all.map((t) => ({ t, s: scoreTable(q, t) + (t.game && CALC_GAMES[t.game] && CALC_GAMES[t.game].test(q) ? 1 : 0) })).filter((x) => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.t);
+  if (!ranked.length) return { status: 'none', why: 'tables' };
+  const text = await (deps && deps.plan ? deps.plan(planPrompt(q, ranked)) : calcPlanText(env, planPrompt(q, ranked)));
   const plan = cleanPlan(readPlan(text), ranked);
-  if (!plan) return { status: 'none' };
+  if (!plan) return { status: 'none', why: text ? 'plan' : 'ai' };
   let res = null; try { res = compute(plan, ranked, q, lang); } catch (e) { res = null; }
-  return res ? { status: res.status, lead: res.lead, card: res.card, op: plan.op } : { status: 'none' };
+  return res ? { status: res.status, lead: res.lead, card: res.card, op: plan.op } : { status: 'none', why: 'compute' };
 }
 async function calcApi(req, env) {
   if (String(env.CALC_MODE || '').toLowerCase() === 'off') return reply(req, { status: 'none' });
@@ -1013,7 +1031,7 @@ async function calcApi(req, env) {
   const t0 = Date.now();
   try {
     const out = await calcAnswer(env, q);
-    console.log(JSON.stringify({ calc: out.status, op: out.op || '', ms: Date.now() - t0 }));   // 질문 글은 남기지 않는다
+    console.log(JSON.stringify({ calc: out.status, op: out.op || '', why: out.why || '', ms: Date.now() - t0 }));   // 질문 글은 남기지 않는다
     return reply(req, { status: out.status, lead: out.lead, card: out.card });
   } catch (e) { console.log(JSON.stringify({ calc: 'fail', code: errCode(e), msg: errMsg(e), ms: Date.now() - t0 })); return reply(req, { status: 'none' }); }   // 계산이 안 되면 화면이 평소 답으로 간다
 }
