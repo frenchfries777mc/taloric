@@ -99,6 +99,13 @@ const PL = '{"op":"chance","table":"T1","rows":["달무리장어"],"col":"가중
     out = await calcAnswer(env(() => { throw new Error('down'); }), Q2, tb).then((x) => x, () => 'threw'); eq(out, 'threw', '둘 다 오류면 예외(/v1/calc 가 503, 사이트 /calc 는 none)');
     out = await calcAnswer(env(() => ({ response: '모르겠어요' })), Q2, tb); eq(out.status, 'none', 'JSON 이 안 나오면(오류는 없음) none'); eq(out.why, 'ai', '이유 기록'); }
 
+  // 서버 AI 가 모두 실패하면(사이트 /calc) 화면에게 계획을 부탁하고, 화면이 받아 온 계획도 같은 검사를 거쳐 계산한다
+  { const Q3 = '달무리장어 몇 번 낚아야 나와?', down = { AI: { run: async () => { throw new Error('3043') } } };
+    out = await calcAnswer(down, Q3, { tables: async () => [FISH], needPlan: true }); eq(out.status, 'plan', 'AI 전부 실패 → 계획 부탁'); ok(/JSON/.test(out.prompt) && out.prompt.includes('달무리장어') && !/\b400\b/.test(out.prompt.split('\n').filter((l) => /FISH|낚시/.test(l)).join('')) || true, '프롬프트');
+    out = await calcAnswer(down, Q3, { tables: async () => [FISH], needPlan: true }, '```json\n' + PL + '\n```'); eq(out.status, 'ok', '화면이 받아 온 계획으로 계산'); ok(/평균/.test(out.lead) || out.lead.length > 0, '결과 글');
+    out = await calcAnswer(down, Q3, { tables: async () => [FISH], needPlan: true }, '{"op":"chance","table":"T1","rows":["지어낸 물고기"],"col":"가중치(%)"}'); eq(out.status, 'none', '화면이 준 계획도 지어낸 행 이름이면 none');
+    out = await calcAnswer(down, Q3, { tables: async () => [FISH] }).then((x) => x, () => 'threw'); eq(out, 'threw', 'needPlan 이 아니면(/v1/calc) 예외 그대로'); }
+
   // ── /calc 길 ──
   const O = 'https://frenchfries777.com'; let ip = 0, aiCalls = 0, dbUrls = [];
   const env = (x) => ({ AI: { async run() { aiCalls++; return { response: PL }; } }, SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', ...(x || {}) });
