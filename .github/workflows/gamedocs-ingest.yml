@@ -18,6 +18,10 @@ on:
         description: '넣은 뒤 크기가 계획 상한(70%)을 넘어도 진행(크기를 보고 따로 승인했을 때만)'
         type: boolean
         default: false
+      refresh:
+        description: '새로 고침: 바뀐 글만 다시 임베딩해 덮어쓰고, 계획에 없는 같은 게임의 옛 글은 지운다(개정판 교체용)'
+        type: boolean
+        default: false
       max_docs:
         description: '시험용: 이번에 넣을 문서 수 제한(0이면 전부)'
         default: '0'
@@ -54,8 +58,10 @@ jobs:
           IN_DRY: ${{ inputs.dry_run }}
           IN_OVER: ${{ inputs.over_cap }}
           IN_MAX: ${{ inputs.max_docs }}
+          IN_REFRESH: ${{ inputs.refresh }}
         run: |
           args=(--plan planbranch/plan/plan.json --approve "$IN_HASH" --max-docs "$IN_MAX")
           if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
           if [ "$IN_OVER" = "true" ]; then args+=(--over-cap); fi
+          if [ "$IN_REFRESH" = "true" ]; then args+=(--refresh); fi
           node knowledge/gamedocs/ingest.js "${args[@]}"
