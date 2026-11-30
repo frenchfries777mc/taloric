@@ -112,13 +112,15 @@ r = await call('/search', { e: env }); ok(r.s === 405, '검색 경로는 그대�
   r = await call('/admin/lora-compare', { e: aiEnv, method: 'POST', body: {} }); ok(r.s === 401, '로그인 없으면 401');
   r = await call('/admin/lora-compare', { tok: 'other.bbbbbbbbbbbbbbbbbbbbbbbb', e: aiEnv, method: 'POST', body: {} }); ok(r.s === 404 && calls.length === 0, '일반 사용자는 404, AI 도 안 부름');
   r = await call('/admin/lora-compare', { tok: T, e: aiEnv }); ok(r.s === 405, 'GET 은 405');
+  r = await call('/admin/llama-agree', { tok: 'other.bbbbbbbbbbbbbbbbbbbbbbbb', e: aiEnv, method: 'POST', body: {} }); ok(r.s === 404, '라이선스 동의 경로: 일반 사용자는 404');
+  calls = []; r = await call('/admin/llama-agree', { tok: T, e: aiEnv, method: 'POST', body: {} }); ok(r.s === 200 && r.j.ok === true && calls.length === 1 && calls[0].inp.prompt === 'agree', '관리자는 agree 를 한 번 보낼 수 있다'); calls = [];
   r = await call('/admin/lora-compare', { tok: T, method: 'POST', body: {} }); ok(r.s === 503, 'AI 바인딩이 없으면 503');
   r = await call('/admin/lora-compare', { tok: T, e: aiEnv, method: 'POST', body: { loras: ['taloric-v1', 'taloric-v2', 'taloric-v2', 'bad name!', '../x', 'a', 'x1', 'x2', 'x3'], mode: 'train', from: 0, to: 99 } });
   ok(r.s === 200 && r.j.loras.join() === 'taloric-v1,taloric-v2,x1' && r.j.rows.length === 10 && r.j.to === 10 && r.j.total === 25, '이름은 모양 검사·중복 제거·3개까지, 한 번에 질문 10개');
   ok(calls.length === 30 && calls.every((c) => c.m === '@cf/meta/llama-3.2-11b-vision-instruct'), '한 요청의 AI 호출은 30번 이하(외부 호출 한도 안)');
   const a1 = r.j.rows[0].per; ok(a1['taloric-v2'].pass === true && a1['taloric-v1'].pass === false && a1['taloric-v1'].why.includes('출처'), 'LoRA 마다 따로 채점');
   calls = []; r = await call('/admin/lora-compare', { tok: T, e: aiEnv, method: 'POST', body: { loras: ['taloric-v9'], mode: 'panel', from: 20 } });
-  ok(r.s === 200 && r.j.rows.length === 5 && r.j.rows[0].per['taloric-v9'].err === 'limit' && r.j.rows[0].per['taloric-v9'].pass === false && !r.text.includes('3040'), '한 LoRA 가 실패해도 나머지는 돌고 오류 본문은 안 샌다');
+  ok(r.s === 200 && r.j.rows.length === 5 && r.j.rows[0].per['taloric-v9'].err === 'limit' && r.j.rows[0].per['taloric-v9'].pass === false && r.j.rows[0].per['taloric-v9'].why.includes('3040') && r.j.rows[0].per['taloric-v9'].why.length < 170, '한 LoRA 가 실패해도 나머지는 돌고, 관리자에게는 오류 문구가 짧게 보인다');
   calls = []; r = await call('/admin/lora-compare', { tok: T, e: { ...aiEnv, TALORIC_LORA: 'taloric-v2' }, method: 'POST', body: { from: 24 } });
   ok(r.j.loras.join() === 'taloric-v2' && r.j.rows.length === 1, 'LoRA 를 안 주면 TALORIC_LORA');
 }
