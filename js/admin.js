@@ -142,6 +142,7 @@
   var overview = function () { return call('/admin/overview').then(function (j) { return j && j.admin === true ? j : null; }); };
   var insights = function () { return call('/admin/feedback').then(function (j) { return j && j.admin === true ? j : null; }); };
   var compareCall = function (loras, mode, from) { return call('/admin/lora-compare', { loras: loras, mode: mode, from: from }, 60000).then(function (j) { return j && j.admin === true ? j : null; }); };
+  var probeCall = function (loras) { return call('/admin/lora-probe', { loras: loras }, 60000).then(function (j) { return j && j.admin === true ? j : null; }); };
   var decide = function (key, status, topic) { return call('/admin/gaps', { key: key, status: status, topic: topic || '' }); };
 
   // ---- 설정 창 탭 ----
@@ -206,10 +207,19 @@
       var cmpBusy = false, cmpOut = null;
       function drawCompare() {
         body.appendChild(el('h5', null, '모델 비교 (taloric LoRA)'));
-        body.appendChild(el('p', 'adm-at', '같은 질문 25개를 LoRA 이름마다 물어 자동으로 채점해요. 사용자 질문이나 기억은 쓰지 않아요. 1~2분 걸려요.'));
+        body.appendChild(el('p', 'adm-at', '같은 질문 25개를 LoRA 이름마다 물어 자동으로 채점해요. 이름에 base 를 넣으면 LoRA 없이 베이스 모델만 물어요. 사용자 질문이나 기억은 쓰지 않아요. 1~2분 걸려요.'));
         var inp = el('input'); inp.type = 'text'; inp.value = store(PREF + '.cmp') || 'taloric-v1, taloric-v2'; inp.setAttribute('aria-label', 'LoRA 이름(쉼표로 구분)');
         var go = el('button', 'btn', cmpBusy ? '비교하는 중…' : '비교 실행'); go.type = 'button'; go.disabled = cmpBusy;
         var pre = el('pre', 'adm-pre', cmpOut || '');
+        var dg = el('button', 'btn', '라마 진단'); dg.type = 'button'; dg.disabled = cmpBusy;
+        dg.onclick = function () {
+          dg.disabled = true; dg.textContent = '진단하는 중…';
+          probeCall((inp.value || '').split(/[\s,]+/).filter(Boolean).slice(0, 2)).then(function (j) {
+            dg.disabled = false; dg.textContent = '라마 진단';
+            cmpOut = j ? '== 라마 진단 (LoRA 없음 base 와 LoRA, 글틀 chat/raw)\n' + (j.rows || []).map(function (r) { return r.lora + ' ' + r.shape + ' | ' + (r.ok ? '성공 ' + r.ms + 'ms | ' + String(r.text).replace(/\s+/g, ' ') : '실패 ' + r.code + ' | ' + r.msg); }).join('\n') : '진단을 불러오지 못했어요.';
+            if (lastD) draw(lastD);
+          });
+        };
         go.onclick = function () {
           var loras = (inp.value || '').split(/[\s,]+/).filter(Boolean).slice(0, 3); if (!loras.length) return;
           store(PREF + '.cmp', loras.join(', ')); cmpBusy = true; cmpOut = '';
@@ -226,7 +236,7 @@
           })();
           go.disabled = true; go.textContent = '비교하는 중…';
         };
-        var w = el('div', 'adm-bar'); w.appendChild(inp); w.appendChild(go); body.appendChild(w); body.appendChild(pre);
+        var w = el('div', 'adm-bar'); w.appendChild(inp); w.appendChild(go); w.appendChild(dg); body.appendChild(w); body.appendChild(pre);
         if (cmpOut) { var cp = el('button', 'btn', '결과 복사'); cp.type = 'button'; cp.onclick = function () { try { root.navigator.clipboard.writeText(cmpOut); cp.textContent = '복사했어요'; } catch (e) { cp.textContent = '글을 직접 선택해 복사해 주세요'; } }; body.appendChild(cp); }
       }
       var lastD = null;
