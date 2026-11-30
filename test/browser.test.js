@@ -348,9 +348,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForFunction(() => document.querySelector('.msg.bot .spr[role="img"]'), null, { timeout: 3000 }).catch(() => {});
   const face = await page.evaluate(() => { const m = document.querySelector('.msg.bot[data-face]'), s = m && m.querySelector('.spr'); return m ? { f: m.getAttribute('data-face'), role: s.getAttribute('role'), label: s.getAttribute('aria-label') } : null; });
   ok(face && face.f === faceMap[bdg] && face.role === 'img' && face.label === '표정: ' + bdg, '신뢰도 ' + bdg + ' → 캐릭터 표정: ' + JSON.stringify(face));
-  await page.evaluate(() => localStorage.setItem('taloric.v1.evface', '0'));
-  await page.waitForFunction(() => !document.querySelector('.msg.bot .spr[role="img"]'), null, { timeout: 3000 });
-  ok(true, '표정 스위치를 끄면 기본 표정으로'); await page.evaluate(() => localStorage.removeItem('taloric.v1.evface'));
+  await page.evaluate(() => localStorage.setItem('taloric.v1.evface', '0'));   // 예전 꺼짐 값이 남아 있어도 표정은 그대로
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !!document.querySelector('.msg.bot .spr[role="img"]')) && await page.locator('#faceSw').count() === 0, '표정은 항상 켜짐(스위치 없음, 예전 꺼짐 값 무시)');
+  await page.evaluate(() => localStorage.removeItem('taloric.v1.evface'));
+  const avw = await page.evaluate(() => Math.round(document.querySelector('.msg.bot .spr').getBoundingClientRect().width));
+  ok(avw >= 44 && avw <= 47, '캐릭터는 1.4배(약 45px): ' + avw);
   const keepEv = await page.evaluate(() => localStorage.getItem('taloric.v1.convos'));
   ok(keepEv.includes('"evidence"') && keepEv.includes('"state":"ok"') && !keepEv.includes('[자료]'), '근거도 저장함');
 
