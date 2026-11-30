@@ -90,4 +90,22 @@ function png(file) {
   }
   ok(bad === 0, st + ' ' + size + ' PNG 가 도트 그림과 같음');
 }));
+
+// 기다림 글자(- \ | /)를 캐릭터 안에 그린다: 생각 중과 스킬 의상은 가운데 화면, 검색 중은 돋보기 렌즈 안
+const F4 = ['-', '\\', '|', '/'];
+const rects = (svg) => (svg.match(/<rect x="(\d+)" y="(\d+)"/g) || []).map((m) => m.match(/\d+/g).map(Number));
+['think', 'guide', 'quiz', 'sum'].forEach((st) => {
+  ok(S.SPIN[st] === 'screen', st + ': 화면에 글자');
+  const hole = S.svgInner(st, '0', true);
+  ok(rects(hole).every(([x, y]) => !(x >= 6 && x <= 9 && y >= 6 && y <= 9)), st + ': 글자 자리의 스마일과 옛 글자는 비움');
+  F4.forEach((f) => { const r = rects(S.glyphSvg(st, '0', f)); ok(r.length >= 7 && r.every(([x, y]) => x >= 6 && x <= 9 && y >= 6 && y <= 9), st + ': ' + f + ' 는 화면 안'); });
+});
+ok(new Set(F4.map((f) => S.glyphSvg('think', '0', f))).size === 4, '글자 4개는 서로 다른 모양');
+for (let v = 0; v < 4; v++) F4.forEach((f) => {
+  const g = S.grid('search', String(v));
+  const r = rects(S.glyphSvg('search', String(v), f));
+  ok(r.length === 3 && r.every(([x, y]) => 'dbJaeH.'.indexOf(g[y][x]) >= 0 && g[y][x] !== 'H' && g[y][x] !== '.'), '검색 중 ' + v + ': ' + f + ' 는 렌즈 안');
+});
+ok(S.glyphSvg('idle', '0', '-') === '' && S.glyphSvg('code', '0', '-') === '' && S.glyphSvg('think', '0', 'x') === '', '자리가 없는 상태나 모르는 글자는 그리지 않음');
+ok(S.svgInner('search', '1', true) === S.svgInner('search', '1'), '검색 중은 렌즈를 가리지 않게 그림은 그대로');
 console.log('sprite: ' + n + ' ok');

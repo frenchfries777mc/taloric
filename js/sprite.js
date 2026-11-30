@@ -3,6 +3,7 @@
 //   idle(기본: 가끔 깜빡), wait(대기: 가운데 커서가 깜빡), unknown(모르겠어요: 눈이 짝짝이, 머리 위 ?)
 //   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 돋보기), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표), morning·night(첫 화면 시간대 인사: 2프레임), ding(새 알림이 오면 손 흔들기: 2프레임), guide·quiz·sum(스킬 의상: 2프레임), celebrate(판 복기에서 이겼을 때: 웅크렸다 뛰며 만세와 색종이, 3프레임), m-haiku·m-gemini·m-gemma·m-taloric(AI 회의 자리: 몸 색과 모자가 다름, 끝에 -t 를 붙이면 말하는 모습)
 //   답 신뢰도 표정(근거 보기의 신뢰도와 같은 값): happy(근거 충분: 웃는 눈과 웃는 화면), tilt(일부 추측: 눈 높이가 달라 갸웃, 비스듬한 화면), shy(모름: 눈을 내리깔고 볼이 붉음)
+//   답을 기다리는 동안(말풍선이 .typing)에는 말풍선의 - \ | / 와 같은 글자가 같은 박자로 캐릭터 화면(생각 중·스킬 의상)이나 돋보기 렌즈(검색 중) 안에서 돈다(js/spinner.js 가 글리프를 넘겨 준다).
 // 말풍선 옆 작은 아바타로 쓰고, 상태는 mount 에 넘긴 함수가 돌려준다(말풍선 상태가 바뀌면 다음 틱에 표정이 바뀐다).
 (function (root) {
   var FR = (typeof module === 'object' && module.exports) ? require('./sprite-frames.js') : (root.TaloricSpriteFrames || { COL: {}, TICKS: {}, STILL: {}, FRAMES: {} });
@@ -22,6 +23,12 @@
   var MS = 140;
   var TILT = [[6, 9], [7, 8], [8, 8], [9, 7]];
   var WAVE = [[6, 8], [7, 9], [8, 8], [9, 9]];
+
+  // 기다리는 글자 - \ | / 를 캐릭터 안에 그린다. screen: 가운데 화면 4x4 칸(6~9열, 6~9행)의 스마일·생각 글자를 비우고 그 자리에, lens: 돋보기 렌즈 3x3 칸에 프레임마다 따라가며.
+  var SPIN = { think: 'screen', guide: 'screen', quiz: 'screen', sum: 'screen', search: 'lens' };
+  var LENS = { search: [[2, 5], [5, 5], [8, 5], [5, 5]] };   // search 프레임 0~3 의 렌즈 안쪽 왼쪽 위 칸
+  var G4 = { '-': [[6, 7], [7, 7], [8, 7], [9, 7], [6, 8], [7, 8], [8, 8], [9, 8]], '\\': [[6, 6], [6, 7], [7, 7], [7, 8], [8, 8], [8, 9], [9, 9]], '|': [[7, 6], [8, 6], [7, 7], [8, 7], [7, 8], [8, 8], [7, 9], [8, 9]], '/': [[9, 6], [8, 7], [9, 7], [7, 8], [8, 8], [6, 9], [7, 9]] };
+  var G3 = { '-': [[0, 1], [1, 1], [2, 1]], '\\': [[0, 0], [1, 1], [2, 2]], '|': [[1, 0], [1, 1], [1, 2]], '/': [[2, 0], [1, 1], [0, 2]] };
 
   function okState(s) { return STATES.indexOf(s) >= 0 || FR.FRAMES[s] ? s : 'idle'; }   // 회의 자리(m-haiku 등)처럼 그림 파일에만 있는 상태도 받는다
 
@@ -69,8 +76,14 @@
     return g.map(function (r) { return r.join(''); });
   }
 
-  function svgInner(state, v) {
+  // 도는 글자 칸을 비운 그림(스마일과 baked 글자는 지운다)
+  function clearHole(g) {
+    return g.map(function (r, y) { return y >= 6 && y <= 9 ? r.slice(0, 6) + '....' + r.slice(10) : r; });
+  }
+
+  function svgInner(state, v, hole) {
     var g = grid(state, v), s = '';
+    if (hole && SPIN[okState(state)] === 'screen') g = clearHole(g);
     for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
       var c = g[y].charAt(x);
       if (c !== '.') s += '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + COL[c] + '"/>';
@@ -78,17 +91,33 @@
     return s;
   }
 
+  // 도는 글자 한 장(점 목록 → rect). f 는 - \ | / 중 하나. 이 상태에 글자 자리가 없으면 빈 글자열.
+  function glyphSvg(state, v, f) {
+    state = okState(state);
+    var kind = SPIN[state], pts, col, o = [0, 0];
+    if (kind === 'screen') { pts = G4[f]; col = COL.B; }
+    else if (kind === 'lens') { pts = G3[f]; col = COL.L; o = LENS[state][Number(v) || 0] || LENS[state][0]; }
+    if (!pts) return '';
+    return pts.map(function (p) { return '<rect x="' + (p[0] + o[0]) + '" y="' + (p[1] + o[1]) + '" width="1.02" height="1.02" fill="' + col + '"/>'; }).join('');
+  }
+
   var cache = {};
-  function inner(state, v) { var k = state + ':' + v; return cache[k] || (cache[k] = svgInner(state, v)); }
+  function inner(state, v, hole) { var k = state + ':' + v + (hole ? 'g' : ''); return cache[k] || (cache[k] = svgInner(state, v, hole)); }
 
   // ---- 화면에 붙이기(브라우저에서만) ----
   var list = [], frameNo = 0, timer = null, reduce = false;
 
+  function typingNow(el) { var p = el.parentNode; return !!(p && p.classList && p.classList.contains('typing')); }
+
   function paint(s) {
-    var st = okState(s.get()), v = variant(st, frameNo, reduce), key = st + ':' + v;
+    var st = okState(s.get()), v = variant(st, frameNo, reduce);
+    if (s.gl && !typingNow(s.el)) s.gl = '';   // 기다림이 끝나면 글자도 거둔다
+    var on = !!(s.gl && SPIN[st]), key = st + ':' + v + (on ? 'g' : '');
+    var gl = on ? glyphSvg(st, v, s.gl) : '';
+    if (gl !== s.gk) { s.gk = gl; s.top.innerHTML = gl; }
     if (s.key === key) return;
     s.key = key;
-    s.svg.innerHTML = inner(st, v);
+    s.body.innerHTML = inner(st, v, on);
     var lb = FACE_LABEL[st];
     if (lb) { s.el.setAttribute('role', 'img'); s.el.setAttribute('aria-label', '표정: ' + lb); s.el.title = lb; }
     else if (s.el.hasAttribute('role')) { s.el.removeAttribute('role'); s.el.removeAttribute('aria-label'); s.el.removeAttribute('title'); }
@@ -101,6 +130,11 @@
       q.style.cssText = 'width:' + d + 'px;height:' + d + 'px;font-size:' + Math.round(d * 0.72) + 'px';
       s.el.appendChild(q);
     } else if (st !== 'unknown' && q) q.remove();
+  }
+
+  // 말풍선의 기다림 글자(- \ | /)와 같은 글자를 el 의 캐릭터 안에 그린다(js/spinner.js 가 박자마다 부른다)
+  function glyph(el, f) {
+    for (var i = 0; i < list.length; i++) if (list[i].el === el) { list[i].gl = f; paint(list[i]); }
   }
 
   function tick() {
@@ -117,8 +151,8 @@
     // data-fluid: 크기와 안쪽 여백을 CSS 가 정한다(빈 화면의 큰 캐릭터)
     var fluid = el.hasAttribute('data-fluid');
     if (!fluid) el.style.padding = Math.max(2, Math.round(px * 1.1)) + 'px';
-    el.innerHTML = '<svg viewBox="0 0 16 16"' + (fluid ? '' : ' width="' + (16 * px) + '" height="' + (16 * px) + '"') + ' shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>';
-    var s = { el: el, svg: el.firstChild, get: get, px: px, key: '' };
+    el.innerHTML = '<svg viewBox="0 0 16 16"' + (fluid ? '' : ' width="' + (16 * px) + '" height="' + (16 * px) + '"') + ' shape-rendering="crispEdges" aria-hidden="true" focusable="false"><g></g><g></g></svg>';
+    var s = { el: el, svg: el.firstChild, body: el.firstChild.firstChild, top: el.firstChild.lastChild, get: get, px: px, key: '', gl: '', gk: '' };
     list.push(s);
     paint(s);
     if (!timer) timer = setInterval(tick, MS);
@@ -127,6 +161,6 @@
 
   function setReduce(r) { reduce = !!r; }
 
-  var api = { STATES: STATES, greeting: greeting, costumeOf: costumeOf, FACE_OF: FACE_OF, FACE_LABEL: FACE_LABEL, COL: COL, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, mount: mount, setReduce: setReduce };
+  var api = { STATES: STATES, greeting: greeting, costumeOf: costumeOf, FACE_OF: FACE_OF, FACE_LABEL: FACE_LABEL, COL: COL, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, glyphSvg: glyphSvg, glyph: glyph, SPIN: SPIN, mount: mount, setReduce: setReduce };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.TaloricSprite = api;
 })(typeof window !== 'undefined' ? window : this);
