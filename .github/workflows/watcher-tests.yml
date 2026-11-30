@@ -36,6 +36,8 @@ jobs:
         run: node test/coach.test.js
       - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
         run: node test/match-review.test.js
+      - name: 사용 안내(docs/help) 시험 (글 나누기, 아직 없는 기능 표시, 새로 고침 넣기)
+        run: node test/helpdocs.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)
