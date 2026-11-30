@@ -18,7 +18,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const out = await page.evaluate(async () => {
     const calls = [], log = {};
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
-    let answerMode = 'ok', answerBody = null;
+    let answerMode = 'ok', answerBody = null, transMode = 'ok', tbody = '';
     const sse = (s) => new Response(s, { status: 200 });
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
@@ -32,7 +32,16 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
         if (answerMode === 'cut') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"' + '가'.repeat(80) + '"}\n\ndata: {"err":"limit"}\n\n'));
         return Promise.reject(new TypeError('offline'));
       }
-      if (url === window.TALORIC_CONFIG.agentUrl) { calls.push('haiku'); return Promise.resolve(sse('data: {"t":"Haiku 답"}\n\ndata: {"done":true}\n')); }
+      if (url === window.TALORIC_CONFIG.agentUrl) {
+        const body = String(o && o.body || '');
+        if (body.indexOf('[번역 전용]') >= 0) {
+          calls.push('translate'); tbody = body;
+          if (transMode === 'fail') return Promise.resolve(new Response(JSON.stringify({ error: 'api' }), { status: 500 }));
+          if (transMode === 'empty') return Promise.resolve(sse('data: {"done":true}\n'));
+          return Promise.resolve(sse('data: {"t":"The ticket is "}\n\ndata: {"t":"4,000 won."}\n\ndata: {"done":true}\n'));
+        }
+        calls.push('haiku'); return Promise.resolve(sse('data: {"t":"Haiku 답"}\n\ndata: {"done":true}\n'));
+      }
       return realFetch(url, o);
     };
     const run = async (mode, msg, extra) => {
@@ -40,7 +49,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       const texts = [], ev = []; let ended = 0;
       const ui = { wait() {}, stream: (t) => texts.push(t), endBubble() { ended++; }, sources() {}, evidence: (f) => ev.push(f.model || null), approve: async () => false, wrote() {} };
       const res = await TaloricAgent.run(Object.assign({ messages: [msg || { role: 'user', text: '입장권 얼마예요?' }], ui, signal: new AbortController().signal }, extra || {}));
-      return { calls: calls.slice(), text: res.text, model: ev[0], texts, body: answerBody };
+      return { calls: calls.slice(), text: res.text, model: ev[0], texts, body: answerBody, tbody };
     };
     const r = {};
     r.ok = await run('ok');
@@ -56,6 +65,14 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     r.skill = await run('ok', null, { skill: { block: '스킬', id: 's' } });
     r.files = await run('ok', { role: 'user', text: '이 사진 뭐야', files: [{ name: 'a.png', kind: 'image' }] });
     r.quote = await run('ok', { role: 'user', text: '이게 뭐야', quote: { text: '고른 글' } });
+    const EN = { role: 'user', text: 'How much is the ticket?' };
+    r.en = await run('ok', EN);
+    transMode = 'fail'; r.enFail = await run('ok', EN);
+    transMode = 'empty'; r.enEmpty = await run('ok', EN);
+    transMode = 'ok';
+    r.enDown = await run('limit', EN);     // 라마가 실패하면 번역 없이 Haiku 가 바로 답한다
+    TaloricAgent._llamaReset();
+    r.ko = await run('ok');
     TALORIC_CONFIG.chatLlama.enabled = false;
     r.off = await run('ok');
     return r;
@@ -73,6 +90,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.files.calls.join() === 'search,haiku', '사진·파일은 Haiku');
   ok(o.quote.calls.join() === 'search,haiku', '고른 글 묻기는 Haiku');
   ok(o.off.calls.join() === 'search,haiku', 'config 로 끄면 Haiku');
+  ok(o.en.calls.join() === 'search,answer,translate' && o.en.text === 'The ticket is 4,000 won.', '한국어가 아니면 Haiku 가 라마 답을 번역한다: ' + JSON.stringify(o.en));
+  ok(o.en.tbody.includes('입장권은 4,000원이에요.') && o.en.tbody.includes('How much is the ticket?') && o.en.tbody.includes('번역'), '번역 요청에 질문과 라마 답이 들어간다');
+  ok(!o.en.texts.some((t) => t.includes('입장권')), '번역 전 라마 원문은 화면에 보이지 않는다: ' + JSON.stringify(o.en.texts));
+  ok(o.enFail.text === '입장권은 4,000원이에요.' && o.enFail.texts[o.enFail.texts.length - 1] === '입장권은 4,000원이에요.', '번역이 실패하면 라마 원문을 낸다');
+  ok(o.enEmpty.text === '입장권은 4,000원이에요.', '번역이 비면 라마 원문을 낸다');
+  ok(o.enDown.calls.join() === 'search,answer,haiku' && o.enDown.text === 'Haiku 답', '라마 실패면 번역 호출 없이 Haiku 가 답한다');
+  ok(o.ko.calls.join() === 'search,answer', '한국어 질문은 번역하지 않는다');
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
   await browser.close(); srv.close();
   console.log('chat-llama: ' + n + ' ok');
