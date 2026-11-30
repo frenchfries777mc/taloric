@@ -32,6 +32,8 @@ jobs:
         run: node test/activity.test.js
       - name: 내 기록 코치 계산 시험 (엘로, 마스터리 점수, 질문 판별, 기록 없음·가정)
         run: node test/coach-calc.test.js
+      - name: 내 순위 비교 시험 (질문 판별, 2명부터 퍼센트, 카드, SQL 지표 목록과 같은지)
+        run: node test/rank-calc.test.js
       - name: 내 기록 코치 화면 쪽 시험 (연동 상태별 안내, 계정 저장 풀기, 연동 마무리)
         run: node test/coach.test.js
       - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
