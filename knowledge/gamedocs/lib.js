@@ -12,6 +12,7 @@ const BASE = 'https://frenchfries777.com/';
 // 파일 이름 → 게임. 같은 이름이 여러 폴더에 있으면 먼저 나온 것만 쓴다(내용이 같은 파일은 지문으로 한 번만).
 const GAMES = {
   'characters-ai.md': { game: 'seumarena', name: '스움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
+  'seumarena-characters-ai.md': { game: 'seumarena', name: '스움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
   'beaconscript-ai-reference-2026-11-29.md': { game: 'beaconscript', name: '비콘스크립트(BeaconScript .bs 모드 언어)', url: BASE + 'games/beaconfall/' },
   'beaconfall-balance.md': { game: 'beaconfall', name: '비콘폴(Beaconfall)', url: BASE + 'games/beaconfall/' },
   'crownenvoy-guide.md': { game: 'crownenvoy', name: '크라운 엔보이(Crown Envoy)', url: BASE + 'games/crownenvoy/' },

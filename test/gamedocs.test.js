@@ -61,5 +61,28 @@ const mkDeps = (o) => { const up = []; return { up, deps: { existing: new Set(),
     const bad = JSON.parse(JSON.stringify(p)); bad.items[0].text += '!'; assert.ok(/맞지 않아요/.test((await I.ingest(bad, a.deps, { approve: p.hash })).aborted));
     const b = mkDeps({ dbBytes: async () => 430 * MB }); assert.ok(/85%/.test((await I.ingest(p, b.deps, { approve: p.hash })).aborted)); assert.strictEqual(b.up.length, 0);
   });
+  await t('refresh: only changed docs re-embedded, old docs of the same game removed, other games untouched', async () => {
+    const p = await plan(); const stick = p.items.filter((x) => x.source === 'stickseum');
+    const hashes = new Map(p.items.map((x) => [x.id, I.docHash(x.id, x.title, x.text)]));
+    hashes.set('gamesrc/stickseum/옛-글', 'old'); hashes.set('gamesrc/otherg/a', 'z'); hashes.set('gamesrc/otherg/b', 'z');
+    const changed = p.items.find((x) => x.source === 'isleport'); hashes.set(changed.id, 'stale');
+    const removed = []; const { deps, up } = mkDeps({ hashes, existing: new Set(), remove: async (ids) => { removed.push(...ids); return ids.length; } });
+    const s = await I.ingest(p, deps, { approve: p.hash, refresh: true });
+    assert.ok(!s.aborted, s.aborted); assert.deepStrictEqual(up.map((x) => x.d.id), [changed.id]); assert.strictEqual(s.updated, 1);
+    assert.deepStrictEqual(removed, ['gamesrc/stickseum/옛-글']); assert.strictEqual(s.removed, 1);
+    assert.ok(stick.length >= 0 && !removed.some((x) => x.startsWith('gamesrc/otherg')));
+    assert.ok(/바뀐 글 1/.test(I.summaryMd(s, p.hash, 'x')));
+  });
+  await t('refresh: dry run and errors do not delete; mass delete is refused', async () => {
+    const p = await plan(); const hashes = new Map(p.items.map((x) => [x.id, I.docHash(x.id, x.title, x.text)])); hashes.set('gamesrc/stickseum/옛-글', 'old');
+    const rm = []; const a = mkDeps({ hashes, remove: async (ids) => rm.push(...ids) });
+    await I.ingest(p, a.deps, { approve: p.hash, refresh: true, dryRun: true }); assert.strictEqual(rm.length, 0);
+    hashes.set(p.items[0].id, 'stale'); const c = mkDeps({ hashes, remove: async (ids) => rm.push(...ids), upsert: async () => { throw new Error('boom'); } });
+    await I.ingest(p, c.deps, { approve: p.hash, refresh: true }); assert.strictEqual(rm.length, 0);
+    const big = new Map(); for (let i = 0; i < 10; i++) big.set('gamesrc/stickseum/old' + i, 'x'); p.items.filter((x) => x.source === 'stickseum').forEach((x) => big.set(x.id, I.docHash(x.id, x.title, x.text)));
+    const q = { ...p, items: p.items.filter((x) => x.source === 'stickseum') }; q.hash = L.planHash(q.items, 500);
+    const d = mkDeps({ hashes: big, remove: async (ids) => rm.push(...ids) }); const sd = await I.ingest(q, d.deps, { approve: q.hash, refresh: true });
+    assert.ok(/너무 많아서/.test(sd.aborted) && rm.length === 0);
+  });
   console.log('gamedocs: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
