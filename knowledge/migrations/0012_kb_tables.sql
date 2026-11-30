@@ -19,7 +19,8 @@ alter table public.kb_tables enable row level security;
 revoke all on public.kb_tables from public, anon, authenticated;
 grant all on public.kb_tables to service_role;
 
--- 글 하나의 표를 맞춰 넣는다(같은 idx 는 덮어쓰고, 새 목록에 없는 뒤쪽 idx 만 지운다). 넣은 표 수를 돌려준다.
+-- 글 하나의 표를 맞춰 넣는다(같은 idx 는 덮어쓴다). 넣은 표 수를 돌려준다.
+-- 글에서 표가 줄어 뒤쪽 idx 가 남는 경우의 정리는 이 함수가 아니라 로더(knowledge/lib/supabase.js setTables)가 REST 로 한다.
 create or replace function public.kb_tables_set(p_doc text, p_tables jsonb)
 returns int
 language plpgsql
@@ -36,7 +37,6 @@ begin
   on conflict (doc_id, idx) do update set
     game = excluded.game, heading = excluded.heading, caption = excluded.caption, notes = excluded.notes,
     cols = excluded.cols, rows = excluded.rows, total_hint = excluded.total_hint;
-  delete from kb_tables where doc_id = p_doc and idx >= n;
   return n;
 end;
 $$;
