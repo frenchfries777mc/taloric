@@ -14,15 +14,14 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9가-힣]+/g, '-').r
 function fromFile(file) {
   const raw = fs.readFileSync(file, 'utf8');
   const base = slug(path.basename(file).replace(/\.md$/i, ''));
-  const h1 = (/^#\s+(.+)$/m.exec(raw) || [])[1] || 'Taloric 사용 안내';
-  const items = []; const used = new Set();
+    const items = []; const used = new Set();
   G.sections(raw, 2).slice(1).forEach((s) => {
     const text = s.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
     if (text.length < MINDOC || !s.title) return;
     let id = 'help/' + base + '/' + slug(s.title), n = 2; const b = id;
     while (used.has(id)) id = b + '-' + (n++);
     used.add(id);
-    items.push({ id, title: h1.replace(/^Taloric 사용 안내:\s*/, 'Taloric 사용 안내: ') + ' › ' + s.title, url: URL, text, license: LICENSE, source: 'help', topic: base });
+    items.push({ id, title: 'Taloric 사용 안내: ' + s.title, url: URL, text, license: LICENSE, source: 'help', topic: base });
   });
   return items;
 }
