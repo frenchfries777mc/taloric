@@ -257,6 +257,12 @@
     var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] }, pj = opts.project || null;   // pj: 프로젝트 맥락(js/projects.js forConv). 지침과 자료 글, 위키·기억을 쓸지
     // "내 브라우저에서 실행"(실험)이 켜져 있으면 답은 이 기기의 작은 모델이 만든다. 폴더 도구와 사진이 필요한 요청은 서버 AI 가 맡는다.
     var LM = window.TaloricLocal, local = !!(LM && LM.wanted() && K && K.enabled() && !F.connected() && last && !(last.files && last.files.length));
+    // 복습 퀴즈 채점: 직전 퀴즈 말풍선에 정답표가 저장돼 있으면 사용자의 답은 모델이 아니라 코드(js/quiz.js)가 채점한다. 답하지 않은 문제는 "아직 답을 안 주셨어요"만 쓴다.
+    var QZ = window.TaloricQuiz;
+    if (QZ && ui.quiz && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote) {
+      var gq = QZ.grade(opts.messages, String(last.text || ''));
+      if (gq) { ui.stream(gq.text); ui.quiz(gq.quiz); ui.endBubble(); return { text: gq.text, steps: 1 }; }
+    }
     // 내 기록 코치: "실버까지 몇 판 남았어?" 같은 질문은 연동한 내 Stickseum 기록으로 코드가 계산한다(js/coach.js). AI 도 지식 검색도 거치지 않는다.
     var CO = window.TaloricCoach;
     if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && CO.wants(String(last.text || ''))) {
@@ -285,6 +291,17 @@
       }
       if (ctx.cancelled) throw agentError('stop');
       if (cr && cr.card) { ui.stream(cr.lead); if (ui.calc) ui.calc(cr.card); ui.endBubble(); return { text: cr.lead, steps: 1 }; }
+    }
+    // 복습 퀴즈 만들기: 모델은 문제 후보만 만들고, 근거 문장과 정답이 자료에 있는지는 코드가 확인한다(자료로 확인된 문제만 나가고 정답표가 저장된다). 못 만들면 지어내지 않고 범위를 되묻는다.
+    if (QZ && ui.quiz && opts.skill && QZ.usesQuiz(opts.skill) && last && last.role !== 'bot') {
+      if (ui.skillUsed) ui.skillUsed(opts.skill);
+      var made = await QZ.make({ text: String(last.text || ''), quote: last.quote, att: last.att, found: found }, function (p) {
+        return realTransport([{ role: 'user', content: p }], function () {}, opts.signal).then(function (r) { return String((r && r.text) || ''); });
+      });
+      if (ctx.cancelled) throw agentError('stop');
+      if (made.quiz && found.sources && found.sources.length && ui.sources) ui.sources(found.sources);
+      ui.stream(made.text); if (made.quiz) ui.quiz(made.quiz); ui.endBubble();
+      return { text: made.text, steps: 1 };
     }
     if (opts.skill && ui.skillUsed) ui.skillUsed(opts.skill);   // 스킬을 썼다는 걸 답 밑에 보여 주도록 알린다(js/skills.js plan)
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
