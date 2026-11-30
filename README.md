@@ -214,9 +214,18 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 4. Worker 코드(`worker/knowledge/worker.js`)를 다시 올린다(대시보드에 붙여 넣기 또는 `wrangler deploy`).
 5. 사이트에서 로그아웃 후 다시 로그인 → 설정 > 관리자 탭 > 스위치 켜기.
 
+## API 키 (내 앱에서 Taloric 부르기)
+
+로그인한 사용자가 설정 > 계정의 「API 키」(`api.html`)에서 키를 만들어 자기 앱·스크립트에서 서고 답변을 부른다. 키는 한 사람 3개까지, 만들 때 만료(7일/30일/90일/없음)를 고르고, 원문은 만든 직후 한 번만 보인다. 표(`taloric_api_keys`)에는 SHA-256 해시와 앞 9글자만 둔다.
+
+- **한도는 자동**이다(사용자가 정하지 않는다): 사람 단위로 하루 최소 20회·분당 5회는 늘 보장하고, 오늘 API 전체 사용이 적으면 최대 60회·15회까지 올라간다. 전체 하루 상한(2000회)에 닿으면 `503 busy`. 관리자(`taloric_admins`)는 제한 없다. 값은 Worker 변수 `API_DAY_MIN`, `API_DAY_MAX`, `API_MIN_MIN`, `API_MIN_MAX`, `API_TOTAL_DAY` 로 바꿀 수 있다(설정 화면 스위치는 없다). 날짜는 한국 시간 00:00 에 바뀐다.
+- **요청**: `POST /v1/ask` `{"q":"…"}` + `Authorization: Bearer tlrc_…` → `{answer, sources, usage}`. `GET /v1/usage`. 자료가 없으면 모델을 부르지 않고 세지도 않는다. 오류는 `bad_request`(400), `invalid_key`(401), `rate_limited`·`daily_limit`(429, `Retry-After`), `busy`(503). 한도 헤더 `X-RateLimit-Limit`, `X-RateLimit-Remaining`.
+- **서버**: 지식 Worker 의 `/apikeys`(관리, 로그인 토큰, 사이트에서만)와 `/v1/*`(키로 부르기, 어느 앱에서든). SQL 은 `supabase/migrations/20261130000000_taloric_apikeys.sql` 이고 사장님이 직접 돌릴 일은 없다(코디네이터가 적용).
+- **시험**: `node worker/knowledge/apikey.test.mjs`, `node test/api-page.test.js`, SQL 은 `supabase/tests/apikeys.test.sql`(auth_stub 와 마이그레이션을 먼저 넣고 돌린다).
+
 ## 설정 창
 
-사이드바의 톱니를 누르면 화면 위에 설정 창이 따로 뜬다(폰에서는 전체 화면). 닫기 버튼, Esc, 바깥 누르기로 닫는다. 구역은 화면(테마: 어둡게/밝게/기기 설정 따라, 글자 크기: 작게/보통/크게/아주 크게), 계정, 대화 순서다. 고른 값은 이 브라우저에만 저장된다. 기본은 어둡게·보통이다.
+사이드바의 톱니를 누르면 화면 위에 설정 창이 따로 뜬다(폰에서는 전체 화면). 닫기 버튼, Esc, 바깥 누르기로 닫는다. 탭은 계정이 맨 위고, 처음 열리는 탭은 화면(테마: 어둡게/밝게/기기 설정 따라, 글자 크기: 작게/보통/크게/아주 크게)이다. 고른 값은 이 브라우저에만 저장된다. 기본은 어둡게·보통이다.
 
 - `js/theme.js`: 테마와 글자 크기 저장. `<head>`에서 먼저 실행해 깜빡임을 막는다. html 의 `data-theme`, `data-fs` 속성을 바꾸고 색은 `css/app.css` 의 변수로만 쓴다.
 - `js/settings.js`: 창 열고 닫기, Tab 가두기, 스크롤 잠금. 다른 기능은 `TaloricSettings.addSection('제목')` 이 돌려주는 상자에 항목을 넣으면 된다(예: 실험 기능).
