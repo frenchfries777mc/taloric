@@ -10,11 +10,12 @@ const { chunkDoc, embedInputG } = require('../lib/chunk');
 const { scanSecrets } = require('../lib/validate');
 
 const docHash = (id, title, text) => crypto.createHash('sha256').update(JSON.stringify([id, title, text])).digest('hex');
-const scopeOf = (id) => String(id).split('/').slice(0, 2).join('/') + '/';   // 예: gamesrc/stickseum/
+const scopeOf0 = (id) => String(id).split('/').slice(0, 2).join('/') + '/';   // 예: gamesrc/stickseum/
 const MB = 1048576, LIMIT = 500 * MB, PLAN_CAP = 0.70, STOP = 0.85;
 
 async function ingest(plan, deps, opt) {
   const L = deps.lib || L0;   // 같은 흐름을 다른 출처(lib)에도 쓴다
+  const scopeOf = L.scopeOf || scopeOf0;   // 새로 고침 때 "사라진 글"을 가리는 단위(기본: id 앞 두 칸 = 한 게임)
   const sum = { total: plan.items.length, skippedExisting: 0, updated: 0, removed: 0, refresh: !!opt.refresh, added: 0, secret: 0, chunks: 0, errors: [], aborted: null, stopped: null, dryRun: !!opt.dryRun, bytesBefore: 0, bytesAfter: 0, projectedMb: null };
   const chunk = (plan.params && plan.params.chunk) || 500;
   if (!opt.approve || opt.approve !== plan.hash) { sum.aborted = '승인한 지문이 계획의 지문과 달라요'; return sum; }
