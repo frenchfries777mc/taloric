@@ -376,7 +376,7 @@ a.btn { color: inherit; text-decoration: none; display: inline-block; }
 .fc-name { font-size: .875rem; overflow-wrap: anywhere; }
 .fc-meta { font: .6875rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .fc-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.fc-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .75rem; cursor: pointer; }
+.fc-btn { background: none; border: 1px solid var(--green); color: inherit; cursor: pointer; }
 .fc-btn:hover:not([disabled]) { background: rgba(34, 177, 76, .16); }
 .fc-btn[disabled] { opacity: .45; cursor: default; }
 .fc-btn[hidden] { display: none; }
@@ -392,7 +392,7 @@ a.btn { color: inherit; text-decoration: none; display: inline-block; }
 
 /* 근거 보기: 답 아래 접이식 (js/evidence.js). 움직임 없이 바로 펼친다. */
 .evidence { width: min(640px, 100%); margin-top: 8px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
-.ev-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }
+.ev-btn { background: none; border: 1px solid var(--green); color: var(--muted); font: inherit; cursor: pointer; }
 .ev-btn:hover { color: inherit; background: rgba(34, 177, 76, .16); }
 .ev-btn[aria-expanded="true"] { color: var(--lime); border-color: var(--lime); }
 .evidence.none .ev-btn { border-style: dashed; }
@@ -459,11 +459,12 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .rc-code { margin-top: 8px; font-size: .8125rem; color: var(--muted); }
 .rc-code summary { cursor: pointer; }
 .rc-code pre { margin: 6px 0; padding: 8px 10px; max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--pre-bg); color: inherit; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
-.rc-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .75rem; cursor: pointer; }
+.rc-btn { background: none; border: 1px solid var(--green); color: inherit; cursor: pointer; }
 .rc-btn:hover { background: rgba(34, 177, 76, .16); }
 
-.ev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ev-conf { padding: 2px 8px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 8px; color: var(--muted); white-space: nowrap; }
+.ev-row { display: grid; grid-template-columns: repeat(auto-fill, var(--ctl-w)); align-items: center; gap: 6px; }
+.ev-row > .ev-btn { grid-column: span 2; }
+.ev-conf { border: 1px solid var(--green); color: var(--muted); }
 .ev-conf.high { color: var(--lime); border-color: var(--lime); }
 .ev-conf.part { color: var(--warn); border-color: var(--warn); }
 .ev-conf.none { border-style: dashed; }
@@ -495,7 +496,7 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 
 /* AI 회의 모드: 답 아래 버튼, 탭, 종합 (js/panel.js). 근거 보기와 같은 톤 */
 .panel { width: min(640px, 100%); margin-top: 8px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
-.panel-btn { padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }   /* .ev-btn 과 같은 모양, 클래스는 따로(근거 보기 버튼과 섞이지 않게) */
+.panel-btn { background: none; border: 1px solid var(--green); color: var(--muted); font: inherit; cursor: pointer; }   /* .ev-btn 과 같은 모양, 클래스는 따로(근거 보기 버튼과 섞이지 않게) */
 .panel-btn:hover { color: inherit; background: rgba(34, 177, 76, .16); }
 .panel-btn[aria-expanded="true"] { color: var(--lime); border-color: var(--lime); }
 .panel-btn:disabled { opacity: .7; cursor: progress; }
@@ -503,7 +504,7 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .panel-body[hidden] { display: none; }
 .panel-head { margin: 0 0 8px; color: var(--lime); font-weight: 700; }
 .panel-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
-.panel-tab { flex: none; padding: 3px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
+.panel-tab { flex: none; background: none; border: 1px solid var(--green); color: var(--muted); font: inherit; cursor: pointer; }
 .panel-tab .spr { margin-right: 6px; vertical-align: middle; }
 .panel-tab[aria-selected="true"] { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
 .panel-tab:focus-visible, .panel-btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
@@ -523,15 +524,14 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 /* 답 평가 👍/👎 (js/feedback.js): 근거 보기와 같은 작은 터미널 느낌 */
 .fb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: min(640px, 100%); margin-top: 6px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .fb[hidden], .fb-why[hidden] { display: none; }
-.fb-btn, .fb-chip { padding: 1px 9px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }
+.fb-btn, .fb-chip { background: none; border: 1px solid var(--green); color: var(--muted); font: inherit; cursor: pointer; }
 .fb-btn:hover:not(:disabled), .fb-chip:hover:not(:disabled) { color: inherit; background: rgba(34, 177, 76, .16); }
 .fb-btn.on, .fb-chip.on { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
-.fb-btn { display: inline-flex; align-items: center; padding: 2px 7px; }
 .fb-ico { display: block; width: 16px; height: 16px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
 .fb-btn:disabled, .fb-chip:disabled { cursor: default; opacity: .6; }
 .fb-btn:focus-visible, .fb-chip:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .fb-note { min-width: 5em; }
-.fb-why { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
+.fb-why { display: grid; grid-template-columns: repeat(auto-fill, var(--ctl-w)); align-items: center; gap: 6px; flex-basis: 100%; }
 .fb-l { color: var(--muted); }
 .panel-sec { margin: 6px 0 0; color: var(--lime); font-weight: 700; }
 .panel-claim.star .panel-sym { color: var(--warn); }
@@ -544,3 +544,18 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .ding-toast:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 @keyframes ding-in { from { transform: translateY(10px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ding-toast { animation: none; } }
+
+/* 답 아래 작은 단추와 칩의 공통 모양 (근거 보기, 신뢰도, AI 회의, 👍/👎와 이유, 파일 카드, 코드 복사).
+   높이, 안쪽 여백, 모서리, 글자 크기, 정렬을 여기 한 곳에서 정하고, 개별 규칙에는 색과 테두리만 둔다.
+   글자 단추와 칩은 가로 한 칸(--ctl-w)을 최소 폭으로 삼고, 이유 칩과 근거 줄은 같은 칸 격자라 줄이 맞는다.
+   아이콘 단추(👍/👎)와 파일 카드 단추는 좁은 칸(--ctl-s)을 쓴다. */
+:root { --ctl-w: 6.25rem; --ctl-s: 4.5rem; --ctl-h: 26px; }
+.ev-btn, .ev-conf, .panel-btn, .panel-tab, .fb-btn, .fb-chip, .fc-btn, .rc-btn {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--ctl-w); min-height: var(--ctl-h); padding: 0 8px; border-radius: 8px;
+  font-size: .75rem; line-height: 1.2; text-align: center; white-space: nowrap;
+}
+.fb-btn, .fc-btn, .rc-btn { min-width: var(--ctl-s); }
+.fb-chip, .ev-btn, .ev-conf { overflow: hidden; text-overflow: ellipsis; }
+.ev-row > .ev-btn, .panel-btn { min-width: calc(var(--ctl-w) * 2 + 6px); }
+.ev-conf { cursor: default; }
