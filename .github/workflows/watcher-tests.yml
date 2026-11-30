@@ -81,6 +81,10 @@ jobs:
           node test/tables.test.js
           node worker/knowledge/calc.test.mjs
           node test/calc-browser.test.js
+      - name: 복습 퀴즈 시험 (정답 비교, 번호 쪼개기, 코드 채점, 근거 문장 확인, 저장 거르기; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/quiz.test.js
+          node test/quiz-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 
