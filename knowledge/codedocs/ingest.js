@@ -51,6 +51,7 @@ async function ingest(plan, deps, opt) {
         try {
           await deps.upsert(j.doc, j.chunks.map((c, k) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: null, model: 'gemma256', embedding256: '[' + j.vecs[k].join(',') + ']' })));
           sum.added++; sum.chunks += j.chunks.length; deps.existing.add(j.x.id);
+          if (deps.tables) { try { await deps.tables(j.doc); } catch (e) { sum.tableWarn = (sum.tableWarn || 0) + 1; if (deps.log && sum.tableWarn <= 3) deps.log('  표 저장은 건너뜀: ' + String(e.message).slice(0, 120)); } }   // 표 저장소(0012)가 아직 없어도 글 넣기는 멈추지 않는다
         } catch (e) { if (sum.errors.length < 10) sum.errors.push({ id: j.doc.id, reason: String(e.message).slice(0, 200) }); if (sum.errors.length >= 10) sum.aborted = '오류가 10번 나서 멈췄어요'; }
       }
     };
@@ -89,6 +90,7 @@ function cli(L, label) {
       existing, lib: L,
       embed256: (t) => embedGemma(t, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
       upsert: async (d, c) => { for (let a = 0; ; a++) { try { return await sb.upsertDoc(d, c); } catch (e) { if (a >= 3 || !/57014|timeout|HTTP 5\d\d/.test(String(e.message))) throw e; await new Promise((r) => setTimeout(r, 4000 * (a + 1))); } } },
+      tables: L.CATEGORY === 'gamesrc' ? async (d) => sb.setTables(d.id, require('../tables/parse').extractTables(d)) : null,   // 게임 자료는 넣을 때 표도 구조화한다(계산 답변)
       dbBytes: () => sb.dbBytes(), log: console.log
     }, { dryRun: a.includes('--dry-run'), approve: arg('--approve', ''), overCap: a.includes('--over-cap'), maxDocs: Number(arg('--max-docs', 0)) || 0 });
     const md = summaryMd(sum, plan.hash, label);

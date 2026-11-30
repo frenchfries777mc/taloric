@@ -27,6 +27,10 @@ function client(o) {
       const d = { id: doc.id, category: doc.category, title: doc.title, url: doc.url, lang: doc.lang, visibility: doc.visibility, topic: doc.topic, content_hash: doc.content_hash, updated: doc.updated, license: doc.license || null, revision: doc.revision || null };
       return call('rpc/kb_upsert_doc', { method: 'POST', body: JSON.stringify({ p_doc: d, p_chunks: chunks }) });
     },
+    // 글 안의 표를 kb_tables 에 맞춰 넣는다(계산 답변용). 표가 없으면 빈 목록으로 옛 표를 지운다.
+    setTables(docId, tables) {
+      return call('rpc/kb_tables_set', { method: 'POST', body: JSON.stringify({ p_doc: docId, p_tables: tables }) });
+    },
     async deleteDocs(ids) {
       let n = 0;
       for (let i = 0; i < ids.length; i += 100) n += Number(await call('rpc/kb_delete_docs', { method: 'POST', body: JSON.stringify({ p_ids: ids.slice(i, i + 100) }) })) || 0;

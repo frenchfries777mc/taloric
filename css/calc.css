@@ -1,0 +1,32 @@
+/* 계산 답변 카드 (js/calc.js): 말풍선 밑에 붙는 단계·근거 표·출처. 기본 화면과 같은 검정 바탕, 초록 테두리, 라임 강조 */
+.calc-card { width: min(640px, 100%); margin-top: 8px; background: var(--surface); border: 1px solid rgba(34, 177, 76, .7); border-radius: 14px; overflow: hidden; font-size: .875rem; }
+.cc-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(34, 177, 76, .45); }
+.cc-chip { flex: none; padding: 1px 8px; border-radius: 6px; background: var(--fill); color: var(--on-fill); font: 700 .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.cc-chip.unk { background: var(--warn); }
+.cc-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .8125rem; }
+.cc-tag { flex: none; margin-left: auto; padding: 0 6px; border: 1px solid rgba(34, 177, 76, .45); border-radius: 5px; color: var(--muted); font-size: .6875rem; }
+.cc-steps { display: grid; padding: 6px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.cc-st { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed rgba(34, 177, 76, .45); }
+.cc-st:last-child { border-bottom: 0; }
+.cc-n { color: var(--muted); font-size: .75rem; }
+.cc-f { overflow-wrap: anywhere; }
+.cc-f small { display: block; color: var(--muted); font: .75rem/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+.cc-r { white-space: nowrap; font-weight: 700; color: var(--lime); }
+.cc-st.warn .cc-r { color: var(--warn); }
+.cc-sec { padding: 8px 12px 10px; border-top: 1px solid rgba(34, 177, 76, .45); }
+.cc-sec h4 { margin: 0 0 6px; font-size: .75rem; font-weight: 600; color: var(--muted); }
+.cc-tw { overflow-x: auto; }
+.calc-card table { width: 100%; border-collapse: collapse; font: .8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.calc-card th, .calc-card td { padding: 3px 8px; text-align: left; border-bottom: 1px solid rgba(127, 163, 139, .25); }
+.calc-card th { color: var(--muted); font-weight: 500; }
+.calc-card .num { text-align: right; font-variant-numeric: tabular-nums; }
+.calc-card tr.use td { background: rgba(181, 230, 29, .14); }
+.calc-card tr.use td:first-child { box-shadow: inset 3px 0 var(--lime); }
+.calc-card tr.miss td { color: var(--warn); border-bottom: 1px dashed var(--warn); }
+.calc-card tr.more td { color: var(--muted); }
+.calc-card tfoot td { color: var(--muted); border-bottom: 0; }
+.calc-card .ok { color: var(--lime); }
+.cc-src { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: .75rem; color: var(--muted); }
+.cc-src a { color: var(--lime); text-underline-offset: 2px; }
+.cc-src code { font-size: .75rem; }
+@media (max-width: 520px) { .cc-st { grid-template-columns: 18px 1fr; } .cc-r { grid-column: 2; } }
