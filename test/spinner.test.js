@@ -21,5 +21,13 @@ has = false; cb(); ok(cleared, '기다리는 말풍선이 없으면 멈춤');
 bubble.a = {}; has = true; cb = null;
 S.watch(box, true);
 ok(bubble.a['data-spin'] === '-' && cb === null, '모션 줄이기: 한 글자로 고정, 타이머 없음');
+
+// 말풍선 옆 캐릭터에도 같은 글자가 같은 박자로 넘어간다
+const got = []; global.TaloricSprite = { glyph: (el, f) => got.push(f) };
+has = true; bubble.a = {}; cb = null;
+S.watch(box, false);
+ok(got[0] === '-' && bubble.a['data-spin'] === got[0], '캐릭터에 첫 글자도 같이');
+cb(); ok(got[1] === '\\' && bubble.a['data-spin'] === got[1], '캐릭터 글자가 말풍선 글자와 같은 박자');
+delete global.TaloricSprite;
 global.setInterval = real; global.clearInterval = realClear;
 console.log('spinner: ' + n + ' ok');
