@@ -350,5 +350,10 @@ const ids = (d) => d.convos.map((c) => c.id).sort();
   ok(raw.projectId === UUID && raw.updated === 123 && raw.meeting === undefined && raw.messages.length === 1, '서버 행을 화면 모양으로');
   ok(S.rawOf({ id: 'conv-raw-0002', kind: 'meeting', title: null, updated_ms: 5, messages: null }).meeting === true && S.rawOf({ id: 'conv-raw-0002', kind: 'chat', messages: [] }).title === '새 대화', '회의와 빈 값');
 
+  // 내 기록 코치 답(co)은 서버에 올리지 않는다: 글자 대신 자리표시, 숫자는 안 나간다
+  const co = S.rowOf(conv('conv-coach-001', 5, ['실버까지 몇 판 남았어?', '랭크전은 골드까지 38점 남았어요']));
+  const cc = conv('conv-coach-001', 5, ['실버까지 몇 판 남았어?', '랭크전은 골드까지 38점 남았어요']); cc.messages[1].co = 1;
+  const cr = S.rowOf(cc);
+  ok(co.messages[1].text.includes('38점') && !cr.messages[1].text.includes('38점') && /이 기기에만/.test(cr.messages[1].text) && cr.messages[0].text === '실버까지 몇 판 남았어?', '코치 답은 서버로 올리지 않는다');
   console.log('ok: chatsync ' + n + ' checks');
 })().catch((e) => { console.error(e); process.exit(1); });
