@@ -1,0 +1,36 @@
+name: knowledge-ask-check
+
+# 질문 몇 개를 서고에 물어 위 5개 자료를 본다(읽기만). 새 자료를 넣은 뒤 "이 질문에 맞는 글이 올라오나"를 확인할 때 쓴다.
+on:
+  workflow_dispatch:
+    inputs:
+      questions:
+        description: '질문들(한 줄에 하나)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-ask-check
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 물어보기
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          IN_QS: ${{ inputs.questions }}
+        run: |
+          mapfile -t qs <<< "$IN_QS"
+          node knowledge/eval/ask-check.js "${qs[@]}"
