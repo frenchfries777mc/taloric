@@ -430,7 +430,7 @@
   var api = {
     RULES: RULES, wilson: wilson, eloDelta: eloDelta, rankedTier: rankedTier, rankedNext: rankedNext, winsToReach: winsToReach, lossesToDrop: lossesToDrop, kstMonthKey: kstMonthKey, kstDaysLeft: kstDaysLeft,
     CHAR_RANKS: CHAR_RANKS, charRank: charRank, charRankNext: charRankNext, streakBonus: streakBonus, modeMult: modeMult, matchPoints: matchPoints, basePoints: basePoints,
-    seasonXpForTier: seasonXpForTier, seasonTier: seasonTier, seasonMatchXp: seasonMatchXp, classify: classify, cleanStats: cleanStats, cleanSave: cleanSave, answer: answer, conf: conf
+    seasonXpForTier: seasonXpForTier, seasonTier: seasonTier, seasonMatchXp: seasonMatchXp, classify: classify, cleanStats: cleanStats, cleanSave: cleanSave, answer: answer, conf: conf, findModes: function (q) { return findAll(q, MODE_ALIAS); }, modeName: function (id) { return RULES.modeNames[id] || id; }
   };
   root.TaloricCoachCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
