@@ -575,7 +575,7 @@ async function memoryApi(req, env, parts) {
 
 // ---------------------------------------------------------------------------------------------
 // AI 회의 모드 (/panel). 같은 질문과 같은 자료를 여러 AI에게 동시에 주고, 답이 끝나는 대로 한 줄씩(NDJSON) 흘려 보낸다.
-// 켜기: 변수 PANEL=on. Gemini 는 비밀값 GEMINI_API_KEY, LLM7 은 LLM7_TOKEN 이 있을 때만(Pollinations 는 키 없이도 익명으로, POLLINATIONS_KEY 가 있으면 그걸로). 종합(Haiku)과 Haiku·Qwen 자리는 브라우저가 맡는다(이 경로는 부르지 않는다).
+// 켜기: 변수 PANEL=on. Gemini 는 비밀값 GEMINI_API_KEY, LLM7 은 키 없이도 익명으로(LLM7_TOKEN 이 있으면 그걸로), Pollinations 도 키 없이 익명으로(POLLINATIONS_KEY 가 있으면 그걸로). 종합(Haiku)과 Haiku·Qwen 자리는 브라우저가 맡는다(이 경로는 부르지 않는다).
 // 변수(선택): PANEL_USER_DAY(한 사람 하루 10), PANEL_DAY_MAX(서비스 전체 하루 300), PANEL_MODELS(자리별 모델 이름 바꾸기, 예: {"gemini":"gemini-3.5-flash-lite"}), PANEL_OFF(끌 자리, 쉼표).
 // 다른 AI(Cloudflare, Google)에는 질문과 공개 자료 조각만 간다. 기억, 파일, 사진, 대화 기록은 이 경로에 들어오지도 않는다.
 // ---------------------------------------------------------------------------------------------
@@ -614,7 +614,8 @@ export function geminiKeys(env) {
   const ks = [env && env.GEMINI_API_KEY, env && env.GEMINI_API_KEY_2].map((k) => (typeof k === 'string' ? k.trim() : '')).filter(Boolean);
   return ks.filter((k, i) => ks.indexOf(k) === i);
 }
-// OpenAI 호환 무료 서비스 자리. LLM7 은 토큰(LLM7_TOKEN)이 있을 때만 생긴다(2026-11-19 약관 개정 이후 토큰이 필요하다).
+// OpenAI 호환 무료 서비스 자리. LLM7 은 토큰이 없어도 자리가 생기고(익명 무료 모델 gpt-oss:20b 로 시도), LLM7_TOKEN 이 있으면 그 토큰을 쓴다.
+// 2026-11-30 확인: 이 환경에서는 LLM7 에 접속이 막혀 익명 호출을 직접 시험하지 못했다. 안내 글들은 11월 19일 약관 개정 뒤 유료라고도, 익명 무료 등급이 있다고도 해서 갈린다. 익명 호출이 거절되면 그 자리만 빠진다(오류 칸).
 // Pollinations 는 토큰이 없으면 익명 클래식 주소(text.pollinations.ai/openai), POLLINATIONS_KEY 가 있으면 gen.pollinations.ai/v1 을 쓴다.
 const secret = (v) => (typeof v === 'string' ? v.trim() : '');
 export function openaiEndpoint(env, seat) {
@@ -626,7 +627,7 @@ export function openaiEndpoint(env, seat) {
 export function panelSeats(env) {
   let models = {}; try { models = env && env.PANEL_MODELS ? JSON.parse(env.PANEL_MODELS) : {}; } catch (e) { models = {}; }
   const off = String((env && env.PANEL_OFF) || '').split(',').map((s) => s.trim());
-  return PANEL_SEATS.filter((s) => !off.includes(s.id) && (s.kind !== 'gemini' || geminiKeys(env).length) && (s.id !== 'llm7' || secret(env && env.LLM7_TOKEN)))
+  return PANEL_SEATS.filter((s) => !off.includes(s.id) && (s.kind !== 'gemini' || geminiKeys(env).length))
     .map((s) => ({ ...s, model: models && typeof models[s.id] === 'string' && MODEL_OK.test(models[s.id]) ? models[s.id] : s.id === 'pollinations' && secret(env && env.POLLINATIONS_KEY) ? 'openai/gpt-oss-20b' : s.model, ...(s.id === 'taloric' ? { lora: taloricLora(env) } : {}) }));
 }
 
