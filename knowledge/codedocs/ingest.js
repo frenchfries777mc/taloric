@@ -40,7 +40,11 @@ async function ingest(plan, deps, opt) {
   const est = plan.estimate && plan.estimate.totalMb;
   sum.projectedMb = est ? Math.round(sum.bytesBefore / MB + est * (todo.length / Math.max(1, plan.items.length))) : null;
   if (sum.bytesBefore >= LIMIT * STOP) { sum.aborted = 'DB 가 이미 한도의 85% 를 넘었어요'; return sum; }
-  if (sum.projectedMb != null && sum.projectedMb * MB > LIMIT * PLAN_CAP && !opt.overCap) { sum.aborted = '넣은 뒤 예상 크기 ' + sum.projectedMb + 'MB 가 계획 상한(350MB, 70%)을 넘어요. 크기를 보고 승인하셨다면 over_cap 을 켜고 다시 실행하세요'; return sum; }
+  // 새로 고침(매일 공략 반영)은 같은 글을 덮어쓰는 일이라 크기가 거의 안 는다. 70% 선 대신 "이번에 늘어나는 양"이 5MB 를 넘는지 본다(85% 멈춤선은 그대로)
+  if (opt.refresh && !opt.overCap) {
+    const grow = est ? est * (todo.length / Math.max(1, plan.items.length)) : 0;
+    if (grow > 5) { sum.aborted = '이번에 늘어날 크기가 약 ' + Math.round(grow) + 'MB 라 새로 고침 상한(5MB)을 넘어요. 확인하고 over_cap 을 켜고 다시 실행하세요'; return sum; }
+  } else if (sum.projectedMb != null && sum.projectedMb * MB > LIMIT * PLAN_CAP && !opt.overCap) { sum.aborted = '넣은 뒤 예상 크기 ' + sum.projectedMb + 'MB 가 계획 상한(350MB, 70%)을 넘어요. 크기를 보고 승인하셨다면 over_cap 을 켜고 다시 실행하세요'; return sum; }
   if (opt.dryRun) return sum;
 
   const limit = opt.maxDocs || Infinity;

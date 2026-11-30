@@ -84,5 +84,20 @@ const mkDeps = (o) => { const up = []; return { up, deps: { existing: new Set(),
     const d = mkDeps({ hashes: big, remove: async (ids) => rm.push(...ids) }); const sd = await I.ingest(q, d.deps, { approve: q.hash, refresh: true });
     assert.ok(/너무 많아서/.test(sd.aborted) && rm.length === 0);
   });
+  await t('daily guide names: game found from file name; unknown names ignored; no folder is fine', async () => {
+    assert.strictEqual(L.metaFor('/x/seumarena-guide.md').game, 'seumarena'); assert.strictEqual(L.metaFor('/g/guides/Crown-Envoy.md').game, 'crownenvoy'); assert.strictEqual(L.metaFor('/g/guides/stickseum.md').game, 'stickseum');
+    assert.strictEqual(L.metaFor('/g/guides/notes.md'), null); assert.strictEqual(L.metaFor('/g/guides/stickseum.json'), null); assert.strictEqual(L.metaFor('/a/combat-guide.md').game, 'isleport');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'daily-')); fs.writeFileSync(path.join(d, 'stickseum.md'), '# 스틱\n\n## 규칙\n\n' + LONG);
+    const r = L.fromDir(d); assert.ok(r.items.length >= 1 && r.items.every((x) => x.id.startsWith('gamesrc/stickseum/')));
+    const { execFileSync } = require('child_process'); const out = path.join(d, 'out');
+    const o1 = execFileSync('node', [path.join(__dirname, '../knowledge/gamedocs/collect.js'), '--dir', path.join(d, 'nope'), '--out', out, '--allow-empty']).toString(); assert.ok(/아직 없어요/.test(o1) && !fs.existsSync(path.join(out, 'plan.json')));
+    execFileSync('node', [path.join(__dirname, '../knowledge/gamedocs/collect.js'), '--dir', d, '--out', out, '--allow-empty']); assert.ok(fs.existsSync(path.join(out, 'plan.json')));
+  });
+  await t('refresh: small growth passes above 70% line, big growth is refused, 85% still stops', async () => {
+    const p = await plan(); p.estimate = { ...p.estimate, totalMb: 2 };
+    const a = mkDeps({ hashes: new Map(), dbBytes: async () => 371 * MB, remove: async () => 0 }); const s = await I.ingest(p, a.deps, { approve: p.hash, refresh: true, dryRun: true }); assert.ok(!s.aborted, s.aborted);
+    const q = { ...p, estimate: { ...p.estimate, totalMb: 30 } }; const b = mkDeps({ hashes: new Map(), dbBytes: async () => 371 * MB, remove: async () => 0 }); assert.ok(/5MB/.test((await I.ingest(q, b.deps, { approve: p.hash, refresh: true, dryRun: true })).aborted));
+    const c = mkDeps({ hashes: new Map(), dbBytes: async () => 430 * MB, remove: async () => 0 }); assert.ok(/85%/.test((await I.ingest(p, c.deps, { approve: p.hash, refresh: true })).aborted));
+  });
   console.log('gamedocs: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
