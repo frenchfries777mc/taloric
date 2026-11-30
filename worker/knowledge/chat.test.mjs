@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/chat.test.mjs   (채팅 답 /answer: taloric 라마가 쓰고 SSE 로 흘려 보낸다. Workers AI 는 가짜)
 import assert from 'node:assert';
-import w, { chatLora, chatPrompt, CHAT_BASE, CHAT_LORA_DEFAULT } from './worker.js';
+import w, { chatLora, chatPrompt, CHAT_BASE, CHAT_LORA_DEFAULT, runLlama, errMsg } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 let calls = [], impl;
@@ -73,6 +73,18 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   ok(last.status === 429, '한 주소가 1분에 10번까지');
   const bad = await w.fetch(new Request('https://k.test/answer', { method: 'POST', headers: { origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{}' }), env(), {});
   ok(bad.status === 403, '허용되지 않은 출처는 거절');
+
+  // 라이선스 동의(5016): 오류를 보면 "agree" 를 보내고 한 번만 다시 부른다
+  calls = []; let first = true;
+  impl = async (model, input) => { if (input.prompt === 'agree') return { response: 'ok' }; if (first) { first = false; throw new Error('AiError: 5016: Prior to using this model, you need to submit the prompt \'agree\' and accept the license agreement'); } return { response: '동의 뒤 답' }; };
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(fr.some((f) => f.t === '동의 뒤 답') && calls.map((c) => c.input.prompt === 'agree' ? 'agree' : 'run').join() === 'run,agree,run', '5016 이면 agree 를 보내고 다시 부른다: ' + calls.length);
+  calls = []; impl = async () => { throw new Error('boom'); };
+  try { await runLlama(env(), CHAT_BASE, { prompt: 'x' }, 1000); ok(false, '던져야 한다'); } catch (e) { ok(calls.length === 1, '다른 오류는 동의 없이 그대로 던진다'); }
+  ok(errMsg(new Error('a '.repeat(200))).length <= 160 && !errMsg(new Error('key sk-abcdefghijklmnopqrstuvwxyz0123456789ABCD')).includes('sk-abcdefghijklmnopqrstuvwxyz'), '오류 문구는 짧게, 긴 키 모양은 가림');
+  impl = async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); };
+  res = await call(env(), { q: '질문', results: R });
+  ok(res.status === 502 && (await res.json()).error === 'limit', '4006(무료 하루 한도)은 limit');
 
   console.log('chat.test: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
