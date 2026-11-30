@@ -96,7 +96,8 @@ const PL = '{"op":"chance","table":"T1","rows":["달무리장어"],"col":"가중
     eq(out.status, 'ok', '첫 모델이 JSON 을 못 주면 라마로 계산: ' + out.status); ok(seen.length === 2 && /gemma.*:1500/.test(seen[0]), '넉넉한 토큰으로 첫 모델: ' + seen.join(','));
     seen.length = 0; out = await calcAnswer(env((m) => { if (m.includes('gemma')) throw new Error('3043: failed'); return { response: PL }; }), Q2, tb); eq(out.status, 'ok', '첫 모델이 오류여도 라마로 계산');
     seen.length = 0; out = await calcAnswer(env(() => ({ response: PL })), Q2, tb); eq(out.status, 'ok', '정상'); eq(seen.length, 1, '첫 모델이 되면 한 번만 부름');
-    out = await calcAnswer(env(() => { throw new Error('down'); }), Q2, tb); eq(out.status, 'none', '둘 다 오류면 none(예외 아님)'); eq(out.why, 'ai', '이유 기록'); }
+    out = await calcAnswer(env(() => { throw new Error('down'); }), Q2, tb).then((x) => x, () => 'threw'); eq(out, 'threw', '둘 다 오류면 예외(/v1/calc 가 503, 사이트 /calc 는 none)');
+    out = await calcAnswer(env(() => ({ response: '모르겠어요' })), Q2, tb); eq(out.status, 'none', 'JSON 이 안 나오면(오류는 없음) none'); eq(out.why, 'ai', '이유 기록'); }
 
   // ── /calc 길 ──
   const O = 'https://frenchfries777.com'; let ip = 0, aiCalls = 0, dbUrls = [];
