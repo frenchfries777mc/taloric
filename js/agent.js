@@ -270,6 +270,13 @@
       if (ctx.cancelled) throw agentError('stop');
       if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
     }
+    // GitHub: "로그인 고쳐서 PR 열어 줘", "14번 합쳐 줘", "저장소 만들어 줘"는 Worker 의 /github/* 로 한다(js/github.js). 쓰는 일은 확인 카드를 눌러야만 한다. 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
+    var GH = window.TaloricGitHub;
+    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && GH.wants(String(last.text || ''))) {
+      var gres = await GH.answer(String(last.text), opts.signal);
+      if (ctx.cancelled) throw agentError('stop');
+      if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
+    }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {
@@ -342,8 +349,13 @@
     return transport([{ role: 'user', content: String(text).slice(0, 9000) }], function () {}, signal).then(function (r) { return r.text || ''; });
   }
 
+  // 도구 없이 긴 글 하나를 묻는다(GitHub 고치기: 파일 목록, 파일 내용). 도구 호출이 와도 글만 돌려준다.
+  function completeLong(text, signal) {
+    return transport([{ role: 'user', content: String(text).slice(0, 60000) }], function () {}, signal).then(function (r) { return r.text || ''; });
+  }
+
   window.TaloricAgent = {
-    run: run, complete: complete, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
+    run: run, complete: complete, completeLong: completeLong, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     COST_CAP: COST_CAP,
     _llamaWanted: llamaWanted, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
