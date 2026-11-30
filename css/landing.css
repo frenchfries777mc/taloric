@@ -1,0 +1,13 @@
+/* 로그인 전 첫 화면 (js/landing-gate.js 가 html 에 landing-on 을 달면 보인다).
+   보내 주신 그림(assets/landing.png)을 그대로 쓰고, 그림 속 버튼 자리 위에 보이지 않는 버튼을 얹는다. 테마와 상관없이 늘 검은 바탕 */
+.landing { display: none; }
+html.landing-on, html.landing-on body { overflow: hidden; background: #000; }
+html.landing-on .landing { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; background: #000; }
+.ld-stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
+.ld-img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.ld-go, .ld-no { position: absolute; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ld-go { left: 29.87%; width: 40.26%; top: 80.73%; height: 7.68%; border-radius: 999px; }
+.ld-no { left: 43%; width: 14%; top: 89.5%; height: 5.5%; }
+.ld-go:hover { background: rgba(255, 255, 255, .12); }
+.ld-no:hover { background: rgba(255, 255, 255, .08); }
+.ld-go:focus-visible, .ld-no:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
