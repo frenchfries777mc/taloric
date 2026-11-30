@@ -1008,13 +1008,23 @@ async function calcPlanText(env, prompt) {
   if (lastErr) throw lastErr;   // 계획을 못 받았고 오류가 있었으면 던진다(/v1/calc 는 503, 사이트 /calc 는 none)
   return '';
 }
-export async function calcAnswer(env, q, deps) {
+export async function calcAnswer(env, q, deps, given) {
   const lang = calcLang(q);
   if (!lang || !numericIntent(q)) return { status: 'none' };
   const all = await (deps && deps.tables ? deps.tables(q) : calcTables(env, q));
   const ranked = all.map((t) => ({ t, s: scoreTable(q, t) + (t.game && CALC_GAMES[t.game] && CALC_GAMES[t.game].test(q) ? 1 : 0) })).filter((x) => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.t);
   if (!ranked.length) return { status: 'none', why: 'tables' };
-  const text = await (deps && deps.plan ? deps.plan(planPrompt(q, ranked)) : calcPlanText(env, planPrompt(q, ranked)));
+  const prompt = planPrompt(q, ranked);
+  // given: 서버 AI 가 모두 실패했을 때 화면이 Haiku 에게 계획을 받아 다시 보낸 글. 서버가 같은 검사(cleanPlan, 행 이름 확인)를 거치니 믿고 쓰는 게 아니라 확인해서 쓴다.
+  let text = '';
+  if (typeof given === 'string' && given) text = given.slice(0, 4000);
+  else if (deps && deps.plan) text = await deps.plan(prompt);
+  else {
+    try { text = await calcPlanText(env, prompt); } catch (e) {
+      if (deps && deps.needPlan) return { status: 'plan', prompt: CALC_SYSTEM + '\n\n' + prompt, why: 'ai' };   // 사이트 /calc: 서버 AI 가 모두 안 되면 화면이 Haiku 에게 계획만 받아 다시 보낸다
+      throw e;   // /v1/calc 는 503
+    }
+  }
   const plan = cleanPlan(readPlan(text), ranked);
   if (!plan) return { status: 'none', why: text ? 'plan' : 'ai' };
   let res = null; try { res = compute(plan, ranked, q, lang); } catch (e) { res = null; }
@@ -1032,9 +1042,10 @@ async function calcApi(req, env) {
   if (!q || q.length > CALC_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
   const t0 = Date.now();
   try {
-    const out = await calcAnswer(env, q);
+    const given = b && typeof b.plan === 'string' ? b.plan : '';
+    const out = await calcAnswer(env, q, { needPlan: true }, given);
     console.log(JSON.stringify({ calc: out.status, op: out.op || '', why: out.why || '', ms: Date.now() - t0 }));   // 질문 글은 남기지 않는다
-    return reply(req, { status: out.status, lead: out.lead, card: out.card });
+    return reply(req, { status: out.status, lead: out.lead, card: out.card, prompt: out.status === 'plan' ? out.prompt : undefined });
   } catch (e) { console.log(JSON.stringify({ calc: 'fail', code: errCode(e), msg: errMsg(e), ms: Date.now() - t0 })); return reply(req, { status: 'none' }); }   // 계산이 안 되면 화면이 평소 답으로 간다
 }
 
