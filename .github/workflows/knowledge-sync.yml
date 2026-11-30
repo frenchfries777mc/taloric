@@ -5,7 +5,8 @@ name: knowledge-sync
 # 허브가 자정에 파일을 새로 만든 뒤에 받도록 30분 늦췄다. 시간을 바꾸려면 아래 cron 한 줄만 고친다.
 on:
   schedule:
-    - cron: '30 15 * * *'
+    - cron: '17 16 * * *'
+    - cron: '47 18 * * *'
   workflow_dispatch:
     inputs:
       source:
