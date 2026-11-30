@@ -24,12 +24,13 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
     const page = await browser.newPage(opts);
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    page.panelCalls = [];
+    page.panelCalls = []; page.holdPanel = null;   // holdPanel: Promise 를 넣어 두면 /panel 응답이 그때까지 늦어진다
     await page.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', async (route) => {
       const req = route.request();
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
       if (/\/panel$/.test(req.url())) {
         page.panelCalls.push(JSON.parse(req.postData() || '{}'));
+        if (page.holdPanel) await page.holdPanel;
         const body = [{ meta: { seats: [{ id: 'gemini', label: 'Gemini' }] } }, { id: 'gemini', ok: true, text: '독자부터 정하세요' }, { done: true }].map((x) => JSON.stringify(x)).join('\n') + '\n';
         return route.fulfill({ status: 200, headers: Object.assign({ 'content-type': 'application/x-ndjson' }, CORS), body });
       }
@@ -50,6 +51,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
       TaloricAgent.setTransport(async (msgs, onText) => {
         const c = msgs[msgs.length - 1].content, t = typeof c === 'string' ? c : c.map((x) => x.text || '').join('\n');
         window.__ai.push(t);
+        if (!/brainstorming answers/.test(t) && window.__holdHaiku) await window.__holdHaiku;   // Haiku 답을 늦춘다(회의가 답을 기다리지 않는지 보려고)
         const text = /brainstorming answers/.test(t) ? window.__SYNTH : '블로그는 주제부터 잡아요';
         if (onText) onText(text); return { text, tools: [], stop: 'end_turn' };
       });
@@ -76,26 +78,42 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   const order = await page.evaluate(() => Array.from(document.querySelectorAll('#sideNav .ni')).filter((b) => !b.hidden).map((b) => b.id));
   ok(order.indexOf('newBtn') < order.indexOf('meetNav'), '메뉴 순서: 새 대화 다음에 AI 회의: ' + order.join(','));
   await page.click('#meetNav');
-  ok(await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible() && /여러 AI의 의견을 모아 요약해요/.test(await page.textContent('#meetBanner')), '누르면 회의 화면(머리띠)');
+  ok(await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible() && /Google Gemini.*전달돼요/.test(await page.textContent('#meetBanner')), '누르면 회의 화면(머리띠). 외부 AI로 전달된다는 안내가 보인다');
   ok(!/정답을 정하지|사실 확인용/.test(await page.textContent('#meetBanner')), '설명 문구 없음(정답/사실 확인 문구 뺌)');
   ok(/아이디어가 필요한 걸/.test(await page.getAttribute('#input', 'placeholder')) && /의견 모으기/.test(await page.textContent('#meetChipBar')), '입력창 안내와 칩');
   await shot(page, 'meeting-empty');
+  // Haiku 의 답과 서버(다른 AI)의 답을 둘 다 늦춰 두고 보낸다: 보내자마자 회의가 시작되고, AI마다 상태 줄이 보여야 한다
+  let releasePanel, releaseHaiku;
+  page.holdPanel = new Promise((r) => { releasePanel = r; });
+  await page.evaluate(() => { window.__holdHaiku = new Promise((r) => { window.__releaseHaiku = r; }); });
   await say(page, '블로그 첫 글 주제를 뭘로 하면 좋을까? 영어 공부 기록이 주제야');
-  await page.waitForSelector('.panel-note');   // 처음 한 번 전달 안내
-  ok(/Google Gemini, Pollinations, LLM7, Cloudflare/.test(await page.textContent('.panel')) && page.panelCalls.length === 0, '처음에는 전달 안내를 먼저 보여 주고 동의 전에는 서버에 안 보낸다');
-  await page.click('.panel button:has-text("이해했어요")');
+  for (let i = 0; i < 50 && page.panelCalls.length < 1; i++) await page.waitForTimeout(100);
+  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', 'Haiku 답을 기다리지 않고 바로 시작한다(동의 단계 없음). 다른 AI에는 질문과 mode 만 간다');
+  ok(await page.locator('.panel .panel-btn:has-text("이해했어요")').count() === 0, '전달 동의 단추가 없다');
+  ok(await page.locator('.panel-st .spr').count() >= 1 && /AI들을 부르는 중/.test(await page.textContent('.panel-sts')), '서버 응답 전: 「AI들을 부르는 중…」 줄(캐릭터와 함께)');
+  ok(await page.locator('.panel-tabs').isHidden(), '기다리는 동안은 탭 대신 상태 줄만');
+  const spin1 = await page.textContent('.panel-st .panel-spin'); await page.waitForTimeout(400);
+  ok(spin1 !== undefined && (await page.textContent('.panel-st .panel-spin')).length === 1, '도는 글자 한 칸');
+  releasePanel();
+  await page.waitForFunction(() => /Gemini 답변 완료/.test(document.querySelector('.panel-sts').textContent));
+  ok(!/Haiku/.test(await page.textContent('.panel-sts')), 'Haiku 줄은 대화창의 자기 줄이 있어 여기엔 없다');
+  await shot(page, 'meeting-status');
+  ok(await page.locator('.panel-sum').count() === 0 && await page.locator('.panel-sts').isVisible(), 'Haiku 가 아직 답하는 중이면 종합을 시작하지 않는다');
+  await page.evaluate(() => window.__releaseHaiku());
   await page.waitForSelector('.panel-sum');
-  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', '다른 AI에는 질문과 mode 만 간다');
+  ok(await page.locator('.panel-sts').isHidden() && await page.locator('.panel-tabs').isVisible() && /Haiku/.test(await page.textContent('.panel-tabs')), '다 모이면 상태 줄이 탭과 종합으로 바뀐다');
+  ok(page.panelCalls.length === 1, '회의는 한 번만 돈다');
   ok(/독자를 먼저 정하기/.test(await page.textContent('.panel-pane')) && /눈에 띄는 아이디어/.test(await page.textContent('.panel-pane')) && /아이디어 2개를 모았어요/.test(await page.textContent('.panel-head')), '종합 = 아이디어 모음, 눈에 띄는 아이디어');
   await shot(page, 'meeting-result');
   ok(await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('taloric.v1.convos'))[0]; return c.meeting === true && !c.projectId; }), '대화에 meeting 표시만 붙는다');
   ok(await page.locator('#history .conv.meet').count() === 1 && await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible(), '지난 대화 목록에 회의 표시, 대화 안에서도 회의 머리띠');
 
-  // 두 번째 질문: 동의했으니 자동으로 시작
+  // 두 번째 질문도 보내자마자 시작
+  page.holdPanel = null; await page.evaluate(() => { window.__holdHaiku = null; });
   await say(page, '제목은 어떻게 지을까?');
   for (let i = 0; i < 100 && page.panelCalls.length < 2; i++) await page.waitForTimeout(100);
   await page.waitForSelector('.panel-sum');
-  ok(page.panelCalls.length === 2, '동의한 뒤에는 질문마다 자동으로 회의');
+  ok(page.panelCalls.length === 2, '질문마다 자동으로 회의');
 
   // ===== 일반 대화와 섞이지 않는다 =====
   await page.click('#newBtn');
@@ -110,7 +128,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   ok(await page.locator('#meetBanner').isVisible() && await page.locator('#meetNav.active').count() === 1, '회의 대화를 열면 회의 머리띠');
   // 회의 자리만 열고 다른 곳으로 가면 사라진다
   await page.click('#meetNav');
-  ok(await page.locator('#meetBanner').isVisible() && /의견을 모아 요약해요\. 이름 짓기/.test(await page.textContent('#meetBanner')), '다시 누르면 새 회의 자리');
+  ok(await page.locator('#meetBanner').isVisible() && /Google Gemini.*전달돼요/.test(await page.textContent('#meetBanner')), '다시 누르면 새 회의 자리');
   await page.click('#newBtn');
   ok(await page.locator('#meetBanner').isHidden(), '새 대화를 누르면 회의 자리 닫힘');
   await page.close();
