@@ -12,6 +12,7 @@
 // GitHub(/github/*): 내 저장소를 고쳐서 PR 열기, 확인 후 합치기, 저장소 만들기. 코드는 github.js, 표는 0031 SQL. 앱 설정은 관리자가 「GitHub 앱 만들기」를 한 번 누르면 DB 에 저장된다(변수 입력 없음).
 // 이 파일은 calc.js, github.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 세 파일을 함께).
 import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute } from './calc.js';
+import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
@@ -78,18 +79,30 @@ export function gameRerank(rows, q) {
     .sort((a, b) => b.e - a.e || a.i - b.i).map((x) => x.r);
 }
 
+// ── 사용 안내(help/) 도우미 ──
+// "기억 기능은 어디서 켜?", "API 키는 어디서 만들어?"처럼 Taloric 자체 기능을 묻는 말이면, 사용 안내 글(help/…)은 기준선을 조금 낮춰 받고 순서를 앞으로 당긴다.
+// 이런 질문은 낱말이 흔해서("기억", "프로젝트", "스킬") 위키백과·개발 문서 글에 점수가 밀린다. 사용 안내가 아닌 글의 기준선과 순서는 그대로다.
+const FEATURE_WORDS = /기억|스킬|프로젝트|감시|알림|공유|api\s?키|ai\s?회의|목표|내\s?활동|기록\s?코치|코치|설정|로그인|선택한\s?글|파일\s?카드|사진|폴더|소리|효과음|활동\s?기록|되돌리|근거|평가|오늘\s?남은|남은\s?양|계산\s?답변|동반/i;
+const HOWTO_WORDS = /어떻게|어디서|어디에|방법|쓰는|쓸\s?수|사용|켜|끄|연동|만들|할\s?수\s?있/i;
+const HELP_FLOOR_DROP = 0.06, HELP_BOOST = 0.03;
+export function helpIntent(q) {
+  const s = String(q || '');
+  return /taloric|탈로릭/i.test(s) || (FEATURE_WORDS.test(s) && HOWTO_WORDS.test(s));
+}
+const isHelp = (id) => /^help\//.test(String(id));
+
 const baseId = (id) => String(id).replace(/@[a-z]{2,3}$/, '');
 const idLang = (id) => { const m = /@([a-z]{2,3})$/.exec(id); return m ? m[1] : 'ko'; };
 
 // kb_match 가 돌려준 줄에서 쓸 것만 고른다.
 // 1) 기준선 아래 버리기(원래 점수)  2) 같은 글의 번역본은 하나만(질문 언어가 점수 차 0.03 안이면 그 언어)  3) 글당 2조각  4) 점수순 k개
 export function pick(rows, o) {
-  const min = o.minScore, lang = o.lang, k = o.k, intent = o.intent || null;
-  const good = (rows || []).filter((r) => r && typeof r.score === 'number' && r.score >= min);
+  const min = o.minScore, lang = o.lang, k = o.k, intent = o.intent || null, help = !!o.help;
+  const good = (rows || []).filter((r) => r && typeof r.score === 'number' && r.score >= (help && isHelp(r.doc_id) ? min - HELP_FLOOR_DROP : min));
   const best = new Map();   // 번역 묶음 → 가장 높은 점수
   good.forEach((r) => { const b = baseId(r.doc_id); if (!best.has(b) || r.score > best.get(b)) best.set(b, r.score); });
   const chosen = new Map(); // 번역 묶음 → 고른 doc_id
-  const eff = (r) => r.score + gameBias(r.doc_id, intent);   // 게임 질문이면 순서만 보정(기준선 검사는 위에서 원래 점수로 끝났다)
+  const eff = (r) => r.score + gameBias(r.doc_id, intent) + (help && isHelp(r.doc_id) ? HELP_BOOST : 0);   // 게임 질문이면 순서만 보정(기준선 검사는 위에서 원래 점수로 끝났다)
   const order = good.slice().sort((a, b) => eff(b) - eff(a));
   order.forEach((r) => {
     const b = baseId(r.doc_id), cur = chosen.get(b);
@@ -772,7 +785,7 @@ async function panelApi(req, env, ctx) {
   try {
     const rows = await match(env, await embed(env, q), FETCH_ROWS);
     minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
-    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
     top = rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0;
   } catch (e) { if (!ideas) return reply(req, { error: 'search' }, 502); results = []; top = 0; minScore = minScore || 0; }
   const base = { results, top, min: Math.round((minScore || 0) * 1000) / 1000, mode: ideas ? 'ideas' : 'facts' };
@@ -1153,7 +1166,7 @@ async function v1Api(req, env, ctx, parts) {
   try {
     const rows = await match(env, await embed(env, q), FETCH_ROWS);
     const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
-    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
   } catch (e) { return apiReply({ error: 'busy' }, 503); }
   // 자료가 없으면 모델을 부르지 않고(돈이 안 든다) 세지도 않는다
   if (!results.length) return apiReply({ answer: '서고에서 관련 자료를 찾지 못했어요.', sources: [], usage: info(use.r) }, 200, heads(use.r));
@@ -1248,6 +1261,68 @@ async function coachApi(req, env, parts) {
   return coachLink(req, env, uid);
 }
 
+// ---------------------------------------------------------------------------------------------
+// 게임 곁 AI (/gamebuddy). 로그인한 사람이 화면 공유 중에 보내는 장면 사진 한 장씩에 짧은 훈수를 돌려준다. 순수 함수는 gamebuddy.js.
+// 장면 사진은 이 요청 안에서만 쓰고 저장하지 않는다(DB·R2·로그 어디에도 안 남김. 로그에는 게임 이름과 결과 종류만). 영상은 오지도 않는다.
+// 모델은 Workers AI 의 라마 3.2 비전(무료 한도 안). 게임 규칙·수치는 서고 글과 표(kb_tables)에서만 가져오고, 말 속 숫자가 서고 자료나 화면에서 읽은 값에 없으면 그 말은 버린다.
+// 무료 한도가 차거나 AI 가 실패하면 { status:'plan', system, text, allow } 를 돌려주고 화면이 Haiku 에게 같은 프롬프트로 한 번 더 묻는다(같은 숫자 검사를 화면이 한다).
+// 한도(SQL 0030): 한 사람 하루 GB_USER_DAY(30)장, 서비스 전체 하루 GB_DAY_MAX(150)장, 관리자는 제한 없음. 분당 GB_PER_MIN(12). GAMEBUDDY=off 로 끈다(화면에는 안 보임).
+// ---------------------------------------------------------------------------------------------
+const gbHits = new Map();
+const GB_BODY_MAX = FRAME_MAX + 4000, GB_TIP_TOKENS = 160;
+async function gbLibrary(env, game) {
+  const name = gameName(game);
+  if (!name) return '';
+  let chunks = [], tables = [];
+  try {
+    const rows = await match(env, await embed(env, name + ' 규칙 공략 상성 체력 스킬 모드'), FETCH_ROWS);
+    const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
+    chunks = pick(rows, { minScore, lang: 'ko', k: 5, intent: { games: [game], start: false } });
+  } catch (e) { chunks = []; }
+  try { tables = (await calcTables(env, name)).slice(0, 4); } catch (e) { tables = []; }
+  return libraryText(chunks, tables);
+}
+async function gbApi(req, env) {
+  if (String(env.GAMEBUDDY || '').toLowerCase() === 'off') return reply(req, { error: 'off' }, 404);
+  const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
+  const recent = (gbHits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= num(env.GB_PER_MIN, 12)) return reply(req, { error: 'rate' }, 429);
+  recent.push(now); gbHits.set(ip, recent); if (gbHits.size > 2000) gbHits.clear();
+  if (parseInt(req.headers.get('content-length') || '0', 10) > GB_BODY_MAX) return reply(req, { error: 'big' }, 413);
+  let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
+  const frame = cleanFrame(b && b.frame);
+  if (!frame) return reply(req, { error: 'bad' }, 400);
+  let uid; try { uid = await authUser(req, env); } catch (e) { return reply(req, { error: 'auth' }, 502); }
+  if (!uid) return reply(req, { error: 'login' }, 401);
+  const mode = b.mode === 'auto' ? 'auto' : 'ask';
+
+  let hit;
+  try { hit = await rest(env, 'rpc/taloric_gb_hit', { method: 'POST', body: { p_user: uid, p_user_max: (await isAdmin(env, uid)) ? 100000 : Math.floor(num(env.GB_USER_DAY, 30)), p_total_max: Math.floor(num(env.GB_DAY_MAX, 150)) } }); }
+  catch (e) { return reply(req, { error: 'setup' }, 503); }
+  if (!hit || hit.ok !== true) return reply(req, { error: 'limit', reason: hit && hit.reason === 'total' ? 'total' : 'user' }, 429);
+  const used = hit.user_n;
+
+  const t0 = Date.now();
+  let game = gameKey(b.game);
+  const vision = (messages, tokens, ms) => runLlama(env, CHAT_BASE, { messages, image: frame, max_tokens: tokens }, ms);
+  // 게임을 아직 모르면 한 번 알아본다(화면은 몇 번 못 알아보면 id:0 을 보내 건너뛴다). 못 알아보면 규칙을 단정하지 않는 말만 한다.
+  if (!game && b.id !== 0) {
+    try { game = parseId(aiText(await vision([{ role: 'user', content: ID_PROMPT }], 8, 12000))); } catch (e) { game = ''; }
+  }
+  const lib = game ? await gbLibrary(env, game) : '';
+  const allow = allowedNums(lib);
+  const user = tipUser({ lib, game, mode, recent: cleanRecent(b.recent) });
+  let text;
+  try { text = aiText(await vision([{ role: 'system', content: TIP_SYSTEM }, { role: 'user', content: user }], GB_TIP_TOKENS, 20000)); }
+  catch (e) {
+    console.log(JSON.stringify({ gb: 'aifail', game, code: errCode(e), msg: errMsg(e), ms: Date.now() - t0 }));
+    return reply(req, { status: 'plan', system: TIP_SYSTEM, text: user, allow, game, mode, used });   // 화면이 Haiku 에게 같은 프롬프트로 묻는다
+  }
+  const out = decide(parseTip(text), allow, mode);
+  console.log(JSON.stringify({ gb: out.status, why: out.why || '', game, conf: out.conf || '', ms: Date.now() - t0 }));   // 말과 장면은 남기지 않는다
+  return reply(req, { ...out, game, used });
+}
+// ---------------------------------------------------------------------------------------------
 const githubDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env) };
 
 export default {
@@ -1272,8 +1347,9 @@ export default {
     const isCalc = parts.length === 1 && parts[0] === 'calc';
     const isKeys = parts[0] === 'apikeys';
     const isCoach = parts[0] === 'coach';
+    const isGb = parts.length === 1 && parts[0] === 'gamebuddy';
     const isGithub = parts[0] === 'github';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGithub && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGb && !isGithub && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
     if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
@@ -1282,6 +1358,9 @@ export default {
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
 
+    if (isGb) {
+      try { return await gbApi(req, env); } catch (e) { console.log(JSON.stringify({ gb: 'crash', msg: errMsg(e) })); return reply(req, { error: 'gb' }, 502); }
+    }
     if (isCalc) {
       try { return await calcApi(req, env); } catch (e) { return reply(req, { status: 'none' }); }
     }
@@ -1320,7 +1399,7 @@ export default {
       const vec = await embed(env, q);
       const rows = await match(env, vec, FETCH_ROWS);
       const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
-      const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+      const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
       const results = await addRevs(env, picked);
       // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
       const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, min: Math.round(minScore * 1000) / 1000, model: ENGINES[engineOf(env)].model };

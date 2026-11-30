@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { originOk, detectLang, pick, gameIntent, gameBias, gameRerank, addRevs, jwtIat } from './worker.js';
+import w, { originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -208,6 +208,16 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   let saw429 = false; for (let i = 0; i < 12; i++) { const r = await callAuth('/coach/link', tokC, { token: tokC }, '9.2.' + i + '.1'); if (r.s === 429) saw429 = true; }
   ok(saw429, '한 계정이 10분에 10번을 넘기면 막는다');
   globalThis.fetch = real;
+}
+
+// 사용 안내(help/) 도우미: Taloric 기능 질문이면 help 글만 기준선을 0.06 낮춰 받고 앞으로 당긴다. 다른 글은 그대로.
+{
+  ok(helpIntent('기억 기능은 어디서 켜?') && helpIntent('API 키는 어디서 만들어?') && helpIntent('기록 코치는 어떻게 연동해?') && helpIntent('Taloric 이 뭐야') && helpIntent('프로젝트 기능은 어떻게 써?'), '기능 질문 알아보기');
+  ok(!helpIntent('스틱시움 마스터 되려면?') && !helpIntent('파이썬 리스트 정렬') && !helpIntent('기억이란 무엇인가') && !helpIntent(''), '일반 질문은 아님');
+  const rows = [row('wikipedia/ko/1', 0.79), row('help/personal/기억', 0.77), row('help/chat/x', 0.70), row('wikipedia/ko/2', 0.75)];
+  const off = pick(rows, { minScore: 0.79, lang: 'ko', k: 5 }); ok(off.length === 1 && off[0].id === 'wikipedia/ko/1', '의도 없으면 기준선 그대로');
+  const on = pick(rows, { minScore: 0.79, lang: 'ko', k: 5, help: true }); ok(on.length === 2 && on[0].id === 'help/personal/기억' && on[1].id === 'wikipedia/ko/1', 'help 글은 기준선을 낮춰 받고 앞에 온다: ' + JSON.stringify(on.map((x) => x.id)));
+  ok(!on.some((x) => x.id === 'help/chat/x') && !on.some((x) => x.id === 'wikipedia/ko/2'), '낮춘 폭(0.06)보다 멀면 버리고, help 아닌 글은 낮추지 않는다');
 }
 
 console.log('worker/knowledge: ' + n + ' ok');
