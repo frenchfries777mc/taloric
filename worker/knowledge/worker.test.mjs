@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { originOk, detectLang, pick, gameIntent, gameBias, gameRerank, addRevs } from './worker.js';
+import w, { originOk, detectLang, pick, gameIntent, gameBias, gameRerank, addRevs, jwtIat } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -150,6 +150,63 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   const same = [{ id: 'wiki/a', score: 0.9 }];
   ok((await addRevs(env, same)) === same, 'DB 가 실패해도 결과를 그대로 돌려줌');
   ok((await addRevs(env, [])).length === 0 && (await addRevs(env, null)) === null, '빈 입력');
+  globalThis.fetch = real;
+}
+
+// 기록 코치 연동(/coach/link, /coach/unlink): 두 토큰을 Supabase 가 직접 확인하고, 방금 만든 토큰만, 프로필 있는 계정만, 계정당 3개까지.
+{
+  const real = globalThis.fetch;
+  const U = { A: '11111111-1111-4111-8111-111111111111', B: '22222222-2222-4222-8222-222222222222', C: '33333333-3333-4333-8333-333333333333' };
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const jwt = (id, iat) => 'h.' + b64({ sub: id, iat }) + '.sig' + id.slice(0, 4);
+  const nowS = Math.floor(Date.now() / 1000);
+  const tokA = jwt(U.A, nowS - 3600), tokBfresh = jwt(U.B, nowS - 20), tokBold = jwt(U.B, nowS - 4000), tokC = jwt(U.C, nowS - 5);
+  let links = [], profiles = { [U.B]: '프렌치', [U.C]: null }, writes = [];
+  globalThis.fetch = async (url, init) => {
+    const u = String(url), m = (init && init.method) || 'GET';
+    if (u.endsWith('/auth/v1/user')) {
+      const t = (init.headers.authorization || '').replace('Bearer ', '');
+      const id = [tokA, tokBfresh, tokBold, tokC].includes(t) ? ({ [tokA]: U.A, [tokBfresh]: U.B, [tokBold]: U.B, [tokC]: U.C })[t] : null;
+      return id ? new Response(JSON.stringify({ id }), { status: 200 }) : new Response('{}', { status: 401 });
+    }
+    if (u.includes('/rest/v1/profiles')) { const id = /id=eq\.([0-9a-f-]+)/.exec(u)[1]; return new Response(JSON.stringify(profiles[id] ? [{ id, display_name: profiles[id] }] : []), { status: 200 }); }
+    if (u.includes('/rest/v1/taloric_coach_links')) {
+      if (m === 'GET') { const ff = /ff_uid=eq\.([0-9a-f-]+)/.exec(u)[1]; return new Response(JSON.stringify(links.filter((l) => l.ff_uid === ff).map((l) => ({ taloric_uid: l.taloric_uid }))), { status: 200 }); }
+      writes.push({ m, u, body: init.body });
+      if (m === 'POST') { const b = JSON.parse(init.body); links = links.filter((l) => l.taloric_uid !== b.taloric_uid).concat([b]); }
+      if (m === 'DELETE') { const t = /taloric_uid=eq\.([0-9a-f-]+)/.exec(u)[1]; links = links.filter((l) => l.taloric_uid !== t); }
+      return new Response(null, { status: 204 });
+    }
+    return new Response('[]', { status: 200 });
+  };
+  const co = (path, tok, body, ip) => call(body, { path, ip, origin: O, e: env, raw: JSON.stringify(body || {}) }).then((r) => r);
+  const callAuth = async (path, auth, body, ip) => {
+    const r = await w.fetch(new Request('https://x.test' + path, { method: 'POST', headers: { origin: O, 'cf-connecting-ip': ip, 'content-type': 'application/json', authorization: 'Bearer ' + auth }, body: JSON.stringify(body || {}) }), env);
+    return { s: r.status, j: await r.json().catch(() => null) };
+  };
+  ok(jwtIat(tokBfresh) === nowS - 20 && jwtIat('abc') === null && jwtIat('a.b.c') === null, 'jwtIat: 값을 읽고 이상한 값은 null');
+  ok((await w.fetch(new Request('https://x.test/coach/link', { method: 'POST', headers: { origin: O, 'cf-connecting-ip': '9.1.1.1' }, body: '{}' }), env)).status === 401, '로그인 없이는 연동 못 함');
+  ok((await callAuth('/coach/link', tokA, { token: 'x' }, '9.1.1.2')).s === 400, '토큰 모양이 아니면 거절');
+  ok((await callAuth('/coach/link', tokA, { token: tokBold }, '9.1.1.3')).j.error === 'stale', '오래된 B 토큰은 거절(방금 만든 것만)');
+  ok((await callAuth('/coach/link', tokA, { token: tokA }, '9.1.1.4')).j.error === 'same', '같은 계정끼리는 연결하지 않음');
+  ok((await callAuth('/coach/link', tokA, { token: tokC }, '9.1.1.5')).j.error === 'no_profile', '사이트 프로필이 없는 계정은 거절');
+  ok((await callAuth('/coach/link', tokA, { token: 'bad.token.value-xxxxxxxxxxxx' }, '9.1.1.6')).s === 401, 'Supabase 가 모르는 토큰은 거절');
+  ok(links.length === 0 && writes.length === 0, '거절된 요청은 아무것도 쓰지 않음');
+  const done = await callAuth('/coach/link', tokA, { token: tokBfresh }, '9.1.1.7');
+  ok(done.s === 200 && done.j.ok && done.j.nick === '프렌치' && links.length === 1 && links[0].taloric_uid === U.A && links[0].ff_uid === U.B, '연동 저장: ' + JSON.stringify(done));
+  ok(/on_conflict=taloric_uid/.test(writes[0].u), '같은 Taloric 계정은 덮어씀');
+  // 한 Frenchfries777 계정에 Taloric 계정 3개까지(이미 연결된 본인은 다시 해도 됨)
+  links = [{ taloric_uid: 'a', ff_uid: U.B }, { taloric_uid: 'b', ff_uid: U.B }, { taloric_uid: 'c', ff_uid: U.B }];
+  ok((await callAuth('/coach/link', tokA, { token: tokBfresh }, '9.1.1.8')).j.error === 'full', '4번째 Taloric 계정은 거절');
+  links = [{ taloric_uid: U.A, ff_uid: U.B }, { taloric_uid: 'b', ff_uid: U.B }, { taloric_uid: 'c', ff_uid: U.B }];
+  ok((await callAuth('/coach/link', tokA, { token: tokBfresh }, '9.1.1.9')).s === 200, '이미 연결된 본인은 3개가 차 있어도 다시 연동 가능');
+  const un = await callAuth('/coach/unlink', tokA, {}, '9.1.1.10');
+  ok(un.s === 200 && !links.some((l) => l.taloric_uid === U.A) && links.length === 2, '해제는 내 연결만 지움');
+  ok((await w.fetch(new Request('https://x.test/coach/link', { method: 'GET', headers: { origin: O, 'cf-connecting-ip': '9.1.1.11' } }), env)).status === 405, 'GET 은 거절');
+  ok((await w.fetch(new Request('https://x.test/coach/other', { method: 'POST', headers: { origin: O, 'cf-connecting-ip': '9.1.1.12', authorization: 'Bearer ' + tokA }, body: '{}' }), env)).status === 405, '없는 하위 경로');
+  // 한 계정이 10분에 10번을 넘기면 막는다
+  let saw429 = false; for (let i = 0; i < 12; i++) { const r = await callAuth('/coach/link', tokC, { token: tokC }, '9.2.' + i + '.1'); if (r.s === 429) saw429 = true; }
+  ok(saw429, '한 계정이 10분에 10번을 넘기면 막는다');
   globalThis.fetch = real;
 }
 

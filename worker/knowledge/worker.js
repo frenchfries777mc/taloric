@@ -1147,6 +1147,56 @@ async function apiKeysApi(req, env, parts) {
   return reply(req, { id: row.id, name: row.name, prefix: row.prefix, created_at: row.created_at, expires_at: row.expires_at, key }, 201);
 }
 
+// ---------------------------------------------------------------------------------------------
+// 기록 코치 연동 (/coach/link, /coach/unlink). Taloric 계정(A)을 Frenchfries777 계정(B)에 한 번 연결해 두면 코치가 B의 게임 기록을 읽는다(SQL 함수 taloric_coach_data).
+// 연동은 chat 인증 화면(업데이트 소식 채팅의 6자리 코드)을 거친 B의 방금 만든 로그인 토큰을 받아서 한다. 번호는 화면이 알려 주는 대로 믿지 않고 두 토큰을 Supabase 에 직접 보여 확인한다.
+// 연결표 taloric_coach_links 는 서버(서비스 키)만 쓴다. 한 Taloric 계정에 연동 하나, 한 Frenchfries777 계정에는 Taloric 계정 3개까지.
+// ---------------------------------------------------------------------------------------------
+const COACH_LINK_MAX = 3, COACH_FRESH_SEC = 600;
+const coachHits = new Map();   // Taloric 계정 번호 → 최근 연동 시도 시각(10분에 10번까지)
+export function jwtIat(token) {
+  try {
+    const p = String(token).split('.')[1];
+    const j = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof j.iat === 'number' ? j.iat : null;
+  } catch (e) { return null; }
+}
+async function coachLink(req, env, uid) {
+  const now = Date.now(), hits = (coachHits.get(uid) || []).filter((t) => now - t < 600000);
+  if (hits.length >= 10) return reply(req, { error: 'rate' }, 429);
+  hits.push(now); coachHits.set(uid, hits); if (coachHits.size > 2000) coachHits.clear();
+  const rb = await readBody(req);
+  if (rb.err) return reply(req, { error: 'bad' }, rb.err);
+  const tok = rb.b && typeof rb.b.token === 'string' ? rb.b.token : '';
+  if (!/^[\w.\-]{20,16000}$/.test(tok)) return reply(req, { error: 'bad' }, 400);
+  // B 의 토큰은 Supabase 가 직접 확인한다(캐시 없이). 방금 만든 로그인이어야 한다.
+  const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY || PUBLISHABLE, authorization: 'Bearer ' + tok } });
+  if (!r.ok) return reply(req, { error: 'token' }, 401);
+  const u = await r.json().catch(() => null);
+  if (!u || typeof u.id !== 'string' || !UUID.test(u.id)) return reply(req, { error: 'token' }, 401);
+  const ff = u.id;
+  if (ff === uid) return reply(req, { error: 'same' }, 400);
+  const iat = jwtIat(tok);
+  if (iat == null || Math.abs(now / 1000 - iat) > COACH_FRESH_SEC) return reply(req, { error: 'stale' }, 401);
+  const prof = await rest(env, 'profiles?id=eq.' + ff + '&select=id,display_name&limit=1');
+  if (!Array.isArray(prof) || !prof[0]) return reply(req, { error: 'no_profile' }, 422);
+  const same = await rest(env, 'taloric_coach_links?ff_uid=eq.' + ff + '&select=taloric_uid');
+  const others = (same || []).filter((x) => x.taloric_uid !== uid);
+  if (others.length >= COACH_LINK_MAX) return reply(req, { error: 'full' }, 409);
+  await rest(env, 'taloric_coach_links?on_conflict=taloric_uid', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: { taloric_uid: uid, ff_uid: ff, linked_at: new Date().toISOString() } });
+  return reply(req, { ok: true, nick: String(prof[0].display_name || '').replace(/[\u0000-\u001f<>]+/g, ' ').slice(0, 15) });
+}
+async function coachApi(req, env, parts) {
+  if (parts.length !== 2 || req.method !== 'POST' || !['link', 'unlink'].includes(parts[1])) return reply(req, { error: 'method' }, 405);
+  const uid = await authUser(req, env);
+  if (!uid) return reply(req, { error: 'auth' }, 401);
+  if (parts[1] === 'unlink') {
+    await rest(env, 'taloric_coach_links?taloric_uid=eq.' + uid, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+    return reply(req, { ok: true });
+  }
+  return coachLink(req, env, uid);
+}
+
 export default {
   async fetch(req, env, ctx) {
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
@@ -1164,9 +1214,10 @@ export default {
     const isChat = parts.length === 1 && parts[0] === 'answer';
     const isCalc = parts.length === 1 && parts[0] === 'calc';
     const isKeys = parts[0] === 'apikeys';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
-    if (!isMemory && !isAdmin && !isFeedback && !isKeys && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    const isCoach = parts[0] === 'coach';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
@@ -1175,6 +1226,9 @@ export default {
 
     if (isCalc) {
       try { return await calcApi(req, env); } catch (e) { return reply(req, { status: 'none' }); }
+    }
+    if (isCoach) {
+      try { return await coachApi(req, env, parts); } catch (e) { return reply(req, { error: 'coach' }, 502); }
     }
     if (isKeys) {
       try { return await apiKeysApi(req, env, parts); } catch (e) { return reply(req, { error: 'apikeys' }, 502); }

@@ -30,6 +30,10 @@ jobs:
         run: node --test supabase/functions/_shared/tests/*.test.mjs
       - name: 내 활동으로 답하기 시험
         run: node test/activity.test.js
+      - name: 내 기록 코치 계산 시험 (엘로, 마스터리 점수, 질문 판별, 기록 없음·가정)
+        run: node test/coach-calc.test.js
+      - name: 내 기록 코치 화면 쪽 시험 (연동 상태별 안내, 계정 저장 풀기, 연동 마무리)
+        run: node test/coach.test.js
       - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
         run: node test/match-review.test.js
       - name: 상태줄 문구 시험
