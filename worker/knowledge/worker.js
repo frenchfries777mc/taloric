@@ -994,6 +994,7 @@ async function calcTables(env, q) {
 const CALC_TOKENS = 1500;
 async function calcPlanText(env, prompt) {
   const seats = [{ model: String(env.CALC_MODEL || CALC_MODEL_DEFAULT), ms: 12000 }, { model: CHAT_BASE, ms: 8000 }];
+  let lastErr = null;
   for (let i = 0; i < seats.length; i++) {
     const seat = seats[i];
     try {
@@ -1002,8 +1003,9 @@ async function calcPlanText(env, prompt) {
       const text = aiText(out);
       if (readPlan(text)) { if (i) console.log(JSON.stringify({ calc: 'fallback', seat: i })); return text; }
       console.log(JSON.stringify({ calc: 'noplan', seat: i, len: text.length }));
-    } catch (e) { console.log(JSON.stringify({ calc: 'aifail', seat: i, code: errCode(e), msg: errMsg(e) })); }
+    } catch (e) { lastErr = e; console.log(JSON.stringify({ calc: 'aifail', seat: i, code: errCode(e), msg: errMsg(e) })); }
   }
+  if (lastErr) throw lastErr;   // 계획을 못 받았고 오류가 있었으면 던진다(/v1/calc 는 503, 사이트 /calc 는 none)
   return '';
 }
 export async function calcAnswer(env, q, deps) {
