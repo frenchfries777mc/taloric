@@ -264,6 +264,7 @@
   // node(.msg) 맨 아래에 "근거 보기" 접이식을 붙인다. ev 는 build/sanitize 를 거친 것. 켜져 있지 않거나 없으면 아무것도 안 한다.
   function render(node, ev) {
     ev = sanitize(ev);
+    if (ev && root.TaloricArt) root.TaloricArt.apply(node, ev);   // 게임 자료로 답한 글에 이름 앞 그림(js/art.js). 근거 보기를 이미 붙인 답이어도 한 번만 붙는다
     if (!ev || !enabled() || !node || node.querySelector(':scope > .evidence')) return null;
     var box = el('div', 'evidence'), id = 'ev' + Math.random().toString(36).slice(2, 8), none = ev.state === 'none' || ev.state === 'failed';
     var btn = el('button', 'ev-btn'), panel = el('div', 'ev-panel'), row = el('div', 'ev-row'), cf = confOn() ? confidence(ev) : null;
