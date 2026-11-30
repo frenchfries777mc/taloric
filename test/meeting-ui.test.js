@@ -103,7 +103,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   await say(page, '오늘 날씨 어때?');
   await page.waitForSelector('.msg.bot .bubble');
   await page.waitForTimeout(500);
-  ok(await page.locator('.panel .panel-btn').count() === 1 && page.panelCalls.length === 2, '일반 대화는 버튼만 있고 자동으로 안 돈다(서버 호출 그대로)');
+  ok(await page.locator('.panel').count() === 0 && page.panelCalls.length === 2, '일반 대화 답 밑에는 「여러 AI에게 물어보기」가 없고 회의도 안 돈다(서버 호출 그대로)');
   ok(await page.evaluate(() => !JSON.parse(localStorage.getItem('taloric.v1.convos'))[0].meeting), '일반 대화에는 meeting 표시가 없다');
   // 회의 대화를 다시 열면 회의 화면
   await page.click('#history .conv.meet .conv-open');
