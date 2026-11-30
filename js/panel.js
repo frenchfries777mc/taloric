@@ -248,23 +248,7 @@
     });
   }
 
-  // ---- 설정: 「항상 회의로 답하기」(기본 꺼짐) ----
-  function mount() {
-    var S = root.TaloricSettings;
-    if (!doc() || !S || !enabled()) return;
-    var box = S.addSection('AI 회의');
-    var row = el('div', 'row'), t = el('div', 't'), b = el('b', null, '항상 회의로 답하기'), note = el('span'), sw = el('button', 'sw');
-    sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', '항상 회의로 답하기');
-    t.appendChild(b); t.appendChild(note); row.appendChild(t); row.appendChild(sw);
-    box.appendChild(el('p', null, '답 아래 「여러 AI에게 물어보기」를 누르면 같은 질문을 여러 AI에게 동시에 물어보고 비교해 줘요. 로그인한 사용자만 하루 10번까지 쓸 수 있어요.'));
-    box.appendChild(el('p', 'panel-warn', '질문과 사이트 자료가 Google Gemini, Pollinations, LLM7, Cloudflare의 AI에게도 전달돼요. ' + GEMINI_NOTICE + ' 기억, 파일, 사진은 보내지 않아요.'));
-    box.appendChild(row);
-    function paint() { var on = store(AUTO_KEY) === '1'; sw.setAttribute('aria-checked', String(on)); note.textContent = on ? '켜져 있어요. 새 답마다 자동으로 회의해요(횟수가 빨리 줄어요).' : '꺼져 있어요. 버튼을 누를 때만 회의해요.'; }
-    sw.addEventListener('click', function () { store(AUTO_KEY, store(AUTO_KEY) === '1' ? '0' : '1'); paint(); });
-    paint();
-  }
-
   var api = { enabled: enabled, attach: attach, agreement: agreementOf, parseLine: parseLine, numberMismatch: numberMismatch, numberMap: numberMap, synthPrompt: synthPrompt, parseSynth: parseSynth, computeAgreement: agreement, headline: headline, NA: NA, GEMINI_NOTICE: GEMINI_NOTICE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else { root.TaloricPanel = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
+  else root.TaloricPanel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
