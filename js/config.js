@@ -13,6 +13,8 @@ window.TALORIC_CONFIG = {
   // 사이트 글에서 고른 글을 받아 묻기(js/ask-selection.js, embed/ask-taloric.js). false 로 하면 받는 쪽이 통째로 꺼진다.
   askSelection: { enabled: true },
   codeRunner: { enabled: false, python: true },
+  // 게임 곁 AI(js/gamebuddy.js, knowledge Worker 의 /gamebuddy). false 로 하면 입력창 단추가 숨는다. 서버 쪽 비상 끄기는 Worker 변수 GAMEBUDDY=off.
+  gamebuddy: { enabled: true },
   // 로그인 창(js/login-ui.js). ffNewTab 을 true 로 바꾸면 Frenchfries777 계정이 새 탭의 frenchfries777.com 로그인 페이지로 간다.
   // games 저장소 ff-auth.js 의 SSO_HOSTS 에 taloric, tlrc 주소가 더해지고 배포된 뒤에 켠다. 그 전에는 로그인 창 안에서 아이디와 비밀번호를 입력한다.
   login: { ffNewTab: false }
