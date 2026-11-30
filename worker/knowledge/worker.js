@@ -9,6 +9,7 @@
 // 답변 평가(/feedback): 로그인 사용자의 👍/👎 한 표(답 하나에 한 표)와 이유, 질문 한 줄(300자, 연락처·번호·비밀 값이 보이면 질문은 저장하지 않음), 읽은 자료 번호와 점수를 저장한다. 대화 전체와 답 내용은 받지 않는다. 사용자가 공유를 끄면(kb_feedback_settings.share) 받지 않고, 하루 200표까지만 받는다.
 // 관리자 대시보드(/admin/overview, 읽기 전용, 관리자는 표 taloric_admins(0020 SQL) 또는 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 그 표나 변수에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
 // 이 파일 하나로 올라가게 두었다(대시보드에 붙여 넣어도 된다).
+import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute } from './calc.js';
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
@@ -951,6 +952,57 @@ async function compareRun(env, from, to, loras, mode) {
   return rows;
 }
 
+// ---------------------------------------------------------------------------------------------
+// 계산 답변 (/calc). 숫자 질문(확률, 비용 합계, 평균 횟수 …)을 서고의 표(kb_tables, 0012 SQL)에서 코드로 계산한다.
+// AI(Workers AI, 변수 CALC_MODEL 기본 gemma-4-26b)는 "어느 표, 어느 행, 어떤 계산"을 JSON 으로 고르기만 하고 숫자는 만들지 않는다. 고른 이름이 표에 없거나 값이 없으면 계산하지 않는다(status:none → 화면이 평소 답으로 간다).
+// 응답: { status: ok | partial | none, lead(결과 문장), card(계산 카드: 단계, 근거 표, 출처) }. 한국어·영어 질문만 다룬다. CALC_MODE=off 로 끈다. 로그인 필요 없음, 질문 글은 남기지 않는다.
+// ---------------------------------------------------------------------------------------------
+const CALC_Q_MAX = 300, CALC_MODEL_DEFAULT = '@cf/google/gemma-4-26b-a4b-it';
+const CALC_GAMES = { ...GAME_NAMES, boxtown: /box\s?town|박스\s?타운/i, lodestar: /lode\s?star|로드\s?스타/i, kitchendefense: /kitchen\s?defen[cs]e|주방\s?사수대/i, seumarena: /seum\s?arena|스움\s?아레나/i, ironline: /iron\s?line|아이언\s?라인/i, beaconscript: /beacon\s?script|비콘\s?스크립트/i };
+const CALC_SYSTEM = 'You plan a calculation. Reply with one JSON object only. Never write the numeric answer yourself.';
+const calcHits = new Map();
+async function calcTables(env, q) {
+  const sel = 'select=id,doc_id,idx,game,heading,caption,notes,cols,rows,total_hint,kb_docs(title,url)';
+  const games = Object.keys(CALC_GAMES).filter((k) => CALC_GAMES[k].test(q));
+  let rows = [];
+  if (games.length) rows = await rest(env, 'kb_tables?' + sel + '&game=in.(' + games.join(',') + ')&order=doc_id,idx&limit=200');
+  if (!rows || !rows.length) {
+    const hit = await match(env, await embed(env, q), FETCH_ROWS), ids = [];
+    hit.forEach((r) => { if (r && r.doc_id && ids.indexOf(r.doc_id) < 0 && ids.length < 8) ids.push(r.doc_id); });
+    rows = ids.length ? await rest(env, 'kb_tables?' + sel + '&doc_id=in.(' + ids.map((x) => '"' + String(x).replace(/"/g, '') + '"').join(',') + ')&order=doc_id,idx&limit=120') : [];
+  }
+  return (rows || []).filter((r) => r && Array.isArray(r.cols) && Array.isArray(r.rows)).map((r) => ({ ...r, doc_title: r.kb_docs && r.kb_docs.title || '', doc_url: r.kb_docs && r.kb_docs.url || '', total_hint: r.total_hint == null ? null : Number(r.total_hint) }));
+}
+export async function calcAnswer(env, q, deps) {
+  const lang = calcLang(q);
+  if (!lang || !numericIntent(q)) return { status: 'none' };
+  const all = await (deps && deps.tables ? deps.tables(q) : calcTables(env, q));
+  const ranked = all.map((t) => ({ t, s: scoreTable(q, t) })).filter((x) => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.t);
+  if (!ranked.length) return { status: 'none' };
+  const text = await (deps && deps.plan ? deps.plan(planPrompt(q, ranked)) : askAi(env, { model: String(env.CALC_MODEL || CALC_MODEL_DEFAULT), ms: 20000 }, planPrompt(q, ranked), CALC_SYSTEM));
+  const plan = cleanPlan(readPlan(text), ranked);
+  if (!plan) return { status: 'none' };
+  let res = null; try { res = compute(plan, ranked, q, lang); } catch (e) { res = null; }
+  return res ? { status: res.status, lead: res.lead, card: res.card, op: plan.op } : { status: 'none' };
+}
+async function calcApi(req, env) {
+  if (String(env.CALC_MODE || '').toLowerCase() === 'off') return reply(req, { status: 'none' });
+  const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
+  const recent = (calcHits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= num(env.CALC_PER_MIN, 10)) return reply(req, { error: 'rate' }, 429);
+  recent.push(now); calcHits.set(ip, recent); if (calcHits.size > 2000) calcHits.clear();
+  if (parseInt(req.headers.get('content-length') || '0', 10) > 4000) return reply(req, { error: 'big' }, 413);
+  let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
+  const q = b && typeof b.q === 'string' ? b.q.replace(/[\u0000-\u001f]+/g, ' ').trim() : '';
+  if (!q || q.length > CALC_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
+  const t0 = Date.now();
+  try {
+    const out = await calcAnswer(env, q);
+    console.log(JSON.stringify({ calc: out.status, op: out.op || '', ms: Date.now() - t0 }));   // 질문 글은 남기지 않는다
+    return reply(req, { status: out.status, lead: out.lead, card: out.card });
+  } catch (e) { console.log(JSON.stringify({ calc: 'fail', code: errCode(e), msg: errMsg(e), ms: Date.now() - t0 })); return reply(req, { status: 'none' }); }   // 계산이 안 되면 화면이 평소 답으로 간다
+}
+
 const PANEL_Q_MAX = 300;
 
 export default {
@@ -964,7 +1016,8 @@ export default {
     const isPanel = parts.length === 1 && parts[0] === 'panel';
     const isFeedback = parts[0] === 'feedback';
     const isChat = parts.length === 1 && parts[0] === 'answer';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isFeedback && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    const isCalc = parts.length === 1 && parts[0] === 'calc';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
     if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
@@ -973,6 +1026,9 @@ export default {
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
 
+    if (isCalc) {
+      try { return await calcApi(req, env); } catch (e) { return reply(req, { status: 'none' }); }
+    }
     if (isChat) {
       try { return await chatApi(req, env); } catch (e) { return reply(req, { error: 'chat' }, 502); }
     }

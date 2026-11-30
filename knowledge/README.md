@@ -99,3 +99,28 @@ Actions → knowledge-eval → Run workflow 를 누르면 지금 검색(bge-m3 1
 - **넣기**: Actions → `wikipedia-requests`. `plan_hash` 를 비우고 실행하면 표(어떤 글이 들어가는지, 이미 있는지, 못 찾은 제목)와 지문이 나온다. 그 지문을 `plan_hash` 에 넣고 다시 실행하면 같은 계획일 때만 넣는다(기존 `ingest.js` 를 그대로 쓰므로 CC BY-SA 표기, 256차원만, 85% 멈춤·70% 상한이 같다). 넣은 후보는 목록에서 사라지고 "넣음" 으로 센다. 위키백과에 보내는 것은 사장님이 적은 글 제목뿐이고 질문 글은 보내지 않는다.
 - 새로 저장하는 것: `kb_gap_review`(질문 묶음 번호, 질문 한 줄, 상태, 고른 제목). 대화 전체나 답 내용은 여전히 어디에도 없다.
 - `/admin/feedback`(읽기), `/admin/gaps`(결정 쓰기)는 `/admin/overview` 와 같은 관리자 확인(ADMIN_USER_IDS)을 거친다. 0010 SQL 을 아직 안 돌렸으면 화면에 안내 한 줄만 나온다.
+
+## 계산 답변 (숫자 질문)
+
+확률, 비용 합계, 평균 몇 번 같은 숫자 질문은 AI 가 기억으로 쓰지 않고, 서고의 표에서 값을 꺼내 코드로 계산한다. 화면에는 결과 문장 밑에 계산 카드(단계, 근거 표, 출처)가 붙는다. 설정 스위치는 없다.
+
+```
+질문 → (화면) 숫자 질문이면 knowledge Worker /calc → 표 저장소 kb_tables 에서 후보 표(게임 이름 또는 검색으로 찾은 글) → 질문과 겹치는 표 4개
+     → AI 는 "어느 표, 어느 행, 어떤 계산"만 JSON 으로 고름(숫자는 안 씀) → calc.js 가 이름·열·값을 검사하고 분수로 계산 → { lead, card }
+     → 못 하면 status: none 이고 화면은 평소 답으로 간다
+```
+
+| 파일 | 하는 일 |
+|---|---|
+| `migrations/0012_kb_tables.sql` | 표 `kb_tables` 와 함수 `kb_tables_set`. 새 표 하나뿐이고 기존 것은 건드리지 않는다. |
+| `tables/parse.js` | 글의 마크다운 표를 열·행·소제목·각주·"합 100" 표시로 바꾼다(규칙만, AI 없음). |
+| `tables/build.js` | 계획 파일(plan.json)의 글에서 표를 뽑아 SQL 파일로 만들거나(`--out`) 바로 넣는다(`--apply`). 이미 서고에 들어간 게임 자료용으로 한 번 쓴다. |
+| `tables/golden.js` | 실제 게임 자료(계획 파일)로 정해 둔 질문의 숫자가 맞는지 확인한다. 자료는 저장소에 없다. |
+| `../worker/knowledge/calc.js` | 분수 계산, 칸 읽기(`5/8/12`, `38%`, 식), 안전한 식 계산기(+ − × ÷ ^ max min), AI 계획 검사, 카드 만들기 |
+| `../js/calc.js`, `../css/calc.css` | 화면: 숫자 질문 판별, /calc 호출, 카드 그리기(글은 textContent 로만) |
+
+- 새 게임 자료를 넣을 때(`gamedocs-ingest`) 표도 같이 뽑아 넣는다. 표 저장소(0012)가 아직 없어도 글 넣기는 멈추지 않는다.
+- 지원하는 계산: 확률/평균 횟수/n번 안에 나올 확률(`chance`), 열 합계(`sum`, 레벨 목록 `5/8/12` 포함), 값×확률 기대값(`expected`), 표에 적힌 식에 값 대입(`formula`). 그 밖의 질문은 평소 답으로 간다.
+- 값이 없으면 지어내지 않는다: 표에 없는 행·열이거나, 칸이 `추정 불가`이거나, 표의 합이 표기된 합과 다르면 계산하지 않고 "알 수 없어요"와 계산된 부분만 보여 준다.
+- 변수(Worker, 선택): `CALC_MODEL`(계획을 고르는 Workers AI 모델, 기본 `@cf/google/gemma-4-26b-a4b-it`), `CALC_PER_MIN`(IP 당 분당 10), `CALC_MODE=off`(끄기).
+- 시험: `node test/tables.test.js`, `node worker/knowledge/calc.test.mjs`, `node test/calc-browser.test.js`.
