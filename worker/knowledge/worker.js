@@ -414,8 +414,8 @@ async function isAdmin(env, uid) {
   try { const rows = await rest(env, 'taloric_admins?select=user_id&limit=1&user_id=eq.' + id); return Array.isArray(rows) && rows.length > 0; } catch (e) { return false; }
 }
 async function adminApi(req, env, parts) {
-  const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps', 'lora-compare', 'llama-agree'].includes(sub);
-  if (req.method !== (sub === 'gaps' || sub === 'lora-compare' || sub === 'llama-agree' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
+  const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps', 'lora-compare', 'llama-agree', 'lora-probe'].includes(sub);
+  if (req.method !== (sub === 'gaps' || sub === 'lora-compare' || sub === 'llama-agree' || sub === 'lora-probe' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
   if (!known) return reply(req, { error: 'not found' }, 404);
   const uid = await authUser(req, env);
   if (!uid) return reply(req, { error: 'auth' }, 401);
@@ -428,6 +428,20 @@ async function adminApi(req, env, parts) {
     if (!env.AI) return reply(req, { error: 'off' }, 503);
     try { await withTimeout(Promise.resolve(env.AI.run(COMPARE_MODEL, { prompt: 'agree' })), 25000); return reply(req, { admin: true, ok: true }); }
     catch (e) { return reply(req, { admin: true, ok: false, code: errCode(e), msg: errMsg(e) }); }
+  }
+  if (sub === 'lora-probe') {   // 라마 진단: 아주 짧은 호출 몇 번으로 베이스(LoRA 없음)와 LoRA, 글틀 두 가지(raw/chat)를 나눠 어디서 오류가 나는지 본다(토큰 16개씩)
+    if (!env.AI) return reply(req, { error: 'off' }, 503);
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    const loras = (Array.isArray(b.loras) ? b.loras : []).filter((x) => typeof x === 'string' && LORA_OK.test(x) && x !== 'base').filter((x, i, a) => a.indexOf(x) === i).slice(0, 2);
+    if (!loras.length) loras.push(taloricLora(env));
+    const item = COMPARE_SET[0], shapes = { raw: (l) => compareInput({ ...item, docs: [] }, l, 'train'), chat: (l) => ({ messages: [{ role: 'user', content: '안녕' }], max_tokens: 16, ...(l === 'base' ? {} : { lora: l }) }) };
+    const jobs = ['base', ...loras].flatMap((l) => ['chat', 'raw'].map((shape) => ({ lora: l, shape })));
+    const rows = await Promise.all(jobs.map(async (j) => {
+      const t0 = Date.now(), input = shapes[j.shape](j.lora); input.max_tokens = 16;
+      try { const text = cleanAnswer(aiText(await runLlama(env, COMPARE_MODEL, input, 25000))); return { lora: j.lora, shape: j.shape, ok: true, text: text.slice(0, 60), ms: Date.now() - t0 }; }
+      catch (e) { console.log(JSON.stringify({ probe: 'fail', lora: j.lora, shape: j.shape, code: errCode(e), msg: errMsg(e) })); return { lora: j.lora, shape: j.shape, ok: false, code: errCode(e), msg: errMsg(e), ms: Date.now() - t0 }; }
+    }));
+    return reply(req, { admin: true, rows });
   }
   if (sub === 'lora-compare') {   // 모델 비교: 질문 세트를 LoRA 여러 개에게 물어 채점한다(비용은 Workers AI 무료 한도 안의 100여 번)
     if (!env.AI) return reply(req, { error: 'off' }, 503);
@@ -929,9 +943,9 @@ export function trainRawPrompt(item) {
 export function compareInput(item, lora, mode) {
   if (mode === 'panel') {
     const prompt = panelPrompt(item.q, item.docs.map((d) => ({ title: d.title, heading: d.heading, url: d.url, text: d.text })), 'facts');
-    return { messages: [{ role: 'system', content: PANEL_SYSTEM }, { role: 'user', content: prompt }], max_tokens: PANEL_TOKENS, lora };
+    return { messages: [{ role: 'system', content: PANEL_SYSTEM }, { role: 'user', content: prompt }], max_tokens: PANEL_TOKENS, ...(lora === 'base' ? {} : { lora }) };
   }
-  return { raw: true, prompt: trainRawPrompt(item), max_tokens: 400, lora };
+  return { raw: true, prompt: trainRawPrompt(item), max_tokens: 400, ...(lora === 'base' ? {} : { lora }) };   // 'base' 는 LoRA 없이 베이스 모델만
 }
 const COMPARE_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 async function compareRun(env, from, to, loras, mode) {
@@ -944,7 +958,7 @@ async function compareRun(env, from, to, loras, mode) {
         const text = cleanAnswer(aiText(await runLlama(env, COMPARE_MODEL, compareInput(item, lora, mode), 28000)));
         const [pass, why] = scoreCompare(item, text);
         per[lora] = { pass, why, text: text.slice(0, 500), ms: Date.now() - t0 };
-      } catch (e) { console.log(JSON.stringify({ compare: 'fail', lora, code: errCode(e), msg: errMsg(e) })); per[lora] = { pass: false, why: 'AI 오류(' + errCode(e) + ': ' + errMsg(e).slice(0, 110) + ')', err: errCode(e), text: '', ms: Date.now() - t0 }; }
+      } catch (e) { console.log(JSON.stringify({ compare: 'fail', lora, code: errCode(e), msg: errMsg(e) })); per[lora] = { pass: false, why: 'AI 오류(' + errCode(e) + ': ' + errMsg(e).slice(0, 150) + ')', err: errCode(e), text: '', ms: Date.now() - t0 }; }
     }));
     return { id: item.id, t: item.t, q: item.q, key: item.key || '', per };
   }));
