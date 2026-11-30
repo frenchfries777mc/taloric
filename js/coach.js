@@ -10,7 +10,7 @@
   var SB_KEY = 'sb_publishable_4Egu0zm3p6cxWGvP_-GlIw_mlCpO1Nf';   // 공개용 값(비밀 키 아님). js/auth.js 와 같다.
   var ST_KEY = 'taloric.v1.coachSt', DONE_KEY = 'taloric.v1.coachDone', ST_TTL = 10 * 60 * 1000, TIMEOUT = 9000;
   var AUTH_URL = 'https://chat.frenchfries777.com/auth/';
-  var CC = root.TaloricCoachCalc;
+  var CC = root.TaloricCoachCalc, RK = root.TaloricRankCalc;
   var doc = root.document;
 
   function cfg() { return root.TALORIC_CONFIG || {}; }
@@ -20,12 +20,12 @@
   function store(k, v) { try { if (v === undefined) return root.localStorage.getItem(k); if (v === null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, v); } catch (e) { /* 저장소가 막혀도 동작한다 */ } return null; }
 
   // ---------- 서버 부르기 ----------
-  function rpc(name) {
+  function rpc(name, body) {
     var a = A();
     return (a && a.token ? a.token() : Promise.resolve('')).then(function (t) {
       if (!t) { var e0 = new Error('login'); e0.code = 'login'; throw e0; }
       var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, TIMEOUT) : 0;
-      return root.fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', signal: ctl ? ctl.signal : undefined, headers: { apikey: SB_KEY, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{}' })
+      return root.fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', signal: ctl ? ctl.signal : undefined, headers: { apikey: SB_KEY, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : '{}' })
         .then(function (res) {
           clearTimeout(timer);
           if (!res.ok) { var e = new Error('http'); e.code = 'http'; throw e; }
@@ -61,12 +61,34 @@
 
   // ---------- 질문 알아보기와 답 ----------
   var OTHER = /(친구|형|누나|언니|오빠|동생|걔|그\s*사람|남의|다른\s*사람|상대)(의|가|는|은)?\s*[^?]{0,10}(기록|랭크|계급|퀘스트|전적|몇\s*판)|[가-힣A-Za-z0-9_]{2,12}\s*(님|씨)(의|이|가)?\s*(기록|랭크|계급|퀘스트)/;
-  function wants(q) { return !!(CC && CC.classify(q)); }
+  function rankClass(q) { return RK && CC ? RK.classify(q, CC.findModes) : null; }
+  function wants(q) { return !!(rankClass(q) || (CC && CC.classify(q))); }
 
   var LINE_LINK = 'Frenchfries777 계정을 연동해 주세요.', LINE_ON = '내 기록으로 계산하려면 내 활동을 켜야 해요.', LINE_NONE = '아직 기록이 없어요. 한 판 하면 내 숫자로 답해요.', LINE_OTHER = '내 기록만 볼 수 있어요.', LINE_FAIL = '지금은 내 기록을 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.';
 
   // 돌려주는 값: { lead, card?, action?: 'link'|'login'|'activity' } 또는 null(코치가 답하지 않음: 평소 답으로)
+  // 내 순위 비교("내 판당 킬 상위 몇 %야?"): 서버가 인원과 등수만 돌려주고 퍼센트와 카드는 js/rank-calc.js 가 만든다.
+  function rankAnswer(rc, signal) {
+    if (rc.unsupported) return Promise.resolve({ lead: RK.LINES.unsupported });
+    if (!signedIn()) return Promise.resolve({ lead: LINE_LINK, action: 'login' });
+    return status(false).then(function (s) {
+      if (!s) return { lead: LINE_FAIL };
+      if (!s.linked) return { lead: LINE_LINK, action: 'link' };
+      var items = RK.plan(rc);
+      if (!items.length) return { lead: LINE_NONE };
+      return rpc('taloric_rank_many', { p: items }).then(function (d) {
+        if (signal && signal.aborted) return null;
+        if (!d || d.linked === false) { forget(); return { lead: LINE_LINK, action: 'link' }; }
+        if (d.off) return { lead: LINE_ON, action: 'activity' };
+        var r = RK.answer(d.items);
+        return { lead: r.lead, card: r.card || null };
+      }).catch(function () { return { lead: LINE_FAIL }; });
+    });
+  }
+
   function answer(q, signal) {
+    var rc = rankClass(q);
+    if (rc) return OTHER.test(q) ? Promise.resolve({ lead: LINE_OTHER }) : rankAnswer(rc, signal);
     var c = CC && CC.classify(q);
     if (!c) return Promise.resolve(null);
     if (OTHER.test(q)) return Promise.resolve({ lead: LINE_OTHER });
