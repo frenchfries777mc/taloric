@@ -39,6 +39,7 @@ jobs:
           IN_DRY: ${{ inputs.dry_run }}
           IN_PREFIX: ${{ inputs.prefix }}
         run: |
+          set -o pipefail
           args=(--prefix "$IN_PREFIX")
           if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
           node knowledge/tables/from-chunks.js "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

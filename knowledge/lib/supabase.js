@@ -34,8 +34,12 @@ function client(o) {
       return n;
     },
     // 이미 들어간 글의 조각(표 다시 만들기용), prefix 로 시작하는 글만
-    chunksByPrefix(prefix, offset) {
-      return call('kb_chunks?select=doc_id,idx,heading,text&doc_id=like.' + encodeURIComponent(prefix + '*') + '&order=doc_id,idx&limit=1000&offset=' + (offset || 0), { method: 'GET' });
+    // kb_chunks 는 크기가 커서 doc_id 앞부분(like)으로 찾으면 시간이 초과된다. 글 목록(kb_docs, 작음)을 먼저 받고 글마다 doc_id 일치로 읽는다.
+    docIdsByPrefix(prefix, offset) {
+      return call('kb_docs?select=id&id=like.' + encodeURIComponent(prefix + '*') + '&order=id&limit=1000&offset=' + (offset || 0), { method: 'GET' });
+    },
+    chunksOfDoc(docId) {
+      return call('kb_chunks?select=doc_id,idx,heading,text&doc_id=eq.' + encodeURIComponent(docId) + '&order=idx&limit=1000', { method: 'GET' });
     },
     async deleteDocs(ids) {
       let n = 0;
