@@ -29,9 +29,11 @@ module.exports = { run, summaryMd, chunker };
 if (require.main === module) {
   try {
     const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
-    const plan = run({ dir: arg('--dir', '') });
     const out = arg('--out', 'game-plan');
     fs.mkdirSync(out, { recursive: true });
+    // --allow-empty: 매일 올라오는 공략이 아직 없거나 폴더가 없는 건 정상이다. 계획을 만들지 않고 0 으로 끝낸다(서고는 건드리지 않는다)
+    if (a.includes('--allow-empty') && !(fs.existsSync(arg('--dir', '')) && L.fromDir(arg('--dir', '')).items.length)) { console.log('읽을 공략 파일이 아직 없어요. 아무것도 바꾸지 않아요.'); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## 공략 파일 아직 없음\n\n읽을 파일이 없어서 서고를 바꾸지 않았어요.\n'); process.exit(0); }
+    const plan = run({ dir: arg('--dir', '') });
     fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify(plan));
     const md = summaryMd(plan); fs.writeFileSync(path.join(out, 'summary.md'), md);
     console.log(md); console.log(JSON.stringify(plan.files));
