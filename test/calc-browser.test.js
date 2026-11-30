@@ -27,13 +27,14 @@ const PARTIAL = { status: 'partial', lead: '알 수 없어요. 자료에 한 번
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', (route) => {
     const req = route.request(); if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     const u = req.url();
-    if (/\/calc$/.test(u)) { calcs.push(JSON.parse(req.postData() || '{}')); return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(mode === 'ok' ? CARD : mode === 'partial' ? PARTIAL : { status: 'none' }) }); }
+    if (/\/calc$/.test(u)) { const b = JSON.parse(req.postData() || '{}'); calcs.push(b); if (mode === 'plan') return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(b.plan ? CARD : { status: 'plan', prompt: 'PLAN-PROMPT 달무리장어' }) }); return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(mode === 'ok' ? CARD : mode === 'partial' ? PARTIAL : { status: 'none' }) }); }
     if (/\/answer$/.test(u)) return route.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
     return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
-    agents.push(1);
+    agents.push(route.request().postData() || '');
+    if (/PLAN-PROMPT/.test(route.request().postData() || '')) return route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"{\\"op\\":\\"chance\\"}"}\n\ndata: {"done":true}\n' });
     route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"평소 답이에요."}\n\ndata: {"done":true}\n' });
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
@@ -63,6 +64,12 @@ const PARTIAL = { status: 'partial', lead: '알 수 없어요. 자료에 한 번
   const before = agents.length; await say('이 게임 재미있어요? 확률 높은 직업 알려줘');
   await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
   ok(agents.length === before + 1 && await page.locator('.calc-card').count() === 0, 'none 이면 평소 답, 카드 없음');
+  // 3-2) 서버 AI 가 모두 실패(status plan) → 화면이 Haiku 에게 계획만 받아 다시 보내면 카드가 나온다
+  mode = 'plan'; await page.evaluate(() => document.getElementById('newBtn').click());
+  const c0 = calcs.length; agents.length = 0; await say('박스타운 낚시에서 달무리장어 평균 몇 번 해야 나와?');
+  await page.waitForSelector('.calc-card', { timeout: 8000 });
+  ok(calcs.length === c0 + 2 && !calcs[c0].plan && /op/.test(calcs[c0 + 1].plan || ''), '계획을 부탁받으면 Haiku 글을 plan 으로 다시 보냄');
+  ok(agents.length === 1 && /PLAN-PROMPT/.test(agents[0]), 'Haiku 는 계획 한 번만 부름');
   // 4) 일부만 계산
   mode = 'partial'; await page.evaluate(() => document.getElementById('newBtn').click());
   await say('낚시로 1분에 얼마나 벌어?');
