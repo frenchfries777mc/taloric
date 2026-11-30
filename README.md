@@ -33,6 +33,10 @@ source code is secret, but sauce code is tomato ketchup
 
 `worker/knowledge`는 main에 머지되면 Cloudflare가 자동으로 올린다(Workers Builds). 연결: Cloudflare > Workers & Pages > `taloric-knowledge` > Settings > Builds > Connect > GitHub의 `frenchfries777mc/taloric`, 브랜치 `main`, **Root directory `worker/knowledge`**, 배포 명령은 기본값(`npx wrangler deploy`). Worker 이름이 `wrangler.toml`의 `name`과 같아야 한다. 변수와 비밀 값은 `keep_vars = true`라서 대시보드 것이 그대로 남는다. 변수를 바꿀 때는 계속 대시보드(Settings > Variables)에서 한다.
 
+### 라마가 계속 실패할 때 (Workers AI)
+
+`@cf/meta/llama-3.2-11b-vision-instruct` 는 처음 한 번 라이선스 동의(프롬프트 `agree`)가 필요하다. Worker의 `runLlama` 가 그 오류(5016)를 보면 `agree` 를 보내고 한 번만 다시 부른다(관리자 `POST /admin/llama-agree` 로 직접 보낼 수도 있다). 실패 이유는 Worker 로그(`chat`, `compare` 줄의 `msg`)와 관리자 「모델 비교」의 오류 칸에 짧게 나온다. 무료 하루 한도(오류 4006)는 `limit` 으로 읽는다. 관리자(`taloric_admins`)는 AI 회의의 사람별 하루 횟수 한도에서 빠진다.
+
 ### 시험
 
 ```
