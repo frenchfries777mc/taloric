@@ -30,6 +30,9 @@
     'ui.fontsize':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '글자 크기 바꾸기', local: true },
     'file.create':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '파일 카드 만들기', local: true },
     'folder.write':     { risk: 'files',     approve: 'own', undo: true,  days: 30, title: '폴더에 파일 저장', local: true },
+    'github.pr_open':   { risk: 'low',       approve: 'own', undo: true,  days: 30, title: 'GitHub PR 열기' },   // 확인 카드의 「가지 만들고 PR 열기」가 승인이다. 되돌리기 = PR 닫기
+    'github.pr_merge':  { risk: 'files',     approve: 'own', undo: true,  days: 30, title: 'GitHub PR 합치기' },   // 확인 카드가 승인이다. 되돌리기 = 되돌리는 PR 을 새로 열기(main 을 직접 되돌리지 않는다)
+    'github.repo_create': { risk: 'low',      approve: 'own', undo: false, days: 0,  title: 'GitHub 저장소 만들기' },
     'actions.clear':    { risk: 'delete',    approve: true,  undo: false, days: 0,  title: '활동 기록 지우기', log: false }   // 기록을 지우는 일은 기록에 남기지 않는다
   };
   var UNKNOWN = { risk: 'unknown', approve: true, undo: false, days: 0, title: '알 수 없는 일' };

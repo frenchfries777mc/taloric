@@ -9,8 +9,10 @@
 // 답변 평가(/feedback): 로그인 사용자의 👍/👎 한 표(답 하나에 한 표)와 이유, 질문 한 줄(300자, 연락처·번호·비밀 값이 보이면 질문은 저장하지 않음), 읽은 자료 번호와 점수를 저장한다. 대화 전체와 답 내용은 받지 않는다. 사용자가 공유를 끄면(kb_feedback_settings.share) 받지 않고, 하루 200표까지만 받는다.
 // 관리자 대시보드(/admin/overview, 읽기 전용, 관리자는 표 taloric_admins(0020 SQL) 또는 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 그 표나 변수에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
 // API 키(/apikeys 관리, /v1/ask·/v1/usage 키로 부르기): 아래 「API 키」 부분과 0027 SQL. 화면 스위치 없이 한도는 자동이다.
-// 이 파일 하나로 올라가게 두었다(대시보드에 붙여 넣어도 된다).
+// GitHub(/github/*): 내 저장소를 고쳐서 PR 열기, 확인 후 합치기, 저장소 만들기. 코드는 github.js, 표는 0031 SQL. 앱 설정은 관리자가 「GitHub 앱 만들기」를 한 번 누르면 DB 에 저장된다(변수 입력 없음).
+// 이 파일은 calc.js, github.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 세 파일을 함께).
 import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute } from './calc.js';
+import { githubApi, githubNav, isNavigation } from './github.js';
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
@@ -1246,12 +1248,18 @@ async function coachApi(req, env, parts) {
   return coachLink(req, env, uid);
 }
 
+const githubDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env) };
+
 export default {
   async fetch(req, env, ctx) {
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
     if (parts[0] === 'v1') {   // 키로 부르는 길: 누구의 앱에서든 오므로 origin 검사 대신 키로 확인한다(위 「API 키」)
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: apiCors() });
       try { return await v1Api(req, env, ctx, parts); } catch (e) { return apiReply({ error: 'busy' }, 503); }
+    }
+    if (parts[0] === 'github' && isNavigation(req, parts)) {   // GitHub 가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });
+      try { return await githubNav(req, env, parts, githubDeps); } catch (e) { return new Response('github', { status: 502 }); }
     }
     const origin = req.headers.get('origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: originOk(origin, env) ? 204 : 403, headers: cors(req) });
@@ -1264,9 +1272,10 @@ export default {
     const isCalc = parts.length === 1 && parts[0] === 'calc';
     const isKeys = parts[0] === 'apikeys';
     const isCoach = parts[0] === 'coach';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
-    if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    const isGithub = parts[0] === 'github';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGithub && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
@@ -1278,6 +1287,9 @@ export default {
     }
     if (isCoach) {
       try { return await coachApi(req, env, parts); } catch (e) { return reply(req, { error: 'coach' }, 502); }
+    }
+    if (isGithub) {
+      try { return await githubApi(req, env, parts, githubDeps); } catch (e) { return reply(req, { error: 'github' }, 502); }
     }
     if (isKeys) {
       try { return await apiKeysApi(req, env, parts); } catch (e) { return reply(req, { error: 'apikeys' }, 502); }

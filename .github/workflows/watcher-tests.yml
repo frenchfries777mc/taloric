@@ -81,6 +81,10 @@ jobs:
           node test/tables.test.js
           node worker/knowledge/calc.test.mjs
           node test/calc-browser.test.js
+      - name: GitHub 연결 시험 (암호화·서명, 파일 고르기와 바꾸기 검사, 비밀 값 가리기, PR 열기·합치기·되돌리기, 한도, 갱신 경합; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node worker/knowledge/github.test.mjs
+          node test/github-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 
@@ -116,3 +120,9 @@ jobs:
           createdb shares
           psql -v ON_ERROR_STOP=1 -q -d shares -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql -f supabase/migrations/20261129600000_taloric_shares.sql
           psql -v ON_ERROR_STOP=1 -d shares -f supabase/tests/shares.test.sql
+      - name: GitHub 표 SQL 시험 (다시 실행해도 같음, 로그인한 사람은 읽기·쓰기 모두 막힘)
+        run: |
+          createdb ghub
+          psql -v ON_ERROR_STOP=1 -q -d ghub -f supabase/tests/auth_stub.sql -f supabase/migrations/20261130400000_taloric_github.sql
+          psql -v ON_ERROR_STOP=1 -q -d ghub -f supabase/migrations/20261130400000_taloric_github.sql
+          psql -v ON_ERROR_STOP=1 -d ghub -f supabase/tests/github.test.sql
