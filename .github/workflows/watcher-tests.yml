@@ -42,7 +42,7 @@ jobs:
         run: node test/panel.test.js
       - name: 채팅 답 Worker 시험(/answer)
         run: node worker/knowledge/chat.test.mjs
-      - name: API 키 시험 (Worker: 해시만 저장, 자동 한도, 폐기·만료, 관리자 / 화면: 목록, 한 번만 보이는 새 키, 폐기, 설정에서 들어오기; 화면 시험은 Playwright 가 있을 때만)
+      - name: API 키 시험 (Worker 는 해시만 저장, 자동 한도, 폐기·만료, 관리자. 화면은 목록, 한 번만 보이는 새 키, 폐기, 설정에서 들어오기. 화면 시험은 Playwright 가 있을 때만)
         run: |
           node worker/knowledge/apikey.test.mjs
           node test/api-page.test.js
