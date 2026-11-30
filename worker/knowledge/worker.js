@@ -76,18 +76,30 @@ export function gameRerank(rows, q) {
     .sort((a, b) => b.e - a.e || a.i - b.i).map((x) => x.r);
 }
 
+// ── 사용 안내(help/) 도우미 ──
+// "기억 기능은 어디서 켜?", "API 키는 어디서 만들어?"처럼 Taloric 자체 기능을 묻는 말이면, 사용 안내 글(help/…)은 기준선을 조금 낮춰 받고 순서를 앞으로 당긴다.
+// 이런 질문은 낱말이 흔해서("기억", "프로젝트", "스킬") 위키백과·개발 문서 글에 점수가 밀린다. 사용 안내가 아닌 글의 기준선과 순서는 그대로다.
+const FEATURE_WORDS = /기억|스킬|프로젝트|감시|알림|공유|api\s?키|ai\s?회의|목표|내\s?활동|기록\s?코치|코치|설정|로그인|선택한\s?글|파일\s?카드|사진|폴더|소리|효과음|활동\s?기록|되돌리|근거|평가|오늘\s?남은|남은\s?양|계산\s?답변|동반/i;
+const HOWTO_WORDS = /어떻게|어디서|어디에|방법|쓰는|쓸\s?수|사용|켜|끄|연동|만들|할\s?수\s?있/i;
+const HELP_FLOOR_DROP = 0.06, HELP_BOOST = 0.03;
+export function helpIntent(q) {
+  const s = String(q || '');
+  return /taloric|탈로릭/i.test(s) || (FEATURE_WORDS.test(s) && HOWTO_WORDS.test(s));
+}
+const isHelp = (id) => /^help\//.test(String(id));
+
 const baseId = (id) => String(id).replace(/@[a-z]{2,3}$/, '');
 const idLang = (id) => { const m = /@([a-z]{2,3})$/.exec(id); return m ? m[1] : 'ko'; };
 
 // kb_match 가 돌려준 줄에서 쓸 것만 고른다.
 // 1) 기준선 아래 버리기(원래 점수)  2) 같은 글의 번역본은 하나만(질문 언어가 점수 차 0.03 안이면 그 언어)  3) 글당 2조각  4) 점수순 k개
 export function pick(rows, o) {
-  const min = o.minScore, lang = o.lang, k = o.k, intent = o.intent || null;
-  const good = (rows || []).filter((r) => r && typeof r.score === 'number' && r.score >= min);
+  const min = o.minScore, lang = o.lang, k = o.k, intent = o.intent || null, help = !!o.help;
+  const good = (rows || []).filter((r) => r && typeof r.score === 'number' && r.score >= (help && isHelp(r.doc_id) ? min - HELP_FLOOR_DROP : min));
   const best = new Map();   // 번역 묶음 → 가장 높은 점수
   good.forEach((r) => { const b = baseId(r.doc_id); if (!best.has(b) || r.score > best.get(b)) best.set(b, r.score); });
   const chosen = new Map(); // 번역 묶음 → 고른 doc_id
-  const eff = (r) => r.score + gameBias(r.doc_id, intent);   // 게임 질문이면 순서만 보정(기준선 검사는 위에서 원래 점수로 끝났다)
+  const eff = (r) => r.score + gameBias(r.doc_id, intent) + (help && isHelp(r.doc_id) ? HELP_BOOST : 0);   // 게임 질문이면 순서만 보정(기준선 검사는 위에서 원래 점수로 끝났다)
   const order = good.slice().sort((a, b) => eff(b) - eff(a));
   order.forEach((r) => {
     const b = baseId(r.doc_id), cur = chosen.get(b);
@@ -770,7 +782,7 @@ async function panelApi(req, env, ctx) {
   try {
     const rows = await match(env, await embed(env, q), FETCH_ROWS);
     minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
-    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
     top = rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0;
   } catch (e) { if (!ideas) return reply(req, { error: 'search' }, 502); results = []; top = 0; minScore = minScore || 0; }
   const base = { results, top, min: Math.round((minScore || 0) * 1000) / 1000, mode: ideas ? 'ideas' : 'facts' };
@@ -1151,7 +1163,7 @@ async function v1Api(req, env, ctx, parts) {
   try {
     const rows = await match(env, await embed(env, q), FETCH_ROWS);
     const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
-    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+    results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
   } catch (e) { return apiReply({ error: 'busy' }, 503); }
   // 자료가 없으면 모델을 부르지 않고(돈이 안 든다) 세지도 않는다
   if (!results.length) return apiReply({ answer: '서고에서 관련 자료를 찾지 못했어요.', sources: [], usage: info(use.r) }, 200, heads(use.r));
@@ -1308,7 +1320,7 @@ export default {
       const vec = await embed(env, q);
       const rows = await match(env, vec, FETCH_ROWS);
       const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
-      const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q) });
+      const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
       const results = await addRevs(env, picked);
       // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
       const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, min: Math.round(minScore * 1000) / 1000, model: ENGINES[engineOf(env)].model };
