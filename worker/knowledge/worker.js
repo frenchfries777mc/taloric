@@ -145,7 +145,37 @@ export async function embed256(env, text, asQuery) {
   return vecOf(r, 256);
 }
 
+// Oracle 서고(위키 추가·사이트·법률 등 큰 자료). ORACLE_URL 과 ORACLE_TOKEN 이 둘 다 있고 gemma256 일 때만 함께 찾는다.
+// 늦거나 틀린 답은 버리고 Supabase 결과만 쓴다(Oracle 이 꺼져도 검색은 그대로). 받은 글은 모양을 다시 검사한다.
+const ORACLE_MS = 2500;
+export function cleanOracleRows(j, count) {
+  if (!Array.isArray(j)) return [];
+  const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  return j.slice(0, Math.min(count, 50)).map((r) => (r && typeof r === 'object' ? {
+    chunk_id: typeof r.chunk_id === 'number' ? r.chunk_id : -1,
+    doc_id: str(r.doc_id, 300), idx: Number.isInteger(r.idx) ? r.idx : 0,
+    heading: str(r.heading, 300), text: str(r.text, 4000), title: str(r.title, 300), url: str(r.url, 500),
+    category: str(r.category, 40), lang: str(r.lang, 8), score: typeof r.score === 'number' && r.score <= 1 && r.score >= -1 ? r.score : -1
+  } : null)).filter((r) => r && r.doc_id && r.text && r.title && r.score > -1);
+}
+async function oracleMatch(env, vec, count) {
+  if (engineOf(env) !== 'gemma256' || !env.ORACLE_URL || !env.ORACLE_TOKEN || !/^https:\/\//.test(String(env.ORACLE_URL))) return [];
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ORACLE_MS);
+  try {
+    const r = await fetch(String(env.ORACLE_URL).replace(/\/+$/, '') + '/match', {
+      method: 'POST', signal: ctl.signal,
+      headers: { authorization: 'Bearer ' + env.ORACLE_TOKEN, 'content-type': 'application/json' },
+      body: JSON.stringify({ query_embedding: '[' + vec.map((x) => Math.round(x * 1e5) / 1e5).join(',') + ']', match_count: count })
+    });
+    if (!r.ok) return [];
+    return cleanOracleRows(await r.json(), count);
+  } catch (e) { return []; } finally { clearTimeout(t); }
+}
 async function match(env, vec, count) {
+  const [rows, extra] = await Promise.all([matchDb(env, vec, count), oracleMatch(env, vec, count)]);
+  return extra.length ? rows.concat(extra).sort((a, b) => b.score - a.score).slice(0, Math.min(count * 2, 100)) : rows;
+}
+async function matchDb(env, vec, count) {
   const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/' + ENGINES[engineOf(env)].rpc, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' },
