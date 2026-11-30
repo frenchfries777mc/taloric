@@ -33,30 +33,73 @@
       var h = { 'content-type': 'application/json' };
       if (t) h.authorization = 'Bearer ' + t;
       return fetch(cfg.agentUrl, { method: 'POST', headers: h, signal: signal, body: JSON.stringify({ task: 'agent.step', messages: messages }) });
-    }).then(function (res) {
-      if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw agentError(j.error || 'api'); });
-      var rd = res.body.getReader(), dec = new TextDecoder(), buf = '', out = { text: '', tools: [], stop: '', cost: 0 };
-      function line(l) {
-        if (l.indexOf('data:') !== 0) return;
-        var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
-        if (typeof j.t === 'string') { out.text += j.t; onText(out.text); }
-        else if (j.tool && j.tool.name) out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} });
-        else if (j.err) throw agentError(j.err);
-        else if (j.done) { out.stop = j.stop || 'end_turn'; if (j.q && typeof j.q.cost === 'number' && j.q.cost >= 0 && j.q.cost < 10) out.cost = j.q.cost; }
-      }
-      function pump() {
-        return rd.read().then(function (r) {
-          if (r.done) { if (buf) line(buf); return out; }
-          buf += dec.decode(r.value, { stream: true });
-          var lines = buf.split('\n'); buf = lines.pop();
-          lines.forEach(line);
-          return pump();
-        });
-      }
-      return pump();
-    }, function (e) { if (e && e.name === 'AbortError') throw agentError('stop'); if (e && e.code) throw e; throw agentError('net'); });
+    }).then(function (res) { return readStream(res, onText); }, function (e) { if (e && e.name === 'AbortError') throw agentError('stop'); if (e && e.code) throw e; throw agentError('net'); });
+  }
+  // 서버 스트림(줄마다 data: {...})을 읽어 글, 도구 호출, 끝 표시를 모은다. ff-ai 와 라마 길(/answer)이 같은 모양이다.
+  function readStream(res, onText) {
+    if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw agentError(j.error || 'api'); });
+    var rd = res.body.getReader(), dec = new TextDecoder(), buf = '', out = { text: '', tools: [], stop: '', cost: 0 };
+    function line(l) {
+      if (l.indexOf('data:') !== 0) return;
+      var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
+      if (typeof j.t === 'string') { out.text += j.t; onText(out.text); }
+      else if (j.tool && j.tool.name) out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} });
+      else if (typeof j.model === 'string') out.model = j.model.slice(0, 40);
+      else if (j.err) { var er = agentError(j.err); er.out = out; throw er; }
+      else if (j.done) { out.stop = j.stop || 'end_turn'; if (j.q && typeof j.q.cost === 'number' && j.q.cost >= 0 && j.q.cost < 10) out.cost = j.q.cost; }
+    }
+    function pump() {
+      return rd.read().then(function (r) {
+        if (r.done) { if (buf) line(buf); return out; }
+        buf += dec.decode(r.value, { stream: true });
+        var lines = buf.split('\n'); buf = lines.pop();
+        lines.forEach(line);
+        return pump();
+      });
+    }
+    return pump();
   }
   var transport = realTransport;
+
+  // ---- 라마(taloric) 답 ----
+  // 자료를 보고 답하는 평범한 질문은 knowledge Worker 의 /answer 로 보내 taloric 라마(LoRA)가 답하게 한다(어떤 LoRA 인지는 Worker 변수 CHAT_MODEL).
+  // 라마가 실패하거나(무료 한도 포함) 빈 글이면 같은 질문을 ff-ai(Haiku)에게 그대로 맡기니 서비스는 멈추지 않는다. 폴더, 사진, 스킬, 프로젝트, 기억, 내 활동이 낀 요청은 처음부터 Haiku 가 맡는다.
+  var llamaPause = 0;   // 서버가 꺼져 있거나(CHAT_MODEL=haiku) 무료 한도가 찼으면 잠시 라마를 건너뛴다
+  function llamaUrl() { return String(cfg.knowledgeUrl || '').replace(/\/+$/, ''); }
+  function llamaWanted(o) {
+    var c = cfg.chatLlama, K = window.TaloricKnowledge, CT = window.TaloricChiptune, last = o.last;
+    if (!c || !c.enabled || !llamaUrl() || transport !== realTransport || Date.now() < llamaPause) return false;
+    if (o.local || o.skill || o.pj || F.connected() || !K || !K.enabled() || !last) return false;
+    if ((last.files && last.files.length) || last.quote) return false;
+    var f = o.found;
+    if (!f || f.failed || !Array.isArray(f.results) || f.memories > 0 || f.activity > 0) return false;
+    if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
+    return true;
+  }
+  function llamaAnswer(q, results, onText, signal) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 45000), partial = '';
+    if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
+    var slim = results.slice(0, 5).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text }; });
+    return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ q: String(q).slice(0, 600), results: slim }) })
+      .then(function (res) { return readStream(res, function (t) { partial = t; onText(t); }); })
+      .then(function (out) { if (!out.text.trim()) throw agentError('empty'); return out; }, function (e) {
+        if (partial.trim().length > 60 && !(signal && signal.aborted)) return { text: partial, tools: [], stop: 'end_turn', cost: 0, model: e && e.out && e.out.model };   // 도중에 끊겼어도 이미 나온 답이 충분하면 그대로 쓴다
+        throw e;
+      })
+      .then(function (out) { clearTimeout(timer); return out; }, function (e) { clearTimeout(timer); throw e; });
+  }
+  // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
+  function llamaFirst(q, results) {
+    return function (messages, onText, signal) {
+      var shown = false;
+      return llamaAnswer(q, results, function (t) { if (t) shown = true; onText(t); }, signal).catch(function (e) {
+        if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
+        if (e && (e.code === 'off' || e.code === 'limit' || e.code === 'gone' || e.code === 'not found')) llamaPause = Date.now() + 15 * 60 * 1000;
+        if (shown) onText('');   // 라마가 쓰다 만 글은 지우고 Haiku 답으로 바꾼다
+        return transport(messages, onText, signal);
+      });
+    };
+  }
 
   // ---- 도구 결과를 AI 에게 보여 주는 모양 ----
   function wrapFile(r) {
@@ -208,9 +251,11 @@
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
-      var res = await (local ? LM.transport : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var useLlama = step === 0 && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found });
+      var res = await (local ? LM.transport : useLlama ? llamaFirst(String(last.text), found.results) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
+      if (found.results && !local) found.model = res.model || 'Haiku';   // 근거 보기에 어느 AI가 답했는지 적는다
       var blocks = [];
       if (res.text) blocks.push({ type: 'text', text: res.text });
       res.tools.forEach(function (t) { blocks.push({ type: 'tool_use', id: t.id, name: t.name, input: t.input }); });
@@ -242,6 +287,7 @@
   window.TaloricAgent = {
     run: run, complete: complete, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     COST_CAP: COST_CAP,
+    _llamaWanted: llamaWanted, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     _history: history
   };

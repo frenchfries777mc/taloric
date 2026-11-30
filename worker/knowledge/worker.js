@@ -2,7 +2,7 @@
 // 바인딩: AI (Workers AI). 변수: SUPABASE_URL, ENGINE(bge | gemma256, 기본 bge), MIN_SCORE(bge 용 0.45), MIN_SCORE_256(gemma256 용 0.80), RATE_PER_MIN(30), ALLOW_ORIGINS(선택). 비밀: SUPABASE_SERVICE_KEY.
 // ENGINE 을 바꾸면 질문을 숫자로 바꾸는 모델과 DB 함수가 함께 바뀐다(bge: bge-m3 1024 + kb_match, gemma256: embeddinggemma-2 256 + kb_match256). 문제가 생기면 ENGINE 만 되돌리면 된다.
 // GAME_MODE=off 로 두면 게임 도우미(아래)가 꺼진다. 기본은 켜짐.
-// 하는 일은 검색, 사용자 기억 저장, 그리고 AI 회의 모드(/panel, 아래)다. 채팅 답은 부르지 않는다(검색 결과는 어떤 모델에도 그대로 쓸 수 있는 JSON 이다).
+// 하는 일은 검색, 사용자 기억 저장, 그리고 AI 회의 모드(/panel, 아래)다. 채팅 답(/answer)은 화면이 검색해 온 자료로 taloric 라마가 쓰고(변수 CHAT_MODEL), 실패하면 화면이 Haiku 로 넘어간다.
 // 공개 글(visibility = public)만 돌려주고, 서비스 키는 이 Worker 안에만 있다.
 // 기억(/memory, 선택 변수 MEM_MIN_SCORE 기본 0.55, SUPABASE_PUBLISHABLE_KEY): 로그인 토큰을 Supabase 에 물어 확인한 사용자 번호로만 읽고 쓴다(요청 본문의 사용자 번호는 쓰지 않는다).
 // 기억 정리(/memory/compact/*): 60개가 가득 차면 브라우저가 AI(Haiku)를 1번 불러 오래된 기억을 합칠 묶음을 받아 오고, 이 Worker 가 다시 거른 뒤 DB 함수(kb_mem_compact)로 한 번에 적용한다. 원본은 30일 보관(되돌리기). 고정·직접 고친 기억은 건드리지 않는다.
@@ -769,6 +769,76 @@ async function panelApi(req, env, ctx) {
   return new Response(readable, { headers: { ...cors(req), 'content-type': 'application/x-ndjson; charset=utf-8' } });
 }
 // ---------------------------------------------------------------------------------------------
+// 채팅 답 (/answer). 화면이 검색해 온 자료와 질문을 받아, 학습 때와 같은 글틀(trainRawPrompt)로 taloric 라마(LoRA)에게 묻고 글이 나오는 대로 흘려 보낸다(SSE, ff-ai 와 같은 모양: {t}, {done}, {err}).
+// 어떤 모델이 답할지는 Worker 변수 CHAT_MODEL 하나로 정한다: 비우면 taloric-v2, "taloric-v1" 처럼 LoRA 이름, "haiku"(또는 off)면 이 길은 꺼지고 화면이 알아서 Haiku 로 답한다. 화면 스위치는 없다.
+// 라마가 실패하거나(무료 한도 포함) 빈 글이면 화면이 같은 질문을 Haiku 에게 다시 맡긴다. 이 길은 로그인이 필요 없고 질문과 공개 자료 조각만 받는다(기억, 파일, 사진은 오지 않는다).
+// ---------------------------------------------------------------------------------------------
+export const CHAT_BASE = '@cf/meta/llama-3.2-11b-vision-instruct', CHAT_LORA_DEFAULT = 'taloric-v2';
+const CHAT_TOKENS = 500, CHAT_Q_MAX = 600, CHAT_DOCS = 5, CHAT_PROMPT_MAX = 7000, CHAT_OUT_MAX = 2400, CHAT_BODY_MAX = 40000;
+export const chatLora = (env) => {
+  const v = String((env && env.CHAT_MODEL) || '').trim();
+  if (/^(haiku|claude|off|none)$/i.test(v)) return null;
+  return LORA_OK.test(v) ? v : CHAT_LORA_DEFAULT;
+};
+// 라마의 특수 표시(<|…|>)가 질문이나 자료 글에 끼어 대화 틀을 깨지 못하게 지운다(raw 글틀로 보내기 때문).
+const noTok = (s, n) => String(s == null ? '' : s).replace(/<\||\|>/g, ' ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n);
+export function chatPrompt(q, results) {
+  const docs = []; let used = 0;
+  for (const r of Array.isArray(results) ? results.slice(0, CHAT_DOCS) : []) {
+    if (!r || typeof r !== 'object') continue;
+    const d = { g: noTok(r.category, 20).replace(/\s+/g, ' ') || '사이트', title: noTok(r.title, 80), heading: noTok(r.heading, 60), url: noTok(r.url, 200), text: noTok(r.text, TEXT_MAX + 100) };
+    if (!d.text) continue;
+    const size = d.g.length + d.title.length + d.heading.length + d.url.length + d.text.length + 40;
+    if (used + size > CHAT_PROMPT_MAX) break;
+    used += size; docs.push(d);
+  }
+  return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs }), n: docs.length };
+}
+// Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
+function chatStream(out, lora) {
+  const enc = new TextEncoder(), dec = new TextDecoder(), frame = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
+  const piece = (j) => (j && typeof j.response === 'string' ? j.response : j && j.choices && j.choices[0] && ((j.choices[0].delta && j.choices[0].delta.content) || (j.choices[0].message && j.choices[0].message.content))) || '';
+  return new ReadableStream({
+    async start(ctl) {
+      let sent = 0;
+      const push = (t) => {
+        t = String(t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '');
+        if (sent + t.length > CHAT_OUT_MAX) t = t.slice(0, CHAT_OUT_MAX - sent);
+        if (!t) return; sent += t.length; ctl.enqueue(frame({ t }));
+      };
+      const line = (l) => { l = l.trim(); if (l.indexOf('data:') !== 0) return; const p = l.slice(5).trim(); if (!p || p === '[DONE]') return; try { push(piece(JSON.parse(p))); } catch (e) { /* 깨진 줄은 건너뛴다 */ } };
+      try {
+        ctl.enqueue(frame({ model: lora }));
+        if (out && typeof out.getReader === 'function') {
+          const rd = out.getReader(); let buf = '';
+          for (;;) { const r = await rd.read(); if (r.done) break; buf += dec.decode(r.value, { stream: true }); const ls = buf.split('\n'); buf = ls.pop(); ls.forEach(line); }
+          if (buf) line(buf);
+        } else push(aiText(out));
+        ctl.enqueue(frame(sent ? { done: true, stop: 'end_turn', q: { cost: 0 } } : { err: 'empty' }));
+      } catch (e) { ctl.enqueue(frame({ err: errCode(e) })); }
+      ctl.close();
+    }
+  });
+}
+const chatHits = new Map();
+async function chatApi(req, env) {
+  const lora = chatLora(env);
+  if (!lora) return reply(req, { error: 'off' }, 404);
+  const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
+  const recent = (chatHits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= num(env.CHAT_PER_MIN, 10)) return reply(req, { error: 'rate' }, 429);
+  recent.push(now); chatHits.set(ip, recent); if (chatHits.size > 2000) chatHits.clear();
+  if (parseInt(req.headers.get('content-length') || '0', 10) > CHAT_BODY_MAX) return reply(req, { error: 'big' }, 413);
+  let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
+  const q = b && typeof b.q === 'string' ? b.q.replace(/[\u0000-\u001f]+/g, ' ').trim() : '';
+  if (!q || q.length > CHAT_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
+  const built = chatPrompt(q, b.results);
+  let out;
+  try { out = await withTimeout(Promise.resolve(env.AI.run(CHAT_BASE, { raw: true, prompt: built.prompt, lora, max_tokens: CHAT_TOKENS, stream: true })), 25000); }
+  catch (e) { return reply(req, { error: errCode(e) }, 502); }
+  return new Response(chatStream(out, lora), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+}
+// ---------------------------------------------------------------------------------------------
 // 모델 비교(관리자 전용, /admin/lora-compare): 같은 질문 세트를 LoRA 여러 개에게 물어 자동 채점한다. 사용자 질문이나 기억은 쓰지 않는다.
 // 질문과 자료는 아래에 직접 적은 가짜 글이라 학습·평가 자료와 겹치지 않고, 데이터베이스도 쓰지 않는다. 채점은 train/kaggle/lib.py 와 같은 규칙이다.
 // mode: 'train' = 학습 때와 같은 글틀(raw, 한국어 지시문 + [자료]/[질문]), 'panel' = AI 회의가 지금 보내는 글틀(영어 지시문 + <sources>).
@@ -872,7 +942,8 @@ export default {
     const isAdmin = parts[0] === 'admin';
     const isPanel = parts.length === 1 && parts[0] === 'panel';
     const isFeedback = parts[0] === 'feedback';
-    if (!isMemory && !isAdmin && !isPanel && !isFeedback && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    const isChat = parts.length === 1 && parts[0] === 'answer';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isFeedback && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
     if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
@@ -881,6 +952,9 @@ export default {
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
 
+    if (isChat) {
+      try { return await chatApi(req, env); } catch (e) { return reply(req, { error: 'chat' }, 502); }
+    }
     if (isPanel) {
       try { return await panelApi(req, env, ctx); } catch (e) { return reply(req, { error: 'panel' }, 502); }
     }
