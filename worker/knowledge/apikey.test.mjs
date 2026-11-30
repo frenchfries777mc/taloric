@@ -7,16 +7,22 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
 const uid = '11111111-2222-3333-4444-555555555555', other = '99999999-2222-3333-4444-555555555555';
-let keysDb, calls, hit, rows, llama;
+let keysDb, calls, hit, calcHit, rows, llama;
+// 지어낸 표(계산용). 실제 게임 자료는 두지 않는다
+const FISH = { id: 1, doc_id: 'gamesrc/boxtown/x', idx: 0, game: 'boxtown', heading: '낚시 확률표 (fish.js:12)', caption: '', notes: '', cols: ['물고기', '값(원)', '가중치(%)'], rows: [['은빛멸치', '20', '50'], ['푸른도미', '60', '30'], ['붉은잉어', '150', '15'], ['달무리장어', '400', '5']], total_hint: 100, kb_docs: { title: '별빛 낚시터(Test) 자료: 3. 핵심', url: 'https://frenchfries777.com/games/test/', synced_at: '2026-11-29T16:30:00+00:00' } };
+const PLAN = '{"op":"chance","table":"T1","rows":["달무리장어"],"col":"가중치(%)","ask":["avg","atleast"],"n":10}';
+let plan;
 const reset = () => {
   keysDb = []; calls = [];
   hit = (b) => ({ ok: true, user_n: b.p_count ? 1 : 0, limit: 40, free: 0.5, total_n: 10 });
+  calcHit = (b) => ({ ok: true, user_n: b.p_count ? 1 : 0, limit: 130, free: 0.5, total_n: 10 });
+  plan = async () => ({ response: PLAN });
   rows = [{ chunk_id: 1, doc_id: 'wiki/a', idx: 0, heading: '', text: '입장권은 4,000원이에요.', title: '요금', url: 'https://frenchfries777.com/wiki/#a', category: '게임', score: 0.9 }];
   llama = async () => ({ response: '입장권은 4,000원이에요.\n출처: 요금' });
 };
 reset();
 const env = {
-  AI: { async run(model, input) { if (/embedding|bge/.test(model)) return { data: [vec] }; calls.push({ ai: model, input }); return llama(model, input); } },
+  AI: { async run(model, input) { if (/embedding|bge/.test(model)) return { data: [vec] }; if (/gemma/.test(model) && /표 목록/.test(JSON.stringify(input))) { calls.push({ plan: model }); return plan(); } calls.push({ ai: model, input }); return llama(model, input); } },
   SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', MIN_SCORE: '0.45'
 };
 globalThis.fetch = async (url, init) => {
@@ -24,6 +30,8 @@ globalThis.fetch = async (url, init) => {
   const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200 });
   if (url.includes('/auth/v1/user')) return /Bearer\s+tok-other/.test(init.headers.authorization) ? json({ id: other }) : json({ id: uid });
   if (url.includes('rpc/taloric_api_hit')) { calls.push({ hit: body }); return json(hit(body)); }
+  if (url.includes('rpc/taloric_api_calc_hit')) { calls.push({ calchit: body }); return json(calcHit(body)); }
+  if (url.includes('/rest/v1/kb_tables')) return json([FISH]);
   if (url.includes('taloric_admins')) return json(env.__admin ? [{ user_id: env.__admin }] : []);
   if (url.includes('rpc/kb_match')) return json(rows);
   if (url.includes('/rest/v1/taloric_api_keys')) {
@@ -150,6 +158,52 @@ const v1 = async (method, path, body, key, extra) => {
   for (let i = 0; i < 16; i++) seen2.push((await v1('POST', '/v1/ask', { q: '입장권 얼마예요?' }, k4)).s);
   eq(seen2.filter((s) => s === 200).length, 15, '여유가 크면 분당 15회까지');
 
+  // ── /v1/calc ──
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 몇 번 해야 나와? 10번 안에는?' }, '');
+  ok(r.s === 401, 'calc: 키 없이는 401');
+  r = await v1('GET', '/v1/calc', null, made.key);
+  ok(r.s === 405, 'calc 는 POST 만');
+  r = await v1('POST', '/v1/calc', {}, made.key);
+  ok(r.s === 400 && r.j.error === 'bad_request', 'calc: q 가 없으면 400');
+  r = await v1('POST', '/v1/calc', { q: 'a'.repeat(301) }, made.key);
+  ok(r.s === 400, 'calc: 질문은 300자까지');
+  calls.length = 0;
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 몇 번 해야 나와? 10번 안에는?' }, made.key);
+  ok(r.s === 200 && r.j.status === 'ok' && /평균 20번/.test(r.j.lead) && r.j.card.steps.length >= 2 && r.j.card.table, 'calc: 계산한 숫자와 단계: ' + JSON.stringify(r.j).slice(0, 160));
+  ok(r.j.source === 'Taloric' && r.j.data_updated === '2026-11-30' && r.j.usage.today === 1 && r.j.usage.limit === 130, 'calc: 출처 줄, 데이터 갱신일(한국 날짜), 사용량');
+  ok(r.h.get('x-ratelimit-limit') === '130' && r.h.get('x-ratelimit-remaining') === '129', 'calc: 한도 헤더');
+  const ch = calls.filter((c) => c.calchit).map((c) => c.calchit);
+  ok(ch.length === 2 && ch[0].p_count === false && ch[1].p_count === true && ch[1].p_min === 60 && ch[1].p_max === 200 && ch[1].p_total_max === 3000 && ch[1].p_unlimited === false, 'calc: 따로 센다(최소 60, 최대 200, 전체 3000)');
+  ok(!calls.some((c) => c.hit), 'calc: ask 의 세기 함수는 건드리지 않는다');
+  ok(!JSON.stringify(r.j).includes('sb_secret') && !('rows' in r.j) && !('tables' in r.j), 'calc: 비밀 값과 표 원본 목록은 내주지 않는다');
+  // 계산할 표가 없거나 AI 가 못 고르면 status none (숫자를 지어내지 않는다)
+  plan = async () => ({ response: '{"op":"none"}' }); calls.length = 0;
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, made.key);
+  ok(r.s === 200 && r.j.status === 'none' && !r.j.lead && !r.j.card && r.j.source === 'Taloric', 'calc: 못 고르면 none');
+  plan = async () => ({ response: '{"op":"chance","table":"T1","rows":["지어낸 물고기"],"col":"가중치(%)"}' });
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, made.key);
+  ok(r.j.status === 'none', 'calc: 지어낸 행 이름이면 none');
+  // AI 가 죽으면 503, 세지 않는다
+  plan = async () => { throw new Error('ai down'); }; calls.length = 0;
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, made.key);
+  ok(r.s === 503 && r.j.error === 'busy' && !calls.some((c) => c.calchit && c.calchit.p_count), 'calc: AI 실패 503, 안 셈');
+  plan = async () => ({ response: PLAN });
+  // 한도
+  const kC = kA;
+  calcHit = (b) => ({ ok: false, reason: 'user', user_n: 60, limit: 60, free: 0, total_n: 2999 });
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, kC);
+  ok(r.s === 429 && r.j.error === 'daily_limit' && Number(r.h.get('retry-after')) > 0, 'calc: 하루 한도 429');
+  calcHit = (b) => ({ ok: false, reason: 'total', user_n: 0, limit: 60, free: 0, total_n: 3000 });
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, kC);
+  ok(r.s === 503, 'calc: 전체 상한 503');
+  calcHit = (b) => ({ ok: true, user_n: 1, limit: 60, free: 0, total_n: 10 });
+  const kD = k3;   // ask 분당을 이미 다 쓴 키
+  const cs = []; for (let i = 0; i < 11; i++) cs.push((await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, kD)).s);
+  eq(cs, [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 429], 'calc: 여유가 없으면 분당 10회(ask 는 5회, 서로 세지 않음)');
+  env.CALC_MODE = 'off'; r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, made.key);
+  ok(r.s === 503, 'calc: CALC_MODE=off 면 닫는다'); delete env.CALC_MODE;
+  calcHit = (b) => ({ ok: true, user_n: b.p_count ? 1 : 0, limit: 130, free: 0.5, total_n: 10 });
+
   // 폐기, 만료
   const revoked = keysDb.find((k) => k.revoked_at);
   keysDb.push({ ...revoked, id: 'bbbbbbbb-0000-0000-0000-000000000001', key_hash: await sha256Hex('tlrc_' + 'z'.repeat(32)), user_id: uid, revoked_at: new Date().toISOString() });
@@ -165,6 +219,9 @@ const v1 = async (method, path, body, key, extra) => {
   r = await v1('POST', '/v1/ask', { q: '입장권 얼마예요?' }, made.key);
   ok(r.s === 200 && r.j.usage.limit === null && !r.h.get('x-ratelimit-limit'), '관리자: 한도 표시 없음');
   ok(calls.filter((c) => c.hit).every((c) => c.hit.p_unlimited === true), '관리자는 p_unlimited');
+  calls.length = 0; calcHit = (b) => ({ ok: true, user_n: 900, limit: 100000, free: 0, total_n: 5000 });
+  r = await v1('POST', '/v1/calc', { q: '박스타운 달무리장어 확률' }, made.key);
+  ok(r.s === 200 && r.j.usage.limit === null && calls.filter((c) => c.calchit).every((c) => c.calchit.p_unlimited === true), 'calc: 관리자는 제한 없음');
   const many = []; for (let i = 0; i < 20; i++) many.push((await v1('POST', '/v1/ask', { q: '입장권 얼마예요?' }, made.key)).s);
   ok(many.every((s) => s === 200), '관리자는 분당 제한도 없다');
   delete env.__admin;
