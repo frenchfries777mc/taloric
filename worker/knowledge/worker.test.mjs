@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
-import w, { originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat } from './worker.js';
+import w, { originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat, cleanOracleRows } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -218,6 +218,41 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   const off = pick(rows, { minScore: 0.79, lang: 'ko', k: 5 }); ok(off.length === 1 && off[0].id === 'wikipedia/ko/1', '의도 없으면 기준선 그대로');
   const on = pick(rows, { minScore: 0.79, lang: 'ko', k: 5, help: true }); ok(on.length === 2 && on[0].id === 'help/personal/기억' && on[1].id === 'wikipedia/ko/1', 'help 글은 기준선을 낮춰 받고 앞에 온다: ' + JSON.stringify(on.map((x) => x.id)));
   ok(!on.some((x) => x.id === 'help/chat/x') && !on.some((x) => x.id === 'wikipedia/ko/2'), '낮춘 폭(0.06)보다 멀면 버리고, help 아닌 글은 낮추지 않는다');
+}
+
+// Oracle 서고: 둘 다 설정됐을 때만 함께 찾고, 늦거나 틀리면 Supabase 결과만 쓴다. 받은 글은 모양을 다시 검사한다.
+{
+  const good = { chunk_id: 5, doc_id: 'law/1', idx: 0, heading: '', text: '조문', title: '민법', url: 'https://www.law.go.kr/x', category: 'law', lang: 'ko', score: 0.9 };
+  ok(cleanOracleRows(null, 5).length === 0 && cleanOracleRows({}, 5).length === 0, '배열이 아니면 빈 결과');
+  ok(cleanOracleRows([good, { ...good, score: 5 }, { ...good, text: '' }, null, 7, { ...good, title: 3 }], 10).length === 1, '점수 범위, 빈 글, 이상한 값 거르기');
+  ok(cleanOracleRows([{ ...good, text: 'a'.repeat(9000) }], 5)[0].text.length === 4000, '본문 길이 제한');
+  const real = globalThis.fetch;
+  const e2 = { ...env, ENGINE: 'gemma256', MIN_SCORE_256: '0.5', ORACLE_URL: 'https://oracle.test', ORACLE_TOKEN: 'tok' };
+  let oracleCalls = [], oracleMode = 'ok';
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('https://oracle.test')) {
+      oracleCalls.push({ url: String(url), init });
+      if (oracleMode === 'down') throw new Error('down');
+      return oracleMode === 'bad' ? new Response('x', { status: 500 }) : new Response(JSON.stringify([good]), { status: 200 });
+    }
+    return real(url, init);
+  };
+  dbRows = [row('wiki/a', 0.7)];
+  aiOut = { data: [Array.from({ length: 256 }, (_, i) => (i % 7) / 10)] };
+  const a = await call({ q: '민법 제1조', k: 3 }, { ip: '8.8.8.1', e: e2 });
+  ok(a.s === 200 && a.j.results[0].id === 'law/1' && a.j.results.some((x) => x.id === 'wiki/a'), 'Oracle 결과가 점수순으로 섞인다: ' + JSON.stringify(a.j).slice(0, 200));
+  ok(oracleCalls[0].url === 'https://oracle.test/match' && oracleCalls[0].init.headers.authorization === 'Bearer tok', 'Oracle 에 토큰을 보낸다');
+  oracleMode = 'down';
+  const b = await call({ q: '민법 제2조', k: 3 }, { ip: '8.8.8.2', e: e2 });
+  ok(b.s === 200 && b.j.results.length === 1 && b.j.results[0].id === 'wiki/a', 'Oracle 이 꺼져도 Supabase 결과로 답한다');
+  oracleMode = 'bad';
+  const c = await call({ q: '민법 제3조', k: 3 }, { ip: '8.8.8.3', e: e2 });
+  ok(c.s === 200 && c.j.results.length === 1, 'Oracle 오류도 무시');
+  oracleCalls = [];
+  await call({ q: '민법 제4조', k: 3 }, { ip: '8.8.8.4', e: { ...e2, ORACLE_TOKEN: '' } });
+  await call({ q: '민법 제5조', k: 3 }, { ip: '8.8.8.5', e: { ...e2, ORACLE_URL: 'http://oracle.test' } });
+  ok(oracleCalls.length === 0, '토큰이 없거나 https 가 아니면 부르지 않는다');
+  globalThis.fetch = real;
 }
 
 console.log('worker/knowledge: ' + n + ' ok');
