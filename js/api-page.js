@@ -19,6 +19,7 @@
   }
   function paintCode() {
     $('snip').textContent = snippet(lang);
+    $('snipCalc').textContent = 'curl ' + base + '/v1/calc -H "Authorization: Bearer tlrc_…" -H "Content-Type: application/json" -d \'{"q":"황금 물고기 10번 안에 나올 확률"}\'';
     Array.prototype.forEach.call($('lang').querySelectorAll('[role=tab]'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-l') === lang)); });
   }
   $('lang').addEventListener('click', function (e) {
