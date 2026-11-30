@@ -2,7 +2,8 @@
 // 실행: node test/calc-browser.test.js   (Playwright 크롬 필요. 숫자 질문 → /calc 가 계산한 카드가 말풍선 밑에 붙는다. 서버와 AI 는 가짜)
 //   SHOTS=폴더 를 주면 화면 캡처도 남긴다(다크, 라이트, 폰).
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const { chromium } = require('playwright');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { console.log('calc-browser: Playwright 가 없어 건너뜀'); process.exit(0); }
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {
