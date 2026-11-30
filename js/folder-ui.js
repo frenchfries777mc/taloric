@@ -193,7 +193,7 @@
   }
 
   function handle(c) {
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null;
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
     // 기본 스킬로 답하면 말풍선 옆 캐릭터가 그 스킬 의상을 입는다(js/sprite.js COSTUME)
@@ -262,20 +262,26 @@
             var skillSum = skillPlan && window.TaloricSkills ? TaloricSkills.summary(skillPlan) : null; skillPlan = null;   // 쓴 스킬 표시(첫 말풍선에만)
             var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta, skillSum);
             if (calcCard && window.TaloricCalc) { TaloricCalc.attach(node, calcCard); if (saved && App.setCalc) App.setCalc(saved, calcCard); }   // 계산 카드: 말풍선 밑에 붙이고 대화에 같이 저장
+            if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다
+              if (coachInfo.card && window.TaloricCalc) { TaloricCalc.attach(node, coachInfo.card); if (saved && App.setCalc) App.setCalc(saved, coachInfo.card); }
+              if (saved && App.setCoach) App.setCoach(saved, !!coachInfo.card);
+              if (coachInfo.action && window.TaloricCoach) TaloricCoach.attachAction(node, coachInfo.action, function () { if (App.resend) App.resend(coachInfo.q); });
+            }
             if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장
             if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);   // (main 에서 앞 줄 주석에 들어가 버려 안 돌던 두 줄을 되살림)
             if (docs && saved && Act) docs.forEach(function (d, i) {   // 만든 파일 카드마다 기록(되돌리기 = 카드와 저장된 내용 지우기). 토스트는 마지막 한 번만
               Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
-            if (!act && !docs && !snds.length && c.meeting && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound, auto: !!c.meeting });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다). 자료가 없는 답에도 붙는다(아이디어 모으기)
+            if (!act && !coachInfo && !docs && !snds.length && c.meeting && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound, auto: !!c.meeting });   // AI 회의 모드(꺼져 있으면 아무것도 안 한다). 자료가 없는 답에도 붙는다(아이디어 모으기)
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null;
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null;
       },
       calc: function (card) { calcCard = card; },
+      coach: function (info) { coachInfo = info; },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },
       skillUsed: function (p) { skillPlan = p; dress(); },

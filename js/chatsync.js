@@ -25,7 +25,7 @@
 
   // ---- 대화 하나 → 서버에 올릴 모양. 올릴 게 없으면 null ----
   function msgOf(m) {
-    var o = { role: m.role === 'bot' ? 'bot' : 'user', text: redact(m.text).slice(0, LIMITS.text), ts: Number(m.ts) || 0 };
+    var o = { role: m.role === 'bot' ? 'bot' : 'user', text: m.co === 1 ? '(내 기록 코치 답은 이 기기에만 있어요)' : redact(m.text).slice(0, LIMITS.text), ts: Number(m.ts) || 0 };   // 코치 답(내 게임 기록 숫자)은 서버에 올리지 않는다
     if (m.role === 'bot' && Array.isArray(m.sources)) {
       var src = m.sources.slice(0, LIMITS.sources).filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string'; })
         .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string') y.license = x.license.slice(0, 40); if (typeof x.kind === 'string') y.kind = x.kind.slice(0, 8); return y; });
