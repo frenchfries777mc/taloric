@@ -123,6 +123,14 @@ r = await call('/search', { e: env }); ok(r.s === 405, '검색 경로는 그대�
   ok(r.s === 200 && r.j.rows.length === 5 && r.j.rows[0].per['taloric-v9'].err === 'limit' && r.j.rows[0].per['taloric-v9'].pass === false && r.j.rows[0].per['taloric-v9'].why.includes('3040') && r.j.rows[0].per['taloric-v9'].why.length < 170, '한 LoRA 가 실패해도 나머지는 돌고, 관리자에게는 오류 문구가 짧게 보인다');
   calls = []; r = await call('/admin/lora-compare', { tok: T, e: { ...aiEnv, TALORIC_LORA: 'taloric-v2' }, method: 'POST', body: { from: 24 } });
   ok(r.j.loras.join() === 'taloric-v2' && r.j.rows.length === 1, 'LoRA 를 안 주면 TALORIC_LORA');
+  // base = LoRA 없이, 진단 경로
+  ok(!('lora' in compareInput(A, 'base', 'train')) && !('lora' in compareInput(A, 'base', 'panel')) && compareInput(A, 'taloric-v1', 'train').lora === 'taloric-v1', "'base' 는 lora 를 보내지 않는다");
+  const pEnv = { ...env, AI: { async run(m, inp) { calls.push({ m, inp }); if (inp.lora) throw new Error('3043: Internal Server Error'); return { response: '안녕하세요' }; } } };
+  r = await call('/admin/lora-probe', { tok: 'other.bbbbbbbbbbbbbbbbbbbbbbbb', e: pEnv, method: 'POST', body: {} }); ok(r.s === 404, '진단: 일반 사용자는 404');
+  calls = []; r = await call('/admin/lora-probe', { tok: T, e: pEnv, method: 'POST', body: { loras: ['taloric-v1', 'base', 'bad name!'] } });
+  ok(r.s === 200 && calls.length === 4 && calls.every((c) => c.inp.max_tokens === 16), '진단은 짧은 호출만(base + LoRA 1개 x chat/raw)');
+  const pb = r.j.rows.filter((x) => x.lora === 'base'), pl = r.j.rows.filter((x) => x.lora === 'taloric-v1');
+  ok(pb.length === 2 && pb.every((x) => x.ok) && pl.length === 2 && pl.every((x) => !x.ok && x.msg.includes('3043') && x.code === 'fail'), '베이스는 성공, LoRA 는 실패 문구가 그대로 보인다');
 }
 
 console.log('worker/knowledge admin: ' + n + ' ok');

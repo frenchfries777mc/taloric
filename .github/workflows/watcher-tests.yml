@@ -42,6 +42,10 @@ jobs:
         run: node test/panel.test.js
       - name: 채팅 답 Worker 시험(/answer)
         run: node worker/knowledge/chat.test.mjs
+      - name: API 키 시험 (Worker 는 해시만 저장, 자동 한도, 폐기·만료, 관리자. 화면은 목록, 한 번만 보이는 새 키, 폐기, 설정에서 들어오기. 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node worker/knowledge/apikey.test.mjs
+          node test/api-page.test.js
       - name: 큰 작업 확인과 목표 시험 (규칙, 프롬프트, AI 사용 막기, 서버 주고받기)
         run: |
           node test/intent.test.js
@@ -97,6 +101,12 @@ jobs:
           createdb chats
           psql -v ON_ERROR_STOP=1 -q -d chats -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql
           psql -v ON_ERROR_STOP=1 -d chats -f supabase/tests/chats.test.sql
+      - name: API 키 SQL 시험 (자동 한도의 최소 보장과 최대, 세지 않고 보기, 관리자, 전체 상한, 해시 중복, 직접 접근 막힘, 다시 실행)
+        run: |
+          createdb apikeys
+          psql -v ON_ERROR_STOP=1 -q -d apikeys -f supabase/tests/auth_stub.sql -f supabase/migrations/20261130000000_taloric_apikeys.sql
+          psql -v ON_ERROR_STOP=1 -q -d apikeys -f supabase/migrations/20261130000000_taloric_apikeys.sql
+          psql -v ON_ERROR_STOP=1 -d apikeys -f supabase/tests/apikeys.test.sql
       - name: 대화 공유 링크 SQL 시험 (가리기, 내 대화만, 빼기, 로그인 없이 열기, 만료, 한도, 원본 삭제, 직접 접근 막힘)
         run: |
           createdb shares
