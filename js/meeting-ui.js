@@ -30,11 +30,11 @@
     banner.hidden = !m; chipBar.hidden = !m;
     input.setAttribute('placeholder', m ? PH : DEFAULT_PH);
     if (!m) return;
-    var t = el('span', 'pb-t'); t.appendChild(el('b', null, 'AI 회의')); t.appendChild(document.createTextNode(pending ? ' 여러 AI의 의견을 모아 요약해요. 이름 짓기, 기획, 계획처럼 아이디어가 필요한 질문에 좋아요.' : ' 여러 AI의 의견을 모아 요약해요'));
+    var t = el('span', 'pb-t'); t.appendChild(el('b', null, 'AI 회의')); t.appendChild(document.createTextNode(pending ? ' 질문은 Google Gemini, Pollinations, LLM7, Cloudflare의 AI에게도 전달돼요(기억, 파일, 사진은 제외). 무료 등급이라 Google이 제품 개선에 쓸 수 있어요.' : ' 여러 AI의 의견을 모아 요약해요'));
     banner.appendChild(el('span', 'meet-star', '★')); banner.appendChild(t);
     chipBar.appendChild(el('span', 'proj-chip', 'AI 회의 · 의견 모으기'));
   }
-  // 새 회의 자리를 연다: 빈 대화 화면 + 회의 머리띠. 첫 말을 보내면 그 대화가 회의 대화가 된다.
+  // 새 회의 자리를 연다: 빈 대화 화면 + 회의 머리띠. 첫 말을 보내면 그 대화가 회의 대화가 되고, 질문을 보내자마자 회의가 시작된다(따로 누를 단추가 없다). 외부 AI로 전달된다는 안내는 이 머리띠에 항상 보인다.
   function open() {
     var U = window.TaloricProjectsUI; if (U && U.leave) U.leave();
     if (window.TaloricSkillsUI) TaloricSkillsUI.leave();

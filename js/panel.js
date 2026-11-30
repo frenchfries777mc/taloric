@@ -7,12 +7,14 @@
    - 다른 AI에는 질문과 공개 자료만 간다(기억, 파일, 사진은 이 경로에 없다). Gemini 무료 등급은 입력이 Google 제품 개선에 쓰일 수 있어서 안내를 항상 보여 준다.
    - 용도는 아이디어 모으기다(2026-11-29 사장님 결정): 의견을 하나로 정하지 않고 AI별 아이디어를 중복 없이 묶고, 서로 다른 관점과 눈에 띄는 아이디어를 보여 준다. 자료는 있으면 참고만 하고 없어도 돈다.
    - TaloricPanel.agreement(노드) 는 신뢰 배지 쪽이 읽는 값인데, 아이디어 모드에서는 계산하지 않아 늘 level 'na'. (일치도와 숫자 불일치 함수는 사실 확인용으로 남겨 뒀고 화면은 쓰지 않는다)
+   - 회의 대화(ctx.live)는 질문을 보내자마자 시작한다: Haiku 의 답을 기다리지 않고 바로 다른 AI에게 묻고, Haiku 의 답은 나중에 TaloricPanel.settle(노드, 글)로 넣는다.
+     기다리는 동안은 AI마다 한 줄씩(캐릭터, 도는 글자, 「생각하는 중…」→「답변 완료」)만 보이고, 모두 끝나면 탭과 종합으로 바뀐다.
    순수 함수는 Node 에서도 돈다(test/panel.test.js). */
 (function (root) {
   'use strict';
 
   var CONSENT_KEY = 'taloric.v1.panel.consent', AUTO_KEY = 'taloric.v1.panel.auto';
-  var SYNTH_WAIT = 20000, ANSWER_MAX = 1500, SYNTH_ANSWER = 900, LETTERS = 'ABCDEFGH';
+  var SYNTH_WAIT = 20000, SYNTH_WAIT_LIVE = 30000, ANSWER_MAX = 1500, SYNTH_ANSWER = 900, LETTERS = 'ABCDEFGH';
   var NA = { v: 1, level: 'na', score: null, answered: 0, total: 0, disagreements: 0, numberMismatch: false };
 
   function cfg() { return (root.TALORIC_CONFIG && root.TALORIC_CONFIG.panel) || {}; }
@@ -103,13 +105,13 @@
   var ERR_TEXT = { timeout: '시간 초과', limit: '한도 도달', gone: '쉬는 중', private: '개인정보처럼 보여 보내지 않았어요', fail: '못 답했어요', empty: '빈 답' };
 
   // ---- 화면 ----
-  var results = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  var results = typeof WeakMap !== 'undefined' ? new WeakMap() : null, ctls = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   function agreementOf(node) { return (results && node && results.get(node)) || NA; }
   function doc() { return root.document; }
   function el(tag, cls, text) { var e = doc().createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   function attach(node, ctx) {
-    if (!enabled() || !node || !ctx || !ctx.q || !String(ctx.answer || '').trim() || node.querySelector(':scope > .panel')) return null;   // 자료가 없어도 쓴다(아이디어 모으기)
+    if (!enabled() || !node || !ctx || !ctx.q || (!ctx.live && !String(ctx.answer || '').trim()) || node.querySelector(':scope > .panel')) return null;   // 자료가 없어도 쓴다(아이디어 모으기)
     var box = el('div', 'panel'), btn = el('button', 'panel-btn', '여러 AI에게 물어보기'), body = el('div', 'panel-body');
     btn.type = 'button'; body.hidden = true;
     box.appendChild(btn); box.appendChild(body); node.appendChild(box);
@@ -123,9 +125,11 @@
       ok.addEventListener('click', function () { store(CONSENT_KEY, '1'); go(); });
       body.appendChild(ok);
     });
-    function go() { started = true; btn.disabled = true; btn.textContent = 'AI 회의 중…'; body.hidden = false; btn.setAttribute('aria-expanded', 'true'); run(box, btn, body, node, ctx); }
+    function go() { started = true; btn.disabled = true; btn.textContent = 'AI 회의 중…'; body.hidden = false; btn.setAttribute('aria-expanded', 'true'); ctls.set(node, run(box, btn, body, node, ctx)); }
+    // 회의 화면의 질문(ctx.live)은 보내는 즉시 시작한다. 전달 안내는 회의 화면 머리띠에 항상 보이므로 따로 묻지 않는다.
+    if (ctx.live) { store(CONSENT_KEY, '1'); go(); btn.hidden = true; }   // 기다리는 동안은 상태 줄만 보이고, 끝나면 「AI 회의 결과」 단추가 나온다
     // 회의 대화(ctx.auto)는 답마다 자동으로 시작한다. 처음 한 번은 전달 안내를 먼저 보여 주고 동의하면 시작한다.
-    if (ctx.auto) { if (store(CONSENT_KEY) === '1') go(); else btn.click(); }
+    else if (ctx.auto) { if (store(CONSENT_KEY) === '1') go(); else btn.click(); }
     else if (store(AUTO_KEY) === '1' && store(CONSENT_KEY) === '1') go();
     return box;
   }
@@ -133,16 +137,50 @@
 
   function run(box, btn, body, node, ctx) {
     var found = ctx.found && ctx.found.results ? ctx.found : { results: [], block: '' };   // 없어도 된다
-    var ac = typeof AbortController !== 'undefined' ? new AbortController() : null, seats = [], by = {}, finished = false, synthStarted = false, startedAt = Date.now();
+    var ac = typeof AbortController !== 'undefined' ? new AbortController() : null, seats = [], by = {}, finished = false, synthStarted = false, startedAt = Date.now(), serverDone = false, failed = false, stopped = false, timer = null;
     function seat(id, label, extra) { if (!by[id]) { by[id] = { id: id, label: label || SEAT_NAMES[id] || id, state: 'wait', text: '', notice: '' }; seats.push(by[id]); } if (extra) for (var k in extra) by[id][k] = extra[k]; return by[id]; }
-    seat('haiku', 'Haiku', { state: 'ok', text: clean(ctx.answer) });
+    seat('haiku', 'Haiku', ctx.live ? { state: 'wait' } : { state: 'ok', text: clean(ctx.answer) });   // 회의 화면에서는 Haiku 도 아직 답하는 중이다
     var synth = null, synthState = 'wait', selected = 'sum';
-    var tabsEl = el('div', 'panel-tabs'), paneEl = el('div', 'panel-pane'), headEl = el('p', 'panel-head', '답을 모으는 중…');
+    var tabsEl = el('div', 'panel-tabs'), paneEl = el('div', 'panel-pane'), headEl = el('p', 'panel-head'), statusEl = el('div', 'panel-sts');
     tabsEl.setAttribute('role', 'tablist'); paneEl.setAttribute('role', 'tabpanel'); paneEl.setAttribute('aria-live', 'polite');
-    body.textContent = ''; body.appendChild(headEl); body.appendChild(tabsEl); body.appendChild(paneEl);
+    body.textContent = ''; body.appendChild(headEl); body.appendChild(statusEl); body.appendChild(tabsEl); body.appendChild(paneEl);
+
+    // ---- 기다리는 동안: AI마다 한 줄(캐릭터 + 도는 글자 + 글). 답을 못 한 AI는 줄도 만들지 않는다. Haiku 는 대화창의 자기 줄이 있어서 여기엔 넣지 않는다. ----
+    var rows = {}, spinI = 0, spinTimer = null, still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function spinChar() { var T = root.TaloricSpinner; return still ? '-' : T && T.frame ? T.frame(spinI) : '-\\|/'.charAt(spinI % 4); }
+    function spinTick() {
+      if (!statusEl.isConnected || statusEl.hidden || !statusEl.querySelector('.panel-st.wait')) { clearInterval(spinTimer); spinTimer = null; return; }
+      spinI++; var f = spinChar(), w = statusEl.querySelectorAll('.panel-st.wait .panel-spin');
+      for (var i = 0; i < w.length; i++) w[i].textContent = f;
+    }
+    function stRow(id, label, state, full) {
+      var r = rows[id];
+      if (!r) {
+        r = rows[id] = { el: el('div', 'panel-st'), spin: el('span', 'panel-spin'), txt: el('span', 'panel-stt'), state: '' };
+        var av = el('span', 'spr sm');
+        r.el.appendChild(av); r.el.appendChild(r.spin); r.el.appendChild(r.txt);
+        if (typeof window !== 'undefined' && window.TaloricSprite) window.TaloricSprite.mount(av, function () { return SEAT_ART.indexOf(id) >= 0 ? 'm-' + id + (r.state === 'ok' ? '-t' : '') : 'think'; }, 1.75);
+      }
+      if (r.state !== state) { r.state = state; r.el.className = 'panel-st ' + state; r.spin.textContent = state === 'ok' ? '✓' : spinChar(); }
+      var t = full || label + (state === 'ok' ? ' 답변 완료' : ' 생각하는 중…');
+      if (r.txt.textContent !== t) r.txt.textContent = t;
+      return r.el;
+    }
+    function paintStatus() {
+      var live = !finished && !failed && !stopped;
+      statusEl.hidden = !live; tabsEl.hidden = paneEl.hidden = live;
+      if (!live) return;
+      var others = seats.filter(function (s) { return s.id !== 'haiku' && (s.state === 'ok' || s.state === 'wait'); }), want = [];
+      if (!others.length && !serverDone) want.push(stRow('start', '', 'wait', 'AI들을 부르는 중…'));
+      others.forEach(function (s) { want.push(stRow(s.id, s.label, s.state)); });
+      Array.prototype.slice.call(statusEl.children).forEach(function (c) { if (want.indexOf(c) < 0) statusEl.removeChild(c); });
+      want.forEach(function (c, i) { if (statusEl.children[i] !== c) statusEl.insertBefore(c, statusEl.children[i] || null); });
+      if (!spinTimer && !still && statusEl.querySelector('.panel-st.wait')) spinTimer = setInterval(spinTick, (root.TaloricSpinner && root.TaloricSpinner.MS) || 120);
+    }
 
     function stateMark(s) { return s.state === 'ok' ? '✓' : s.state === 'wait' ? '…' : s.state === 'skip' ? '–' : '✕'; }
     function paint() {
+      paintStatus();
       tabsEl.textContent = '';
       // 답하지 못한 AI(실패, 한도, 빈 답, 개인정보라 건너뜀)는 탭으로 보여 주지 않는다(2026-11-30 사장님). 답한 AI와 기다리는 AI만 보인다.
       var shown = seats.filter(function (s) { return s.state === 'ok' || s.state === 'wait'; });
@@ -200,7 +238,7 @@
       if (!force && pending.length) return;
       synthStarted = true; finished = true;
       seats.forEach(function (s) { if (s.state === 'ok' && ok.indexOf(s) < 0) s.late = true; });
-      if (ok.length < 2) { synthState = 'few'; headEl.textContent = '비교할 답이 부족해요'; paint(); return; }
+      if (ok.length < 2) { synthState = 'few'; headEl.textContent = '비교할 답이 부족해요'; btn.textContent = 'AI 회의 결과'; btn.disabled = false; btn.hidden = false; paint(); return; }
       var letters = ok.map(function (s, i) { return LETTERS[i]; }), answers = ok.map(function (s, i) { return { letter: letters[i], text: s.text }; });
       paint();
       var A = root.TaloricAgent;
@@ -209,14 +247,24 @@
         if (!p) { synthState = 'fail'; headEl.textContent = '정리하지 못했어요'; return; }
         synth = { summary: p.summary, ideas: p.ideas, views: p.views, letters: letters, seatIds: ok.map(function (s) { return s.id; }), answered: ok.length };
         synthState = 'ok'; headEl.textContent = ideasHeadline(ok.length, p.ideas.length);
-      }, function () { synthState = 'fail'; headEl.textContent = '정리하지 못했어요'; }).then(function () { btn.textContent = 'AI 회의 결과'; btn.disabled = false; paint(); });
+      }, function () { synthState = 'fail'; headEl.textContent = '정리하지 못했어요'; }).then(function () { btn.textContent = 'AI 회의 결과'; btn.disabled = false; btn.hidden = false; paint(); });
     }
 
-    function fail(msg) { headEl.textContent = msg; btn.textContent = '여러 AI에게 물어보기'; btn.disabled = false; }
+    function fail(msg) { failed = true; headEl.textContent = msg; btn.hidden = false; btn.textContent = '여러 AI에게 물어보기'; btn.disabled = false; paint(); }
+    // 회의 화면: Haiku 의 답이 나오면(또는 못 나오면 text 가 비어 있다) 한 자리로 넣는다. 서버 쪽이 다 끝났으면 바로 종합으로 간다.
+    function haiku(text) {
+      var h = by.haiku; if (!h || stopped || h.state !== 'wait') return;
+      var t = clean(text);
+      if (t) { h.state = 'ok'; h.text = t; } else { h.state = 'err'; h.err = 'empty'; }
+      if (serverDone && !synthStarted) maybeSynth(false);
+      paint();
+    }
+    function stop() { stopped = true; clearTimeout(timer); clearInterval(spinTimer); spinTimer = null; if (ac) ac.abort(); }
     var A = root.TaloricAuth;
     (A && A.token ? A.token() : Promise.resolve('')).then(function (tok) {
       if (!tok) return fail('로그인하면 쓸 수 있어요.');
-      var timer = setTimeout(function () { maybeSynth(true); }, SYNTH_WAIT);
+      if (stopped) return;
+      timer = setTimeout(function () { maybeSynth(true); }, ctx.live ? SYNTH_WAIT_LIVE : SYNTH_WAIT);
       fetch(baseUrl() + '/panel', { method: 'POST', signal: ac && ac.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ q: String(ctx.q).slice(0, 300), mode: 'ideas' }) }).then(function (res) {
         if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) {
           clearTimeout(timer);
@@ -232,7 +280,7 @@
             var s = by[j.id];
             if (j.ok && typeof j.text === 'string') { s.state = 'ok'; s.text = clean(j.text); } else { s.state = j.err === 'private' ? 'skip' : 'err'; s.err = String(j.err || 'fail'); }
             if (synthStarted && s.state === 'ok') s.late = true;
-          } else if (j.done) { clearTimeout(timer); maybeSynth(false); }
+          } else if (j.done) { serverDone = true; clearTimeout(timer); if (ctx.live) timer = setTimeout(function () { maybeSynth(true); }, SYNTH_WAIT_LIVE); maybeSynth(false); }
           paint();
         }
         // 내 기기의 작은 모델이 켜져 있으면 한 자리로 늦게 합류한다(종합을 기다리지 않는다)
@@ -241,14 +289,19 @@
           var qs = seat('qwen', SEAT_NAMES.qwen);
           LM.transport([{ role: 'user', content: (found.block ? found.block + '\n\n' : '') + ctx.q }], function () {}, ac && ac.signal).then(function (o) { qs.state = o && o.text ? 'ok' : 'err'; qs.text = clean(o && o.text); if (synthStarted && qs.state === 'ok') qs.late = true; paint(); }, function () { qs.state = 'err'; qs.err = 'fail'; paint(); });
         }
-        function pump() { return rd.read().then(function (r) { if (r.done) { if (buf) onLine(buf); clearTimeout(timer); maybeSynth(true); return; } buf += dec.decode(r.value, { stream: true }); var ls = buf.split('\n'); buf = ls.pop(); ls.forEach(onLine); return pump(); }); }
+        function pump() { return rd.read().then(function (r) { if (r.done) { if (buf) onLine(buf); serverDone = true; clearTimeout(timer); if (ctx.live && !synthStarted && by.haiku.state === 'wait') { timer = setTimeout(function () { maybeSynth(true); }, SYNTH_WAIT_LIVE); paint(); return; } maybeSynth(true); return; } buf += dec.decode(r.value, { stream: true }); var ls = buf.split('\n'); buf = ls.pop(); ls.forEach(onLine); return pump(); }); }
         paint();
         return pump();
-      }).catch(function () { clearTimeout(timer); if (!synthStarted) fail('인터넷 연결이 끊겼거나 서버에 닿지 않아요.'); });
+      }).catch(function () { clearTimeout(timer); if (!synthStarted && !stopped) fail('인터넷 연결이 끊겼거나 서버에 닿지 않아요.'); });
     });
+    paint();   // 서버 답을 기다리는 동안에도 「AI들을 부르는 중…」 줄이 바로 보인다
+    return { haiku: haiku, stop: stop };
   }
+  // 회의 화면(ctx.live): host 에 붙은 회의에 Haiku 의 답을 넣는다(없거나 비어 있으면 그 자리는 조용히 빠진다) / 회의를 멈춘다
+  function settle(host, text) { var c = ctls && ctls.get(host); if (c) c.haiku(text); }
+  function stop(host) { var c = ctls && ctls.get(host); if (c) c.stop(); }
 
-  var api = { enabled: enabled, attach: attach, agreement: agreementOf, parseLine: parseLine, numberMismatch: numberMismatch, numberMap: numberMap, synthPrompt: synthPrompt, parseSynth: parseSynth, computeAgreement: agreement, headline: headline, NA: NA, GEMINI_NOTICE: GEMINI_NOTICE };
+  var api = { enabled: enabled, attach: attach, settle: settle, stop: stop, agreement: agreementOf, parseLine: parseLine, numberMismatch: numberMismatch, numberMap: numberMap, synthPrompt: synthPrompt, parseSynth: parseSynth, computeAgreement: agreement, headline: headline, NA: NA, GEMINI_NOTICE: GEMINI_NOTICE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TaloricPanel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
