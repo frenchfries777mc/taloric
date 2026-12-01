@@ -58,6 +58,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   await page.waitForSelector('.msg.bot .bubble pre', { timeout: 10000 });
   ok(routerAsks.length === 1 && /- browser:/.test(routerAsks[0]) && /- music:/.test(routerAsks[0]) && routerAsks[0].indexOf('[변환 전용]') >= 0, '글자 규칙은 후보(browser, music)만 모아 하이쿠에게 고르게 한다');
   ok(routerAsks[0].indexOf(CRU) >= 0 && /JSON 한 줄/.test(routerAsks[0]) && /판단하지 말고 고르기만/.test(routerAsks[0]), '사용자 말이 그대로 가고, 고르기만 시킨다');
+  ok(/앞 대화/.test(routerAsks[0]) && routerAsks[0].indexOf('사용자: Supabase로 SQL 읽는 법 알려 줘') >= 0 && /\\nAI: /.test(routerAsks[0]) && routerAsks[0].indexOf('사용자: Supabase') < routerAsks[0].indexOf('사용자 말: '), '하이쿠에게 앞 대화(사용자 말과 AI 답)도 준다');
   const bub = page.locator('.msg.bot .bubble').last(), links = await bub.locator('a').evaluateAll((as) => as.map((x) => x.href));
   ok(links.length >= 1 && /isrc=USUAN1100777/.test(links[0]), '곡 이름 Crusade 가 맨 앞 후보: ' + links);
   ok(/Crusade/.test(await bub.locator('a').first().innerText()), '링크 글자도 Crusade');
