@@ -136,13 +136,13 @@
     var v = validate(r, null);
     return Object.assign({ id: r.id, b: false, author: clean(r.author, LIMITS.name) || '나', origin: clean(r.origin, LIMITS.name) || null, enabled: r.enabled !== false, updated_at: r.updated_at || 0 }, v.ok ? v.value : { name: clean(r.name, 30) || '?', when: '', keywords: [], body: '', example: '', avatar: null, color: COLORS[0] }, { enabled: r.enabled !== false });
   }
-  function all() {
-    var off = offMap();
-    return BUILTIN.map(function (b) { return Object.assign({}, b, { enabled: !off[b.id] }); }).concat(customList());
-  }
-  function find(id) { var l = all(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  // 기본 5개는 스킬이 아니라 내장 기능이다: 늘 켜져 있고(끄기 없음) 질문에 맞으면 자동으로 쓰이며, 목록·고르기·"스킬 썼어요" 표시에는 나오지 않는다.
+  // 화면에 나오는 스킬(all)은 내가 만든 것뿐이다.
+  function everything() { return BUILTIN.map(function (b) { return Object.assign({}, b, { enabled: true, builtin: true }); }).concat(customList()); }
+  function all() { return customList(); }
+  function find(id) { var l = everything(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function findByName(n) { var k = nameKey(n), l = all(); for (var i = 0; i < l.length; i++) if (nameKey(l[i].name) === k) return l[i]; return null; }
-  function usable() { return all().filter(function (s) { return s.enabled && s.body; }); }
+  function usable() { return everything().filter(function (s) { return s.enabled && s.body; }); }
   function mine() { return customList(); }
 
   function errText(e) {
@@ -208,7 +208,7 @@
   }
   function toggle(id, on) {
     var b = BUILTIN.filter(function (x) { return x.id === id; })[0];
-    if (b) { var off = offMap(); if (on) delete off[id]; else off[id] = 1; store(K_OFF, JSON.stringify(off)); emit(); return Promise.resolve(); }
+    if (b) return Promise.resolve();   // 기본 5개는 내장 기능이라 끌 수 없다
     return update(id, { enabled: !!on });
   }
   // 기본 스킬을 복사해 내 스킬로 만든다(고칠 수 있게)
@@ -279,7 +279,7 @@
   // 답에 붙여 저장하는 요약(스킬 글은 저장하지 않는다): [{i: 스킬 id, n: 이름, a: 자동이면 1, w: 이유, c: 글자 수}]
   var ID_RE = /^(b:[a-z]{2,12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|l[0-9a-z]{6,24})$/i;
   function summary(p) {
-    return p && p.list ? p.list.slice(0, 2).map(function (u) { return { i: u.skill.id, n: clean(u.skill.name, LIMITS.name), a: u.how === 'auto' ? 1 : 0, w: clean(u.why, 160), c: charsOf(u.skill) }; }) : null;
+    return p && p.list ? p.list.filter(function (u) { return !u.skill.builtin; }).slice(0, 2).map(function (u) { return { i: u.skill.id, n: clean(u.skill.name, LIMITS.name), a: u.how === 'auto' ? 1 : 0, w: clean(u.why, 160), c: charsOf(u.skill) }; }) : null;
   }
   function cleanSummary(a) {
     if (!Array.isArray(a)) return null;
