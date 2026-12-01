@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import pg from 'pg';
 
 const TOKEN = process.env.ORACLE_TOKEN || '';
-const PORT = Number(process.env.PORT || 8787);
+const PORT = Number(process.env.PORT || 8791);
 if (TOKEN.length < 32) { console.error('ORACLE_TOKEN 이 32자 이상이어야 해요'); process.exit(1); }
 const pool = new pg.Pool({ connectionString: process.env.PGURL, max: 4, statement_timeout: 4000 });
 
