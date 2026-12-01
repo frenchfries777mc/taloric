@@ -8,6 +8,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 const uid = '11111111-2222-3333-4444-555555555555', other = '99999999-2222-3333-4444-555555555555';
 
+// ── Workers 는 redirect: 'error' 를 지원하지 않아 fetch 가 TypeError 로 끊긴다(연결이 net 으로 실패). 'manual' 만 쓴다 ──
+{
+  const fs = await import('node:fs'), dir = new URL('.', import.meta.url);
+  const bad = fs.readdirSync(dir).filter((f) => /\.js$/.test(f) && /redirect:\s*['"]error['"]/.test(fs.readFileSync(new URL(f, dir), 'utf8')));
+  eq(bad, [], "redirect: 'error' 를 쓰는 파일이 없다");
+}
+
 // ── 순수 함수 ──
 const env0 = { SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY' };
 const e1 = await C.encrypt(env0, 'cf_token_value_123456'), e2 = await C.encrypt(env0, 'cf_token_value_123456');

@@ -25,7 +25,7 @@ export function videoId(s) {   // 링크 또는 11자 아이디 → 아이디 | 
 async function call(url, init, wantText) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), YT_LIMITS.timeoutMs);
   try {
-    const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'error' });
+    const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'manual' });
     if (wantText) return { s: r.status, t: (await r.text().catch(() => '')).slice(0, YT_LIMITS.pageMax) };
     return { s: r.status, j: await r.json().catch(() => null) };
   } catch (e) { return { s: 0, j: null, t: '' }; } finally { clearTimeout(timer); }

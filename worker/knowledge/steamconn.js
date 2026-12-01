@@ -23,7 +23,7 @@ export function parseToken(token) {
 async function get(url, wantText) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), STEAM_LIMITS.timeoutMs);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: 'error', headers: { 'accept-language': 'en' } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: 'manual', headers: { 'accept-language': 'en' } });
     if (wantText) { const t = (await r.text().catch(() => '')).slice(0, STEAM_LIMITS.xmlMax); return { s: r.status, t }; }
     return { s: r.status, j: await r.json().catch(() => null) };
   } catch (e) { return { s: 0, j: null, t: '' }; } finally { clearTimeout(timer); }
