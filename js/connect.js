@@ -147,7 +147,7 @@
     setTimeout(show, 15000);
     var onAck = function (e) { if (e.key !== ACK_KEY || !e.newValue) return; root.removeEventListener('storage', onAck); try { root.close(); } catch (x) { /* 무시 */ } setTimeout(show, 400); };
     var done = function (ok, msg) { root.addEventListener('storage', onAck); setTimeout(show, 2500); store(DONE_KEY, JSON.stringify({ ok: !!ok, msg: msg || '', t: Date.now() })); if (!ok) flash = { id: svc, msg: msg }; };
-    if (/^err_/.test(tag)) { var tp = tag.split('.'); done(false, (OA_ERR[tp[0]] || OA_ERR.err_fail) + (tp[1] ? ' (' + tp[1] + ')' : '')); return true; }
+    if (/^err_/.test(tag)) { var tp = tag.split('.'); done(false, /rate_limit|http429/.test(tp[1] || '') ? '서비스가 요청이 몰렸다고 막았어요. 1분쯤 뒤에 다시 해 주세요.' : (OA_ERR[tp[0]] || OA_ERR.err_fail) + (tp[1] ? ' (' + tp[1] + ')' : '')); return true; }
     if (!st || Date.now() - Number(p[1]) > ST_TTL) { done(false, '시간이 지났어요. 다시 연결해 주세요.'); return true; }
     var t0 = Date.now();
     (function go() {
