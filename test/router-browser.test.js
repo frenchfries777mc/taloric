@@ -121,7 +121,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
 
   // 4) 규칙에 걸리는 말이 하나도 없으면 하이쿠에게 고르게 하지 않는다(돈과 시간 절약)
   await fresh(); routerMode = 'music';
-  await say('오늘 날씨 어때?'); await idle();
+  await say('오늘 기분이 어때?'); await idle();
   ok(routerAsks.length === 0 && chat.length === 1, '후보가 없으면 기능 고르기 호출이 없다');
   ok(/\[이 사이트가 해 주는 일\]/.test(chat[0]) && /GitHub/.test(chat[0]) && /Supabase/.test(chat[0]) && /Incompetech/.test(chat[0]) && /FF777/.test(chat[0]) && /할 수 없다\\?"고 하지 마세요/.test(chat[0].replace(/\\"/g, '"')) && /연결 화면/.test(chat[0]), '채팅 AI 에게 사이트가 해 주는 일 목록이 간다(못 한다고 답하지 않게)');
 
