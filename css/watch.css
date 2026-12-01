@@ -20,9 +20,9 @@
 .wp-msg { min-height: 1.5em; margin: 10px 0 0; font-size: .875rem; color: var(--lime); }
 .wp-msg.bad { color: var(--err); }
 
-.wp-btn { padding: 7px 14px; background: none; border: 1px solid var(--green); border-radius: 10px; font-size: .875rem; cursor: pointer; }
+.wp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 72px; padding: 0 16px; background: none; border: 1px solid var(--green); border-radius: 10px; font-size: .875rem; cursor: pointer; }
 .wp-btn:hover { background: rgba(34, 177, 76, .14); }
-.wp-btn.primary { background: var(--green); border-color: var(--green); color: #000; font-weight: 700; }
+.wp-btn.primary { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
 .wp-btn.primary:hover { background: var(--lime); border-color: var(--lime); }
 .wp-btn[disabled] { opacity: .45; cursor: default; }
 .wp-btn.confirm { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }

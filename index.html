@@ -173,6 +173,8 @@
     </form>
   </main>
 </div>
+<!-- 오래된 app.js 가 브라우저 캐시에 남아 있어도 죽지 않게 남겨 둔 빈 자리(설정에서 뺀 열기 단추들). 지우지 말 것 -->
+<div hidden aria-hidden="true"><button id="watchOpen" type="button" tabindex="-1"></button><button id="folderOpen" type="button" tabindex="-1"></button><span id="watchOpenNote"></span></div>
 <div class="modal" id="settingsModal" hidden>
   <div class="dlg" id="settingsCard" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
     <header class="dh">
