@@ -67,7 +67,7 @@ ok(F('가죽 각반을 만들려면 가죽 각반 재료와 가죽이 필요해�
 
 // 그림 표 점검(저장소의 실제 파일)
 const root = path.join(__dirname, '..', 'assets', 'art'), idx = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
-ok(idx.v === 1 && idx.g.seumarena && idx.g.stickseum && idx.g.tumblecrown && idx.g.beaconfall && idx.g.isleport, '표에 게임 5개');
+ok(idx.v === 1 && idx.g.seumarena && idx.g.stickseum && idx.g.tumblecrown && idx.g.beaconfall && idx.g.isleport && idx.g.boxtown, '표에 게임 6개');
 let files = 0, bytes = 0; const names = {};
 Object.keys(idx.g).forEach((g) => idx.g[g].forEach((e) => {
   ok(typeof e.n === 'string' && e.n.trim() === e.n && e.n.length >= 1 && e.n.length <= 30, '이름 모양: ' + e.n);
@@ -82,5 +82,9 @@ Object.keys(idx.g).forEach((g) => idx.g[g].forEach((e) => {
 ok(files >= 500 && bytes < 4 * 1024 * 1024, '그림 ' + files + '장, ' + Math.round(bytes / 1024) + 'KB: 저장소가 부풀지 않게 4MB 아래');
 ok(idx.g.seumarena.length === 21 && idx.g.stickseum.length === 40 && idx.g.tumblecrown.length === 19, '캐릭터·직업 수');
 ok(idx.g.stickseum.some((e) => e.f === 'stickseum/characters/khan.webp' && e.n === '칸') && idx.g.seumarena.some((e) => e.f === 'seumarena/characters/samurai.webp'), '필요 목록의 id 로 맞춤');
+ok(idx.g.boxtown.length === 9 && idx.g.boxtown.every((e) => e.s && /^boxtown\/scenes\//.test(e.f)), '박스타운 장소 9장(장면)');
+const tbx = A.termsFor(idx, ['boxtown']);
+ok(A.focus(['서쪽 농장에서 밀을 길러요. 농장은 마을 서쪽에 있어요.'], tbx).e.f === 'boxtown/scenes/farm.webp', '박스타운: 농장 별칭도 중심 대상');
+ok(A.focus(['중심가와 항구 마을과 교도소와 투기장을 돌아요.'], tbx) === null, '박스타운: 장소 4개 이상 나열이면 그림 없음');
 ok(!fs.readdirSync(root).some((f) => /[^a-z.]/.test(f)), 'assets/art 아래 폴더는 영문 소문자');
 console.log('art: ' + n + ' checks ok (' + files + ' files, ' + Math.round(bytes / 1024) + 'KB)');

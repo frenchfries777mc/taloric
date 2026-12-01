@@ -57,6 +57,17 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   impl = async () => { throw new Error('boom'); };
   res = await call(env(), { q: '질문', results: R });
   ok(res.status === 502 && (await res.json()).error === 'fail', '그 밖의 오류는 502 fail');
+  // LoRA 만 3043 으로 실패하면 LoRA 없이 베이스로 한 번 더(한도 오류는 다시 부르지 않는다)
+  calls = []; impl = async (m, inp) => { if (inp.lora) throw new Error('3043: Internal Server Error'); return sse(['data: {"response":"베이스 답"}\n\n']); };
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(calls.length === 2 && calls[0].input.lora === 'taloric-v2' && !('lora' in calls[1].input) && fr[0].model === 'base' && fr.some((f) => f.t === '베이스 답') && fr[fr.length - 1].done, 'LoRA 3043 이면 베이스로 다시: ' + JSON.stringify(fr));
+  calls = []; impl = async () => { throw new Error('4006: allocation neurons'); };
+  res = await call(env(), { q: '질문', results: R });
+  ok(res.status === 502 && calls.length === 1, '한도 오류는 다시 부르지 않는다');
+  // CHAT_MODEL=base 는 처음부터 LoRA 없이
+  calls = []; impl = async () => sse(['data: {"response":"가"}\n\n']);
+  fr = await frames(await call(env({ CHAT_MODEL: 'base' }), { q: '질문', results: R }));
+  ok(calls.length === 1 && !('lora' in calls[0].input) && fr[0].model === 'base', 'CHAT_MODEL=base 는 LoRA 없음');
 
   // 꺼짐, 잘못된 요청, 한도
   calls = [];

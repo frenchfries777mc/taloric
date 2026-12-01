@@ -174,6 +174,16 @@ def run():
         if not m or m.group(1) not in ISLE: continue
         cid = m.group(1); name, al = ISLE[cid]; rel = f'{G}/scenes/{cid}.webp'; src = f'{SRC}/{G}/{f}'
         if add(G, 'scenes', cid, name, src, rel, al, True): scene(src, f'{OUT}/{rel}'); n += 1
+    # 박스타운 장소(boxtown-screenshots.zip). 사진에 이름이 없어서 장소 이름은 간판·지형·자료(world.js 의 SITES)로 맞춘 것만 넣는다.
+    G = 'boxtown'
+    BOX = [('ingame-02.png', 'harbor', '항구 마을', ['항구마을']), ('ingame-01.png', 'downtown', '중심가', []),
+           ('ingame-04.png', 'dealer', '자동차 판매장', ['박스 자동차', '자동차판매장']), ('ingame-05.png', 'arena', '투기장', ['박스 투기장']),
+           ('ingame-06.png', 'prison', '교도소', []), ('ingame-10.png', 'farm', '서쪽 농장', ['농장']),
+           ('ingame-09.png', 'lookout', '산 전망대', ['전망대']), ('ingame-08.png', 'lake-town', '호수 마을', ['호수마을']),
+           ('lobby.png', 'lobby', '로비', [])]
+    for f, cid, name, al in BOX:
+        rel = f'{G}/scenes/{cid}.webp'; src = f'{SRC}/{G}/{f}'
+        if os.path.exists(src) and add(G, 'scenes', cid, name, src, rel, al, True): scene(src, f'{OUT}/{rel}'); n += 1
     return n
 
 n = run()

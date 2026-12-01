@@ -123,7 +123,7 @@
     return out;
   }
 
-  var GAME = { stickseum: '스틱시움', seumarena: '스움아레나', tumblecrown: '텀블크라운', beaconfall: '비콘폴', isleport: '아일포트' };
+  var GAME = { stickseum: '스틱시움', seumarena: '스움아레나', tumblecrown: '텀블크라운', beaconfall: '비콘폴', isleport: '아일포트', boxtown: '박스타운' };
 
   // 큰 그림: 사진 한 장과 작은 캡션(이름 · 게임)
   function figure(h) {
