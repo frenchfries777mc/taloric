@@ -518,7 +518,8 @@
     scrollDown();
     renderHistory();
     // 폴더가 연결됐거나 사진·파일을 붙였으면 진짜 AI 요청(agent.step)으로 보낸다
-    var jokeAsk = !!(window.TaloricJokes && TaloricJokes.isRequest(text));
+    // 지식 검색(AI 길)이 켜져 있으면 개그 부탁인지는 AI 가 정한다(개그 은행 개그를 재료로 건넨다). AI 길이 꺼졌을 때만 코드가 짧은 부탁을 잡아 은행에서 바로 답한다.
+    var jokeAsk = !!(window.TaloricJokes && TaloricJokes.isRequest(text)) && !(window.TaloricKnowledge && TaloricKnowledge.enabled());
     // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다

@@ -67,8 +67,19 @@
     return !!t && /(아재\s*개그|말장난|수수께끼|넌센스)/.test(t) && !isRequest(t);
   }
 
-  var RIDDLE_NOTE = '[말장난] 사용자가 직접 낸 아재개그(말장난 수수께끼)예요. 개그를 새로 지어 들려주거나 퀴즈 범위를 되묻지 말고, 사용자가 낸 질문의 소리 비슷한 말장난 답을 직접 풀어 보세요. 자료에 없어도 돼요. 확신이 없으면 그렇다고 말하세요. "아재개그인데"처럼 질문 없이 오면 바로 앞 질문을 말장난으로 다시 풀어 보세요.';
+  // 개그 이야기가 나오면 AI 에게 개그 은행의 개그 하나를 "재료"로 건넨다. 부탁인지, 직접 낸 개그인지, 앞 질문을 말장난으로 다시 풀라는 말인지는 AI 가 정한다(코드는 정하지 않는다).
+  var TOPIC = /(아재\s*개그|개그|농담|말장난|수수께끼|넌센스)/;
+  function mentions(text) { return TOPIC.test(String(text || '')); }
+  function noteOf(j) {
+    return '[개그 은행] 사용자 말이 개그 이야기예요. 사용자가 개그를 해 달라고 하면 아래 개그를 그대로 들려주고(새로 짓지 마세요), 사용자가 직접 낸 아재개그나 수수께끼면 아래 개그는 쓰지 말고 소리 비슷한 말장난으로 직접 풀어 보세요(자료에 없어도 돼요, 확신이 없으면 그렇다고 말하세요, 퀴즈 범위를 되묻지 마세요). 질문 없이 "아재개그인데"처럼 오면 바로 앞 질문을 말장난으로 다시 풀어 보세요.' +
+      (j ? '\n<개그>\n' + j.q + '\n답: ' + j.a + '\n</개그>' : '');
+  }
+  // 개그 이야기면 AI 에게 붙일 글(Promise<string>), 아니면 빈 글
+  function note(text) {
+    if (!mentions(text)) return Promise.resolve('');
+    return load().then(function () { return noteOf(pick(false)); });
+  }
 
-  var api = { load: load, pick: pick, isRequest: isRequest, isOwnRiddle: isOwnRiddle, riddleNote: RIDDLE_NOTE, rate: AUTO_RATE };
+  var api = { load: load, pick: pick, isRequest: isRequest, isOwnRiddle: isOwnRiddle, mentions: mentions, note: note, rate: AUTO_RATE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.TaloricJokes = api;
 })();
