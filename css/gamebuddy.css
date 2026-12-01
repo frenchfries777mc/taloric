@@ -2,7 +2,7 @@
 .icon-btn.gb { color: var(--muted); }
 .icon-btn.gb.on { color: var(--lime); }
 .icon-btn.gb.locked { opacity: .6; }
-.gb-panel { box-sizing: border-box; width: min(920px, 100%); display: grid; gap: 8px; margin: 0 auto 8px; padding: 10px 12px; max-height: 50vh; overflow-y: auto; background: var(--surface); border: 2px solid var(--green); border-radius: 14px; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
+.gb-panel { box-sizing: border-box; width: min(var(--col), 100%); display: grid; gap: 8px; margin: 0 auto 8px; padding: 10px 12px; max-height: 50vh; overflow-y: auto; background: var(--surface); border: 2px solid var(--green); border-radius: 14px; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
 .gb-panel[hidden] { display: none; }
 .gb-h { margin: 0; font-size: 1rem; color: var(--lime); }
 .gb-steps { margin: 0; padding-left: 1.3em; font-size: .875rem; color: var(--text); }
