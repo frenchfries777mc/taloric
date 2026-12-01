@@ -27,6 +27,8 @@ import './dropboxconn.js';   // Dropbox 연결(글 파일 올리기)
 import './steamconn.js';   // Steam 연결(내 게임·플레이 시간 읽기)
 import './youtubeconn.js';   // YouTube 연결(영상 자막 읽기)
 import './discordconn.js';   // Discord 연결(웹훅으로 글 보내기)
+import './oauthconn.js';   // 로그인+허용(OAuth)으로 연결(Notion, Dropbox, Discord, Steam)
+import { isOAuthNav, oauthNav } from './oauthconn.js';
 import './siteconn.js';   // Taloric 전용 사이트 읽기 통로(FF777 내 것 묶음)
 import './weatherconn.js';   // 날씨·미세먼지(연결 없이)
 import './translateconn.js';   // DeepL·Papago 번역
@@ -1405,6 +1407,10 @@ export default {
     if (parts[0] === 'github' && isNavigation(req, parts)) {   // GitHub 가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });
       try { return await githubNav(req, env, parts, githubDeps); } catch (e) { return new Response('github', { status: 502 }); }
+    }
+    if (parts[0] === 'connections' && isOAuthNav(req, parts)) {   // 서비스가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });
+      try { return await oauthNav(req, env, githubDeps); } catch (e) { return new Response('oauth', { status: 502 }); }
     }
     const origin = req.headers.get('origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: originOk(origin, env) ? 204 : 403, headers: cors(req) });
