@@ -34,7 +34,7 @@ if [ ! -f "$DIR/env" ]; then
   PGPASS=$(openssl rand -hex 24); TOKEN=$(openssl rand -hex 32)
   sudo -u postgres psql -qc "create role taloric_kb login password '$PGPASS'" 2>/dev/null || sudo -u postgres psql -qc "alter role taloric_kb password '$PGPASS'"
   sudo -u postgres psql -qtc "select 1 from pg_database where datname='kb'" | grep -q 1 || sudo -u postgres createdb -O taloric_kb kb
-  printf 'PGURL=postgres://taloric_kb:%s@127.0.0.1:5432/kb\nORACLE_TOKEN=%s\nPORT=8787\n' "$PGPASS" "$TOKEN" > "$DIR/env"
+  printf 'PGURL=postgres://taloric_kb:%s@127.0.0.1:5432/kb\nORACLE_TOKEN=%s\nPORT=8791\n' "$PGPASS" "$TOKEN" > "$DIR/env"
   chmod 600 "$DIR/env"
 fi
 sudo -u postgres psql -q -d kb -f "$HERE/schema.sql"
@@ -67,7 +67,7 @@ MemoryMax=512M
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload; systemctl enable --now taloric-kb
-sleep 2; curl -fsS http://127.0.0.1:8787/health && echo
+sleep 2; curl -fsS http://127.0.0.1:8791/health && echo
 
 echo "== 5/5 Cloudflare 터널(선택)"
 if [ -n "${CF_TUNNEL_TOKEN:-}" ]; then
@@ -77,7 +77,7 @@ if [ -n "${CF_TUNNEL_TOKEN:-}" ]; then
   fi
   cloudflared service uninstall >/dev/null 2>&1 || true
   cloudflared service install "$CF_TUNNEL_TOKEN"
-  echo "터널 연결됨. 터널의 공개 호스트 이름을 http://localhost:8787 로 연결해 주세요."
+  echo "터널 연결됨. 터널의 공개 호스트 이름을 http://localhost:8791 로 연결해 주세요."
 else
   echo "터널은 아직 안 깔았어요(CF_TUNNEL_TOKEN 없음)."
 fi
