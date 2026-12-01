@@ -247,12 +247,14 @@
   // ---- 질문 하나에 쓸 스킬 고르기 ----
   // 직접 고른 것(picked: 이번 질문만, c.skillIds: 대화 내내)이 1순위이고 항상 이긴다. 직접 고른 게 없을 때만 자동(최대 1개).
   // 직접 고르면 최대 2개. 반환: {list:[{skill, how:'pick'|'auto', why}], block, chars} 또는 null
+  // 사용자가 직접 퀴즈·수수께끼를 낼 때("내가 낼게", "맞춰 봐", 아재개그)는 복습 퀴즈 같은 스킬을 자동으로 붙이지 않는다
+  function ownRiddle(text) { return /(내가\s*(낼|내|문제|물어)|낼게|맞(춰|혀)\s*(봐|볼래)|아재\s*개그|말장난|수수께끼|넌센스)/.test(String(text || '')); }
   function plan(c, text, once) {
     var ids = [], seen = {};
     (once || []).concat((c && c.skillIds) || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } });
     var list = [];
     ids.slice(0, 2).forEach(function (id) { var s = find(id); if (s && s.body) list.push({ skill: s, how: 'pick', why: '직접 골랐어요' }); });
-    if (!list.length) {
+    if (!list.length && !ownRiddle(text)) {
       var m = match(text, usable());
       if (m) list.push({ skill: m.skill, how: 'auto', why: '질문의 「' + m.hits.slice(0, 3).join('」「') + '」가 「언제 쓰나요」와 맞았어요 (점수 ' + m.score + ', 두 번째 후보는 ' + m.second + ')', score: m.score, second: m.second });
     }
