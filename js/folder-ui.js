@@ -193,6 +193,7 @@
   }
 
   function handle(c) {
+    var again = function (q) { return function () { if (App.resend) App.resend(q); }; };   // 연결을 끝낸 뒤 같은 질문을 다시 보내는 함수. 질문은 지금 붙잡아 둔다(이 턴이 끝나면 ...Info 가 비워진다)
     var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, dgInfo = null, quizInfo = null;
     var meet = null, meetDone = false;   // AI 회의 화면: 질문을 보내자마자 시작하는 회의의 자리(js/panel.js), Haiku 의 답은 끝나면 넣는다
     running = { abort: ac, c: c };
@@ -271,17 +272,17 @@
             if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다
               if (coachInfo.card && window.TaloricCalc) { TaloricCalc.attach(node, coachInfo.card); if (saved && App.setCalc) App.setCalc(saved, coachInfo.card); }
               if (saved && App.setCoach) App.setCoach(saved, !!coachInfo.card);
-              if (coachInfo.action && window.TaloricCoach) TaloricCoach.attachAction(node, coachInfo.action, function () { if (App.resend) App.resend(coachInfo.q); });
+              if (coachInfo.action && window.TaloricCoach) TaloricCoach.attachAction(node, coachInfo.action, again(coachInfo.q));
             }
             if (ghInfo) {   // GitHub: 카드는 저장하지 않고(비공개 코드가 섞일 수 있다), 답에 코치와 같은 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
               if (saved && App.setCoach) App.setCoach(saved, true);
               if (ghInfo.card && window.TaloricGitHub) TaloricGitHub.attach(node, ghInfo.card);
-              if (ghInfo.action && window.TaloricGitHub) TaloricGitHub.attachAction(node, ghInfo.action, function () { if (App.resend) App.resend(ghInfo.q); });
+              if (ghInfo.action && window.TaloricGitHub) TaloricGitHub.attachAction(node, ghInfo.action, again(ghInfo.q));
             }
             if (dgInfo) {   // 프롬프트 대행: 카드(보낼 프롬프트)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
               if (saved && App.setCoach) App.setCoach(saved, true);
               if (dgInfo.card && window.TaloricDelegate) TaloricDelegate.attach(node, dgInfo.card);
-              if (dgInfo.action && window.TaloricDelegate) TaloricDelegate.attachAction(node, dgInfo.action, function () { if (App.resend) App.resend(dgInfo.q); });
+              if (dgInfo.action && window.TaloricDelegate) TaloricDelegate.attachAction(node, dgInfo.action, again(dgInfo.q));
             }
             if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장
             if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);   // (main 에서 앞 줄 주석에 들어가 버려 안 돌던 두 줄을 되살림)

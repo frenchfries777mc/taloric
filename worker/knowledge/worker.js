@@ -15,6 +15,8 @@ import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, c
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { connectionsApi } from './connections.js';
+import './sqlconn.js';   // Supabase SQL 연결(서비스와 길을 connections.js 에 등록한다)
+import './cfconn.js';   // Cloudflare 연결
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
