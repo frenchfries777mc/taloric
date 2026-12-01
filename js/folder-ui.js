@@ -212,7 +212,7 @@
             if (!searchDone && window.TaloricMemory && TaloricMemory.want && TaloricMemory.want()) mem = true;   // 검색 전에는 기억을 읽는 중일 수 있다
             status = TaloricStatus.attach(node.firstChild, { category: cat, memory: mem, reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
           } else node.firstChild.setAttribute('data-label', window.TaloricKnowledge && TaloricKnowledge.enabled() ? '위키에서 찾는 중…' : '생각하는 중…');
-          if (c.meeting && !meet && window.TaloricPanel && !(window.TaloricCoach && TaloricCoach.wants(lastQuestion(c))) && !(window.TaloricGitHub && TaloricGitHub.wants(lastQuestion(c)))) {   // 내 기록 코치와 GitHub 질문은 회의를 열지 않는다
+          if (c.meeting && !meet && window.TaloricPanel && !(window.TaloricCoach && TaloricCoach.wants(lastQuestion(c))) && !(window.TaloricGitHub && TaloricGitHub.wants(lastQuestion(c))) && !(window.TaloricWikiSearch && TaloricWikiSearch.namuWanted(lastQuestion(c)))) {   // 내 기록 코치, GitHub, 나무위키 열기 질문은 회의를 열지 않는다
             var host = document.createElement('div'); host.className = 'msg bot panel-host'; App.thread.appendChild(host);
             if (TaloricPanel.attach(host, { q: lastQuestion(c), live: true })) meet = host; else host.remove();
           }

@@ -277,6 +277,15 @@
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
+    // 나무위키 「열기」 링크와 무료 배경 음악 목록(js/wikisearch.js, js/music.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
+    if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
+      var dmods = [window.TaloricWikiSearch, window.TaloricMusic];
+      for (var di = 0; di < dmods.length; di++) {
+        var dlead = dmods[di] ? await dmods[di].direct(String(last.text || '')) : '';
+        if (ctx.cancelled) throw agentError('stop');
+        if (dlead) { ui.stream(dlead); ui.endBubble(); return { text: dlead, steps: 1 }; }
+      }
+    }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {
@@ -285,7 +294,8 @@
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
       if (ctx.cancelled) throw agentError('stop');
-      found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
+      var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
+      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
