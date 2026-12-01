@@ -18,7 +18,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   await new Promise((r) => srv.listen(0, r));
   const base = 'http://localhost:' + srv.address().port + '/';
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1000, height: 1000 } });
-  const errors = [], chat = [], routerAsks = []; let routerMode = 'music', musicMode = 'ok'; const musicAsks = [];
+  const errors = [], chat = [], routerAsks = []; let routerMode = 'music', musicMode = 'ok'; const musicAsks = []; let chatText = '평소 채팅 답이에요.';
   ctx.on('page', (p) => { p.on('pageerror', (e) => errors.push(String(e))); });
   const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   await ctx.route('**/data/incompetech.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(MUSIC) }));
@@ -42,7 +42,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
     }
     if (body.indexOf('무료 배경 음악을 찾아요') >= 0) { musicAsks.push(body); return route.fulfill({ ...ev, body: sse(musicMode === 'refuse' ? '죄송합니다. 도와드릴 수 없습니다.' : '{"words":["epic"],"title":"Crusade","min":0,"max":0}') }); }   // 하이쿠가 곡 조건을 읽는 호출
     chat.push(body);
-    return route.fulfill({ ...ev, body: sse('평소 채팅 답이에요.') });
+    return route.fulfill({ ...ev, body: sse(chatText) });
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
@@ -123,6 +123,13 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   await say('오늘 날씨 어때?'); await idle();
   ok(routerAsks.length === 0 && chat.length === 1, '후보가 없으면 기능 고르기 호출이 없다');
   ok(/\[이 사이트가 해 주는 일\]/.test(chat[0]) && /GitHub/.test(chat[0]) && /Supabase/.test(chat[0]) && /Incompetech/.test(chat[0]) && /FF777/.test(chat[0]) && /할 수 없다\\?"고 하지 마세요/.test(chat[0].replace(/\\"/g, '"')) && /연결 화면/.test(chat[0]), '채팅 AI 에게 사이트가 해 주는 일 목록이 간다(못 한다고 답하지 않게)');
+
+  // 5) 사이트 이름: AI 에게 이름·도메인을 알려 주고, 777 이 빠진 답은 화면에 나가기 전에 바로잡는다
+  await fresh(); chatText = 'frenchfries.com 에서 Frenchfries 사이트를 보세요.';
+  await say('오늘 날씨 어때?'); await idle();
+  ok(/\[이름\]/.test(chat[0]) && /frenchfries777\.com/.test(chat[0]) && /taloric\.frenchfries777\.com/.test(chat[0]), '채팅 AI 에게 정확한 이름과 도메인이 간다');
+  ok((await page.locator('.msg.bot .bubble').last().innerText()).startsWith('frenchfries777.com 에서 Frenchfries777 사이트를 보세요.'), '답에서 빠진 777 을 바로잡는다');
+  chatText = '평소 채팅 답이에요.';
 
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
   await browser.close(); srv.close();
