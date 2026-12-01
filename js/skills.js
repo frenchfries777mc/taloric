@@ -263,21 +263,34 @@
     (once || []).concat((c && c.skillIds) || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } });
     var list = [];
     ids.slice(0, 2).forEach(function (id) { var s = find(id); if (s && s.body) list.push({ skill: s, how: 'pick', why: '직접 골랐어요' }); });
-    if (!list.length && !ownRiddle(text)) {
-      var m = match(text, usable());
-      if (m) list.push({ skill: m.skill, how: 'auto', why: '질문의 「' + m.hits.slice(0, 3).join('」「') + '」가 「언제 쓰나요」와 맞았어요 (점수 ' + m.score + ', 두 번째 후보는 ' + m.second + ')', score: m.score, second: m.second });
+    var gated = !!root.TaloricRouter;   // 라우터(js/router.js)가 있으면 자동으로 붙일지는 하이쿠가 고른다(글자 점수는 후보만 만든다). 없으면 예전 규칙
+    if (!list.length && (gated || !ownRiddle(text))) {
+      var m = gated ? (decided && decided.text === String(text || '') && decided.id && find(decided.id) && find(decided.id).body && find(decided.id).enabled !== false ? { skill: find(decided.id), hits: [], score: 0, second: 0 } : null) : match(text, usable());
+      if (m && gated) list.push({ skill: m.skill, how: 'auto', why: '질문에 맞는 스킬로 AI 가 골랐어요', score: 0, second: 0 });
+      else if (m) list.push({ skill: m.skill, how: 'auto', why: '질문의 「' + m.hits.slice(0, 3).join('」「') + '」가 「언제 쓰나요」와 맞았어요 (점수 ' + m.score + ', 두 번째 후보는 ' + m.second + ')', score: m.score, second: m.second });
     }
     if (!list.length) return null;
     var b = block(list.map(function (x) { return x.skill; }));
     if (!b) return null;
     return { list: list, block: b, chars: list.reduce(function (n, x) { return n + charsOf(x.skill); }, 0) };
   }
+  // 하이쿠에게 보여 줄 자동 후보: 직접 고른 것이 없을 때, 글자 점수가 2점 이상인 스킬 위에서 3개까지
+  var decided = null;
+  function candidates(c, text) {
+    var hasPick = picked.length || (c && c.skillIds && c.skillIds.length);
+    var q = String(text || '').trim();
+    if (hasPick || q.length < MATCH.minChars) return [];
+    var qs = squash(q);
+    return usable().map(function (sk) { return { skill: sk, sc: score(sk, qs).score }; }).filter(function (x) { return x.sc >= 2; }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 3)
+      .map(function (x) { return { id: x.skill.id, name: x.skill.name, when: x.skill.when }; });
+  }
+  function decide(text, id) { decided = { text: String(text || ''), id: id || null }; }
   // 질문을 보내기 전에 "스킬이 붙을지" 만 본다(고른 것을 쓰지는 않는다)
   function wants(c, text) { return !!plan(c, text, picked); }
   // 질문을 보낼 때: 이번 질문만 고른 것을 쓰고 비운다. 「대화 내내」를 눌러 둔 것은 이 대화(c.skillIds)에 붙인다.
   function take(c, text) {
     if (pickSticky && picked.length && c) { c.skillIds = (c.skillIds || []).filter(function (id) { return picked.indexOf(id) < 0; }).concat(picked).slice(-2); }
-    var p = plan(c, text, picked); picked = []; pickSticky = false; emit(); return p;
+    var p = plan(c, text, picked); picked = []; pickSticky = false; decided = null; emit(); return p;
   }
   function pick(id, sticky) { if (find(id)) { picked = [id]; pickSticky = !!sticky; emit(); } }   // 이번 질문에만(하나). sticky 면 이 대화 내내
   function setSticky(v) { pickSticky = !!v; emit(); }
@@ -298,6 +311,7 @@
   }
 
   var api = {
+    candidates: candidates, decide: decide,
     LIMITS: LIMITS, COLORS: COLORS, MATCH: MATCH, BUILTIN: BUILTIN,
     clean: clean, multi: multi, inert: inert, validate: validate, match: match, score: score, block: block, piiKinds: piiKinds, extraWon: extraWon, charsOf: charsOf, avatarOf: avatarOf, errText: errText, nameKey: nameKey,
     state: function () { return state; }, available: function () { return state.available; }, account: account, signedIn: signedIn,

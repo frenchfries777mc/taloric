@@ -74,7 +74,7 @@
     if (o.local || o.skill || o.pj || F.connected() || !K || !K.enabled() || !last) return false;
     if ((last.files && last.files.length) || last.quote) return false;
     var f = o.found;
-    if (!f || f.failed || !Array.isArray(f.results) || f.memories > 0 || f.activity > 0) return false;
+    if (!f || f.failed || !Array.isArray(f.results) || !f.results.length || f.memories > 0 || f.activity > 0) return false;   // 찾은 자료가 없으면 라마(자료로만 답하도록 배운 모델)가 아니라 Haiku 가 맡는다: 일상 질문은 그냥 답하고, 사실 질문은 아는 범위에서 답한다
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
     return true;
   }
@@ -303,7 +303,7 @@
     // 기능 고르기: 아래 기능들(코치, GitHub, 나무위키·음악, FF777, 프롬프트 대행, SQL·Cloudflare, 계산, 위키백과)은 글자 규칙이 후보만 모으고 어느 기능인지는 하이쿠가 정한다(js/router.js).
     // 하이쿠가 거절하거나 실패하면 'chat' 이라 평소 채팅으로 간다. 라우터가 없으면(시험) 예전처럼 규칙만으로 간다.
     var RT = window.TaloricRouter, route = null;
-    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { route = await RT.route(String(last.text || ''), opts.messages, opts.signal); if (ctx.cancelled) throw agentError('stop'); }
+    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { route = await RT.route(String(last.text || ''), opts.messages, opts.signal, { mode: 'take' }); if (ctx.cancelled) throw agentError('stop'); }
     var R = function (id) { return !RT || route === id; };
     // 내 기록 코치: "실버까지 몇 판 남았어?" 같은 질문은 연동한 내 Stickseum 기록으로 코드가 계산한다(js/coach.js). AI 도 지식 검색도 거치지 않는다.
     var CO = window.TaloricCoach;
@@ -323,7 +323,7 @@
     if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
       var dmods = [R('namu') ? window.TaloricWikiSearch : null, R('music') ? window.TaloricMusic : null, R('links') ? window.TaloricLinks : null];
       for (var di = 0; di < dmods.length; di++) {
-        var dlead = dmods[di] ? await dmods[di].direct(String(last.text || '')) : '';
+        var dlead = dmods[di] ? await dmods[di].direct(String(last.text || ''), function (p) { return aux(p, opts.signal, 4000); }) : '';   // 두 번째 값: 곡 조건 같은 말 읽기를 AI(하이쿠)에게 맡기는 길(거절·실패면 기능 안에서 예전 규칙)
         if (ctx.cancelled) throw agentError('stop');
         if (dlead) { ui.stream(dlead); ui.endBubble(); return { text: dlead, steps: 1 }; }
       }
