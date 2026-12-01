@@ -9,7 +9,7 @@ const matchRow = (row, q) => { for (const [k, v] of q) { if (['select', 'limit',
 export function install(service) {   // service(url, init, body, headers) → Response | null
   globalThis.fetch = async (url, init) => {
     url = String(url); const method = (init && init.method) || 'GET', h = (init && init.headers) || {};
-    const body = init && init.body && typeof init.body === 'string' ? JSON.parse(init.body) : null;
+    let body = null; try { body = init && init.body && typeof init.body === 'string' ? JSON.parse(init.body) : null; } catch (e) { body = null; }   // 글 본문(폼 등)은 body 가 null 이고 init.body 로 읽는다
     if (url.includes('/auth/v1/user')) return json({ id: uid });
     const base = env.SUPABASE_URL + '/rest/v1/';
     if (url.startsWith(base)) {
