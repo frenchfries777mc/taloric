@@ -207,11 +207,8 @@ const srv = http.createServer((q, r) => {
   await page.click('.bubble.intent button.pri');
   await page.waitForSelector('#settingsModal:not([hidden])');
   ok(true, '설정 창이 열린다');
-  // 설정: 브라우저 동작 탭, 끄면 보통 대화
-  await page.click('#tab-g-tools');
-  ok(await page.getAttribute('#baSw', 'aria-checked') === 'true' && /켜져/.test(await page.textContent('#baNote')), '설정: 기본은 켜짐');
-  await page.click('#baSw');
-  ok(await page.getAttribute('#baSw', 'aria-checked') === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.browseract')) === '0', '끄면 저장');
+  // 설정 화면의 스위치는 없앴다(내부 값 taloric.v1.browseract 가 0 이면 보통 대화)
+  await page.evaluate(() => localStorage.setItem('taloric.v1.browseract', '0'));
   await page.keyboard.press('Escape');
   await page.click('#newBtn');
   await say('라이트 모드로 바꿔 줘');
