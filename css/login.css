@@ -23,7 +23,7 @@
 .lg-later { margin-top: auto; padding-top: 22px; text-align: center; }
 .lg-later button { background: none; border: 0; color: var(--muted); font: inherit; font-size: .875rem; text-decoration: underline; cursor: pointer; }
 .lg-later button:hover { color: var(--lime); }
-.lg-btn { padding: 10px 16px; background: none; border: 1px solid var(--green); border-radius: 10px; color: inherit; font: inherit; font-size: .95rem; cursor: pointer; white-space: nowrap; }
+.lg-btn { min-height: 40px; min-width: 72px; padding: 0 16px; background: none; border: 1px solid var(--green); border-radius: 10px; color: inherit; font: inherit; font-size: .95rem; cursor: pointer; white-space: nowrap; }
 .lg-btn:hover { background: var(--hover); }
 .lg-btn.pri { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
 .lg-btn.pri:hover { background: var(--fill-hover); }

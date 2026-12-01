@@ -1,5 +1,4 @@
 /* 목표 프로젝트 (js/goals-ui.js): 설정의 "목표" 탭과 대화 안의 체크리스트 카드 */
-.btn.small { padding: 3px 10px; font-size: .78rem; border-radius: 8px; }
 .btn[disabled] { opacity: .5; cursor: default; }
 
 .g-main { margin-top: 4px; }
