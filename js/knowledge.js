@@ -113,7 +113,7 @@
   // 질문 하나에 대해: 검색 → { block, sources }
   function lookup(q, signal, max, o) {
     // 내 활동으로 답하기를 켠 사용자의 개인 질문이면 검색과 나란히 내 기록 요약도 가져온다(꺼져 있거나 실패하면 null)
-    var Ac = root.TaloricActivity, act = Ac && Ac.lookup ? Ac.lookup(q).catch(function () { return null; }) : Promise.resolve(null);
+    var Ac = root.TaloricActivity, act = Ac && Ac.lookup && !(o && o.activity === false) ? Ac.lookup(q).catch(function () { return null; }) : Promise.resolve(null);
     return Promise.all([search(q, signal, o), act]).then(function (both) {
       var r = both[0], a = both[1], ab = a ? '\n\n' + a.block : '', ac = a ? a.count : 0;
       if (r.failed) return { block: '[자료] 지금은 자료를 검색할 수 없어요. 자료 없이 지어내지 말고, 잠시 뒤에 다시 물어봐 달라고 안내하세요.' + ab, sources: [], results: [], memories: 0, failed: true, sent: 0, top: null, min: null, activity: ac };
