@@ -67,7 +67,7 @@ ok((await call('/connections/list', {}, '')).s === 401, '로그인 없이는 안
 ok((await call('/connections/list', {}, undefined, 'https://evil.test')).s === 403, '다른 사이트에서는 안 된다');
 ok((await call('/connections/nope', {})).s === 405 && (await w.fetch(new Request(W + '/connections/list', { method: 'GET', headers: { origin: O, 'cf-connecting-ip': '7.7.7.7' } }), env, {})).status === 405, '없는 길과 GET 은 405');
 let r = await call('/connections/list', {});
-eq(r.j, { items: [], available: [{ service: 'supabase', name: 'Supabase' }, { service: 'cloudflare', name: 'Cloudflare' }, { service: 'huggingface', name: 'Hugging Face' }, { service: 'notion', name: 'Notion' }, { service: 'kaggle', name: 'Kaggle' }, { service: 'dropbox', name: 'Dropbox' }, { service: 'steam', name: 'Steam' }, { service: 'youtube', name: 'YouTube' }, { service: 'discord', name: 'Discord' }, { service: 'deepl', name: 'DeepL' }, { service: 'papago', name: 'Papago' }, { service: 'testsvc', name: 'Test' }] }, '처음엔 비어 있고 연결할 수 있는 서비스만 나온다');
+eq(r.j, { items: [], available: [{ service: 'supabase', name: 'Supabase' }, { service: 'cloudflare', name: 'Cloudflare' }, { service: 'huggingface', name: 'Hugging Face' }, { service: 'notion', name: 'Notion' }, { service: 'kaggle', name: 'Kaggle' }, { service: 'dropbox', name: 'Dropbox' }, { service: 'steam', name: 'Steam' }, { service: 'youtube', name: 'YouTube' }, { service: 'discord', name: 'Discord' }, { service: 'deepl', name: 'DeepL' }, { service: 'papago', name: 'Papago' }, { service: 'google', name: 'Google' }, { service: 'testsvc', name: 'Test' }] }, '처음엔 비어 있고 연결할 수 있는 서비스만 나온다');
 
 // ── 연결 ──
 ok((await call('/connections/put', { service: 'nosuch', token: 'a'.repeat(30) })).j.error === 'service', '등록 안 된 서비스');
