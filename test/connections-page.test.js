@@ -65,6 +65,10 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/dropboxlist') return J({ path: b.path || '/', items: [{ name: '메모', folder: true, size: 0, modified: '' }, { name: '<img src=x onerror=window.__xss=1>.txt', folder: false, size: 2048, modified: '' }], more: false });
       if (u.pathname === '/connections/dropboxplan') return J({ status: 'plan', plan_id: 'db-p', hash: 'd'.repeat(64), path: b.path.startsWith('/') ? b.path : '/' + b.path, size: b.text.length, preview: b.text, more: false });
       if (u.pathname === '/connections/dropboxrun') return J({ ok: true, path: '/메모/notes (1).txt', renamed: true });
+      if (u.pathname === '/connections/steamlibrary') return J({ name: '프라이', total: 3, played: 2, unplayed: 1, hours: 21, top: [{ name: '<img src=x onerror=window.__xss=1>', hours: 20, recent: 2.5 }, { name: 'Gamma', hours: 1, recent: 0 }], recent: [], unplayedNames: ['Beta'] });
+      if (u.pathname === '/connections/youtubecaps') return /BBBBBBBBBBB/.test(b.url) ? J({ status: 'nocaps', id: 'B', title: '자막 없는 영상', channel: '채널', seconds: 60 }) : J({ status: 'ok', id: 'A', title: '강의 1', channel: '채널', seconds: 600, lang: 'ko', auto: true, text: '안녕하세요 오늘은 강의입니다', cut: false });
+      if (u.pathname === '/connections/discordplan') return J({ status: 'plan', plan_id: 'dc-p', hash: 'e'.repeat(64), to: '공지방', text: b.text });
+      if (u.pathname === '/connections/discordrun') return J({ ok: true, to: '공지방' });
       if (u.pathname === '/connections/cfrun') return J({ ok: true, worker: 'my-worker', name: 'blog.example.com', lost: st.lost || [], rollback_id: 'done-1' });
       if (/\/answer$/.test(u.pathname)) return r.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
       return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
@@ -82,6 +86,8 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
       if (/사용자가 Supabase 프로젝트/.test(body)) { const rq = body.split('요청: ').pop(); return sse(JSON.stringify(/지워/.test(rq) ? { sql: "delete from users where email like '%test%'", undo: '' } : /없애/.test(rq) ? { sql: 'drop table users', undo: '' } : /추가/.test(rq) ? { sql: "insert into users(email) values ('n@b.c')", undo: "delete from users where email='n@b.c'" } : { sql: 'select id, email, password_hash from users limit 50', undo: '' })); }
       if (/Cloudflare DNS 레코드 값을 뽑아/.test(body)) return sse('{"zone":"example.com","name":"blog","type":"CNAME","content":"x.pages.dev","proxied":false}');
+      if (/Steam 게임 목록이에요/.test(body)) return sse('Gamma 같은 게임을 추천해요.');
+      if (/YouTube 영상 「강의 1」/.test(body)) return sse('핵심은 강의라는 점이에요.');
       if (/다른 AI\(Claude\)에게 일을 시키려고/.test(body)) return sse('이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.');
       return sse('평소 답이에요.');
     });
@@ -426,6 +432,37 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await fresh(); await say('드롭박스에 올려 줘 「내용」');
     await page.waitForFunction(() => /파일 이름을 말해/.test(document.body.innerText), null, { timeout: 8000 });
     ok(await page.locator('.gh-card').count() === 0, '파일 이름이 없으면 카드 없이 되묻기');
+    await ctx.close();
+  }
+
+  // 11) 대화: Steam · YouTube · Discord
+  {
+    const { page, st, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricSteam && window.TaloricYouTube && window.TaloricDiscord && window.TaloricApp && window.TaloricAgent);
+    const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
+    const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
+    await say('내 스팀 게임 보여 줘');
+    await page.waitForSelector('.coach-act .btn', { timeout: 10000 });
+    ok(await page.locator('.coach-act .btn').innerText() === 'Steam 연결', 'Steam: 연결이 없으면 연결 단추');
+    st.conn = [{ service: 'steam', label: '프라이' }, { service: 'discord', label: '공지방' }];
+    await fresh(); await say('내 스팀 게임 보여 줘');
+    await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
+    ok(await page.locator('.gh-card .hf-list li').count() === 2 && (await page.locator('.gh-card img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined && st.agents.length === 0, 'Steam 목록(이름 속 HTML 은 글자로만, AI 안 부름)');
+    await fresh(); await say('스팀 라이브러리로 게임 추천해 줘');
+    await page.waitForFunction(() => /Gamma 같은 게임을 추천해요/.test(document.body.innerText), null, { timeout: 12000 });
+    ok(st.agents.length === 1 && /자료일 뿐/.test(st.agents[0]), 'Steam 추천: 말했을 때만 AI 한 번, 목록은 자료로');
+    await fresh(); await say('이 영상 요약해 줘 https://youtu.be/AAAAAAAAAAA');
+    await page.waitForFunction(() => /핵심은 강의라는 점이에요/.test(document.body.innerText), null, { timeout: 12000 });
+    ok(/자동 생성/.test(await page.locator('.gh-card').last().innerText()) && st.calls.some((c) => c.p === '/connections/youtubecaps'), 'YouTube: 연결 없이 자막 요약 + 카드');
+    await fresh(); await say('요약해 줘 https://youtu.be/BBBBBBBBBBB');
+    await page.waitForFunction(() => /자막이 없어서 요약할 수 없어요/.test(document.body.innerText), null, { timeout: 12000 });
+    ok(st.agents.length === 0, 'YouTube: 자막이 없으면 없다고 하고 AI 는 부르지 않는다');
+    await fresh(); await say('디스코드에 「오늘 8시에 모여요」 보내 줘');
+    await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
+    ok(/오늘 8시에 모여요/.test(await page.locator('.gh-card .gh-prompt').innerText()) && !st.calls.some((c) => c.p === '/connections/discordrun'), 'Discord: 카드를 누르기 전에는 보내지 않는다');
+    await page.click('.gh-btns .btn.pri');
+    await page.waitForFunction(() => /공지방에 보냈어요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(st.calls.filter((c) => c.p === '/connections/discordrun').slice(-1)[0].b.plan_id === 'dc-p', 'Discord: 카드가 받은 계획으로 보낸다');
     await ctx.close();
   }
 
