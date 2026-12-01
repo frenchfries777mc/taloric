@@ -272,14 +272,14 @@
     }
     // GitHub: "로그인 고쳐서 PR 열어 줘", "14번 합쳐 줘", "저장소 만들어 줘"는 Worker 의 /github/* 로 한다(js/github.js). 쓰는 일은 확인 카드를 눌러야만 한다. 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var GH = window.TaloricGitHub;
-    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && GH.wants(String(last.text || ''))) {
+    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && GH.wants(String(last.text || ''), F.connected())) {
       var gres = await GH.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
-    // 나무위키 「열기」 링크와 무료 배경 음악 목록(js/wikisearch.js, js/music.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
+    // 나무위키 「열기」 링크, 무료 배경 음악 목록, Google 지도·KHInsider 링크(js/wikisearch.js, js/music.js, js/links.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
     if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
-      var dmods = [window.TaloricWikiSearch, window.TaloricMusic];
+      var dmods = [window.TaloricWikiSearch, window.TaloricMusic, window.TaloricLinks];
       for (var di = 0; di < dmods.length; di++) {
         var dlead = dmods[di] ? await dmods[di].direct(String(last.text || '')) : '';
         if (ctx.cancelled) throw agentError('stop');
@@ -299,6 +299,13 @@
       var dres = await DG.answer(String(last.text), opts.signal, opts.messages);
       if (ctx.cancelled) throw agentError('stop');
       if (dres && dres.lead) { ui.stream(dres.lead); ui.delegate({ card: dres.card || null, action: dres.action || '', q: String(last.text) }); ui.endBubble(); return { text: dres.lead, steps: 1 }; }
+    }
+    // Supabase SQL · Cloudflare: "어제 가입한 사람 몇 명이야 (Supabase)", "이 코드를 my-worker 에 올려 줘", "blog.example.com 을 연결해 줘"는 Worker 의 /connections/* 로 한다(js/ops.js). 읽기는 바로, 쓰는 일은 확인 카드를 눌러야만 한다. 카드는 프롬프트 대행과 같은 길(ui.delegate)로 붙이고 같이 AI 회의·기억·공유·서버 동기화에서 뺀다.
+    var OP = window.TaloricOps;
+    if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && OP.wants(String(last.text || ''))) {
+      var ores = await OP.answer(String(last.text), opts.signal, opts.messages);
+      if (ctx.cancelled) throw agentError('stop');
+      if (ores && ores.lead) { ui.stream(ores.lead); ui.delegate({ card: ores.card || null, action: ores.action || '', q: String(last.text) }); ui.endBubble(); return { text: ores.lead, steps: 1 }; }
     }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
