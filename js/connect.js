@@ -115,7 +115,7 @@
   function connectService(service, name, ui) {
     var mode = oauthOf[service];
     if (mode === 'ready') return startOAuth(service, ui);
-    if (mode === 'setup' && isAdmin) return openAppDialog(service, name);
+    if (mode === 'setup' && isAdmin) return openAppDialog(service, name, ui);
     openTokenDialog(service, name);
   }
   function startOAuth(service, ui) {
@@ -155,14 +155,12 @@
     })();
     return true;
   }
-  function openAppDialog(service, name) {
+  function openAppDialog(service, name, ui) {
     var info = serviceInfo[service] || {};
     openDialog({
-      title: name + ' 앱 정보', keyLabel: '클라이언트 ID:시크릿', link: /^https:\/\//.test(String(info.appUrl || '')) ? info.appUrl : '',
+      title: name + ' 앱 정보', keyLabel: '클라이언트 ID', needModel: true, model2: { label: '클라이언트 시크릿', secret: true, empty: '시크릿을 붙여 넣어 주세요.' }, link: /^https:\/\//.test(String(info.appUrl || '')) ? info.appUrl : '',
       submit: function (v) {
-        var i = v.key.indexOf(':'), id = i > 0 ? v.key.slice(0, i).trim() : '', sec = i > 0 ? v.key.slice(i + 1).trim() : '';
-        if (!id || !sec) return { error: 'ID와 시크릿을 콜론(:)으로 이어서 붙여 넣어 주세요.' };
-        return call('oauthapp', { service: service, client_id: id, client_secret: sec }).then(function (r) { return r.s === 200 && r.j.ok ? { ok: true } : { error: r.s === 403 ? '관리자만 할 수 있어요.' : '저장하지 못했어요. 값을 확인해 주세요.' }; });
+        return call('oauthapp', { service: service, client_id: v.key, client_secret: v.model }).then(function (r) { return r.s === 200 && r.j.ok ? { ok: true, next: function () { if (ui && oauthOf[service] === 'ready') startOAuth(service, ui); } } : { error: r.s === 403 ? '관리자만 할 수 있어요.' : '저장하지 못했어요. 값을 확인해 주세요.' }; });
       }
     });
   }
@@ -173,24 +171,25 @@
     dlgState = st; lastFocus = lastFocus || doc.activeElement;
     $('dlgTitle').textContent = st.title; $('keyLabel').textContent = st.keyLabel || '키';
     $('fKey').value = ''; $('fModel').value = st.model || ''; $('modelWrap').hidden = !st.needModel;
+    var m2 = st.model2 || { label: '모델', secret: false }; $('modelLabel').textContent = m2.label; $('fModel').type = m2.secret ? 'password' : 'text'; $('fModel').maxLength = m2.secret ? 320 : 80;
     var link = $('dlgLink'); link.hidden = !st.link; if (st.link) link.href = st.link;
     $('dlgGo').textContent = '연결'; $('dlgGo').disabled = false; $('dlgCancel').textContent = '취소'; showErr('');
     $('dlgBack').hidden = false; $('fKey').focus();
   }
   function closeDialog() {
-    $('dlgBack').hidden = true; $('fKey').value = ''; dlgState = null;   // 키 원문을 화면에 남기지 않는다
+    $('dlgBack').hidden = true; $('fKey').value = ''; $('fModel').value = ''; dlgState = null;   // 키 원문을 화면에 남기지 않는다
     if (lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus();
     lastFocus = null;
   }
   function submit() {
     var st = dlgState; if (!st) return;
     var v = { key: $('fKey').value.trim(), model: $('fModel').value.trim(), force: !!st.force };
-    if (!v.key) { showErr('키를 붙여 넣어 주세요.'); return $('fKey').focus(); }
-    if (st.needModel && !v.model) { showErr('모델 이름을 적어 주세요.'); return $('fModel').focus(); }
+    if (!v.key) { showErr(st.model2 ? 'ID를 붙여 넣어 주세요.' : '키를 붙여 넣어 주세요.'); return $('fKey').focus(); }
+    if (st.needModel && !v.model) { showErr(st.model2 && st.model2.empty || '모델 이름을 적어 주세요.'); return $('fModel').focus(); }
     $('dlgGo').disabled = true; showErr('');
     Promise.resolve(st.submit(v)).then(function (r) {
       if (r && r.wide) { st.force = true; $('dlgGo').textContent = '그래도 연결'; $('dlgGo').disabled = false; $('dlgErr').textContent = r.wide; $('dlgErr').className = 'warn'; $('dlgErr').hidden = false; return; }
-      if (r && r.ok) { closeDialog(); return loadServer().then(render); }
+      if (r && r.ok) { closeDialog(); return loadServer().then(render).then(function () { if (r.next) r.next(); }); }
       showErr((r && r.error) || keyError()); $('dlgGo').disabled = false;
     }, function (e) { showErr(keyError(e && e.code === 'login' ? 'login' : 'net')); $('dlgGo').disabled = false; });
   }
