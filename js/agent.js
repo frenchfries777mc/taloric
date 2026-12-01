@@ -272,7 +272,7 @@
     }
     // GitHub: "로그인 고쳐서 PR 열어 줘", "14번 합쳐 줘", "저장소 만들어 줘"는 Worker 의 /github/* 로 한다(js/github.js). 쓰는 일은 확인 카드를 눌러야만 한다. 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var GH = window.TaloricGitHub;
-    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && GH.wants(String(last.text || ''))) {
+    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && GH.wants(String(last.text || ''), F.connected())) {
       var gres = await GH.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
