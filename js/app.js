@@ -525,23 +525,26 @@
     // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
-    var useSkill = !!(window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(text)) && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 질문과 딱 맞으면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
     var go = function () {
+      var useSkill = !!(window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(text)) && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 하이쿠가 질문에 맞다고 고르면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
       if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
     };
+    // 어느 기능으로 갈지는 하이쿠가 고른다(js/router.js). 글자 규칙은 후보만 모은다: 브라우저 동작("다크 모드로 바꿔 줘", "답 파일로 내려받아 줘"), 큰 부탁 확인("이렇게 이해했어요" 카드), 내 스킬 자동 붙이기, 그 밖의 기능들.
+    // 하이쿠가 거절하거나 실패하면 'chat' 이라 평소 대화로 간다. 라우터가 없으면(시험) 예전 규칙 그대로.
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
-    // 브라우저 동작 명령("다크 모드로 바꿔 줘", "새 탭에서 열어 줘")은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
-    var ba = !att.length && !jokeAsk ? browserPlan(c, msg, text) : null;
-    var next = function () {
-      var plan = !att.length && !jokeAsk ? planOf(text) : null;
+    // 브라우저 동작 명령은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
+    var RT = window.TaloricRouter, skipRoute = !!(att.length || jokeAsk);
+    var decide = RT ? (skipRoute ? Promise.resolve('chat') : RT.route(text, c.messages, null, { mode: 'new', conv: c })) : Promise.resolve(null);
+    decide.then(function (r) { return r; }, function () { return 'chat'; }).then(function (r) {
+      var legacy = r === null;
+      if (window.TaloricSkills && TaloricSkills.decide && RT) TaloricSkills.decide(text, RT.skillId(r));
+      var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
+      if (ba) { runBrowser(c, ba); return; }
+      var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
-    };
-    if (!ba) { next(); return; }
-    // 글자 규칙은 "브라우저 동작일 수도 있다"는 후보만 만든다. 정말 그 뜻인지는 하이쿠가 고르고(js/router.js), 아니거나 실패하면 평소 대화로 간다.
-    var RT = window.TaloricRouter;
-    (RT ? RT.route(text, c.messages) : Promise.resolve('browser')).then(function (r) { if (r === 'browser') runBrowser(c, ba); else next(); }, next);
+    });
   }
 
   // ---- 브라우저 동작 명령(js/browser-actions.js) ----

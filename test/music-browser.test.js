@@ -32,7 +32,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
-    agents.push(route.request().postData() || '');
+    const pd = route.request().postData() || ''; if (pd.indexOf('무료 배경 음악을 찾아요') < 0) agents.push(pd);   // 곡 조건 읽기 호출은 센 대상이 아니다
     return route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t: '이순신은 조선의 무신이에요.' }) + '\n\ndata: {"done":true}\n' });
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });

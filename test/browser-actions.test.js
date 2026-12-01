@@ -104,7 +104,7 @@ const srv = http.createServer((q, r) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  await page.goto(url);
+  await page.goto(url); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });
   const say = async (text) => { await page.fill('#input', text); await page.click('#sendBtn'); };
   const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
@@ -131,7 +131,7 @@ const srv = http.createServer((q, r) => {
   const logged = await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.actions') || '[]').map((e) => e.kind + ':' + e.undone));
   ok(logged.length === 1 && logged[0] === 'ui.theme:true', '활동 기록에 남고 되돌림 표시: ' + logged);
   // 새로고침해도 대화에 결과 줄이 남는다
-  await page.reload();
+  await page.reload(); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });
   await page.click('#history .conv-open');
   ok((await page.locator('.msg.bot').allInnerTexts()).join('|').includes('바꿨어요'), '결과 줄이 대화에 저장된다');
