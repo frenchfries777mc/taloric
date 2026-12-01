@@ -20,7 +20,7 @@ install(async (url, init, body, h, method) => {
     return json({ access_token: 'ntn_OAUTHTOKEN1234567890abcdef', refresh_token: null, bot_id: 'b', workspace_name: '우리 팀' });
   }
   if (u.hostname === 'api.notion.com' && u.pathname === '/v1/users/me') return json({ object: 'user', type: 'bot', name: '타로릭', bot: { workspace_name: '우리 팀' } });
-  if (u.hostname === 'api.dropbox.com' && u.pathname === '/oauth2/token') {
+  if (u.hostname === 'api.dropboxapi.com' && u.pathname === '/oauth2/token') {
     const f = new URLSearchParams(String(init.body));
     seen.tokenCalls.push({ svc: 'dropbox', f: Object.fromEntries(f) });
     if (f.get('grant_type') === 'refresh_token') return json({ access_token: 'sl.' + 'a'.repeat(60) });
