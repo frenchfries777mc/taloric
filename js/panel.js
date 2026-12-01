@@ -96,6 +96,19 @@
     var t = clean(String(text || '').replace(/^```[a-z]*\s*|```\s*$/g, '').replace(/^["'“‘「]+|["'”’」]+$/g, ''), 300);
     return t.length >= 2 ? t : clean(q, 300);
   }
+  function ideaPrompt(q) {
+    return 'Brainstorm ideas for the question below. Answer in Korean as a short list of at most 8 distinct ideas, one line each, no preface and no closing remarks.\n<question>' + clean(q, 300).replace(CLOSE, '<\\/$1') + '</question>';
+  }
+  // 대화에 남길 회의 결과 글(다시 열면 일반 답변처럼 보인다)
+  function resultText(synth, by) {
+    var names = {}; synth.letters.forEach(function (l, i) { names[l] = synth.seatIds[i]; });
+    function who(list) { return list.length ? ' (' + list.map(function (l) { return (by[names[l]] || {}).label || l; }).join(', ') + ')' : ''; }
+    var out = [];
+    if (synth.summary) out.push(synth.summary);
+    if (synth.ideas.length) out.push('**아이디어 모음**\n' + synth.ideas.map(function (c) { return '- ' + (c.standout ? '★ ' : '') + c.text + who(c.by); }).join('\n'));
+    synth.views.forEach(function (v) { out.push('**' + v.topic + '**\n' + v.options.map(function (o) { return '- ' + o.text + who(o.by); }).join('\n')); });
+    return out.join('\n\n');
+  }
   function ideasHeadline(answered, ideas) { return answered + '개 AI에게서 아이디어 ' + ideas + '개를 모았어요'; }
   // (사실 확인용으로 남겨 둠, 아이디어 화면은 쓰지 않는다) 일치도: 주장마다 (지지한 AI 수 / 답한 AI 수)의 평균. 답이 2개 미만이면 na. 숫자가 어긋나면 한 단계 낮춘다.
   function agreement(claims, answered, total, mismatch) {
@@ -149,9 +162,9 @@
 
   function run(box, btn, body, node, ctx) {
     var found = ctx.found && ctx.found.results ? ctx.found : { results: [], block: '' };   // 없어도 된다
-    var qUse = ctx.q, ac = typeof AbortController !== 'undefined' ? new AbortController() : null, seats = [], by = {}, finished = false, synthStarted = false, startedAt = Date.now(), serverDone = false, failed = false, stopped = false, timer = null;
+    var qUse = ctx.q, haikuSelf = !!ctx.live && !String(ctx.answer || '').trim(), ended = false, ac = typeof AbortController !== 'undefined' ? new AbortController() : null, seats = [], by = {}, finished = false, synthStarted = false, startedAt = Date.now(), serverDone = false, failed = false, stopped = false, timer = null;
     function seat(id, label, extra) { if (!by[id]) { by[id] = { id: id, label: label || SEAT_NAMES[id] || id, state: 'wait', text: '', notice: '' }; seats.push(by[id]); } if (extra) for (var k in extra) by[id][k] = extra[k]; return by[id]; }
-    seat('haiku', 'Haiku', ctx.live && !String(ctx.answer || '').trim() ? { state: 'wait' } : { state: 'ok', text: clean(ctx.answer) });   // 회의 화면에서는 Haiku 도 아직 답하는 중이다
+    seat('haiku', 'Haiku', haikuSelf ? { state: 'wait' } : { state: 'ok', text: clean(ctx.answer) });   // 회의 화면에서는 Haiku 도 아직 답하는 중이다
     var synth = null, synthState = 'wait', selected = 'sum';
     var tabsEl = el('div', 'panel-tabs'), paneEl = el('div', 'panel-pane'), headEl = el('p', 'panel-head'), statusEl = el('div', 'panel-sts');
     tabsEl.setAttribute('role', 'tablist'); paneEl.setAttribute('role', 'tabpanel'); paneEl.setAttribute('aria-live', 'polite');
@@ -182,7 +195,7 @@
       var live = !finished && !failed && !stopped;
       statusEl.hidden = !live; tabsEl.hidden = paneEl.hidden = live;
       if (!live) return;
-      var others = seats.filter(function (s) { return s.id !== 'haiku' && (s.state === 'ok' || s.state === 'wait'); }), want = [];
+      var others = seats.filter(function (s) { return (s.id !== 'haiku' || haikuSelf) && (s.state === 'ok' || s.state === 'wait'); }), want = [];
       if (!others.length && !serverDone) want.push(stRow('start', '', 'wait', 'AI들을 부르는 중…'));
       others.forEach(function (s) { want.push(stRow(s.id, s.label, s.state)); });
       Array.prototype.slice.call(statusEl.children).forEach(function (c) { if (want.indexOf(c) < 0) statusEl.removeChild(c); });
@@ -250,7 +263,7 @@
       if (!force && pending.length) return;
       synthStarted = true; finished = true;
       seats.forEach(function (s) { if (s.state === 'ok' && ok.indexOf(s) < 0) s.late = true; });
-      if (ok.length < 2) { synthState = 'few'; headEl.textContent = '비교할 답이 부족해요'; btn.textContent = 'AI 회의 결과'; btn.disabled = false; btn.hidden = false; paint(); return; }
+      if (ok.length < 2) { synthState = 'few'; headEl.textContent = '비교할 답이 부족해요'; btn.textContent = 'AI 회의 결과'; btn.disabled = false; btn.hidden = !!ctx.live; paint(); end(); return; }
       var letters = ok.map(function (s, i) { return LETTERS[i]; }), answers = ok.map(function (s, i) { return { letter: letters[i], text: s.text }; });
       paint();
       var A = root.TaloricAgent;
@@ -259,10 +272,10 @@
         if (!p) { synthState = 'fail'; headEl.textContent = '정리하지 못했어요'; return; }
         synth = { summary: p.summary, ideas: p.ideas, views: p.views, letters: letters, seatIds: ok.map(function (s) { return s.id; }), answered: ok.length };
         synthState = 'ok'; headEl.textContent = ideasHeadline(ok.length, p.ideas.length);
-      }, function () { synthState = 'fail'; headEl.textContent = '정리하지 못했어요'; }).then(function () { btn.textContent = 'AI 회의 결과'; btn.disabled = false; btn.hidden = false; paint(); });
+      }, function () { synthState = 'fail'; headEl.textContent = '정리하지 못했어요'; }).then(function () { btn.textContent = 'AI 회의 결과'; btn.disabled = false; btn.hidden = !!ctx.live; paint(); if (synth && ctx.onResult) ctx.onResult(resultText(synth, by)); end(); });
     }
 
-    function fail(msg) { failed = true; headEl.textContent = msg; btn.hidden = false; btn.textContent = '여러 AI에게 물어보기'; btn.disabled = false; paint(); }
+    function fail(msg) { failed = true; headEl.textContent = msg; btn.hidden = !!ctx.live; btn.textContent = '여러 AI에게 물어보기'; btn.disabled = false; paint(); end(); }
     // 회의 화면: Haiku 의 답이 나오면(또는 못 나오면 text 가 비어 있다) 한 자리로 넣는다. 서버 쪽이 다 끝났으면 바로 종합으로 간다.
     function haiku(text) {
       var h = by.haiku; if (!h || stopped || h.state !== 'wait') return;
@@ -271,11 +284,16 @@
       if (serverDone && !synthStarted) maybeSynth(false);
       paint();
     }
-    function stop() { stopped = true; clearTimeout(timer); clearInterval(spinTimer); spinTimer = null; if (ac) ac.abort(); }
+    function end() { if (ended) return; ended = true; if (ctx.onEnd) ctx.onEnd(); }
+    function stop() { end(); stopped = true; clearTimeout(timer); clearInterval(spinTimer); spinTimer = null; if (ac) ac.abort(); }
     var A = root.TaloricAuth, AG = root.TaloricAgent;
     var qP = ctx.live && AG && AG.complete ? AG.complete(interpretPrompt(ctx.q, ctx.history), ac && ac.signal).then(function (t) { return cleanInterpreted(t, ctx.q); }, function () { return clean(ctx.q, 300); }) : Promise.resolve(ctx.q);
     Promise.all([A && A.token ? A.token() : Promise.resolve(''), qP]).then(function (r) {
       var tok = r[0]; qUse = r[1];
+      if (haikuSelf && !stopped) {   // 회의에서는 Haiku 도 다른 AI와 똑같이 회의용 질문에 아이디어를 낸다(일반 대화 답이 아니다)
+        var LONG = AG && (AG.completeLong || AG.complete);
+        (LONG ? LONG(ideaPrompt(qUse), ac && ac.signal) : Promise.reject(new Error('no agent'))).then(function (t) { haiku(t); }, function () { haiku(''); });
+      }
       if (!tok) return fail('로그인하면 쓸 수 있어요.');
       if (stopped) return;
       timer = setTimeout(function () { maybeSynth(true); }, ctx.live ? SYNTH_WAIT_LIVE : SYNTH_WAIT);
@@ -308,6 +326,7 @@
         return pump();
       }).catch(function () { clearTimeout(timer); if (!synthStarted && !stopped) fail('인터넷 연결이 끊겼거나 서버에 닿지 않아요.'); });
     });
+    if (ctx.signal && ctx.signal.addEventListener) ctx.signal.addEventListener('abort', function () { stop(); });
     paint();   // 서버 답을 기다리는 동안에도 「AI들을 부르는 중…」 줄이 바로 보인다
     return { haiku: haiku, stop: stop };
   }
@@ -315,7 +334,7 @@
   function settle(host, text) { var c = ctls && ctls.get(host); if (c) c.haiku(text); }
   function stop(host) { var c = ctls && ctls.get(host); if (c) c.stop(); }
 
-  var api = { interpretPrompt: interpretPrompt, cleanInterpreted: cleanInterpreted, enabled: enabled, attach: attach, settle: settle, stop: stop, agreement: agreementOf, parseLine: parseLine, numberMismatch: numberMismatch, numberMap: numberMap, synthPrompt: synthPrompt, parseSynth: parseSynth, computeAgreement: agreement, headline: headline, NA: NA, GEMINI_NOTICE: GEMINI_NOTICE };
+  var api = { resultText: resultText, ideaPrompt: ideaPrompt, interpretPrompt: interpretPrompt, cleanInterpreted: cleanInterpreted, enabled: enabled, attach: attach, settle: settle, stop: stop, agreement: agreementOf, parseLine: parseLine, numberMismatch: numberMismatch, numberMap: numberMap, synthPrompt: synthPrompt, parseSynth: parseSynth, computeAgreement: agreement, headline: headline, NA: NA, GEMINI_NOTICE: GEMINI_NOTICE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TaloricPanel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
