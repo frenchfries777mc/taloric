@@ -116,8 +116,8 @@
       if (r.failed) return { block: '[자료] 지금은 자료를 검색할 수 없어요. 자료 없이 지어내지 말고, 잠시 뒤에 다시 물어봐 달라고 안내하세요.' + ab, sources: [], results: [], memories: 0, failed: true, sent: 0, top: null, min: null, activity: ac };
       var M = root.TaloricMemory, mem = M && M.block && M.want() && !(o && o.memory === false) ? M.block(r.memories) : '', pk = pack(r.results, max);
       // results 와 memories 는 상태줄 문구를 고르는 데, results 와 top, min, sent 는 근거 보기(js/evidence.js)가 쓴다
-      var J = root.TaloricJokes, rn = J && J.isOwnRiddle && J.isOwnRiddle(q) ? '\n\n' + J.riddleNote : '';   // 사용자가 직접 낸 아재개그는 자료 밖에서도 풀어 보게 한다
-      return { block: pk.text + (mem ? '\n\n' + mem : '') + ab + rn, sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0, failed: false, sent: pk.n, top: r.top, min: r.min, activity: ac, won: !!(a && a.won) };
+      var J = root.TaloricJokes;
+      return (J && J.note ? J.note(q) : Promise.resolve('')).then(function (jn) { return { block: pk.text + (mem ? '\n\n' + mem : '') + ab + (jn ? '\n\n' + jn : ''), sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0, failed: false, sent: pk.n, top: r.top, min: r.min, activity: ac, won: !!(a && a.won) }; });
     });
   }
 
