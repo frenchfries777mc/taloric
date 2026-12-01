@@ -6,23 +6,25 @@
   'use strict';
   var doc = root.document;
   var NAMES = { supabase: 'Supabase', cloudflare: 'Cloudflare' };
+  var extras = [];   // 서비스 파일이 register({ id, name, classify(q), noConn(c), flow(q, c, item, signal, messages), build(spec) }) 로 더한 서비스. 카드는 spec.svc = id 로 자기 build 가 만든다
 
   // ---------- 말 알아보기 ----------
   var SB = /supabase|수파베이스|슈파베이스|수퍼베이스|수파\s*베이스/i;
   var CF = /cloudflare|클라우드\s*플[레래]어|워커|\bworkers?\b/i;
-  var INFO = /방법|하는\s*법|뭐야|무엇|왜\s|어떻게\s*(?:해|하|쓰|연결)|설명|차이|이란|뭔가요|가능해|돼\?|되나요|할\s*수\s*있|알려\s*줘$/;
+  var INFO = /왜\s|어떻게\s*(?:해|하|쓰|연결)|가능해|돼\?|되나요|할\s*수\s*있/, INFO_STRONG = /방법|는\s*법|뭐야|무엇|설명|차이|이란|뭔가요/;
   var CMD = /줘|주세요|줄래|해\s*봐|해봐|해라|부탁|해요|하자|와\s*줘|가져와|바꿔|넣어|지워|올려|만들어/;
   var SQLW = /sql|쿼리|테이블|표|행|레코드|컬럼|가입|유저|사용자|회원|몇\s*(?:명|개|건|줄)|조회|목록|개수|넣어|추가|수정|바꿔|업데이트|지워|삭제|만들|보여|세어|세줘/i;
   function classify(q) {
     q = String(q || '').trim();
     if (!q || q.length > 1500) return null;
-    var info = INFO.test(q) && !/(?:해|줘|주세요|봐)\s*[.!]?$/.test(q.replace(INFO, ''));
+    var info = INFO_STRONG.test(q) || (INFO.test(q) && !/(?:해|줘|주세요|봐)\s*[.!]?$/.test(q.replace(INFO, '')));
     if (SB.test(q) && SQLW.test(q) && !info && (CMD.test(q) || /[?？]|몇|얼마|있어|인지/.test(q))) return { svc: 'supabase', kind: 'sql' };
     if (CF.test(q) && !info) {
       if (/서브\s*도메인|하위\s*도메인|\bdns\b|디엔에스|cname|씨네임|레코드/i.test(q) && /만들|추가|붙여|연결|등록|걸어|생성|열어/.test(q)) return { svc: 'cloudflare', kind: 'dns' };
       if (/올려|배포|업로드|덮어|교체|반영|바꿔\s*줘/.test(q) && /워커|worker|코드/i.test(q)) return { svc: 'cloudflare', kind: 'deploy' };
       if (/코드/.test(q) && /보여|읽어|가져와|확인|열어/.test(q)) return { svc: 'cloudflare', kind: 'read' };
     }
+    for (var i = 0; i < extras.length; i++) { var c = extras[i].classify(q); if (c) { c.svc = extras[i].id; return c; } }   // 다른 서비스 파일(hf.js 등)이 register 로 더한 것
     return null;
   }
   function wants(q) { return !!classify(q); }
@@ -82,8 +84,9 @@
     return post('list', {}, signal).then(function (r) {
       if (r.s === 401) return { lead: LINE.login };
       if (r.s !== 200) return { lead: LINE.fail };
-      var item = (r.j.items || []).filter(function (x) { return x.service === c.svc; })[0];
-      if (!item) return { lead: NAMES[c.svc] + '를 연결해 주세요.', action: 'connect:' + c.svc };
+      var item = (r.j.items || []).filter(function (x) { return x.service === c.svc; })[0], mod = extraOf(c.svc);
+      if (!item && !(mod && mod.noConn && mod.noConn(c))) return { lead: NAMES[c.svc] + '를 연결해 주세요.', action: 'connect:' + c.svc };
+      if (mod) return mod.flow(q, c, item || null, signal, messages);
       return c.svc === 'supabase' ? sqlFlow(q, item, signal, messages) : cfFlow(q, c, signal, messages);
     }).catch(function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: lineFor(e) }; });
   }
@@ -297,6 +300,8 @@
       });
       finish(); return { el: card, focus: null };
     }
+    var mod = spec && spec.svc ? extraOf(spec.svc) : null;
+    if (mod && mod.build) return mod.build(spec, api);
     return null;
   }
   function attach(node, spec) {
@@ -309,7 +314,8 @@
   }
   // 답 아래 단추 하나: action 은 'connect:supabase' 또는 'connect:cloudflare'. 새 탭에서 연결하고 오면 같은 질문을 다시 보낸다.
   function attachAction(node, action, again) {
-    var m = /^connect:(supabase|cloudflare)$/.exec(String(action || ''));
+    var m = /^connect:([a-z]+)$/.exec(String(action || ''));
+    if (m && !NAMES[m[1]]) m = null;
     if (!node || !m || node.querySelector(':scope > .coach-act')) return null;
     var svc = m[1], row = el('div', 'coach-act'), btn = mkBtn(NAMES[svc] + ' 연결'), note = el('span', 'coach-wait'); note.hidden = true;
     row.appendChild(btn); row.appendChild(note);
@@ -329,7 +335,12 @@
     return row;
   }
 
-  var api = { classify: classify, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
+  function extraOf(id) { for (var i = 0; i < extras.length; i++) if (extras[i].id === id) return extras[i]; return null; }
+  function register(mod) {
+    if (!mod || !/^[a-z]+$/.test(String(mod.id || '')) || typeof mod.classify !== 'function' || typeof mod.flow !== 'function') return;
+    extras = extras.filter(function (x) { return x.id !== mod.id; }); extras.push(mod); NAMES[mod.id] = String(mod.name || mod.id);
+  }
+  var api = { register: register, post: post, ai: ai, el: el, mkBtn: mkBtn, dl: dl, head: head, table: table, record: record, copy: copy, errText: errText, lineFor: lineFor, LINE: LINE, diffBox: diffBox, classify: classify, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
   root.TaloricOps = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

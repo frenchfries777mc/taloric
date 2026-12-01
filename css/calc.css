@@ -67,3 +67,6 @@
 .ops-table td.nul { color: var(--muted); font-style: italic; }
 .ops-table .gh-out { padding: 6px 10px; }
 .ops-confirm { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: .8125rem; }
+.hf-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .8125rem; }
+.hf-list a { color: var(--lime); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.hf-meta { color: var(--muted); font-size: .75rem; }
