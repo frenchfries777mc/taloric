@@ -52,6 +52,10 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
         if (b.kind === 'read') return J({ status: 'code', worker: 'my-worker', code: 'export default {};\n', size: 20 });
         return J({ status: 'plan', kind: 'deploy', plan_id: b.from ? 'p-back' : 'p-dep', hash: 'c'.repeat(64), account: 'My', worker: 'my-worker', size: 60, was: 55, add: 1, del: 1, diff: [{ t: 'c', s: '  export default {' }, { t: 'd', s: '-   fetch() { return new Response("old"); }' }, { t: 'a', s: '+   fetch() { return new Response("new"); }' }], more: 0, bindings: ['DB', 'SECRET'], bindingCount: 2, rollback: !!b.from });
       }
+      if (u.pathname === '/connections/hfsearch') return J({ type: b.type, q: b.q, items: [{ id: 'org/best-model', downloads: 12345, likes: 7, tag: 'summarization', private: false }, { id: 'org/<img src=x onerror=window.__xss=1>', downloads: 0, likes: 0, tag: '' }] });
+      if (u.pathname === '/connections/hfmine') return J({ user: 'me', models: [{ id: 'me/pet-model', private: true, downloads: 3, likes: 0 }], datasets: [], spaces: [] });
+      if (u.pathname === '/connections/hfplan') return b.kind === 'visibility' ? J({ status: 'plan', kind: 'visibility', plan_id: 'hf-v', hash: 'v'.repeat(64), user: 'me', type: 'model', repo: b.repo, private: b.private, red: !b.private }) : J({ status: 'plan', kind: 'create', plan_id: 'hf-c', hash: 'k'.repeat(64), user: 'me', type: b.type, name: b.name, private: b.private, red: false });
+      if (u.pathname === '/connections/hfrun') return b.kind === 'visibility' && b.plan_id === 'hf-v' && b.confirm.toLowerCase() !== 'me/pet-model' ? J({ error: 'confirm' }, 400) : J({ ok: true, repo: 'me/x', type: 'model', private: b.kind === 'create' });
       if (u.pathname === '/connections/cfrun') return J({ ok: true, worker: 'my-worker', name: 'blog.example.com', lost: st.lost || [], rollback_id: 'done-1' });
       if (/\/answer$/.test(u.pathname)) return r.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
       return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
@@ -301,6 +305,48 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await fresh(); await say('my-worker 워커 올려 줘');
     await page.waitForFunction(() => /코드 블록/.test(document.body.innerText), null, { timeout: 8000 });
     ok(await page.locator('.gh-card').count() === 0, '코드가 없으면 카드 없이 붙여 달라고만');
+    await ctx.close();
+  }
+
+  // 7) 대화: Hugging Face (검색은 연결 없이, 쓰기는 카드)
+  {
+    const { page, st, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricHF && window.TaloricApp && window.TaloricAgent);
+    const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
+    const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
+    await say('허깅페이스에서 요약 모델 찾아 줘');
+    await page.waitForSelector('.gh-card .hf-list', { timeout: 10000 });
+    const sc = page.locator('.gh-card');
+    ok(/Hugging Face/.test(await sc.locator('.cc-chip').innerText()) && await sc.locator('.hf-list li').count() === 2 && /다운로드 12\.3K/.test(await sc.innerText()), '연결 없이 모델 검색 결과');
+    ok(st.calls.some((c) => c.p === '/connections/hfsearch' && c.b.q === '요약' && c.b.type === 'model') && st.agents.length === 0, '검색어는 요약, AI 는 부르지 않는다');
+    ok(await sc.locator('a').first().getAttribute('href') === 'https://huggingface.co/org/best-model' && /noopener/.test(await sc.locator('a').first().getAttribute('rel')), '모델 링크(새 탭, noopener)');
+    ok((await sc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined, '이름 속 HTML 은 글자로만');
+    await shot(page, 'ops-hf-search-dark');
+    await fresh(); await say('내 허깅페이스 모델 보여 줘');
+    await page.waitForSelector('.coach-act .btn', { timeout: 8000 });
+    ok(await page.locator('.coach-act .btn').innerText() === 'Hugging Face 연결', '내 저장소는 연결이 있어야 한다');
+    await page.click('.coach-act .btn');
+    ok((await page.evaluate(() => window.__opened)).slice(-1)[0] === 'connect.html#huggingface', 'Hugging Face 연결 주소');
+    st.conn = [{ service: 'huggingface', label: 'me' }];
+    await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
+    ok(/me · 내 저장소/.test(await page.locator('.gh-card .cc-title').innerText()) && /비공개/.test(await page.locator('.gh-card').innerText()), '연결을 끝내면 내 저장소 목록(비공개 표시)');
+    await fresh(); await say('허깅페이스에 my-model 이라는 모델 저장소 만들어 줘');
+    await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
+    ok(/비공개/.test(await page.locator('.gh-card').innerText()) && await page.locator('.gh-card input').count() === 0 && !st.calls.some((c) => c.p === '/connections/hfrun'), '만들기 카드: 기본 비공개, 누르기 전에는 만들지 않는다');
+    await page.click('.gh-btns .btn.pri');
+    await page.waitForFunction(() => /을 만들었어요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(st.calls.filter((c) => c.p === '/connections/hfrun').slice(-1)[0].b.plan_id === 'hf-c', '카드가 받은 계획으로 실행');
+    await fresh(); await say('허깅페이스 me/pet-model 공개로 바꿔 줘');
+    await page.waitForSelector('.gh-card input', { timeout: 10000 });
+    const red = page.locator('.gh-card');
+    ok(/모두가 볼 수 있어요/.test(await red.locator('.cc-tag').innerText()) && await red.locator('.btn.pri').isDisabled() && (await page.evaluate(() => document.activeElement.textContent)) === '취소', '공개로 바꾸기는 빨강: 잠겨 있고 처음 포커스는 취소');
+    await red.locator('input').fill('me/pet-model'); ok(!(await red.locator('.btn.pri').isDisabled()), '이름을 맞게 치면 열린다');
+    await shot(page, 'ops-hf-red-dark');
+    await red.locator('.btn.pri').click();
+    await page.waitForFunction(() => /공개로 바꿨어요|비공개로 바꿨어요/.test(document.body.innerText), null, { timeout: 8000 });
+    await fresh(); await say('허깅페이스 토큰 만드는 방법 알려줘');
+    await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-card').count() === 0, '방법을 묻는 말은 평소 답');
     await ctx.close();
   }
 
