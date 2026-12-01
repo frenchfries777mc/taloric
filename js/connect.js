@@ -10,7 +10,7 @@
   var $ = function (id) { return doc.getElementById(id); };
   var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' }, huggingface: { name: 'Hugging Face', order: 23, tokenUrl: 'https://huggingface.co/settings/tokens/new?tokenType=fineGrained' }, notion: { name: 'Notion', order: 24, tokenUrl: 'https://www.notion.so/profile/integrations' }, google: { name: 'Google', order: 32, tokenUrl: 'https://developers.google.com/oauthplayground/', keyLabel: '클라이언트ID:클라이언트시크릿:리프레시토큰 (콜론으로 이어서)' }, deepl: { name: 'DeepL', order: 30, tokenUrl: 'https://www.deepl.com/your-account/keys', keyLabel: 'DeepL API 인증 키' }, papago: { name: 'Papago', order: 31, tokenUrl: 'https://www.ncloud.com/product/aiService/papagoTranslation', keyLabel: '클라이언트ID:시크릿 (콜론으로 이어서)' }, steam: { name: 'Steam', order: 27, tokenUrl: 'https://steamcommunity.com/dev/apikey', keyLabel: 'Steam ID 17자리 또는 프로필 주소 (키가 있으면 API키:Steam ID)' }, youtube: { name: 'YouTube', order: 28, tokenUrl: 'https://console.cloud.google.com/apis/credentials', keyLabel: 'YouTube Data API 키 (없어도 자막 요약은 돼요)' }, discord: { name: 'Discord', order: 29, tokenUrl: 'https://support.discord.com/hc/articles/228383668', keyLabel: '웹훅 주소 (채널 설정 > 연동 > 웹후크)' }, dropbox: { name: 'Dropbox', order: 26, tokenUrl: 'https://www.dropbox.com/developers/apps', keyLabel: '액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)' }, kaggle: { name: 'Kaggle', order: 25, tokenUrl: 'https://www.kaggle.com/settings', keyLabel: '사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)' } }, started = false, lastFocus = null, dlgState = null;
   // 로그인+허용(OAuth) 연결에 쓰는 것: 서비스별 「앱 만들기」 주소(관리자가 앱 정보를 한 번 넣을 때 창의 링크)와 상태
-  var oauthOf = {}, isAdmin = false, ST_KEY = 'taloric.v1.oaSt', DONE_KEY = 'taloric.v1.oaDone', ST_TTL = 10 * 60 * 1000;
+  var oauthOf = {}, isAdmin = false, ST_KEY = 'taloric.v1.oaSt', DONE_KEY = 'taloric.v1.oaDone', ACK_KEY = 'taloric.v1.oaAck', ST_TTL = 10 * 60 * 1000;
   var APP_URL = { notion: 'https://www.notion.so/profile/integrations', dropbox: 'https://www.dropbox.com/developers/apps', discord: 'https://discord.com/developers/applications', google: 'https://console.cloud.google.com/apis/credentials' };
   Object.keys(APP_URL).forEach(function (k) { if (serviceInfo[k]) serviceInfo[k].appUrl = APP_URL[k]; });
 
@@ -129,7 +129,7 @@
       if (r.s === 200 && /^https:\/\//.test(String(r.j.url))) { w.location.href = r.j.url; return; }
       fail(r.j && r.j.error === 'unconfigured' ? '아직 연결을 준비하지 못했어요.' : '');
     }, function () { fail(''); });
-    var off = function (e) { if (e.key !== DONE_KEY || !e.newValue) return; root.removeEventListener('storage', off); try { var v = JSON.parse(e.newValue); flash = v && !v.ok ? { id: service, msg: v.msg } : null; } catch (x) { flash = null; } loadServer().then(render); };
+    var off = function (e) { if (e.key !== DONE_KEY || !e.newValue) return; root.removeEventListener('storage', off); store(ACK_KEY, String(Date.now())); try { var v = JSON.parse(e.newValue); flash = v && !v.ok ? { id: service, msg: v.msg } : null; } catch (x) { flash = null; } loadServer().then(render); };
     root.addEventListener('storage', off);
   }
   var flash = null;
@@ -141,14 +141,19 @@
     try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) { /* 무시 */ }
     var tag = m[1], p = String(store(ST_KEY) || '').split('|'), st = p[0], svc = p[2] || '';
     store(ST_KEY, null);
-    var done = function (ok, msg) { store(DONE_KEY, JSON.stringify({ ok: !!ok, msg: msg || '', t: Date.now() })); if (!ok) flash = { id: svc, msg: msg }; };
+    // 이 탭은 서비스에서 돌아온 임시 탭이다: 화면을 숨기고, 원래 Taloric 탭이 결과를 받았다고 알려 오면 스스로 닫는다(원래 탭이 없거나 닫히지 않으면 그냥 보여 준다)
+    var shown = false, show = function () { if (shown) return; shown = true; try { doc.documentElement.style.visibility = ''; } catch (e) { /* 무시 */ } };
+    try { doc.documentElement.style.visibility = 'hidden'; } catch (e) { /* 무시 */ }
+    setTimeout(show, 15000);
+    var onAck = function (e) { if (e.key !== ACK_KEY || !e.newValue) return; root.removeEventListener('storage', onAck); try { root.close(); } catch (x) { /* 무시 */ } setTimeout(show, 400); };
+    var done = function (ok, msg) { root.addEventListener('storage', onAck); setTimeout(show, 2500); store(DONE_KEY, JSON.stringify({ ok: !!ok, msg: msg || '', t: Date.now() })); if (!ok) flash = { id: svc, msg: msg }; };
     if (/^err_/.test(tag)) { var tp = tag.split('.'); done(false, (OA_ERR[tp[0]] || OA_ERR.err_fail) + (tp[1] ? ' (' + tp[1] + ')' : '')); return true; }
     if (!st || Date.now() - Number(p[1]) > ST_TTL) { done(false, '시간이 지났어요. 다시 연결해 주세요.'); return true; }
     var t0 = Date.now();
     (function go() {
       if (!signedIn()) { if (Date.now() - t0 < 8000) return setTimeout(go, 150); return done(false, 'Taloric에 로그인해 주세요.'); }
       call('oauthfinish', { ticket: tag, st: st }).then(function (r) {
-        if (r.s === 200 && r.j.ok) { done(true, ''); loadServer().then(render); try { root.close(); } catch (e) { /* 스스로 연 탭이 아니면 닫히지 않는다 */ } }
+        if (r.s === 200 && r.j.ok) { done(true, ''); loadServer().then(render); }
         else done(false, r.j && r.j.error === 'stale' ? '시간이 지났어요. 다시 연결해 주세요.' : '연결하지 못했어요. 다시 해 주세요. (' + (r.j && /^[a-z]{2,12}$/.test(String(r.j.error)) ? r.j.error : 'http' + r.s) + ')');
         render();
       }, function () { done(false, '연결하지 못했어요. 다시 해 주세요.'); render(); });
