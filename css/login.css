@@ -3,27 +3,27 @@
 .side-login[hidden], .top-login[hidden] { display: none; }
 .top-login { position: absolute; z-index: 5; top: 9px; right: 12px; height: 40px; }
 @media (min-width: 761px) { .top-login { display: none; } }
-.railed .side-login { flex: none; padding: 6px 0; width: 100%; font-size: .72rem; }
+.railed .side-login { flex: none; padding: 6px 0; width: 100%; font-size: .75rem; }
 
 .lg-back { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--scrim); overflow-y: auto; }
 .lg-sheet { width: min(600px, 100%); min-height: min(430px, 100%); display: flex; flex-direction: column; padding: 28px 32px 24px; background: var(--surface); color: var(--text); border: 2px solid var(--green); border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
 .lg-sheet:focus { outline: none; }
 .lg-top { display: flex; align-items: center; }
-.lg-top h2 { flex: 1; margin: 0; font-size: 1.6rem; }
-.lg-x { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.lg-top h2 { flex: 1; margin: 0; font-size: 1.5rem; }
+.lg-x { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .lg-x:hover { background: var(--hover); color: var(--lime); }
 .lg-reason { margin: 14px 0 6px; padding: 12px 16px; border-left: 3px solid var(--lime); background: var(--hover); border-radius: 0 8px 8px 0; font-size: 1rem; }
 .lg-body { flex: 1; display: flex; flex-direction: column; padding-top: 14px; }
-.lg-m { display: flex; align-items: center; gap: 16px; width: 100%; margin: 10px 0; padding: 18px 22px; background: none; border: 1px solid var(--green); border-radius: 12px; color: inherit; font: inherit; font-size: 1.1rem; font-weight: 600; text-align: left; cursor: pointer; }
+.lg-m { display: flex; align-items: center; gap: 16px; width: 100%; margin: 10px 0; padding: 18px 22px; background: none; border: 1px solid var(--green); border-radius: 12px; color: inherit; font: inherit; font-size: 1.125rem; font-weight: 600; text-align: left; cursor: pointer; }
 .lg-m:hover { background: var(--hover); }
 .lg-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #fff; overflow: hidden; }
 .lg-ic svg { display: block; }
 .lg-nm { min-width: 0; overflow-wrap: anywhere; }
-.lg-msg { min-height: 1.2em; margin: 6px 2px 0; font-size: .85rem; color: var(--err); }
+.lg-msg { min-height: 1.2em; margin: 6px 2px 0; font-size: .875rem; color: var(--err); }
 .lg-later { margin-top: auto; padding-top: 22px; text-align: center; }
 .lg-later button { background: none; border: 0; color: var(--muted); font: inherit; font-size: .875rem; text-decoration: underline; cursor: pointer; }
 .lg-later button:hover { color: var(--lime); }
-.lg-btn { min-height: 40px; min-width: 72px; padding: 0 16px; background: none; border: 1px solid var(--green); border-radius: 10px; color: inherit; font: inherit; font-size: .95rem; cursor: pointer; white-space: nowrap; }
+.lg-btn { min-height: 40px; min-width: 72px; padding: 0 16px; background: none; border: 1px solid var(--green); border-radius: 10px; color: inherit; font: inherit; font-size: 1rem; cursor: pointer; white-space: nowrap; }
 .lg-btn:hover { background: var(--hover); }
 .lg-btn.pri { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
 .lg-btn.pri:hover { background: var(--fill-hover); }
@@ -32,11 +32,11 @@
 @keyframes lgSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .lg-spin { animation: none; } }
 .lg-wt { margin: 6px 0; font-weight: 700; }
-.lg-ws { margin: 6px 0 16px; font-size: .85rem; color: var(--muted); }
-.lg-form label { display: block; margin: 10px 0 4px; font-size: .85rem; color: var(--muted); }
+.lg-ws { margin: 6px 0 16px; font-size: .875rem; color: var(--muted); }
+.lg-form label { display: block; margin: 10px 0 4px; font-size: .875rem; color: var(--muted); }
 .lg-in { width: 100%; padding: 10px 12px; background: var(--chip-bg); border: 1px solid var(--green); border-radius: 10px; color: inherit; font: inherit; }
 .lg-acts { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.lg-new { margin-left: auto; color: var(--lime); font-size: .85rem; }
+.lg-new { margin-left: auto; color: var(--lime); font-size: .875rem; }
 .lg-m:focus-visible, .lg-btn:focus-visible, .lg-x:focus-visible, .lg-later button:focus-visible, .lg-in:focus-visible, .lg-new:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 @media (max-width: 760px) {
   .lg-back { padding: 0; place-items: stretch; }

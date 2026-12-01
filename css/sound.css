@@ -9,7 +9,7 @@
 .sc-ic svg { display: block; }
 .sc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: .875rem; }
 .sc-name { overflow-wrap: anywhere; }
-.sc-meta { font: .6875rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.sc-meta { font: .75rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .sc-ctl, .sc-sl, .sc-quick, .sc-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(34, 177, 76, .35); }
 .sc-btn { padding: 4px 12px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .8125rem; cursor: pointer; }
 .sc-btn:hover:not([disabled]) { background: rgba(34, 177, 76, .16); }
@@ -25,7 +25,7 @@
 .sc-sl-t { flex: none; min-width: 2.2em; color: var(--muted); }
 .sc-s input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--lime); }
 .sc-out { flex: none; min-width: 5.2em; text-align: right; font: .75rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
-.sc-check { padding: 8px 12px; border-top: 1px solid rgba(34, 177, 76, .35); font-size: .78rem; }
+.sc-check { padding: 8px 12px; border-top: 1px solid rgba(34, 177, 76, .35); font-size: .75rem; }
 .sc-line { margin: 0; color: var(--lime); overflow-wrap: anywhere; line-height: 1.5; }
 .sc-det { margin-top: 4px; color: var(--muted); }
 .sc-det summary { cursor: pointer; width: fit-content; }

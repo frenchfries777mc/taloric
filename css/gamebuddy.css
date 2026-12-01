@@ -18,7 +18,7 @@
 .gb-prev { width: 144px; max-width: 34vw; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--green); border-radius: 8px; }
 .gb-say { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
 .gb-av { flex: none; display: inline-grid; place-items: center; border-radius: 12%; background: #e6f4ea; }
-.gb-bub { min-width: 0; padding: 8px 12px; border: 1px solid var(--green); border-radius: 14px; font-size: .9375rem; line-height: 1.55; overflow-wrap: anywhere; background: var(--user-bg, rgba(34, 177, 76, .12)); }
+.gb-bub { min-width: 0; padding: 8px 12px; border: 1px solid var(--green); border-radius: 14px; font-size: .875rem; line-height: 1.55; overflow-wrap: anywhere; background: var(--user-bg, rgba(34, 177, 76, .12)); }
 .gb-bub .gb-at { display: block; font-size: .75rem; color: var(--lime); font-variant-numeric: tabular-nums; }
 .gb-bub.low { border-style: dashed; color: var(--muted); }
 .gb-log { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 8.5em; overflow-y: auto; font-size: .8125rem; }
