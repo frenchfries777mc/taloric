@@ -149,7 +149,7 @@
       if (!signedIn()) { if (Date.now() - t0 < 8000) return setTimeout(go, 150); return done(false, 'Taloric에 로그인해 주세요.'); }
       call('oauthfinish', { ticket: tag, st: st }).then(function (r) {
         if (r.s === 200 && r.j.ok) { done(true, ''); loadServer().then(render); try { root.close(); } catch (e) { /* 스스로 연 탭이 아니면 닫히지 않는다 */ } }
-        else done(false, r.j && r.j.error === 'stale' ? '시간이 지났어요. 다시 연결해 주세요.' : '연결하지 못했어요. 다시 해 주세요.');
+        else done(false, r.j && r.j.error === 'stale' ? '시간이 지났어요. 다시 연결해 주세요.' : '연결하지 못했어요. 다시 해 주세요. (' + (r.j && /^[a-z]{2,12}$/.test(String(r.j.error)) ? r.j.error : 'http' + r.s) + ')');
         render();
       }, function () { done(false, '연결하지 못했어요. 다시 해 주세요.'); render(); });
     })();

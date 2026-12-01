@@ -6,7 +6,7 @@
 //   ③ 받은 토큰은 바로 암호문으로 만들어 돌려보내는 주소 끝(#)에만 실리고, 끝내는 길(oauthfinish)이 로그인한 본인과 st 를 확인한 뒤에야 저장한다. ④ 지우기·고치기 기능은 없다(연결 해제는 기존 remove).
 //   ⑤ 앱 정보(클라이언트 ID/시크릿)는 관리자만 넣을 수 있고 암호문으로 DB(taloric_oauth_apps)에 둔다. Worker 변수 OAUTH_<서비스>_ID, OAUTH_<서비스>_SECRET 가 있으면 그 값이 먼저다.
 // 확인 못 한 것: 실제 계정 시험(경로와 모양은 각 서비스 공식 문서를 따랐다). 토큰이 만료되는 서비스는 Dropbox 처럼 리프레시 토큰을 저장하는 쪽만 담았다.
-import { PROVIDERS, registerRoute, saveConnection, setOAuthState, encrypt, decrypt } from './connections.js';
+import { PROVIDERS, registerRoute, saveConnection, setOAuthState, encrypt, decrypt, logAct } from './connections.js';
 import { sign, verify, sha256Hex } from './github.js';
 
 const DEFAULT_NEXT = 'https://taloric.frenchfries777.com/connect.html';
@@ -122,38 +122,42 @@ export async function oauthNav(req, env, d) {
   const st = await verify(env, rawState);
   if (!st || st.k !== 'oauth' || !UUIDRE.test(String(st.u || '')) || !Object.prototype.hasOwnProperty.call(SERVICES, st.s)) return new Response('연결 시간이 지났어요. Taloric 에서 다시 해 주세요.', { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
   const next = nextOf(env, d, st.n), go = (tag) => new Response(null, { status: 302, headers: { location: next + '#oacb=' + tag, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
-  const def = SERVICES[st.s], cb = callbackOf(req);
+  const def = SERVICES[st.s], cb = callbackOf(req), go0 = go;
+  const note = (k, ref) => logAct(env, d, st.u, st.s, k, ref).catch(() => null);   // 어디서 막혔는지 남긴다(서비스 이름, 짧은 원인만. 비밀 없음)
+  const goL = async (tag) => { await note('oauth.' + String(tag).split('.')[0].slice(0, 20), String(tag).split('.')[1] || ''); return go0(tag); };
   try {
     let token = '';
     if (def.kind === 'openid') {
       token = await steamId(q, cb, rawState);
-      if (!token) return go(q.get('openid.mode') === 'cancel' ? 'err_cancel' : 'err_code');
+      if (!token) return goL(q.get('openid.mode') === 'cancel' ? 'err_cancel' : 'err_code');
     } else {
       const code = q.get('code');
-      if (!code) return go('err_cancel');
+      if (!code) return goL('err_cancel');
       const app = await appOf(env, d, st.s);
-      if (!app) return go('err_off');
+      if (!app) return goL('err_off');
       const ex = await exchange(def, app, code, cb);
-      if (!ex.j) return go('err_code.' + slug(ex.why));
+      if (!ex.j) return goL('err_code.' + slug(ex.why));
       token = def.pick(ex.j, app);
-      if (!token) return go('err_code.notoken');
+      if (!token) return goL('err_code.notoken');
     }
     let info = null, why = 'x';
     try { info = await PROVIDERS[st.s].check(token, env, { oauth: true }); } catch (e) { info = null; why = slug(e && e.message); }
-    if (!info || typeof info !== 'object') return go('err_check.' + why);   // 토큰은 받았지만 그 서비스가 계정 확인을 거절했다(권한 범위가 모자라는 경우 등)
+    if (!info || typeof info !== 'object') return goL('err_check.' + why);   // 토큰은 받았지만 그 서비스가 계정 확인을 거절했다(권한 범위가 모자라는 경우 등)
     const exp = Date.now() + 600000, label = str(info.label, 80), meta = info.meta && typeof info.meta === 'object' ? info.meta : {};
-    return go(await encrypt(env, JSON.stringify({ u: st.u, s: st.s, h: st.h, t: token, l: label, m: meta, e: exp })));
-  } catch (e) { return go('err_fail.' + slug(e && e.message)); }
+    await note('oauth.cb', 'ok'); return go(await encrypt(env, JSON.stringify({ u: st.u, s: st.s, h: st.h, t: token, l: label, m: meta, e: exp })));
+  } catch (e) { return goL('err_fail.' + slug(e && e.message)); }
 }
 
 // ---------------- 3. 끝내기: 로그인한 본인이고 이 브라우저가 시작한 것일 때만 저장 ----------------
 async function finish(env, d, uid, b) {
+  const say = (k, ref) => logAct(env, d, uid, 'oauth', k, ref).catch(() => null);   // 끝내기에서 막힌 이유(짧은 이름만)
   const ticket = str(b.ticket, 2000), stv = str(b.st, 80);
-  if (!/^v1\.[\w-]+\.[\w-]+$/.test(ticket) || !/^[0-9a-f]{8,64}$/.test(stv)) return { s: 400, body: { error: 'bad' } };
-  let t; try { t = JSON.parse(await decrypt(env, ticket)); } catch (e) { return { s: 410, body: { error: 'stale' } }; }
-  if (!t || t.u !== uid || typeof t.e !== 'number' || t.e < Date.now() || !Object.prototype.hasOwnProperty.call(SERVICES, t.s)) return { s: 410, body: { error: 'stale' } };
-  if ((await sha256Hex(stv)) !== t.h) return { s: 403, body: { error: 'mismatch' } };
-  await saveConnection(env, d, uid, t.s, String(t.t), str(t.l, 80), t.m && typeof t.m === 'object' ? t.m : {});
+  if (!/^v1\.[\w-]+\.[\w-]+$/.test(ticket) || !/^[0-9a-f]{8,64}$/.test(stv)) { await say('oauth.fin', 'bad'); return { s: 400, body: { error: 'bad' } }; }
+  let t; try { t = JSON.parse(await decrypt(env, ticket)); } catch (e) { await say('oauth.fin', 'decrypt'); return { s: 410, body: { error: 'stale' } }; }
+  if (!t || t.u !== uid || typeof t.e !== 'number' || t.e < Date.now() || !Object.prototype.hasOwnProperty.call(SERVICES, t.s)) { await say('oauth.fin', t && t.u !== uid ? 'otheruser' : 'stale'); return { s: 410, body: { error: 'stale' } }; }
+  if ((await sha256Hex(stv)) !== t.h) { await say('oauth.fin', 'mismatch'); return { s: 403, body: { error: 'mismatch' } }; }
+  try { await saveConnection(env, d, uid, t.s, String(t.t), str(t.l, 80), t.m && typeof t.m === 'object' ? t.m : {}); } catch (e) { await say('oauth.fin', 'save'); throw e; }
+  await say('oauth.fin', 'ok');
   return { body: { ok: true, service: t.s, label: str(t.l, 80) } };
 }
 
