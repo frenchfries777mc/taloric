@@ -12,7 +12,7 @@ const chunker = (x) => chunkDoc({ title: x.title, text: x.text }, 500);
 
 async function run(opt, deps) {
   deps = deps || {};
-  const api = deps.api || W.apiClient({ fetch: deps.fetch, gap: opt.gap, wait: opt.wait });
+  const api = deps.api || W.apiClient({ fetch: deps.fetch, gap: opt.gap == null ? 250 : opt.gap, wait: opt.wait });
   const getJson = deps.getJson || (async (u) => { const r = await (deps.fetch || fetch)(u, { headers: { 'user-agent': W.UA } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   const log = deps.log || ((s) => console.log(s));
   const have = new Set((opt.exclude || []).map(L.norm));
@@ -20,17 +20,26 @@ async function run(opt, deps) {
 
   async function take(kind, titles, want, min) {
     const s = stat[kind];
-    for (const t of titles) {
-      if (s.kept >= want) break;
-      const k = L.norm(t);
-      if (have.has(k) || used.has(k)) { s.dup++; continue; }
-      used.add(k);
-      let text = null;
-      try { text = L.cut(await L.extract(api, t)); } catch (e) { text = null; }
-      if (!text || text.length < min) { s.short++; continue; }
-      if (L.isAdult(t, text)) { s.adult++; continue; }
-      items.push({ id: 'wikipedia/ko/' + t.replace(/ /g, '_'), title: t, url: L.pageUrl(t), text, license: L.LICENSE, source: kind === 'top' ? 'popular' : 'random', topic: kind });
-      s.kept++;
+    const BATCH = 6;   // 한 번에 6개씩 받는다(요청 간격은 api 쪽에서 지킨다)
+    let seen = 0;
+    for (let i = 0; i < titles.length && s.kept < want; i += BATCH) {
+      const part = [];
+      for (const t of titles.slice(i, i + BATCH)) {
+        const k = L.norm(t);
+        if (have.has(k) || used.has(k)) { s.dup++; continue; }
+        used.add(k); part.push(t);
+      }
+      const got = await Promise.all(part.map(async (t) => { try { return L.cut(await L.extract(api, t)); } catch (e) { return null; } }));
+      part.forEach((t, j) => {
+        const text = got[j];
+        if (s.kept >= want) return;
+        if (!text || text.length < min) { s.short++; return; }
+        if (L.isAdult(t, text)) { s.adult++; return; }
+        items.push({ id: 'wikipedia/ko/' + t.replace(/ /g, '_'), title: t, url: L.pageUrl(t), text, license: L.LICENSE, source: kind === 'top' ? 'popular' : 'random', topic: kind });
+        s.kept++;
+      });
+      seen += part.length;
+      if (Math.floor(seen / 200) !== Math.floor((seen - part.length) / 200)) log('  ' + kind + ' 진행: 살펴본 ' + seen + '개, 모은 ' + s.kept + '개');
     }
     log((kind === 'top' ? '조회수 상위' : '무작위') + ': ' + s.kept + '개 (이미 있어 뺀 ' + s.dup + ', 짧아 뺀 ' + s.short + ', 성인 글 뺀 ' + s.adult + ')');
   }
