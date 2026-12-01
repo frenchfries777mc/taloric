@@ -91,7 +91,8 @@
       if (c[0] === 'delegate') { var K = root.TaloricAIKey, any = K && ['claude', 'openai', 'gemini'].some(function (id) { try { return K.has(id); } catch (e) { return false; } }); st = K ? (any ? ' (API 키 연결됨)' : ' (API 키 아직 연결 안 됨)') : ''; }
       return '- ' + c[1] + st;
     });
-    return '[이 사이트가 해 주는 일] 아래는 AI 가 도구로 쓰는 것이 아니라, 사용자가 말하면 이 사이트가 알아보고 직접 해 주는 기능이에요. 그러니 이 일들을 "할 수 없다"고 하지 마세요. 사용자가 그런 일을 물으면 할 수 있다고 알려 주고 평소 말투로 해 달라고 하면 된다고 안내하세요. 연결이 필요한 서비스가 아직 연결 안 됐으면 「계정」의 연결 화면에서 연결하면 된다고만 안내하세요. 이 목록에 없는 일은 지어내지 마세요.\n' + lines.join('\n');
+    var BR = root.TaloricBrand ? root.TaloricBrand.RULE + '\n' : '';
+    return BR + '[이 사이트가 해 주는 일] 아래는 AI 가 도구로 쓰는 것이 아니라, 사용자가 말하면 이 사이트가 알아보고 직접 해 주는 기능이에요. 그러니 이 일들을 "할 수 없다"고 하지 마세요. 사용자가 그런 일을 물으면 할 수 있다고 알려 주고 평소 말투로 해 달라고 하면 된다고 안내하세요. 연결이 필요한 서비스가 아직 연결 안 됐으면 「계정」의 연결 화면에서 연결하면 된다고만 안내하세요. 이 목록에 없는 일은 지어내지 마세요.\n' + lines.join('\n');
   }
 
   var MEMO_MS = 600000, picker = null, memo = { text: null, p: null, at: 0 };   // picker: 시험용(후보 → 이름 | Promise)

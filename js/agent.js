@@ -40,11 +40,11 @@
   // 서버 스트림(줄마다 data: {...})을 읽어 글, 도구 호출, 끝 표시를 모은다. ff-ai 와 라마 길(/answer)이 같은 모양이다.
   function readStream(res, onText) {
     if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw agentError(j.error || 'api'); });
-    var rd = res.body.getReader(), dec = new TextDecoder(), buf = '', out = { text: '', tools: [], stop: '', cost: 0 };
+    var rd = res.body.getReader(), dec = new TextDecoder(), buf = '', out = { text: '', raw: '', tools: [], stop: '', cost: 0 };
     function line(l) {
       if (l.indexOf('data:') !== 0) return;
       var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
-      if (typeof j.t === 'string') { out.text += j.t; onText(out.text); }
+      if (typeof j.t === 'string') { out.raw += j.t; var B = window.TaloricBrand; out.text = B ? B.fix(out.raw) : out.raw; onText(out.text); }   // 사이트 이름에서 777 이 빠진 글을 바로잡는다(js/brand.js)
       else if (j.tool && j.tool.name) out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} });
       else if (typeof j.model === 'string') out.model = j.model.slice(0, 40);
       else if (j.err) { var er = agentError(j.err); er.out = out; throw er; }
