@@ -48,14 +48,27 @@
   }
 
   // "아재개그 해줘", "개그 하나 해봐" 같은 짧은 부탁만 잡는다. 긴 질문 속 단어는 무시한다.
+  // "아재개그" 낱말이 있어도 부탁 말(하나, 좀, 해줘 …)말고 다른 내용이 남으면 사용자가 직접 낸 개그다("아재개그인데", "아재개그 퀴즈를 내가 낼게, 루이 16세의 유언은?").
+  var ASK_WORDS = /(재밌는|웃긴|썰렁한|새로운|다른|그럼|이제|하나|한\s*번|한\s*개|두\s*개|좀|더|또|다시|부탁|해\s*줘|해\s*줄래|해\s*줄\s*수\s*있어|해\s*주세요|해\s*봐|해\s*볼래|들려\s*줘|들려\s*줄래|들려\s*주세요|말해\s*줘|말해\s*봐|있어|알아|를|을|는|은|도|만|요|ㅎ+|ㅋ+)/g;
   function isRequest(text) {
     var t = String(text || '').trim();
     if (!t || t.length > 40) return false;
-    if (/아재\s*개그/.test(t)) return true;
+    if (/아재\s*개그/.test(t)) {
+      return t.replace(/아재\s*개그/g, '').replace(ASK_WORDS, '').replace(/[\s.,!?~]+/g, '') === '';
+    }
     if (t.length > 20) return false;
     return /(개그|농담|웃긴\s*(얘기|이야기|말))/.test(t) &&
       /(해\s*줘|해\s*주세요|해\s*봐|해\s*볼래|들려\s*줘|들려\s*주세요|말해\s*줘|말해\s*봐)/.test(t);
   }
 
-  window.TaloricJokes = { load: load, pick: pick, isRequest: isRequest, rate: AUTO_RATE };
+  // 사용자가 직접 낸 아재개그·말장난·수수께끼인지(개그를 해 달라는 부탁이 아니라 풀어 보라는 말)
+  function isOwnRiddle(text) {
+    var t = String(text || '').trim();
+    return !!t && /(아재\s*개그|말장난|수수께끼|넌센스)/.test(t) && !isRequest(t);
+  }
+
+  var RIDDLE_NOTE = '[말장난] 사용자가 직접 낸 아재개그(말장난 수수께끼)예요. 개그를 새로 지어 들려주거나 퀴즈 범위를 되묻지 말고, 사용자가 낸 질문의 소리 비슷한 말장난 답을 직접 풀어 보세요. 자료에 없어도 돼요. 확신이 없으면 그렇다고 말하세요. "아재개그인데"처럼 질문 없이 오면 바로 앞 질문을 말장난으로 다시 풀어 보세요.';
+
+  var api = { load: load, pick: pick, isRequest: isRequest, isOwnRiddle: isOwnRiddle, riddleNote: RIDDLE_NOTE, rate: AUTO_RATE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.TaloricJokes = api;
 })();

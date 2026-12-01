@@ -1,0 +1,162 @@
+'use strict';
+// 실행: node test/ff777.test.js   (FF777 연결: 말 알아보기, 슬롯, 코인 계산, 하루 한도, 그리고 가짜 Supabase 로 읽기·쓰기 카드·관리자 흐름)
+const assert = require('assert');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
+
+// ---- 가짜 환경 ----
+const mem = {};
+global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+const ME = 'me-0001', DA = 'da-0002', MIN = 'mi-0003', DA2 = 'da-0004';
+const T = {
+  profiles: [{ id: ME, username: 'fry', display_name: '감자' }, { id: DA, username: 'dahye', display_name: '다혜' }, { id: MIN, username: 'minsu', display_name: '민수' }, { id: DA2, username: 'dahye2', display_name: '다혜' }],
+  friendships: [{ id: 'f1', requester_id: ME, addressee_id: DA, status: 'accepted' }, { id: 'f2', requester_id: MIN, addressee_id: ME, status: 'pending' }],
+  ffc_rooms: [{ id: 'r1', kind: 'dm', name: null, dm_key: [ME, DA].sort().join('_'), last_at: '2026-12-01T05:00:00Z', last_text: 'hi' }, { id: 'r2', kind: 'group', name: '길드방', dm_key: null, last_at: '2026-12-01T04:00:00Z', last_text: 'yo' }],
+  ffc_members: [{ room_id: 'r1', user_id: ME, last_read_at: '2026-12-01T01:00:00Z', muted: false }, { room_id: 'r2', user_id: ME, last_read_at: '2026-12-01T06:00:00Z', muted: false }],
+  ffc_msgs: [{ id: 1, room_id: 'r1', user_id: DA, body: '안녕', kind: 'text', created_at: '2026-12-01T02:00:00Z' }, { id: 2, room_id: 'r1', user_id: ME, body: '응', kind: 'text', created_at: '2026-12-01T03:00:00Z' }, { id: 3, room_id: 'r1', user_id: DA, body: '[이미지]', kind: 'image', created_at: '2026-12-01T05:00:00Z' }],
+  ff_coins: [{ user_id: ME, coins: 120, earned: 300, streak: 6, last_day: '2026-11-30' }],
+  ff_coin_rates: [{ game: 'stickseum', unit: 'gold', per_coin: 5, active: true }, { game: 'crownenvoy', unit: 'cC', per_coin: 20, active: true }],
+  ff_posts: []
+};
+const flags = { admin: false }, rpcLog = [];
+const client = require('./fake-ff-db.js')(T, ME, flags, rpcLog);
+const auth = { signedIn: true, ff: true, name: '감자' };
+global.TaloricAuth = { state: () => auth, client: () => Promise.resolve(client), recheck() {} };
+const recs = []; global.TaloricActions = { record: (r) => recs.push(r), register() {} };
+const X = require('../js/ff777.js');
+
+(async () => {
+  // ---- 말 알아보기 ----
+  const k = (q) => { const c = X.classify(q); return c && c.kind; };
+  eq(k('FF777 안 읽은 채팅 있어?'), 'unread', '안 읽은 채팅');
+  eq(k('FF777 친구 목록 보여줘'), 'friends');
+  eq(k('FF777 다혜와 채팅 읽어줘'), 'chat');
+  eq(k('FF777에서 다혜한테 내일 7시에 보자고 보내줘'), 'send');
+  eq(k('FF777 내 게시물 보여줘'), 'posts');
+  eq(k('FF777 스틱시움 골드 1000이면 몇 코인?'), 'calc');
+  eq(k('FF777 7일 출석하면 몇 코인이야?'), 'calc');
+  eq(k('FF777 내 코인 얼마야?'), 'me');
+  eq(k('FF777 민수한테 친구 신청 보내줘'), 'friendreq');
+  eq(k('FF777 친구 신청 수락해줘'), 'accept');
+  eq(k('FF777 닉네임을 "감자왕"으로 바꿔줘'), 'nick');
+  eq(k('FF777 "자유" 게시판에 글 올려줘 "안녕하세요"'), 'post');
+  eq(k('FF777 길드방 알림 꺼줘'), 'mute');
+  eq(k('FF777 다혜한테 코인 30개 선물해줘'), 'gift');
+  eq(k('FF777 관리자로 다혜에게 코인 500개 지급해줘'), 'a_coin');
+  eq(k('FF777 다혜에게 칭호 "고수" 줘'), 'a_title');
+  eq(k('FF777 소식으로 "점검 안내" 올려줘'), 'a_news');
+  eq(k('친구한테 뭐라고 보내지?'), null, 'FF777 말이 없으면 안 부른다');
+  eq(k('허브 코인 몇 개 모으면 돼?'), 'calc', '허브 코인은 FF777 말');
+  eq(k('FF777 채팅 보내는 방법 알려줘'), null, '방법 질문은 평소 답으로');
+  eq(k('FF777이 뭐야?'), null);
+
+  // ---- 슬롯 ----
+  eq(X.sendSlots('FF777에서 다혜한테 내일 7시에 보자고 보내줘', []), { target: '다혜', body: '내일 7시에 보자' }, '따옴표 없이도 본문');
+  eq(X.sendSlots('FF777 다혜한테 "점심 먹자" 보내줘', X.quotes('FF777 다혜한테 "점심 먹자" 보내줘')), { target: '다혜', body: '점심 먹자' }, '따옴표가 있으면 그 글');
+  eq(X.sendSlots('FF777 길드방에 모이자고 보내줘', []).target, '길드방', '방 이름');
+  eq(X.postSlots('FF777 스틱시움 게시판에 "팁" "첫 판은 천천히" 올려줘').game, 'stickseum');
+  const ps = X.postSlots('FF777 글 올려줘 "점심 뭐 먹지. 같이 먹어요"');
+  ok(ps.game === 'free' && ps.title === '점심 뭐 먹지' && ps.body.startsWith('점심'), '게시판 기본 자유, 제목은 앞부분');
+  eq(X.nickSlot('닉네임을 "감자왕"으로 바꿔줘', ['감자왕']), '감자왕');
+  eq(X.matchName(T.profiles, '다혜').many.length, 2, '같은 이름 둘이면 되묻는다');
+  eq(X.matchName(T.profiles, 'dahye').one.id, DA, '아이디로 정확히');
+  eq(X.matchName(T.profiles, '없는사람').none, true);
+
+  // ---- 코인 계산 ----
+  const rates = T.ff_coin_rates;
+  let r = X.calc('스틱시움 골드 1000이면 몇 코인?', rates, T.ff_coins[0], Date.parse('2026-12-01T03:00:00Z'));
+  ok(r.kind === 'ex' && /200코인/.test(r.lead), '골드 1000 → 200코인: ' + r.lead);
+  r = X.calc('스틱시움 골드 1003이면 몇 코인?', rates, {}, 0);
+  ok(/200코인/.test(r.lead) && /3 gold 남아요/.test(r.lead), '남는 것 알려 줌');
+  r = X.calc('코인 10개면 크라운엔보이 얼마?', rates, {}, 0);
+  ok(/200 cC/.test(r.lead), '코인 → 게임 재화');
+  r = X.calc('코인 3개면 얼마나 바꿔?', rates, {}, 0);
+  ok(r.rows.length === 2 && r.rows[0][1] === '15 gold', '게임을 안 말하면 모두 보여 줌');
+  eq(X.dailyTotal(7, 1), 90, '1일째부터 7일: 70 + 연속 7일째 20');
+  eq(X.dailyTotal(1, 7), 30, '7일째 하루');
+  eq(X.nextStreak({ last_day: '2026-11-30', streak: 6 }, Date.parse('2026-12-01T03:00:00Z')), 7, '어제 받았으면 오늘이 7일째');
+  eq(X.nextStreak({ last_day: '2026-12-01', streak: 6 }, Date.parse('2026-12-01T03:00:00Z')), 7, '오늘 받았으면 내일이 7일째');
+  eq(X.nextStreak({ last_day: '2026-11-20', streak: 6 }, Date.parse('2026-12-01T03:00:00Z')), 1, '끊겼으면 1일째');
+  r = X.calc('FF777 일주일 출석하면 몇 코인', rates, { last_day: '2026-11-30', streak: 6 }, Date.parse('2026-12-01T03:00:00Z'));
+  ok(r.kind === 'daily' && /(\d+)코인/.exec(r.lead)[1] === String(X.dailyTotal(7, 7)), '출석 계산: ' + r.lead);
+
+  // ---- 로그인 상태 ----
+  auth.signedIn = false; eq((await X.answer('FF777 친구 목록 보여줘')).action, 'login', '로그인 안 하면 로그인 단추');
+  auth.signedIn = true; auth.ff = false; eq((await X.answer('FF777 친구 목록 보여줘')).action, 'link', 'FF777 계정이 아니면 연결 단추');
+  auth.ff = true;
+  eq(await X.answer('날씨 알려줘'), null);
+
+  // ---- 읽기 ----
+  let a = await X.answer('FF777 친구 목록 보여줘');
+  ok(a.card.rows.some((x) => x[0] === '다혜') && /받은 친구 신청/.test(JSON.stringify(a.card.rows)), '친구와 받은 신청');
+  a = await X.answer('FF777 안 읽은 채팅 있어?');
+  ok(/2개/.test(a.lead) && a.card.rows[0][0] === '다혜', '안 읽은 2개(내 글은 뺌), 읽은 방은 안 나옴: ' + a.lead);
+  a = await X.answer('FF777 다혜와 채팅 읽어줘');
+  ok(/다혜/.test(a.card.title) || a.card.rows.length >= 3, '채팅 읽기'); // '다혜'가 둘이라 되묻거나 읽는다
+  a = await X.answer('FF777 내 코인 얼마야?');
+  ok(/120코인/.test(a.lead) && !a.card.rows.some((x) => x[0] === '관리자'), '내 코인, 관리자 줄 없음');
+  a = await X.answer('FF777 스틱시움 골드 5000은 몇 코인?'); ok(/1000코인/.test(a.lead), '서버 비율로 계산');
+  eq(rpcLog.filter((x) => /give|gift|news|title/.test(x[0])).length, 0, '읽기는 쓰는 함수를 안 부른다');
+
+  // ---- 쓰기 카드 ----
+  a = await X.answer('FF777에서 dahye한테 내일 7시에 보자고 보내줘');
+  ok(a.card && a.card.type === 'act' && a.card.rows.some((x) => x[1] === '내일 7시에 보자') && !a.card.danger, '보내기 카드(보여 주기만, 아직 안 보냄)');
+  eq(T.ffc_msgs.length, 3, '카드 단계에서는 아무것도 안 보냄');
+  let res = await a.card.run();
+  eq(T.ffc_msgs.length, 4, '누르면 보냄'); eq(T.ffc_msgs[3].user_id, ME, '내 이름으로만'); eq(T.ffc_msgs[3].kind, 'text');
+  ok(res.record.kind === 'ffsite.chat_send' && res.record.after.mid, '되돌릴 id 기록');
+  a = await X.answer('FF777 다혜한테 "안녕" 보내줘');
+  ok(a.card && /1:1/.test(a.card.rows[0][1]), '이름이 같은 사람이 둘이어도 보내는 건 친구 중에서만 찾는다');
+  T.friendships.push({ id: 'f9', requester_id: ME, addressee_id: DA2, status: 'accepted' });
+  a = await X.answer('FF777 다혜한테 "안녕" 보내줘'); ok(/어느 친구/.test(a.lead) && !a.card, '친구 중에 같은 이름이 둘이면 되묻는다');
+  T.friendships.pop();
+  a = await X.answer('FF777 길드방에 "모이자" 보내줘');
+  ok(a.card && /단체방/.test(a.card.rows[0][1]), '단체방으로');
+  a = await X.answer('FF777 민수한테 친구 신청 보내줘');
+  ok(a.card && a.card.title === '친구 신청' || /보낸 신청/.test(a.lead), '민수는 이미 신청을 보낸 상태');
+  a = await X.answer('FF777 친구 신청 수락해줘');
+  ok(a.card && a.card.rows[0][1].startsWith('민수'), '받은 신청 수락 카드');
+  res = await a.card.run(); eq(T.friendships.find((f) => f.id === 'f2').status, 'accepted', '수락');
+  a = await X.answer('FF777 닉네임을 "감자왕"으로 바꿔줘');
+  eq(a.card.rows, [['지금', '감자'], ['바꿀 것', '감자왕']], '닉네임 카드'); await a.card.run(); eq(T.profiles[0].display_name, '감자왕');
+  a = await X.answer('FF777 닉네임을 "열여섯글자열여섯글자열여섯글자열여섯"으로 바꿔줘'); ok(/15자/.test(a.lead), '15자 제한');
+  a = await X.answer('FF777 글 올려줘 "첫 글. 안녕하세요"');
+  ok(a.card.rows[0][1] === '자유' && a.card.rows[1][1] === '첫 글'); res = await a.card.run(); eq(T.ff_posts.length, 1); eq(T.ff_posts[0].user_id, ME);
+  a = await X.answer('FF777 길드방 알림 꺼줘'); await a.card.run(); eq(T.ffc_members[1].muted, true, '알림 끄기');
+  a = await X.answer('FF777 dahye한테 코인 30개 선물해줘'); ok(a.card.focusCancel && a.card.tag === '되돌릴 수 없어요', '선물은 되돌릴 수 없음 표시');
+  res = await a.card.run(); ok(/90코인/.test(res.msg)); eq(rpcLog.slice(-1)[0], ['ff_coin_gift', { p_to: DA, p_coins: 30 }]);
+  a = await X.answer('FF777 dahye한테 코인 500개 선물해줘'); ok(/1~100/.test(a.lead), '선물 한도');
+
+  // ---- 관리자 ----
+  flags.admin = false; adminCacheReset();
+  a = await X.answer('FF777 관리자로 dahye에게 코인 500개 지급해줘'); ok(/관리자 계정에서만/.test(a.lead) && !a.card, '관리자가 아니면 카드가 없다');
+  a = await X.answer('FF777 소식으로 "점검 안내" 올려줘'); ok(/관리자 계정에서만/.test(a.lead));
+  flags.admin = true; adminCacheReset();
+  a = await X.answer('FF777 관리자로 dahye에게 코인 500개 지급해줘');
+  ok(a.card.danger && a.card.focusCancel !== false && a.card.rows[0][1].includes('@dahye'), '관리자는 빨강 카드');
+  res = await a.card.run(); ok(/77코인/.test(res.msg) && rpcLog.slice(-1)[0][0] === 'ff_coin_give', '서버 함수로 줌');
+  a = await X.answer('FF777 dahye에게 칭호 "고수" 줘'); ok(a.card.danger && a.card.rows[1][1] === '고수');
+  a = await X.answer('FF777 소식으로 "점검 안내" 올려줘'); ok(a.card.danger && /모든/.test(a.card.rows[1][1]));
+  a = await X.answer('FF777 관리자로 dahye에게 코인 500000개 지급해줘'); ok(/1~100000/.test(a.lead));
+  flags.admin = false; adminCacheReset();
+  // 서버가 거절하면(관리자 표시가 낡았어도) 카드 결과가 거절 글이다
+  flags.admin = true; adminCacheReset(); a = await X.answer('FF777 관리자로 dahye에게 코인 5개 지급해줘'); flags.admin = false;
+  try { await a.card.run(); ok(false, '거절돼야 한다'); } catch (e) { ok(/권한/.test(X.errText(e)), '서버가 거절하면 권한 글'); }
+  eq(X.status().constructor, Promise);
+
+  // ---- 하루 한도 ----
+  adminCacheReset();
+  const key = Object.keys(mem).filter((k2) => /taloric\.v1\.ffW\./.test(k2));
+  mem['taloric.v1.ffW.' + ME + '.' + X.today()] = String(X.DAY_LIMIT);
+  a = await X.answer('FF777 다혜한테 "또" 보내줘'); ok(/다 썼어요/.test(a.lead), '하루 20회 쓰기 한도');
+  a = await X.answer('FF777 친구 목록 보여줘'); ok(a.card, '읽기는 한도 밖');
+  flags.admin = true; adminCacheReset(); a = await X.answer('FF777 dahye한테 "또" 보내줘'); ok(a.card, '관리자는 한도 제외');
+
+  // ---- 한 번 더 묻기 ----
+  flags.admin = false; adminCacheReset(); delete mem['taloric.v1.ffW.' + ME + '.' + X.today()];
+  a = await X.answer('FF777 메시지 보내줘'); ok(/누구/.test(a.lead), '받는 사람을 되묻는다');
+  ok(X.wants('dahye'), '되물은 뒤 짧은 대답은 이어 받는다');
+
+  console.log('ff777.test.js: ' + n + ' 통과');
+  function adminCacheReset() { /* 5분 캐시를 비우려고 모듈을 다시 읽는다 */ delete require.cache[require.resolve('../js/ff777.js')]; Object.assign(X, require('../js/ff777.js')); }
+})().catch((e) => { console.error(e); process.exit(1); });

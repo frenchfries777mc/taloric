@@ -128,10 +128,13 @@
   // 만든 이 표시 이름: 계정의 이름(닉네임), 없으면 「나」. 만들 때 한 번 정해지고 그 뒤로 못 바꾼다.
   function authorName() { var st = A() && A().state && A().state(); return clean(st && st.name, LIMITS.name) || '나'; }
   function account() { return state.available && signedIn(); }   // true 면 내 스킬은 서버, false 면 이 기기
-  function offMap() { return json(K_OFF, {}) || {}; }
+  // 화면에서 스킬을 없앴다: 기본 5개는 항상 켜진 내장 기능이고, 내가 만든 스킬과 끄기 표시는 쓰지 않는다. 서버 표(taloric_skills)와 기기 값은 그대로 둬서 되돌릴 수 있다.
+  var userSkills = false;
+  function setUserSkills(v) { userSkills = !!v; }   // 시험용(다시 켜는 길)
+  function offMap() { return userSkills ? (json(K_OFF, {}) || {}) : {}; }
   function localRows() { var a = json(K_LOCAL, []); return Array.isArray(a) ? a : []; }
   function saveLocal(rows) { store(K_LOCAL, JSON.stringify(rows)); }
-  function customList() { return account() ? state.custom : localRows().map(normalizeLocal); }
+  function customList() { return !userSkills ? [] : account() ? state.custom : localRows().map(normalizeLocal); }
   function normalizeLocal(r) {
     var v = validate(r, null);
     return Object.assign({ id: r.id, b: false, author: clean(r.author, LIMITS.name) || '나', origin: clean(r.origin, LIMITS.name) || null, enabled: r.enabled !== false, updated_at: r.updated_at || 0 }, v.ok ? v.value : { name: clean(r.name, 30) || '?', when: '', keywords: [], body: '', example: '', avatar: null, color: COLORS[0] }, { enabled: r.enabled !== false });
@@ -247,12 +250,14 @@
   // ---- 질문 하나에 쓸 스킬 고르기 ----
   // 직접 고른 것(picked: 이번 질문만, c.skillIds: 대화 내내)이 1순위이고 항상 이긴다. 직접 고른 게 없을 때만 자동(최대 1개).
   // 직접 고르면 최대 2개. 반환: {list:[{skill, how:'pick'|'auto', why}], block, chars} 또는 null
+  // 사용자가 직접 퀴즈·수수께끼를 낼 때("내가 낼게", "맞춰 봐", 아재개그)는 복습 퀴즈 같은 스킬을 자동으로 붙이지 않는다
+  function ownRiddle(text) { return /(내가\s*(낼|내|문제|물어)|낼게|맞(춰|혀)\s*(봐|볼래)|아재\s*개그|말장난|수수께끼|넌센스)/.test(String(text || '')); }
   function plan(c, text, once) {
     var ids = [], seen = {};
     (once || []).concat((c && c.skillIds) || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } });
     var list = [];
     ids.slice(0, 2).forEach(function (id) { var s = find(id); if (s && s.body) list.push({ skill: s, how: 'pick', why: '직접 골랐어요' }); });
-    if (!list.length) {
+    if (!list.length && !ownRiddle(text)) {
       var m = match(text, usable());
       if (m) list.push({ skill: m.skill, how: 'auto', why: '질문의 「' + m.hits.slice(0, 3).join('」「') + '」가 「언제 쓰나요」와 맞았어요 (점수 ' + m.score + ', 두 번째 후보는 ' + m.second + ')', score: m.score, second: m.second });
     }
@@ -286,7 +291,7 @@
     return out.length ? out : null;
   }
 
-  var api = {
+  var api = { setUserSkills: setUserSkills,
     LIMITS: LIMITS, COLORS: COLORS, MATCH: MATCH, BUILTIN: BUILTIN,
     clean: clean, multi: multi, inert: inert, validate: validate, match: match, score: score, block: block, piiKinds: piiKinds, extraWon: extraWon, charsOf: charsOf, avatarOf: avatarOf, errText: errText, nameKey: nameKey,
     state: function () { return state; }, available: function () { return state.available; }, account: account, signedIn: signedIn,

@@ -70,7 +70,12 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   ok(r1.results.length === 1 && r1.failed === false, '결과');
   const l1 = await K.lookup('스틱시움');
   ok(l1.block.includes('<doc n="1"') && l1.sources.length === 1, 'lookup');
-  ok((await K.search('   ')).results.length === 0 && calls.length === 2, '빈 질문은 서버를 안 부른다');
+  ok(!l1.block.includes('[말장난]'), '일반 질문에는 말장난 안내가 안 붙는다');
+  globalThis.TaloricJokes = require('../js/jokes.js');
+  const lr = await K.lookup('아재개그인데');
+  ok(lr.block.includes('[말장난]') && lr.block.includes('<doc n="1"'), '직접 낸 아재개그에는 말장난 안내가 붙는다');
+  delete globalThis.TaloricJokes;
+  ok((await K.search('   ')).results.length === 0 && calls.length === 3, '빈 질문은 서버를 안 부른다');
 
   globalThis.fetch = async () => new Response('{}', { status: 502 });
   const r2 = await K.search('가');
