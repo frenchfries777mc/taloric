@@ -56,6 +56,10 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/hfmine') return J({ user: 'me', models: [{ id: 'me/pet-model', private: true, downloads: 3, likes: 0 }], datasets: [], spaces: [] });
       if (u.pathname === '/connections/hfplan') return b.kind === 'visibility' ? J({ status: 'plan', kind: 'visibility', plan_id: 'hf-v', hash: 'v'.repeat(64), user: 'me', type: 'model', repo: b.repo, private: b.private, red: !b.private }) : J({ status: 'plan', kind: 'create', plan_id: 'hf-c', hash: 'k'.repeat(64), user: 'me', type: b.type, name: b.name, private: b.private, red: false });
       if (u.pathname === '/connections/hfrun') return b.kind === 'visibility' && b.plan_id === 'hf-v' && b.confirm.toLowerCase() !== 'me/pet-model' ? J({ error: 'confirm' }, 400) : J({ ok: true, repo: 'me/x', type: 'model', private: b.kind === 'create' });
+      if (u.pathname === '/connections/notionsearch') return J({ q: b.q, workspace: '팀', items: [{ id: 'n1', title: '회의록', url: 'https://www.notion.so/n1', edited: '2026-11-30T00:00:00Z' }, { id: 'n2', title: '<img src=x onerror=window.__xss=1>', url: 'javascript:alert(1)', edited: '' }] });
+      if (u.pathname === '/connections/notionread') return J({ status: 'ok', page: { id: 'n1', title: '회의록', url: 'https://www.notion.so/n1' }, text: '제목\n첫 줄 <b>x</b>', cut: false });
+      if (u.pathname === '/connections/notionplan') return J({ status: 'plan', kind: b.kind, plan_id: 'nt-p', hash: 'n'.repeat(64), page: '회의록', url: 'https://www.notion.so/n1', title: b.title || '', text: b.text });
+      if (u.pathname === '/connections/notionrun') return J({ ok: true, kind: b.kind, page: '회의록', url: 'https://www.notion.so/new1' });
       if (u.pathname === '/connections/cfrun') return J({ ok: true, worker: 'my-worker', name: 'blog.example.com', lost: st.lost || [], rollback_id: 'done-1' });
       if (/\/answer$/.test(u.pathname)) return r.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
       return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
@@ -340,6 +344,37 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await fresh(); await say('허깅페이스 토큰 만드는 방법 알려줘');
     await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
     ok(await page.locator('.gh-card').count() === 0, '방법을 묻는 말은 평소 답');
+    await ctx.close();
+  }
+
+  // 8) 대화: Notion (찾기·읽기는 바로, 쓰기는 카드)
+  {
+    const { page, st, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricNotion && window.TaloricApp && window.TaloricAgent);
+    const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
+    const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
+    await say('노션에서 회의록 찾아 줘');
+    await page.waitForSelector('.coach-act .btn', { timeout: 10000 });
+    ok(await page.locator('.coach-act .btn').innerText() === 'Notion 연결', '연결이 없으면 연결 단추');
+    await page.click('.coach-act .btn');
+    ok((await page.evaluate(() => window.__opened)).slice(-1)[0] === 'connect.html#notion', 'Notion 연결 주소');
+    st.conn = [{ service: 'notion', label: '팀' }];
+    await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
+    const sc = page.locator('.gh-card');
+    ok(/Notion/.test(await sc.locator('.cc-chip').innerText()) && await sc.locator('.hf-list li').count() === 2 && st.calls.some((c) => c.p === '/connections/notionsearch' && c.b.q === '회의록') && st.agents.length === 0, '찾기 결과, AI 는 부르지 않는다');
+    ok(await sc.locator('a').count() === 1 && await sc.locator('a').first().getAttribute('href') === 'https://www.notion.so/n1' && (await sc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined, 'notion.so 링크만 링크, 이름 속 HTML 과 javascript: 는 글자로만');
+    await fresh(); await say('노션 회의록 페이지 읽어 줘');
+    await page.waitForSelector('.gh-card .gh-reply', { timeout: 10000 });
+    ok(await page.locator('.gh-reply').innerText() === '제목\n첫 줄 <b>x</b>' && (await page.locator('.gh-reply b').count()) === 0 && (await page.locator('.gh-btns .btn').allInnerTexts()).join() === '복사', '읽기: 글자로만, 복사 단추');
+    await fresh(); await say('노션 회의록 페이지에 「오늘 결정」 추가해 줘');
+    await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
+    ok(/오늘 결정/.test(await page.locator('.gh-card .gh-prompt').innerText()) && !st.calls.some((c) => c.p === '/connections/notionrun'), '덧붙이기 카드: 누르기 전에는 쓰지 않는다');
+    await page.click('.gh-btns .btn.pri');
+    await page.waitForFunction(() => /덧붙였어요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(st.calls.filter((c) => c.p === '/connections/notionrun').slice(-1)[0].b.plan_id === 'nt-p', '카드가 받은 계획으로 실행');
+    await fresh(); await say('노션 회의록 페이지에 추가해 줘');
+    await page.waitForFunction(() => /「」 안에 적어/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-card').count() === 0, '내용이 없으면 카드 없이 되묻기');
     await ctx.close();
   }
 
