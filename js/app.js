@@ -312,7 +312,9 @@
     row.className = 'sources cards';
     sources.forEach(function (s) {
       if (!s || !SRC_URL.test(String(s.url))) return;
-      var kind = srcKind(s), a = document.createElement('a');
+      var kind = srcKind(s), a;
+      if (kind === 'site' || kind === 'game' || kind === 'tool' || kind === 'help') return;   // 내장 자료(사용 안내, 이 사이트, 게임 공략)는 출처로 안 보인다. 예전에 저장된 답도 같다
+      a = document.createElement('a');
       a.className = 'source-chip card t-' + kind;
       a.href = s.url;
       a.target = '_blank';
