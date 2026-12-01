@@ -4,7 +4,7 @@
 // 원칙: ① 누구인지는 로그인 토큰으로 확인한 id 하나뿐이다(남의 id 를 넘길 길이 없다). ② 읽기만 한다. ③ 토큰·키는 어디에도 쓰거나 남기지 않는다.
 import { registerRoute } from './connections.js';
 
-export const SITE_KINDS = ['today', 'coins', 'apps', 'live'];
+export const SITE_KINDS = ['today', 'coins', 'apps', 'live', 'recap'];   // recap: 정한 기간(days, 0은 전체)의 기록 묶음(DB 함수 taloric_site_recap, 내 기록 포스터)
 export const SITE_LIMITS = { perMin: 20 };
 const recent = new Map();
 
@@ -15,7 +15,13 @@ async function siteread(env, d, uid, body) {
   if (hits.length >= SITE_LIMITS.perMin) return { body: { error: 'limit' }, s: 429 };
   hits.push(now); recent.set(uid, hits); if (recent.size > 2000) recent.clear();
   let data;
-  try { data = await d.rest(env, 'rpc/taloric_site_read', { method: 'POST', body: { p_uid: uid, p_kind: kind } }); } catch (e) { return { body: { error: 'upstream' }, s: 502 }; }
+  try {
+    if (kind === 'recap') {
+      const days = body.days === undefined ? 30 : body.days;
+      if (!Number.isInteger(days) || days < 0 || days > 365) return { body: { error: 'bad' }, s: 400 };
+      data = await d.rest(env, 'rpc/taloric_site_recap', { method: 'POST', body: { p_uid: uid, p_days: days } });
+    } else data = await d.rest(env, 'rpc/taloric_site_read', { method: 'POST', body: { p_uid: uid, p_kind: kind } });
+  } catch (e) { return { body: { error: 'upstream' }, s: 502 }; }
   if (data == null) return { body: { error: 'unlinked' } };   // 사이트 계정이 아닌 로그인(예: Google)
   return { body: { kind, data } };
 }
