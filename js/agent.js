@@ -277,6 +277,13 @@
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
+    // FF777: "FF777 안 읽은 채팅 있어?", "다혜한테 보내줘", "코인 계산"은 로그인한 사용자 토큰으로 FF777 에 직접 한다(js/ff777.js). 쓰는 일은 확인 카드를 눌러야 한다. AI 도 지식 검색도 거치지 않고, 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
+    var FX = window.TaloricFF777;
+    if (FX && ui.ff777 && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && FX.wants(String(last.text || ''))) {
+      var xres = await FX.answer(String(last.text), opts.signal);
+      if (ctx.cancelled) throw agentError('stop');
+      if (xres && xres.lead) { ui.stream(xres.lead); ui.ff777({ card: xres.card || null, action: xres.action || '', q: String(last.text) }); ui.endBubble(); return { text: xres.lead, steps: 1 }; }
+    }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {

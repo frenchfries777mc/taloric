@@ -54,3 +54,7 @@
 .gh-btns .btn { min-width: 8.5em; text-align: center; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 520px) { .gh-dl { grid-template-columns: 5.4em 1fr; } }
+/* FF777 관리자 카드(되돌릴 수 없는 일): 빨강 테두리와 단추 */
+.ff-danger { border-color: var(--err-border); }
+.ff-danger .cc-chip { background: var(--err-border); color: #fff; }
+.ff-danger .btn.danger { background: var(--err-border); border-color: var(--err-border); color: #fff; font-weight: 600; }
