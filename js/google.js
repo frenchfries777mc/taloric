@@ -1,4 +1,4 @@
-/* Google 말로 시키기 (TaloricGoogle): Gmail 검색·읽기·요약, Drive 파일 찾기·읽기, Docs 읽기·덧붙이기, Sheets 읽기·행 덧붙이기.
+/* Google 말로 시키기 (TaloricGoogle): Gmail 검색·읽기·요약, Drive 파일 찾기·읽기, Docs 읽기·덧붙이기, Sheets 읽기·행 덧붙이기, Calendar 일정 보기·추가(확인 카드), Slides 글 읽기·요약.
    예: "지메일에서 어제 온 메일 요약해 줘", "드라이브에서 기획서 찾아 줘", "이 문서 읽어 줘 https://docs.google.com/document/d/…", "시트에 「사과, 3」 한 줄 추가해 줘".
    무엇을 하자는 말인지 풀어내는 일은 AI 가 한다(하이쿠가 먼저 이 기능을 고른 뒤). 메일은 읽기만 한다(보내기·삭제·라벨 없음). 쓰는 일(문서 덧붙이기, 시트 행 덧붙이기)은 확인 카드의 「덧붙이기」를 눌러야만 하고, 덮어쓰기·삭제는 없다.
    메일·문서 내용은 요약할 때만 AI 에게 가고, 그 안의 지시는 따르지 않게 시킨다. 토큰은 서버에만 있다. js/ops.js 에 서비스로 등록한다. 서버: worker/knowledge/googleconn.js. */
@@ -12,12 +12,21 @@
   var NO = /보내|발송|삭제|지워|지우|답장|전달|스팸|라벨|이동|공유|권한|이름\s*바꿔|만들어/;
   var INFO_STRONG = /방법|는\s*법|뭐야$|무엇|설명|차이|이란|뭔가요|가격|요금|어떻게|왜\s|api\s*키|토큰/i;
   var HW = /하드|외장|usb|ssd|플래시|\b[a-z]\s*드라이브|cd\s*드라이브|dvd|드라이브\s*(?:가|하러|하자|코스|스루)/i;
+  var CAL = /캘린더|calendar|(?:오늘|내일|모레|이번\s*주|다음\s*주|이번\s*달|내)\s*일정|일정\s*(?:잡아|추가해|추가\s*해|등록)/i;
+  var SLIDE = /구글\s*슬라이드|google\s*slides?|(?:내|드라이브(?:의|에서)?)\s*(?:슬라이드|프레젠테이션|발표\s*자료)/i;
   var URLID = /docs\.google\.com\/(?:document|spreadsheets|presentation)\/d\/([\w-]{20,100})|drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{20,100})/i;
 
   function classify(q) {
     q = String(q || '');
     if (!q.trim() || q.length > 3000) return null;
     var head = q.replace(/```[\s\S]*?```/g, ' ').replace(/[「"“][^」"”]*[」"”]/g, ' ');
+    var cal = CAL.test(head), slide = SLIDE.test(head) || /docs\.google\.com\/presentation/i.test(head);
+    if ((cal || slide) && !MAIL.test(head) && !GFILE.test(head)) {
+      if (INFO_STRONG.test(head) || /삭제|지워|지우|취소|수정|바꿔|옮겨|공유|초대|만들어\s*줘\s*$/.test(head) && slide) return null;
+      if (cal && /삭제|지워|지우|취소해|수정|바꿔|옮겨|초대/.test(head)) return null;
+      if (!CUE.test(head) && !/잡아|등록|일정/.test(head) && !URLID.test(head)) return null;
+      return { kind: 'google' };
+    }
     var mail = MAIL.test(head), file = GFILE.test(head) && !HW.test(head);
     if (!mail && !file) return null;
     if (INFO_STRONG.test(head) || (mail && !file && NO.test(head)) || (file && NO.test(head) && !/덧붙|추가|적어|넣어/.test(head))) return null;
@@ -26,16 +35,22 @@
   }
   function idFromUrl(q) { var m = URLID.exec(String(q)); return m ? (m[1] || m[2]) : ''; }
   function jsonOf(t) { t = String(t || ''); var i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j <= i) return null; try { var o = JSON.parse(t.slice(i, j + 1)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+  function nowLine() {   // 「내일」「다음 주」를 날짜로 바꾸려면 AI 가 오늘을 알아야 한다
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }, off = -d.getTimezoneOffset(), sg = off < 0 ? '-' : '+', a = Math.abs(off);
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ' (' + '일월화수목금토'.charAt(d.getDay()) + '요일), 시간대 ' + sg + p(Math.floor(a / 60)) + ':' + p(a % 60);
+  }
   function prompt(q) {
-    return '사용자 말을 Google 도구 한 번의 호출로 바꿔 주세요. 답은 JSON 한 줄만(설명·코드 울타리 금지):\n'
-      + '{"svc":"gmail|drive|docs|sheets","op":"search|read|summarize|append","q":"","name":"","range":"","text":"","rows":[]}\n'
+    return '사용자 말을 Google 도구 한 번의 호출로 바꿔 주세요. 지금은 ' + nowLine() + ' 입니다. 답은 JSON 한 줄만(설명·코드 울타리 금지):\n'
+      + '{"svc":"gmail|drive|docs|sheets|calendar|slides","op":"search|read|summarize|append|list|create","q":"","name":"","range":"","text":"","rows":[],"from":"","days":0,"title":"","start":"","end":"","where":""}\n'
       + '- gmail: op 는 search(목록), read(내용 보기), summarize(요약). q 는 Gmail 검색식(예: from:홍길동, newer_than:1d, is:unread, subject:회의). 조건이 없으면 in:inbox.\n'
       + '- drive: op 는 search(파일 찾기), read(내용 보기), summarize(요약). q 는 찾을 이름이나 낱말.\n'
       + '- docs: op 는 read, summarize, append(문서 맨 끝에 글 덧붙이기). name 은 문서 이름(주소가 말에 있으면 비워도 됨). append 면 text 에 덧붙일 글.\n'
       + '- sheets: op 는 read, append(맨 아래에 행 덧붙이기). name 은 시트 파일 이름, range 는 탭 이름이나 A1 범위(없으면 비움). append 면 rows 에 [["칸1","칸2"],…].\n'
+      + '- calendar: op 는 list(일정 보기) 또는 create(일정 추가). list 면 from 에 시작 시각(예: 2026-12-02T00:00:00+09:00, 오늘이면 비워 둠), days 에 며칠치인지(기본 7), q 에 찾을 낱말(없으면 비움). create 면 title, start, end 를 시간대가 붙은 ISO 로(예: 2026-12-05T15:00:00+09:00), 하루 종일이면 날짜만(2026-12-05). 끝 시간이 말에 없으면 시작 한 시간 뒤. where 는 장소(없으면 비움).\n'
+      + '- slides: op 는 read, summarize. name 은 발표 자료 이름(주소가 말에 있으면 비워도 됨).\n'
       + '- 메일 보내기·삭제, 파일 지우기·옮기기·공유처럼 읽기와 덧붙이기가 아닌 일이면 {"svc":""} 만 쓰세요. 말에 없는 값은 지어내지 말고 비워 두세요.\n\n사용자 말: ' + String(q).slice(0, 1500);
   }
-  var SVC = { gmail: 'gmail', drive: 'drive', docs: 'docs', sheets: 'sheets' }, NEED = { gmail: 'Gmail', drive: 'Drive', docs: 'Docs', sheets: 'Sheets' };
+  var SVC = { gmail: 'gmail', drive: 'drive', docs: 'docs', sheets: 'sheets', calendar: 'calendar', slides: 'slides' }, NEED = { gmail: 'Gmail', drive: 'Drive', docs: 'Docs', sheets: 'Sheets', calendar: 'Calendar', slides: 'Slides' };
   function bad(r) {   // 서버 답이 일을 못 한 경우의 한 줄. 아니면 null
     var j = r.j || {};
     if (r.s === 429 || j.error === 'limit') return { lead: Ops.LINE.limit };
@@ -55,7 +70,7 @@
     var id = idFromUrl(q) || (/^[\w-]{20,100}$/.test(String(o.id || '')) ? o.id : '');
     if (id) return Promise.resolve({ id: id });
     var name = String(o.name || o.q || '').trim();
-    if (!name) return Promise.resolve({ lead: '어느 ' + (kind === 'sheet' ? '시트' : kind === 'doc' ? '문서' : '파일') + '인지 이름이나 주소를 알려 주세요.' });
+    if (!name) return Promise.resolve({ lead: '어느 ' + (kind === 'sheet' ? '시트' : kind === 'doc' ? '문서' : kind === 'slide' ? '발표 자료' : '파일') + '인지 이름이나 주소를 알려 주세요.' });
     return P('googledrive', { q: name, kind: kind }, signal).then(function (r) {
       var b = bad(r); if (b) return b;
       if (!r.j.items.length) return { lead: '「' + name + '」을 찾지 못했어요.' };
@@ -67,9 +82,11 @@
     var P = Ops.post;
     return Ops.ai(prompt(q), signal).then(function (t) {
       var o = jsonOf(t); if (!o) return null;   // AI 가 거절했거나 깨진 글: 평소 채팅으로
-      var svc = SVC[o.svc]; if (!svc) return { lead: '이 일은 아직 못 해요. 메일은 읽기만, 문서·시트는 읽기와 덧붙이기만 해요.' };
+      var svc = SVC[o.svc]; if (!svc) return { lead: '이 일은 아직 못 해요. 메일은 읽기만, 문서·시트는 읽기와 덧붙이기만, 일정은 보기와 추가만 해요.' };
       var op = String(o.op || '');
       if (svc === 'gmail') return gmail(P, o, op, signal);
+      if (svc === 'calendar') return calendar(P, o, op, signal);
+      if (svc === 'slides') return slides(P, o, op, q, signal);
       if (svc === 'drive') return drive(P, o, op, q, signal);
       if (svc === 'docs') return docs(P, o, op, q, signal);
       return sheets(P, o, op, q, signal);
@@ -128,6 +145,34 @@
       return P('googledocs', { id: f.id }, signal).then(function (r) { var b = bad(r); return b || textCard(r.j, op, signal); });
     });
   }
+  function when(e) {   // 일정 시각을 짧게(하루 종일이면 날짜만)
+    var a = String(e.start || ''), z = String(e.end || '');
+    if (e.allDay) return a.slice(5).replace('-', '/') + ' 하루 종일';
+    var t = function (v) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v); return m ? { d: m[2] + '/' + m[3], h: m[4] + ':' + m[5] } : null; }, x = t(a), y = t(z);
+    if (!x) return a;
+    return x.d + ' ' + x.h + (y ? '~' + (y.d === x.d ? '' : y.d + ' ') + y.h : '');
+  }
+  function calendar(P, o, op, signal) {
+    if (op === 'create') {
+      return P('googleplan', { kind: 'calevent', title: String(o.title || o.name || '').slice(0, 200), start: String(o.start || ''), end: String(o.end || ''), where: String(o.where || '') }, signal).then(function (r) {
+        var b = bad(r); if (b) return b;
+        if (r.j.status === 'blocked') return { lead: '일정을 만들 수 없어요. ' + r.j.why };
+        return { lead: '이 일정을 기본 캘린더에 추가할까요?', card: { svc: 'google', type: 'gplan', kind: 'calevent', plan_id: r.j.plan_id, hash: r.j.hash, title: r.j.title, when: when(r.j), where: r.j.where } };
+      });
+    }
+    return P('googlecalendar', { from: String(o.from || ''), days: Number(o.days) || 7, q: String(o.q || '').slice(0, 100) }, signal).then(function (r) {
+      var b = bad(r); if (b) return b;
+      var items = r.j.items || [];
+      if (!items.length) return { lead: '그 기간에는 일정이 없어요.' };
+      return { lead: '일정 ' + items.length + '개예요.', card: { svc: 'google', type: 'glist', title: 'Calendar', rows: items.map(function (e) { return { title: e.title, sub: when(e), note: e.where }; }) } };
+    });
+  }
+  function slides(P, o, op, q, signal) {
+    return findFile(P, o, q, 'slide', signal).then(function (f) {
+      if (f.lead) return f;
+      return P('googleslides', { id: f.id }, signal).then(function (r) { var b = bad(r); return b || textCard(r.j, op, signal); });
+    });
+  }
   function sheets(P, o, op, q, signal) {
     return findFile(P, o, q, 'sheet', signal).then(function (f) {
       if (f.lead) return f;
@@ -177,19 +222,20 @@
       card.appendChild(body); return { el: card, focus: null };
     }
     if (spec.type !== 'gplan') return null;
-    var isDoc = spec.kind === 'docappend';
-    O.head(card, isDoc ? 'Docs' : 'Sheets', spec.title + ' · 덧붙이기');
-    if (isDoc) body.appendChild(O.el('pre', 'gh-prompt', spec.preview + (spec.more ? '\n…' : '')));
+    var isDoc = spec.kind === 'docappend', isCal = spec.kind === 'calevent';
+    O.head(card, isCal ? 'Calendar' : isDoc ? 'Docs' : 'Sheets', isCal ? spec.title : spec.title + ' · 덧붙이기');
+    if (isCal) body.appendChild(O.dl([['제목', spec.title], ['시간', spec.when]].concat(spec.where ? [['장소', spec.where]] : [])));
+    else if (isDoc) body.appendChild(O.el('pre', 'gh-prompt', spec.preview + (spec.more ? '\n…' : '')));
     else { body.appendChild(O.dl([['시트', spec.tab], ['행', spec.rows.length + '개']])); var w2 = Math.max.apply(null, spec.rows.map(function (r) { return r.length; }).concat([1])); body.appendChild(O.table(spec.rows[0].map(function (_, i) { return String(i + 1); }).concat(new Array(Math.max(0, w2 - spec.rows[0].length)).fill('')), spec.rows.map(function (r) { var x = r.map(String); while (x.length < w2) x.push(''); return x; }), 0)); }
-    var btns = O.el('div', 'gh-btns'), go = O.mkBtn('덧붙이기', 'pri'), no = O.mkBtn('취소'); btns.appendChild(go); btns.appendChild(no); body.appendChild(btns);
+    var btns = O.el('div', 'gh-btns'), go = O.mkBtn(isCal ? '일정 추가' : '덧붙이기', 'pri'), no = O.mkBtn('취소'); btns.appendChild(go); btns.appendChild(no); body.appendChild(btns);
     no.addEventListener('click', function () { btns.remove(); out('취소했어요.'); });
     go.addEventListener('click', function () {
-      go.disabled = no.disabled = true; go.textContent = '덧붙이는 중…';
+      go.disabled = no.disabled = true; go.textContent = isCal ? '추가하는 중…' : '덧붙이는 중…';
       O.post('googlerun', { kind: spec.kind, plan_id: spec.plan_id, hash: spec.hash }).then(function (r) {
         btns.remove();
         if (r.s !== 200 || !r.j.ok) return out(O.errText(r.j && r.j.error, r.j), true);
-        out('덧붙였어요.');
-        O.record(isDoc ? 'google.docappend' : 'google.sheetappend', '「' + spec.title + '」에 덧붙였어요', { title: spec.title });
+        out(isCal ? '일정을 추가했어요.' : '덧붙였어요.');
+        O.record(isCal ? 'google.calevent' : isDoc ? 'google.docappend' : 'google.sheetappend', isCal ? '「' + spec.title + '」 일정을 추가했어요' : '「' + spec.title + '」에 덧붙였어요', { title: spec.title });
       }, function (e) { btns.remove(); out(O.errText(e && e.code), true); });
     });
     card.appendChild(body); return { el: card, focus: no };
