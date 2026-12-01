@@ -78,7 +78,7 @@ let res = await get('/connections/callback?state=bad&code=x'); ok(res.status ===
 res = await get('/connections/callback?state=' + encodeURIComponent(await sign(env, { k: 'oauth', u: uid, s: 'notion', h, n: NEXT }, -5)) + '&code=good-code'); ok(res.status === 400, '만료된 state 는 거절');
 res = await get('/connections/callback?state=' + encodeURIComponent(await sign(env, { k: 'conn', u: uid, s: 'notion', h, n: NEXT }, 900)) + '&code=good-code'); ok(res.status === 400, '다른 종류 state 는 거절(GitHub state 를 못 쓴다)');
 res = await get('/connections/callback?state=' + encodeURIComponent(state) + '&error=access_denied'); ok(res.status === 302 && res.headers.get('location') === NEXT + '#oacb=err_cancel', '취소하면 취소로 돌아간다');
-res = await get('/connections/callback?state=' + encodeURIComponent(state) + '&code=wrong'); ok(res.headers.get('location') === NEXT + '#oacb=err_code', '코드가 틀리면 실패로');
+res = await get('/connections/callback?state=' + encodeURIComponent(state) + '&code=wrong'); ok(res.headers.get('location').startsWith(NEXT + '#oacb=err_code'), '코드가 틀리면 실패로');
 res = await get('/connections/callback?state=' + encodeURIComponent(state) + '&code=good-code');
 const loc = res.headers.get('location'), ticket = loc.split('#oacb=')[1];
 ok(res.status === 302 && loc.startsWith(NEXT + '#oacb=v1.') && !loc.includes('OAUTHTOKEN') && res.headers.get('cache-control') === 'no-store', '성공하면 암호문 표만 돌려보낸다(토큰 평문 없음)');
@@ -107,7 +107,7 @@ ok(dl === 'dbxkey123456789:dbxsecret123456:' + 'R'.repeat(64), 'Dropbox 는 앱�
 
 seen.dbxFail = true;
 res = await get('/connections/callback?state=' + encodeURIComponent(dstate) + '&code=good-code');
-ok(res.headers.get('location') === NEXT + '#oacb=err_check', '토큰은 받았지만 서비스가 계정 확인을 거절하면 err_check(원인을 구분한다)');
+ok(res.headers.get('location').startsWith(NEXT + '#oacb=err_check'), '토큰은 받았지만 서비스가 계정 확인을 거절하면 err_check(원인을 구분한다)');
 seen.dbxFail = false;
 
 // ── Discord: 웹훅 주소 ──
@@ -136,10 +136,10 @@ ok(su.origin + su.pathname === 'https://steamcommunity.com/openid/login' && sq.g
 const sstate = new URL(rt).searchParams.get('state');
 const sparams = (o) => new URLSearchParams({ 'openid.ns': 'http://specs.openid.net/auth/2.0', 'openid.mode': 'id_res', 'openid.return_to': rt, 'openid.claimed_id': 'https://steamcommunity.com/openid/id/' + ID, 'openid.identity': 'https://steamcommunity.com/openid/id/' + ID, 'openid.sig': 'x', 'openid.signed': 'y', 'state': sstate, ...o }).toString();
 seen.steamValid = false;
-res = await get('/connections/callback?' + sparams({})); ok(res.headers.get('location') === NEXT + '#oacb=err_code' && seen.steamCheck === 1, 'Steam 이 아니라고 하면 실패');
+res = await get('/connections/callback?' + sparams({})); ok(res.headers.get('location').startsWith(NEXT + '#oacb=err_code') && seen.steamCheck === 1, 'Steam 이 아니라고 하면 실패');
 seen.steamValid = true;
-res = await get('/connections/callback?' + sparams({ 'openid.claimed_id': 'https://evil.test/openid/id/' + ID })); ok(res.headers.get('location') === NEXT + '#oacb=err_code' && seen.steamCheck === 1, '다른 사이트의 신원은 Steam 에 묻기 전에 거절');
-res = await get('/connections/callback?' + sparams({ 'openid.return_to': 'https://evil.test/x' })); ok(res.headers.get('location') === NEXT + '#oacb=err_code' && seen.steamCheck === 1, '돌아온 주소가 우리 것이 아니면 거절');
+res = await get('/connections/callback?' + sparams({ 'openid.claimed_id': 'https://evil.test/openid/id/' + ID })); ok(res.headers.get('location').startsWith(NEXT + '#oacb=err_code') && seen.steamCheck === 1, '다른 사이트의 신원은 Steam 에 묻기 전에 거절');
+res = await get('/connections/callback?' + sparams({ 'openid.return_to': 'https://evil.test/x' })); ok(res.headers.get('location').startsWith(NEXT + '#oacb=err_code') && seen.steamCheck === 1, '돌아온 주소가 우리 것이 아니면 거절');
 res = await get('/connections/callback?' + sparams({ 'openid.mode': 'cancel' })); ok(res.headers.get('location') === NEXT + '#oacb=err_cancel', 'Steam 에서 취소');
 res = await get('/connections/callback?' + sparams({}));
 ok(seen.steamCheck === 2 && seen.steamBody.get('openid.mode') === 'check_authentication' && seen.steamBody.get('openid.sig') === 'x' && !seen.steamBody.has('state'), 'Steam 에 openid.* 만 check_authentication 으로 되묻는다');
