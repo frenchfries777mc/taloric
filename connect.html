@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taloric 연결</title>
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.anthropic.com https://kebsbuvuutilitwlvxzv.supabase.co https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/login.css">
+<link rel="stylesheet" href="css/api.css">
+<link rel="stylesheet" href="css/connect.css">
+<script src="js/theme.js"></script>
+</head>
+<body class="apipage connpage">
+<main class="view">
+  <div class="top"><a class="back" href="./">← Taloric</a><b class="mono">연결</b></div>
+  <h1>연결</h1>
+  <div class="rows" id="rows" aria-live="polite"></div>
+  <div class="row" id="loginRow" hidden><div class="t"><b>로그인</b></div><button class="btn pri" id="loginBtn" type="button">로그인</button></div>
+</main>
+
+<div class="ap-back" id="dlgBack" hidden>
+  <div class="ap-dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" tabindex="-1">
+    <div>
+      <h2 id="dlgTitle"></h2>
+      <a class="lnk" id="dlgLink" href="#" target="_blank" rel="noopener noreferrer" hidden>토큰 만들기 ↗</a>
+      <label class="f"><span id="keyLabel">키</span><input type="password" id="fKey" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" value=""></label>
+      <label class="f" id="modelWrap"><span>모델</span><input type="text" id="fModel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" value=""></label>
+      <p class="err" id="dlgErr" hidden></p>
+      <div class="end"><button class="btn" id="dlgCancel" type="button">취소</button><button class="btn pri" id="dlgGo" type="button">연결</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js" defer></script>
+<script src="js/ffaccount.js" defer></script>
+<script src="js/auth.js" defer></script>
+<script src="js/login-ui.js" defer></script>
+<script src="js/github.js" defer></script>
+<script src="js/aikey.js" defer></script>
+<script src="js/connect.js" defer></script>
+</body>
+</html>

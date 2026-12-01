@@ -54,3 +54,5 @@
 .gh-btns .btn { min-width: 8.5em; text-align: center; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 520px) { .gh-dl { grid-template-columns: 5.4em 1fr; } }
+.gh-prompt { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--pre-bg); border: 1px solid var(--line); border-radius: 10px; font: .78rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.gh-reply { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid rgba(34, 177, 76, .45); border-radius: 10px; font-size: .875rem; line-height: 1.65; }

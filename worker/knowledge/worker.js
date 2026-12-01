@@ -16,6 +16,7 @@ import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, c
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
+import { connectionsApi } from './connections.js';
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
@@ -1381,10 +1382,11 @@ export default {
     const isCoach = parts[0] === 'coach';
     const isGb = parts.length === 1 && parts[0] === 'gamebuddy';
     const isGithub = parts[0] === 'github';
+    const isConn = parts[0] === 'connections';
     const isWiki = parts.length === 1 && parts[0] === 'wiki';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGb && !isGithub && !isWiki && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
-    if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !isWiki && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
@@ -1405,6 +1407,9 @@ export default {
     }
     if (isGithub) {
       try { return await githubApi(req, env, parts, githubDeps); } catch (e) { return reply(req, { error: 'github' }, 502); }
+    }
+    if (isConn) {
+      try { return await connectionsApi(req, env, parts, githubDeps); } catch (e) { return reply(req, { error: 'connections' }, 502); }
     }
     if (isKeys) {
       try { return await apiKeysApi(req, env, parts); } catch (e) { return reply(req, { error: 'apikeys' }, 502); }
