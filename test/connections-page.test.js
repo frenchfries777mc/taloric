@@ -31,13 +31,16 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
       const b = q.postData() ? JSON.parse(q.postData()) : {}; st.calls.push({ p: u.pathname, b, auth: q.headers().authorization });
       if (u.pathname === '/github/status') return J({ configured: true, linked: false });
-      if (u.pathname === '/connections/list') return J({ items: st.conn.map((c) => ({ service: c.service, label: c.label, linked_at: 'x', meta: c.service === 'supabase' ? { projects: [{ ref: 'a'.repeat(20), name: 'shop' }] } : {} })), available: [{ service: 'testsvc', name: 'Test' }] });
+      if (u.pathname === '/connections/list') return J({ items: st.conn.map((c) => ({ service: c.service, label: c.label, linked_at: 'x', meta: c.service === 'supabase' ? { projects: [{ ref: 'a'.repeat(20), name: 'shop' }] } : {} })), available: [{ service: 'testsvc', name: 'Test' }].concat(st.oa || []), admin: !!st.admin });
       if (u.pathname === '/connections/put') {
         if (b.token.startsWith('bad')) return J({ error: 'rejected' }, 400);
         if (b.token.startsWith('wide') && !b.force) return J({ ok: false, error: 'wide', label: '계정 전체', meta: {} });
         st.conn = [{ service: b.service, label: '내 계정' }]; return J({ ok: true, label: '내 계정' });
       }
       if (u.pathname === '/connections/remove') { st.conn = []; return J({ ok: true }); }
+      if (u.pathname === '/connections/oauthstart') return J({ url: 'https://example.test/authorize?client_id=x' });
+      if (u.pathname === '/connections/oauthapp') return J({ ok: true });
+      if (u.pathname === '/connections/oauthfinish') { st.conn = [{ service: 'oauthsvc', label: '내 계정' }]; return J({ ok: true, service: 'oauthsvc', label: '내 계정' }); }
       if (u.pathname === '/connections/sqlschema') return J({ project: { ref: 'a'.repeat(20), name: 'shop' }, schema: 'users(id uuid, email text, created_at timestamptz)\n' });
       if (u.pathname === '/connections/sqlplan') {
         if (/^select/i.test(b.sql)) return J({ status: 'rows', project: 'shop', cols: ['id', 'email', 'password_hash'], rows: [['1', 'a@b.c', '••••'], ['2', null, '••••']], more: 0 });
@@ -114,6 +117,61 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     ok(rows.map((r) => r[1]).join() === 'Claude 키,GPT 키,Gemini 키' && rows.every((r) => r[2] === '연결 안 됨' && r[3] === '연결'), '로그인 전: AI 키 줄 셋(연결 안 됨)');
     ok(await page.isVisible('#loginRow') && (await page.locator('#rows .row [data-id=github]').count()) === 0, '로그인 줄이 보이고 GitHub 줄은 없다');
     await shot(page, 'connect-signedout-dark');
+    await ctx.close();
+  }
+
+
+  // 1-b) 로그인 → 허용: 준비된 서비스는 토큰 창 없이 새 탭으로 가고, 앱 정보가 없으면 관리자는 한 번 넣는 창, 다른 사람은 붙여넣기 창
+  {
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
+    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.click('#rows [data-id=oauthsvc] .btn');
+    await page.waitForFunction(() => window.__opened && window.__opened.length > 0);
+    ok(await page.isHidden('#dlgBack'), '로그인 방식 서비스는 토큰 창이 열리지 않는다');
+    await page.waitForFunction(() => true);
+    await new Promise((r) => setTimeout(r, 300));
+    const sc = st.calls.filter((c) => c.p === '/connections/oauthstart').pop();
+    ok(sc && sc.b.service === 'oauthsvc' && /^[0-9a-f]{64}$/.test(sc.b.st_hash) && /\/connect\.html$/.test(sc.b.next), '새 탭을 열고 서버에 로그인 주소를 청한다(st 해시, 돌아올 주소)');
+    await ctx.close();
+  }
+  {
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'setup' }]; st.admin = true;
+    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.click('#rows [data-id=oauthsvc] .btn');
+    ok(await page.isVisible('#dlgBack') && (await page.textContent('#dlgTitle')).includes('앱 정보') && (await page.textContent('#keyLabel')).includes('클라이언트'), '관리자: 앱 정보 창');
+    await page.fill('#fKey', 'abcdef123456:secretsecret99'); await page.click('#dlgGo');
+    await page.waitForSelector('#dlgBack', { state: 'hidden' });
+    const ac = st.calls.filter((c) => c.p === '/connections/oauthapp').pop();
+    ok(ac && ac.b.client_id === 'abcdef123456' && ac.b.client_secret === 'secretsecret99', '앱 정보가 서버로 간다');
+    await ctx.close();
+  }
+  {
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'setup' }];
+    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.click('#rows [data-id=oauthsvc] .btn');
+    const ttl = await page.textContent('#dlgTitle');
+    ok(ttl.includes('연결') && !ttl.includes('앱 정보'), '관리자가 아니면 예전 토큰 붙여넣기');
+    await ctx.close();
+  }
+  {   // 서비스에서 돌아온 탭: #oacb=표 + 이 브라우저가 시작한 st → 끝내기를 부르고 줄이 연결됨으로 바뀐다
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
+    await page.evaluate(() => localStorage.setItem('taloric.v1.oaSt', 'abababababababababababab|' + Date.now() + '|oauthsvc'));
+    await page.goto(base + 'connect.html?x=1#oacb=v1.aaaa.bbbb');
+    await page.waitForSelector('#rows [data-id=oauthsvc][data-linked="1"]');
+    const fc = st.calls.filter((c) => c.p === '/connections/oauthfinish').pop();
+    ok(fc && fc.b.ticket === 'v1.aaaa.bbbb' && fc.b.st === 'abababababababababababab' && !page.url().includes('oacb'), '끝내기에 표와 st 를 보내고 주소에서 표를 지운다');
+    await ctx.close();
+  }
+  {   // st 가 없으면(다른 브라우저) 끝내기를 부르지 않는다
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
+    await page.goto(base + 'connect.html?y=1#oacb=v1.aaaa.bbbb');
+    await page.waitForSelector('#rows [data-id=oauthsvc]');
+    ok(st.calls.filter((c) => c.p === '/connections/oauthfinish').length === 0 && (await page.$$('#rows [data-id=oauthsvc][data-linked="1"]')).length === 0, '내 브라우저가 시작하지 않은 표는 쓰지 않는다');
     await ctx.close();
   }
 
