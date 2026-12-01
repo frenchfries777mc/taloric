@@ -18,12 +18,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const out = await page.evaluate(async () => {
     const calls = [], log = {};
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
-    let answerMode = 'ok', answerBody = null, transMode = 'ok', tbody = '', searchBody = null, haikuBody = null;
+    let haikuBody = '', searchBody = null, searchEmpty = false, answerMode = 'ok', answerBody = null, transMode = 'ok', tbody = '';
     const sse = (s) => new Response(s, { status: 200 });
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
       url = String(url);
-      if (url === 'https://k.test/search') { calls.push('search'); searchBody = JSON.parse(o.body); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '요금', heading: '입장권', url: 'https://frenchfries777.com/wiki/#a', category: '게임', text: '입장권은 4,000원이에요.', score: 0.9 }], top: 0.9, min: 0.45 }))); }
+      if (url === 'https://k.test/search') { calls.push('search'); searchBody = JSON.parse(o.body); if (searchEmpty) return Promise.resolve(new Response(JSON.stringify({ results: [], top: 0.2, min: 0.45 }))); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '요금', heading: '입장권', url: 'https://frenchfries777.com/wiki/#a', category: '게임', text: '입장권은 4,000원이에요.', score: 0.9 }], top: 0.9, min: 0.45 }))); }
       if (url === 'https://k.test/answer') {
         calls.push('answer'); answerBody = JSON.parse(o.body);
         if (answerMode === 'ok') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"입장권은 "}\n\ndata: {"t":"4,000원이에요."}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
@@ -40,7 +40,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
           if (transMode === 'empty') return Promise.resolve(sse('data: {"done":true}\n'));
           return Promise.resolve(sse('data: {"t":"The ticket is "}\n\ndata: {"t":"4,000 won."}\n\ndata: {"done":true}\n'));
         }
-        calls.push('haiku'); haikuBody = JSON.parse(body); return Promise.resolve(sse('data: {"t":"Haiku 답"}\n\ndata: {"done":true}\n'));
+        calls.push('haiku'); haikuBody = body; return Promise.resolve(sse('data: {"t":"Haiku 답"}\n\ndata: {"done":true}\n'));
       }
       return realFetch(url, o);
     };
@@ -73,8 +73,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     r.enDown = await run('limit', EN);     // 라마가 실패하면 번역 없이 Haiku 가 바로 답한다
     TaloricAgent._llamaReset();
     r.ko = await run('ok');
+    TaloricAgent._llamaReset(); searchEmpty = true; r.nodata = await run('ok', { role: 'user', text: '오늘 저녁 추천' }); r.nodata.hb = haikuBody; searchEmpty = false;
     // 직전 대화: 짧은 되묻기는 앞 질문을 붙여 검색하고, 라마 길에도 앞 두 턴을 보낸다
     const TURNS = [{ role: 'user', text: '입장권 얼마예요?' }, { role: 'bot', text: '입장권은 4,000원이에요.' }, { role: 'user', text: '그거 학생은요?' }];
+    TaloricAgent._llamaReset();
     r.follow = await run('ok', null, { messages: TURNS });
     r.fresh = await run('ok', null, { messages: [TURNS[0], TURNS[1], { role: 'user', text: '주차장은 어디예요?' }] });
     r.first = await run('ok');
@@ -110,11 +112,14 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.enEmpty.text === '입장권은 4,000원이에요.', '번역이 비면 라마 원문을 낸다');
   ok(o.enDown.calls.join() === 'search,answer,haiku' && o.enDown.text === 'Haiku 답', '라마 실패면 번역 호출 없이 Haiku 가 답한다');
   ok(o.ko.calls.join() === 'search,answer', '한국어 질문은 번역하지 않는다');
+  ok(o.nodata.calls.join() === 'search,haiku' && o.nodata.text === 'Haiku 답', '찾은 자료가 없으면 자료로만 답하는 라마가 아니라 Haiku 가 답한다("찾은 자료가 없어서 할 수 없다" 거절 방지): ' + o.nodata.calls);
+  ok(o.nodata.hb.includes('사이트 자료가 필요 없는 일이면') && o.nodata.hb.includes('거절하지 말고') && !o.nodata.hb.includes('모른다고 답하세요'), 'Haiku 에게 일상 질문은 바로 답하고 사실 질문은 아는 범위에서 답하게 한다');
   ok(o.follow.sbody.q === '입장권 얼마예요? 그거 학생은요?', '앞 말을 가리키는 짧은 말은 앞 질문을 붙여 검색한다: ' + o.follow.sbody.q);
   ok(o.fresh.sbody.q === '주차장은 어디예요?' && o.first.sbody.q === '입장권 얼마예요?', '새 질문의 검색은 그대로');
   ok(o.follow.body.q === '그거 학생은요?' && JSON.stringify(o.follow.body.prev) === JSON.stringify([{ role: 'user', text: '입장권 얼마예요?' }, { role: 'assistant', text: '입장권은 4,000원이에요.' }]), '라마 길에 앞 두 턴을 같이 보낸다: ' + JSON.stringify(o.follow.body));
   ok(!('prev' in o.first.body), '첫 질문에는 prev 가 없다');
-  ok(o.hist.calls.join() === 'search,answer,haiku' && o.hist.hbody.messages.length === 3 && o.hist.hbody.messages[0].content.indexOf('입장권 얼마예요?') >= 0 && o.hist.hbody.messages[1].content === '입장권은 4,000원이에요.', 'Haiku 에도 앞 대화가 간다: ' + JSON.stringify(o.hist.hbody && o.hist.hbody.messages.map((m) => m.role)));
+  const hm = JSON.parse(o.hist.hbody).messages;
+  ok(o.hist.calls.join() === 'search,answer,haiku' && hm.length === 3 && hm[0].content.indexOf('입장권 얼마예요?') >= 0 && hm[1].content === '입장권은 4,000원이에요.', 'Haiku 에도 앞 대화가 간다: ' + JSON.stringify(hm.map((m) => m.role)));
   ok(o.trim.length === 9 && o.trim[1] < 1700 && o.trim[3] < 1700 && o.trim[5] > 4000 && o.trim[7] > 4000, '오래된 긴 답은 줄이고 최근 답은 그대로: ' + o.trim);
   ok(JSON.stringify(o.prevT.map((m) => m.role + ':' + m.text)) === JSON.stringify(['user:u1', 'assistant:b1', 'user:u2', 'assistant:b2']), '앞 대화는 user 로 시작해 assistant 로 끝: ' + JSON.stringify(o.prevT));
   ok(o.fq[0] === '입장권 얼마예요? 그거 학생은요?' && o.fq[1] === '주차장은 어디예요?' && o.fq[2] === '그거 학생은요?', 'followQ');

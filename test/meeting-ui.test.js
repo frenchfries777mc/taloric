@@ -45,7 +45,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
       const r = await route.fetch(); const body = await r.text();
       await route.fulfill({ response: r, body: body + '\n;window.TALORIC_CONFIG.panel = { enabled: ' + (o.panel === false ? 'false' : 'true') + ' };' });
     });
-    await page.goto(url);
+    await page.goto(url); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
     await page.evaluate(() => {
       window.__ai = [];
       TaloricAgent.setTransport(async (msgs, onText) => {

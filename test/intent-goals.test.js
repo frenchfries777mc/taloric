@@ -21,7 +21,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  await page.goto(url);
+  await page.goto(url); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });   // 검색과 AI 요청 없이 시제품 답으로 돌아간다
   const say = async (text) => { await page.fill('#input', text); await page.click('#sendBtn'); };
   const shot = async (name) => { if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/' + name + '.png' }); };

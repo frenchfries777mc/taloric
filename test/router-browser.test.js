@@ -18,7 +18,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   await new Promise((r) => srv.listen(0, r));
   const base = 'http://localhost:' + srv.address().port + '/';
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1000, height: 1000 } });
-  const errors = [], chat = [], routerAsks = []; let routerMode = 'music';
+  const errors = [], chat = [], routerAsks = []; let routerMode = 'music', musicMode = 'ok'; const musicAsks = [];
   ctx.on('page', (p) => { p.on('pageerror', (e) => errors.push(String(e))); });
   const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   await ctx.route('**/data/incompetech.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(MUSIC) }));
@@ -40,6 +40,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
       if (routerMode === 'empty') return route.fulfill({ ...ev, body: 'data: {"done":true}\n' });
       return route.fulfill({ ...ev, body: sse('{"route":"' + routerMode + '"}') });
     }
+    if (body.indexOf('무료 배경 음악을 찾아요') >= 0) { musicAsks.push(body); return route.fulfill({ ...ev, body: sse(musicMode === 'refuse' ? '죄송합니다. 도와드릴 수 없습니다.' : '{"words":["epic"],"title":"Crusade","min":0,"max":0}') }); }   // 하이쿠가 곡 조건을 읽는 호출
     chat.push(body);
     return route.fulfill({ ...ev, body: sse('평소 채팅 답이에요.') });
   });
@@ -65,7 +66,14 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   const pre = await bub.locator('pre').innerText();
   ok(/Crusade Kevin MacLeod \(incompetech\.com\)/.test(pre) && /Creative Commons: By Attribution 4\.0/.test(pre) && /creativecommons\.org\/licenses\/by\/4\.0/.test(pre), '출처 글(CC BY 4.0)이 같이 나온다');
   ok(chat.length === 0 && await page.locator('text=파일로 내려받기').count() === 0, '일반 채팅 호출도 없고 「파일로 내려받기」 카드도 없다');
+  ok(musicAsks.length === 1 && musicAsks[0].indexOf(CRU) >= 0 && /낱말 목록: /.test(musicAsks[0]) && /목록에 없는 낱말은 쓰지 마세요/.test(musicAsks[0]), '곡 조건(분위기·곡 이름·길이)도 하이쿠가 읽는다(목록에서만 고르게)');
   ok(!(await bub.innerText()).match(/내려받|\.mp3|다운로드를 시작/), '음원 파일을 내려받게 하지 않는다');
+
+  // 1b) 곡 조건을 읽는 하이쿠가 거절해도 막히지 않는다(곡 목록은 예전 낱말 규칙으로 나온다)
+  await fresh(); routerMode = 'music'; musicMode = 'refuse'; musicAsks.length = 0;
+  await say('Incompetech에서 차분한 노래 추천');
+  await page.waitForSelector('.msg.bot .bubble pre', { timeout: 10000 }).catch(async (e) => { console.log('DBG', JSON.stringify(await page.locator('.msg').allInnerTexts()), routerAsks.length, musicAsks.length, chat.length); throw e; });
+  ok(musicAsks.length === 1 && (await page.locator('.msg.bot .bubble a').count()) === 3 && !/죄송/.test(await page.locator('.msg.bot .bubble').last().innerText()), '곡 조건을 읽는 AI 가 거절해도 곡 3개가 나온다'); musicMode = 'ok';
 
   // 2) 하이쿠가 브라우저 동작을 고르면 예전처럼 카드가 뜬다
   await fresh(); routerMode = 'browser';
@@ -83,6 +91,33 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
     ok(routerAsks.length === 1 && chat.length === 1 && /평소 채팅 답이에요/.test(last), '라우터 ' + m + ': 평소 채팅으로 답한다: ' + last.slice(0, 40));
     ok(!/죄송|도와드릴 수 없|바꾸지 못했|해 주세요\. 다시/.test(last) && await page.locator('text=파일로 내려받기').count() === 0 && await page.locator('.msg.bot .bubble pre').count() === 0, '라우터 ' + m + ': 사용자에게 막힘이 보이지 않는다');
   }
+
+  // 3b) 「이렇게 이해했어요」 확인 카드도 하이쿠가 고른다(글자 규칙은 후보만)
+  const BIG = '회의 내용을 정리해서 README.md 파일로 만들어줘';
+  await page.evaluate(() => localStorage.setItem('taloric.v1.intent', '1'));
+  await fresh(); routerMode = 'confirm';
+  await say(BIG);
+  await page.waitForSelector('.bubble.intent', { timeout: 10000 });
+  ok(routerAsks.length === 1 && /- confirm:/.test(routerAsks[0]) && chat.length === 0, '하이쿠가 confirm 을 고르면 확인 카드가 뜨고 AI 답은 아직 없다');
+  await fresh(); routerMode = 'chat';
+  await say(BIG); await idle();
+  ok(routerAsks.length === 1 && await page.locator('.bubble.intent').count() === 0 && chat.length === 1, '하이쿠가 chat 을 고르면 카드 없이 바로 답한다');
+  await fresh(); routerMode = 'refuse';
+  await say(BIG); await idle();
+  ok(await page.locator('.bubble.intent').count() === 0 && chat.length === 1, '하이쿠가 거절해도 막히지 않고 바로 답한다');
+  await page.evaluate(() => localStorage.setItem('taloric.v1.intent', '0'));
+
+  // 3c) 스킬 자동 붙이기: 글자 점수는 후보(최대 3개)만 만들고, 하이쿠가 고른 스킬만 붙는다
+  const sk = await page.evaluate(() => {
+    const t = '복습 퀴즈 만들어 줘 이 내용으로 문제 내 줘', c = TaloricSkills.candidates(null, t);
+    TaloricSkills.decide('다른 말', null); const before = TaloricSkills.wants(null, t);   // 이 말에 대한 하이쿠의 결정이 없으면 자동으로 안 붙는다
+    TaloricSkills.decide(t, null); const none = TaloricSkills.wants(null, t);
+    TaloricSkills.decide(t, c[0] && c[0].id); const picked = TaloricSkills.wants(null, t);
+    const prompt = TaloricRouter.candidates(t, null);
+    TaloricSkills.decide(t, null);
+    return { n: c.length, none, before, picked, cand: prompt.filter((x) => /^skill/.test(x)).length, first: c[0] && c[0].name };
+  });
+  ok(sk.n >= 1 && sk.n <= 3 && sk.cand === sk.n && !sk.before && !sk.none && sk.picked, '스킬 후보는 3개까지, 결정이 없거나 chat 이면 안 붙고 하이쿠가 고른 스킬만 붙는다: ' + JSON.stringify(sk));
 
   // 4) 규칙에 걸리는 말이 하나도 없으면 하이쿠에게 고르게 하지 않는다(돈과 시간 절약)
   await fresh(); routerMode = 'music';

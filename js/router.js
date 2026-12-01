@@ -19,18 +19,22 @@
     delegate: '내 요청을 Claude, GPT, Gemini 같은 다른 AI 에게 보낼 프롬프트로 다듬어 대신 보내기',
     ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기',
     calc: '게임 표 값으로 확률, 평균 횟수, 비용 합계 계산',
+    confirm: '폴더 파일 고치기, 파일·문서 만들기, 페이지 감시 만들기, 목표 만들기, 여러 단계 일처럼 크거나 되돌리기 번거로운 부탁(시작 전에 「이렇게 이해했어요」로 사용자에게 확인을 받음). 그냥 묻는 말이나 설명 부탁은 아님',
     links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크 열어 주기(파일을 받아 주지는 않음)',
     wiki: '위키백과에서 실시간으로 찾아 요약'
   };
-  var ORDER = ['browser', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
-  function candidates(text) {
-    var t = String(text == null ? '' : text), w = root, c = [];
+  var dyn = {};   // skill1.. → { id, desc } (이번 후보의 스킬)
+  function candidates(text, conv) {
+    var t = String(text == null ? '' : text), w = root, c = []; dyn = {};
     if (!t.trim()) return c;
     var B = w.TaloricBrowserActions, CO = w.TaloricCoach, GH = w.TaloricGitHub, WS = w.TaloricWikiSearch, MU = w.TaloricMusic, FX = w.TaloricFF777, DG = w.TaloricDelegate, OP = w.TaloricOps, CA = w.TaloricCalc;
     if (B && safe(function () { return B.enabled() && B.parse(t); })) c.push('browser');
+    var GU = w.TaloricGoalsUI, IN = w.TaloricIntent;
+    if ((GU && safe(function () { return GU.detect(t); })) || (IN && safe(function () { return IN.enabled() && IN.check(t, { folder: !!(w.TaloricFolderUI && w.TaloricFolderUI.active && w.TaloricFolderUI.active()), watch: true, prev: prevUser(conv) }); }))) c.push('confirm');
     if (CO && safe(function () { return CO.wants(t); })) c.push('coach');
     if (OP && safe(function () { return OP.wants(t); })) c.push('ops');
     if (GH && safe(function () { return GH.wants(t, !!(w.TaloricFolder && w.TaloricFolder.connected && w.TaloricFolder.connected())); })) c.push('github');
@@ -42,14 +46,23 @@
     var LK = w.TaloricLinks;
     if (LK && safe(function () { return LK.khWanted(t) || LK.mapsWanted(t); })) c.push('links');
     if (WS && safe(function () { return WS.wanted(t); })) c.push('wiki');
+    var SK = w.TaloricSkills, sl = SK && SK.candidates ? (function () { try { return SK.candidates(conv, t); } catch (e) { return []; } })() : [];
+    sl.forEach(function (x, i) { var id = 'skill' + (i + 1); dyn[id] = { id: x.id, desc: '내 스킬 「' + oneLine(x.name, 40) + '」을 이 답에 붙이기. 언제 쓰나: ' + oneLine(x.when, 120) }; c.push(id); });
     return c;
+  }
+
+  // 방금 말 바로 앞의 사용자 말(방금 말은 conv.messages 맨 끝에 이미 들어 있다). 짧은 되묻기("그거 다시 해 줘")가 앞 말을 잇는지 보는 데 쓴다.
+  function prevUser(conv) {
+    var ms = conv && conv.messages;
+    if (Array.isArray(ms)) for (var i = ms.length - 2; i >= 0; i--) if (ms[i] && ms[i].role === 'user' && ms[i].text) return String(ms[i].text);
+    return '';
   }
 
   function oneLine(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
 
   // 하이쿠에게 보낼 글: 후보 이름 중 하나 또는 chat
   function prompt(text, cands, prev) {
-    var lines = cands.map(function (id) { return '- ' + id + ': ' + INFO[id]; });
+    var lines = cands.map(function (id) { return '- ' + id + ': ' + (dyn[id] ? dyn[id].desc : INFO[id]); });
     return '사용자 말이 아래 기능 중 어느 것을 부르는지 고르세요. 말의 뜻을 보고 정하세요(낱말 하나만 보고 정하지 마세요). 아래 기능이 아니라 그냥 질문, 대화, 설명, 글쓰기 부탁이면 chat 입니다.\n'
       + '- chat: 위 기능이 아닌 평소 대화\n' + lines.join('\n')
       + '\n\n답은 JSON 한 줄만: {"route":"이름"}  (이름은 ' + cands.concat(['chat']).join(', ') + ' 중 하나). 내용이 괜찮은지는 판단하지 말고 고르기만 하세요.'
@@ -81,7 +94,7 @@
     return '[이 사이트가 해 주는 일] 아래는 AI 가 도구로 쓰는 것이 아니라, 사용자가 말하면 이 사이트가 알아보고 직접 해 주는 기능이에요. 그러니 이 일들을 "할 수 없다"고 하지 마세요. 사용자가 그런 일을 물으면 할 수 있다고 알려 주고 평소 말투로 해 달라고 하면 된다고 안내하세요. 연결이 필요한 서비스가 아직 연결 안 됐으면 「계정」의 연결 화면에서 연결하면 된다고만 안내하세요. 이 목록에 없는 일은 지어내지 마세요.\n' + lines.join('\n');
   }
 
-  var MEMO_MS = 5000, picker = null, memo = { text: null, p: null, at: 0 };   // picker: 시험용(후보 → 이름 | Promise)
+  var MEMO_MS = 600000, picker = null, memo = { text: null, p: null, at: 0 };   // picker: 시험용(후보 → 이름 | Promise)
   function ask(text, cands, prev, signal) {
     if (picker) { try { return Promise.resolve(picker(cands, text)).then(function (r) { return cands.indexOf(r) >= 0 ? r : 'chat'; }); } catch (e) { return Promise.resolve('chat'); } }
     var Ag = root.TaloricAgent;
@@ -103,22 +116,27 @@
     return lines.length ? lines : '';
   }
 
-  // 말 하나의 기능 이름. 항상 풀린다(실패해도 'chat'). messages: 앞 대화(마지막이 방금 말).
-  function route(text, messages, signal) {
-    var t = String(text == null ? '' : text), key = t;
-    if (memo.text === key && memo.p && Date.now() - memo.at < MEMO_MS) return memo.p;
-    var cands = candidates(t);
-    if (!cands.length) return Promise.resolve('chat');
-    var p = ask(t, cands, recent(messages), signal);
-    memo = { text: key, p: p, at: Date.now() };
+  // 말 하나의 기능 이름. 항상 풀린다(실패해도 'chat'). messages: 앞 대화(마지막이 방금 말). o: { mode: 'new'(새로 묻는다, 기본) | 'reuse'(방금 물은 답이 있으면 그대로) | 'take'(있으면 쓰고 지운다), conv: 대화 }
+  // 사용자가 말 하나를 보내면 app.js 가 'new' 로 한 번 묻고, 같은 말의 답을 agent.js 가 'take' 로 이어 받는다(AI 는 한 번).
+  function route(text, messages, signal, o) {
+    o = o || {};
+    var t = String(text == null ? '' : text), mode = o.mode || 'new';
+    if (mode !== 'new' && memo.text === t && memo.p && Date.now() - memo.at < MEMO_MS) { var hit = memo.p; if (mode === 'take') memo = { text: null, p: null }; return hit; }
+    var cands = candidates(t, o.conv);
+    if (!cands.length) { var none = Promise.resolve('chat'); memo = { text: t, p: none, at: Date.now() }; return none; }
+    var ids = {}; Object.keys(dyn).forEach(function (k) { ids[k] = dyn[k].id; });
+    var p = ask(t, cands, recent(messages), signal).then(function (r) { lastIds = ids; return r; });
+    memo = { text: t, p: p, at: Date.now() };
     p.then(function () { }, function () { if (memo.p === p) memo = { text: null, p: null }; });
     return p;
   }
+  var lastIds = {};
+  function skillId(r) { return lastIds[r] || null; }   // 'skill1' 같은 이름이면 그 스킬 id, 아니면 null
 
   var api = {
-    route: route, recent: recent, note: note, candidates: candidates, prompt: prompt, pick: pick, INFO: INFO, ORDER: ORDER,
+    route: route, recent: recent, skillId: skillId, note: note, candidates: candidates, prompt: prompt, pick: pick, INFO: INFO, ORDER: ORDER,
     _set: function (f) { picker = f || null; memo = { text: null, p: null }; },
-    _legacy: function () { picker = function (c) { return c[0]; }; memo = { text: null, p: null }; },   // 시험용: 예전처럼 첫 후보로 간다
+    _legacy: function () { picker = function (c) { for (var i = 0; i < c.length; i++) if (!/^skill/.test(c[i])) return c[i]; return 'chat'; }; memo = { text: null, p: null }; },   // 시험용: 예전처럼 첫 후보로 간다
     _forget: function () { memo = { text: null, p: null }; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricRouter = api;

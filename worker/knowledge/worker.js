@@ -12,6 +12,7 @@
 // GitHub(/github/*): 내 저장소를 고쳐서 PR 열기, 확인 후 합치기, 저장소 만들기. 코드는 github.js, 표는 0031 SQL. 앱 설정은 관리자가 「GitHub 앱 만들기」를 한 번 누르면 DB 에 저장된다(변수 입력 없음).
 // 위키백과 실시간 검색(/wiki): 「위키백과에서 찾아 줘」 한 번에 한국어 위키백과 요약을 돌려준다(글 저장 없음, 변수 WIKI_MODE=off 로 끈다). 코드는 wiki.js.
 // 이 파일은 calc.js, github.js, wiki.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 파일을 함께).
+import { liveNotes } from './live.js';
 import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute } from './calc.js';
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
@@ -1470,7 +1471,8 @@ export default {
       const rows = await match(env, vec, FETCH_ROWS);
       const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
       const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
-      const results = await addRevs(env, picked);
+      const live = await liveNotes(env, q);   // 패치노트를 묻는 질문이면 사이트의 최신 패치노트를 지금 읽어 맨 앞에 붙인다
+      const results = live.concat(await addRevs(env, picked));
       // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
       const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, min: Math.round(minScore * 1000) / 1000, model: ENGINES[engineOf(env)].model };
       // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
