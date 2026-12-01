@@ -38,6 +38,10 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   impl = async () => sse(['data: {"respo', 'nse":"가"}\n\ndata: {"response":"나"}\n\n']);
   fr = await frames(await call(env({ CHAT_MODEL: 'taloric-v1' }), { q: '질문', results: [] }));
   ok(fr[0].model === 'taloric-v1' && fr.filter((f) => f.t).map((f) => f.t).join('') === '가나', '끊긴 줄 이어 읽기, 변수의 LoRA');
+  // 숫자만 있는 조각은 숫자로 온다: 사라지면 「체력:」「.초」처럼 값이 빈다
+  impl = async () => sse(['data: {"response":"체력 "}\n\n', 'data: {"response":3326}\n\n', 'data: {"response":"·"}\n\n', 'data: {"response":0}\n\n', 'data: {"response":"."}\n\n', 'data: {"response":55}\n\n', 'data: {"response":"초"}\n\n']);
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(fr.filter((f) => f.t).map((f) => f.t).join('') === '체력 3326·0.55초', '숫자 조각도 그대로 보낸다');
   // 글 하나가 오는 모델(스트림 아님)
   impl = async () => ({ response: '한 번에 온 답' });
   fr = await frames(await call(env(), { q: '질문', results: R }));

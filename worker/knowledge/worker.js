@@ -742,6 +742,7 @@ export function aiText(out) {
   if (!out) return '';
   if (typeof out === 'string') return out;
   if (typeof out.response === 'string') return out.response;
+  if (typeof out.response === 'number' && Number.isFinite(out.response)) return String(out.response);
   const c = out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content;
   return typeof c === 'string' ? c : '';
 }
@@ -909,7 +910,9 @@ export function chatPrompt(q, results, prev) {
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
 function chatStream(out, lora, info) {
   const enc = new TextEncoder(), dec = new TextDecoder(), frame = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
-  const piece = (j) => (j && typeof j.response === 'string' ? j.response : j && j.choices && j.choices[0] && ((j.choices[0].delta && j.choices[0].delta.content) || (j.choices[0].message && j.choices[0].message.content))) || '';
+  // 숫자만 있는 조각(0, 55 …)은 Workers AI 가 글이 아니라 숫자로 보낸다. 글만 받으면 숫자가 통째로 사라진다(체력:, .초 처럼 빈칸이 된다).
+      const txt = (v) => (typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
+      const piece = (j) => (j && txt(j.response)) || (j && j.choices && j.choices[0] && (txt(j.choices[0].delta && j.choices[0].delta.content) || txt(j.choices[0].message && j.choices[0].message.content))) || '';
   return new ReadableStream({
     async start(ctl) {
       let sent = 0;
