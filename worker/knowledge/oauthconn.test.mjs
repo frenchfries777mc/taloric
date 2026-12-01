@@ -24,6 +24,7 @@ install(async (url, init, body, h, method) => {
     const f = new URLSearchParams(String(init.body));
     seen.tokenCalls.push({ svc: 'dropbox', f: Object.fromEntries(f) });
     if (f.get('grant_type') === 'refresh_token') return json({ access_token: 'sl.' + 'a'.repeat(60) });
+    if (f.get('code') === 'rate-code') { seen.rate = (seen.rate || 0) + 1; return seen.rate < 3 ? json({ error: 'request_has_been_rate_limited_see_drl_fs' }, 429) : json({ access_token: 'sl.' + 'a'.repeat(60), refresh_token: 'R'.repeat(64), account_id: 'x' }); }
     return f.get('code') === 'good-code' && f.get('client_secret') === 'dbxsecret123456' ? json({ access_token: 'sl.' + 'a'.repeat(60), refresh_token: 'R'.repeat(64), account_id: 'x' }) : json({}, 400);
   }
   if (u.hostname === 'api.dropboxapi.com' && u.pathname === '/2/users/get_current_account') return seen.dbxFail ? json({ error: 'x' }, 403) : json({ name: { display_name: '드롭 사람' } });
@@ -104,6 +105,10 @@ r = await call('/connections/oauthfinish', { ticket: res.headers.get('location')
 ok(r.s === 200 && r.j.label === '드롭 사람', 'Dropbox 연결 끝');
 const dl = await decrypt(env, db.taloric_connections[0].tok_enc);
 ok(dl === 'dbxkey123456789:dbxsecret123456:' + 'R'.repeat(64), 'Dropbox 는 앱키:앱시크릿:리프레시토큰 모양으로 저장(dropboxconn 이 읽는 모양)');
+
+// 서비스가 「요청이 몰렸다」고 하면 잠깐 쉬었다 다시 부른다(두 번 막혀도 세 번째에 연결)
+res = await get('/connections/callback?state=' + encodeURIComponent(dstate) + '&code=rate-code');
+ok(/#oacb=v1\./.test(res.headers.get('location')) && seen.rate === 3, '요청이 몰려 막히면 다시 시도해서 연결된다');
 
 seen.dbxFail = true;
 res = await get('/connections/callback?state=' + encodeURIComponent(dstate) + '&code=good-code');

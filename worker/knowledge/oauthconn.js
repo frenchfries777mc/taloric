@@ -91,7 +91,7 @@ async function post(url, init) {
   try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'manual' }); return { s: r.status, t: await r.text().catch(() => '') }; }
   catch (e) { return { s: 0, t: '', n: String((e && e.name) || '').slice(0, 20) }; } finally { clearTimeout(timer); }
 }
-async function exchange(def, app, code, cb) {
+async function exchangeOnce(def, app, code, cb) {
   const fields = { grant_type: 'authorization_code', code, redirect_uri: cb };
   const headers = { accept: 'application/json', ...(def.headers || {}) };
   if (def.auth === 'basic') headers.authorization = 'Basic ' + btoa(app.id + ':' + app.secret); else { fields.client_id = app.id; fields.client_secret = app.secret; }
@@ -102,6 +102,16 @@ async function exchange(def, app, code, cb) {
   if (r.s === 200 && j && typeof j === 'object') return { j };
   const why = j && typeof j === 'object' && typeof j.error === 'string' ? j.error : r.s === 0 ? 'net_' + (r.n || 'x') : 'http' + r.s;
   return { why };   // 이유는 돌려보내는 주소 끝에 짧게 붙어 화면에 나온다(비밀은 없다: 서비스가 준 오류 이름이나 상태 번호뿐)
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// 서비스가 「요청이 몰렸다」(429, rate_limited)고 하면 잠깐 쉬었다 두 번까지 다시 부른다(인증 코드는 성공해야 쓰이므로 다시 써도 된다)
+async function exchange(def, app, code, cb) {
+  let ex = await exchangeOnce(def, app, code, cb);
+  for (const ms of [1500, 3500]) {
+    if (ex.j || !/rate_limit|http429/.test(String(ex.why || ''))) break;
+    await wait(ms); ex = await exchangeOnce(def, app, code, cb);
+  }
+  return ex;
 }
 const slug = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40) || 'x';
 // Steam OpenID: 돌려받은 openid.* 값을 Steam 에 그대로 되묻는다(check_authentication). 맞다는 답이고, 돌아온 주소가 우리 것이고, 알린 사람 번호가 Steam ID 모양일 때만 믿는다.
