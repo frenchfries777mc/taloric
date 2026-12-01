@@ -181,7 +181,6 @@
       <div class="panes" id="settingsPanes">
         <section class="pane" id="paneLook" data-title="화면" role="tabpanel">
           <h4>화면</h4>
-          <p>이 브라우저에만 저장돼요.</p>
           <fieldset class="set-field">
             <legend>테마</legend>
             <div class="seg">
@@ -212,51 +211,7 @@
         </section>
         <section class="pane" id="paneMem" data-title="기억" role="tabpanel">
           <h4>대화 기억</h4>
-          <p>켜면 이전 대화에서 알게 된 내용을 다음 대화에서도 기억해요. 기본은 꺼짐이에요.</p>
           <div class="row"><div class="t"><b>내 기억</b><span>켜고 끄기, 기억한 내용 보기·고치기·지우기</span></div><button class="btn" id="memBtn" type="button" aria-controls="memPanel">열기</button></div>
-        </section>
-        <section class="pane" id="paneWatch" data-title="알림 감시" role="tabpanel">
-          <h4>알림 감시</h4>
-          <p>가격·재고·마감 같은 조건을 정해 두면 바뀔 때 알려 줘요.</p>
-          <div class="row"><div class="t"><b>내 감시</b><span id="watchOpenNote">한 번 확인하는 간격은 최소 6시간이에요.</span></div><button class="btn" id="watchOpen" type="button">열기</button></div>
-        </section>
-        <section class="pane" id="paneFolder" data-title="폴더" role="tabpanel">
-          <h4>폴더 연결</h4>
-          <p>연결한 폴더의 파일만 읽고, 고치기 전에는 항상 물어봐요.</p>
-          <div class="row"><div class="t"><b>연결된 폴더</b><span>폴더를 고르거나 연결을 바꿔요.</span></div><button class="btn" id="folderOpen" type="button">열기</button></div>
-        </section>
-        <section class="pane" id="paneFiles" data-title="파일 만들기" role="tabpanel">
-          <h4>파일 만들기</h4>
-          <p>문서, 코드, 표를 부탁하면 AI가 대화 안에 파일 카드로 만들어 줘요. 카드에서 내용을 보고, 복사하고, 내려받을 수 있어요. 자동으로 내려받지는 않아요.</p>
-        </section>
-        <section class="pane" id="paneCode" data-title="코드 계산" role="tabpanel">
-          <h4>코드 계산</h4>
-          <p>정확한 계산이 필요하면 AI가 짧은 코드를 써서 이 브라우저 안의 격리된 곳에서 돌려요. 인터넷, 내 파일, 로그인 정보에는 닿지 못하고 5초가 지나면 멈춰요. 대화에는 계산 결과가 카드로 뜨고, "코드 보기"를 누르면 코드가 보여요.</p>
-          <div class="row"><div class="t"><b>코드로 계산하기</b><span id="codeNote"></span></div><button class="sw" id="codeSw" type="button" role="switch" aria-checked="true" aria-label="코드로 계산하기"></button></div>
-          <div class="row"><div class="t"><b>파이썬도 쓰기</b><span id="codePyNote"></span></div><button class="sw" id="codePySw" type="button" role="switch" aria-checked="false" aria-label="파이썬도 쓰기"></button></div>
-        </section>
-        <section class="pane" id="paneEvidence" data-title="근거 보기" role="tabpanel">
-          <h4>근거 보기</h4>
-          <p>답 아래 "근거 보기"를 누르면 AI가 읽은 자료 조각, 비슷한 정도 점수, 라이선스를 볼 수 있어요. 자료를 못 찾았을 때는 "자료 없이 답함"으로 알려 줘요.</p>
-          <div class="row"><div class="t"><b>답 신뢰도 표시</b><span id="confNote"></span></div><button class="sw" id="confSw" type="button" role="switch" aria-checked="true" aria-label="답 신뢰도 표시"></button></div>
-          <div class="row"><div class="t"><b>신뢰도를 캐릭터 표정으로 보기</b><span id="faceNote"></span></div><button class="sw" id="faceSw" type="button" role="switch" aria-checked="true" aria-label="신뢰도를 캐릭터 표정으로 보기"></button></div>
-          <div class="row"><div class="t"><b>이전 답과 달라요 알림</b><span id="diffNote"></span></div><button class="sw" id="diffSw" type="button" role="switch" aria-checked="true" aria-label="이전 답과 달라요 알림"></button></div>
-          <div class="row"><div class="t"><b>근거 약한 문장 점검</b><span id="chkNote"></span></div><button class="sw" id="chkSw" type="button" role="switch" aria-checked="false" aria-label="근거 약한 문장 점검"></button></div>
-        </section>
-        <section class="pane" id="paneIntent" data-title="큰 작업 확인" role="tabpanel">
-          <h4>큰 작업 확인</h4>
-          <p>폴더를 고치거나 파일을 만드는 것처럼 큰 부탁은, 시작하기 전에 "이렇게 이해했어요"를 먼저 보여 드리고 [맞아요]를 받아요. 짧은 질문과 대화에는 나오지 않아요. 이 확인은 AI를 부르지 않는 간단한 규칙으로 해서 돈이 들지 않아요.</p>
-          <div class="row"><div class="t"><b>큰 부탁은 먼저 확인하기</b><span id="intentNote"></span></div><button class="sw" id="intentSw" type="button" role="switch" aria-checked="true" aria-label="큰 부탁은 먼저 확인하기"></button></div>
-        </section>
-        <section class="pane" id="paneBrowser" data-title="브라우저 동작" role="tabpanel">
-          <h4>브라우저 동작</h4>
-          <p>"다크 모드로 바꿔 줘", "이 링크 새 탭에서 열어 줘", "답 복사해 줘"처럼 말하면, 무엇을 할지 카드로 먼저 보여 드리고 <b>[실행]을 눌러야만</b> 해요. AI를 부르지 않는 간단한 규칙이라 돈이 들지 않아요. "브라우저에서 뭐 할 수 있어?"라고 물어보면 전체 목록이 나와요.</p>
-          <p class="sw-help">웹 페이지는 브라우저 규칙상 다른 탭을 닫거나 탭 목록을 보거나 다른 사이트를 조작하거나 클릭 없이 팝업을 띄울 수 없어요. 이런 건 시도하지 않아요. 화면 모양(테마, 글자 크기)을 바꾼 일은 "활동 기록"에서 되돌릴 수 있어요.</p>
-          <div class="row"><div class="t"><b>브라우저 동작 카드 쓰기</b><span id="baNote"></span></div><button class="sw" id="baSw" type="button" role="switch" aria-checked="true" aria-label="브라우저 동작 카드 쓰기"></button></div>
-        </section>
-        <section class="pane" id="paneAsk" data-title="선택한 글 묻기" role="tabpanel">
-          <h4>선택한 글 묻기</h4>
-          <p>사이트 글에서 글을 고르고 "Taloric에게 묻기"를 누르면, 고른 글이 입력창 위에 카드로 나와요. 질문을 확인하고 <b>보내기를 눌러야만</b> 가요. 고른 글은 1,000자까지고, 읽을 글로만 쓰이며, 대화 기록에는 저장하지 않아요. AI를 더 부르지 않고 평소 질문과 같아요.</p>
         </section>
         <section class="pane" id="paneFeedback" data-title="답변 평가" role="tabpanel">
           <h4>답변 평가</h4>
@@ -326,7 +281,6 @@
 <script src="js/memory-ui.js" defer></script>
 <script src="js/activity-ui.js" defer></script>
 <script src="js/watch.js" defer></script>
-<script src="js/sitewatch.js" defer></script>
 <script src="js/goals-ui.js" defer></script>
 <script src="js/projects-ui.js" defer></script>
 <script src="js/meeting-ui.js" defer></script>
