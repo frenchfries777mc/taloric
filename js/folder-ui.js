@@ -197,6 +197,17 @@
     var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, dgInfo = null, quizInfo = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
+    // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
+    var lq = lastQuestion(c);
+    if (c.meeting && window.TaloricPanel && TaloricPanel.enabled() && !(window.TaloricCoach && TaloricCoach.wants(lq)) && !(window.TaloricGitHub && TaloricGitHub.wants(lq)) && !(window.TaloricFF777 && TaloricFF777.wants(lq)) && !(window.TaloricDelegate && TaloricDelegate.wants(lq))) {   // 내 기록 코치, GitHub, FF777, 프롬프트 대행 질문은 회의가 아니라 원래대로 답한다
+      var done, finish = new Promise(function (r) { done = r; }), host = document.createElement('div');
+      host.className = 'msg bot panel-host'; App.thread.appendChild(host);
+      var box = TaloricPanel.attach(host, { q: lq, live: true, signal: ac.signal, history: c.messages.slice(0, -1).filter(function (m) { return m && (m.role === 'user' || m.role === 'bot') && m.text; }),
+        onResult: function (t) { App.persistBot(c, t, null, null, null, false, null, null); },
+        onEnd: function () { running = null; App.setBusy(false); App.renderHistory(); done(); } });
+      if (box) { App.scrollDown(); return finish; }
+      host.remove();
+    }
     // 기본 스킬로 답하면 말풍선 옆 캐릭터가 그 스킬 의상을 입는다(js/sprite.js COSTUME)
     function dress() {
       var u = skillPlan && skillPlan.list && skillPlan.list[0], k = u && window.TaloricSprite ? TaloricSprite.costumeOf(u.skill.id) : null;
@@ -290,11 +301,6 @@
               Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
-            // AI 회의: Taloric 이 먼저 일반 대화처럼 답하고(위), 그 답이 끝나면 바로 AI들이 회의한다. 회의용 질문은 Taloric(Haiku)이 알아서 만든다(js/panel.js). 단추도 확인도 없다.
-            if (!act && !coachInfo && !ghInfo && !ffInfo && !dgInfo && !quizInfo && !docs && !snds.length && c.meeting && window.TaloricPanel && !(window.TaloricCoach && TaloricCoach.wants(lastQuestion(c))) && !(window.TaloricGitHub && TaloricGitHub.wants(lastQuestion(c))) && !(window.TaloricFF777 && TaloricFF777.wants(lastQuestion(c))) && !(window.TaloricDelegate && TaloricDelegate.wants(lastQuestion(c)))) {
-              var host = document.createElement('div'); host.className = 'msg bot panel-host'; App.thread.appendChild(host);
-              if (!TaloricPanel.attach(host, { q: lastQuestion(c), answer: text, found: evFound, live: true, history: c.messages.filter(function (m) { return m && (m.role === 'user' || m.role === 'bot') && m.text; }) })) host.remove();
-            }
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
