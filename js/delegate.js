@@ -123,6 +123,7 @@
     return { el: card, focus: null };
   }
   function attach(node, spec) {
+    if (spec && spec.type !== 'send' && root.TaloricOps) return root.TaloricOps.attach(node, spec);   // Supabase SQL · Cloudflare 카드(js/ops.js)도 같은 길로 붙는다
     if (!node || !spec || spec.type !== 'send' || node.querySelector(':scope > .gh-card')) return null;
     var b = build(spec), bubble = node.querySelector(':scope > .bubble');
     if (bubble && bubble.nextSibling) node.insertBefore(b.el, bubble.nextSibling); else node.appendChild(b.el);
@@ -130,6 +131,7 @@
   }
   // 답 아래 단추 하나: action 은 'connect:<서비스>'. 새 탭에서 연결하고 오면 같은 질문을 다시 보낸다.
   function attachAction(node, action, again) {
+    if (/^connect:(supabase|cloudflare)$/.test(String(action || '')) && root.TaloricOps) return root.TaloricOps.attachAction(node, action, again);
     var m = /^connect:(claude|openai|gemini)$/.exec(String(action || '')), Kk = K();
     if (!node || !m || !Kk || node.querySelector(':scope > .coach-act')) return null;
     var p = Kk.provider(m[1]), row = el('div', 'coach-act'), btn = mkBtn(p.name + ' 키 연결'), note = el('span', 'coach-wait'); note.hidden = true;

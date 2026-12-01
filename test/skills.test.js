@@ -80,8 +80,8 @@ const AV = 'data:image/png;base64,iVBORw0KGgo=';
   ok(S.take(cv, '안녕').list[0].skill.id === 'b:easy', '다음 질문에도 같은 스킬');
   S.pick('b:quiz', true); S.take(cv, 'x'); S.pick('b:idea', true); S.take(cv, 'x'); ok(cv.skillIds.length === 2 && cv.skillIds.join() === 'b:quiz,b:idea', '대화에 고정은 최대 2개(오래된 것부터 빠짐)');
   await S.toggle('b:sum', false);
-  ok(S.find('b:sum').enabled === false && S.plan({}, '이 글 요약해서 한 줄로 줄여 줘', []) === null && JSON.parse(mem['taloric.v1.skills.off'])['b:sum'] === 1, '기본 스킬 끄기');
-  await S.toggle('b:sum', true);
+  ok(S.find('b:sum').enabled === true && S.plan({}, '이 글 요약해서 한 줄로 줄여 줘', []) !== null, '기본 5개는 내장 기능: 끌 수 없고 질문에 맞으면 자동으로 쓰인다');
+  ok(S.all().every((x) => !x.builtin) && !S.all().some((x) => /^b:/.test(x.id)) && S.summary(S.plan({}, '이 글 요약해서 한 줄로 줄여 줘', [])).length === 0, '내장 기능은 목록과 "스킬 썼어요" 표시에 나오지 않는다');
 
   const id1 = await S.create({ name: '단어 암기 코치', when: '영어 단어를 외우게 도와 달라고 할 때', keywords: ['외워', '단어'], body: '한 번에 5개씩만 내요.', avatar: AV });
   ok(S.mine().length === 1 && S.find(id1).avatar === AV && S.account() === false && JSON.parse(mem['taloric.v1.skills.local']).length === 1, '내 스킬 만들기(기기)');
