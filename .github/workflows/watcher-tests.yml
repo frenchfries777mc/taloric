@@ -126,6 +126,9 @@ jobs:
           node test/youtube.test.js
           node worker/knowledge/discordconn.test.mjs
           node test/discord.test.js
+          node worker/knowledge/weatherconn.test.mjs
+          node test/weather.test.js
+          node test/translate.test.js
           node test/hf.test.js
           node test/aikey.test.js
           node test/connections-page.test.js
