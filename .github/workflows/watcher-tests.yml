@@ -114,6 +114,7 @@ jobs:
           node worker/knowledge/kaggleconn.test.mjs
           node test/kaggle.test.js
           node worker/knowledge/dropboxconn.test.mjs
+          node worker/knowledge/siteconn.test.mjs
           node test/dropbox.test.js
           node worker/knowledge/steamconn.test.mjs
           node test/steam.test.js
