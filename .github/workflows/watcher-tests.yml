@@ -108,6 +108,8 @@ jobs:
         run: |
           node worker/knowledge/connections.test.mjs
           node worker/knowledge/svcops.test.mjs
+          node worker/knowledge/hfconn.test.mjs
+          node test/hf.test.js
           node test/aikey.test.js
           node test/connections-page.test.js
       - name: 화면 파일 문법 검사
