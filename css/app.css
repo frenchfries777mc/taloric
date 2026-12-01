@@ -81,6 +81,8 @@ button { font: inherit; color: inherit; }
 .sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
 .brand { padding: 20px 18px 12px; }
 .brand img { display: block; width: 100%; max-width: 168px; height: auto; }
+.brand .logo-l, :root[data-theme="light"] .brand .logo-d { display: none; }
+:root[data-theme="light"] .brand .logo-l { display: block; }
 .side-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
 .history { padding: 4px 10px 10px; }
 .history h2 { margin: 14px 8px 4px; font-size: .75rem; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
