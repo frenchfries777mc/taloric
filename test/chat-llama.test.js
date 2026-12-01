@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await new Promise((r) => srv.listen(0, r));
   const browser = await chromium.launch(), page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('http://localhost:' + srv.address().port + '/');
+  await page.goto('http://localhost:' + srv.address().port + '/'); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 각 기능을 본다. 고르기는 test/router-browser.test.js
   const out = await page.evaluate(async () => {
     const calls = [], log = {};
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
