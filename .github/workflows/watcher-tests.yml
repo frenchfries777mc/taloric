@@ -90,6 +90,10 @@ jobs:
         run: |
           node test/share.test.js
           node test/share-browser.test.js
+      - name: 같이 쓰기 방 시험 (이름표, 새로 보기 거르기, AI 에게 보낼 대화, 복사; 화면 시험은 Playwright 가 있을 때만 같이 쓰기 선택, 읽기만, 들어가기·보내기, AI 답 올리기, 내보내기, 방의 AI 답이 내 폴더·기억·활동 기록을 안 쓰는지)
+        run: |
+          node test/room.test.js
+          node test/room-browser.test.js
       - name: 계산 답변 시험 (표 뽑기, 분수 계산, 식 안전, AI 계획 검사, 숫자 정확도, /calc 길; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node test/tables.test.js
@@ -160,6 +164,11 @@ jobs:
           createdb shares
           psql -v ON_ERROR_STOP=1 -q -d shares -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql -f supabase/migrations/20261129600000_taloric_shares.sql
           psql -v ON_ERROR_STOP=1 -d shares -f supabase/tests/shares.test.sql
+      - name: 같이 쓰기 방 SQL 시험 (들어가기와 5명 한도, 가리기, AI 자리, 내보내기, 읽기만, 중지·원본 삭제·만료, 직접 접근 막힘, 다시 실행)
+        run: |
+          createdb rooms
+          psql -v ON_ERROR_STOP=1 -q -d rooms -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql -f supabase/migrations/20261129600000_taloric_shares.sql -f supabase/migrations/20261201100000_taloric_rooms.sql
+          psql -v ON_ERROR_STOP=1 -d rooms -f supabase/tests/rooms.test.sql
       - name: GitHub 표 SQL 시험 (다시 실행해도 같음, 로그인한 사람은 읽기·쓰기 모두 막힘)
         run: |
           createdb ghub

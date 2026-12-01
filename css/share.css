@@ -53,3 +53,24 @@
 .sh-center h2 { margin: 0; color: var(--text); }
 /* 프로젝트·회의 머리띠가 있는 대화에서는 머리띠 오른쪽 끝을 공유 버튼 자리만큼 비운다 */
 @media (min-width: 761px) { .share-btn:not([hidden]) ~ .proj-banner { margin-right: 84px; } }
+
+/* 같이 쓰기 방 (js/room.js): 링크를 연 화면 틀(.sh-view)을 그대로 쓰고, 사람 이름표와 아래 입력창만 더한다 */
+.sh-lab[hidden], .sh-prev[hidden], .sh-foot [hidden] { display: none; }
+.rm-col { display: flex; flex-direction: column; max-width: 86%; min-width: 0; }
+.msg.user .rm-col { align-items: flex-end; }
+.msg.bot .rm-col { align-items: flex-start; }
+.rm-col .bubble { max-width: 100%; }
+.rm-who { margin: 0 6px 3px; font-size: .75rem; font-weight: 700; color: color-mix(in srgb, var(--c, var(--muted)) 70%, var(--text)); }
+.rm-m1 { --c: hsl(95 70% 50%); } .rm-m2 { --c: hsl(200 75% 55%); } .rm-m3 { --c: hsl(35 85% 55%); } .rm-m4 { --c: hsl(320 65% 62%); } .rm-m5 { --c: hsl(260 65% 68%); } .rm-m0 { --c: hsl(170 60% 48%); }
+.rm-busy { margin: 0 6px; font-size: .8125rem; color: var(--muted); }
+.rm-busy[hidden], .rm-people[hidden], .rm-composer[hidden], .sh-lockbar[hidden] { display: none; }
+.rm-note { width: min(900px, 100%); margin: 0 auto; padding: 0 16px; }
+.rm-note:empty { display: none; }
+.rm-people { display: flex; flex-direction: column; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--green); }
+.rm-prow { display: flex; align-items: center; gap: 10px; }
+.rm-prow .rm-who { flex: 1; margin: 0; }
+.rm-lock { display: block; width: min(900px, 100%); margin: 0 auto; background: none; font: inherit; text-align: left; color: var(--muted); }
+.rm-lock:not(:disabled) { cursor: pointer; }
+.rm-lock:not(:disabled):hover { border-color: var(--lime); color: var(--lime); }
+.rm-composer { padding-top: 6px; }
+.sh-msgs .msg.bot.live .bubble:empty { min-height: 34px; }
