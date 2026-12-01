@@ -50,6 +50,7 @@ jobs:
         run: |
           node worker/knowledge/wiki.test.mjs
           node test/music.test.js
+          node test/links.test.js
           node test/music-browser.test.js
       - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)
         run: node test/actions.test.js

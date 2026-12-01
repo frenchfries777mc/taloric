@@ -277,9 +277,9 @@
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
-    // 나무위키 「열기」 링크와 무료 배경 음악 목록(js/wikisearch.js, js/music.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
+    // 나무위키 「열기」 링크, 무료 배경 음악 목록, Google 지도·KHInsider 링크(js/wikisearch.js, js/music.js, js/links.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
     if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
-      var dmods = [window.TaloricWikiSearch, window.TaloricMusic];
+      var dmods = [window.TaloricWikiSearch, window.TaloricMusic, window.TaloricLinks];
       for (var di = 0; di < dmods.length; di++) {
         var dlead = dmods[di] ? await dmods[di].direct(String(last.text || '')) : '';
         if (ctx.cancelled) throw agentError('stop');
