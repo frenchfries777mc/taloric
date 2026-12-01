@@ -7,8 +7,8 @@
    - 다른 AI에는 질문과 공개 자료만 간다(기억, 파일, 사진은 이 경로에 없다). Gemini 무료 등급은 입력이 Google 제품 개선에 쓰일 수 있어서 안내를 항상 보여 준다.
    - 용도는 아이디어 모으기다(2026-11-29 사장님 결정): 의견을 하나로 정하지 않고 AI별 아이디어를 중복 없이 묶고, 서로 다른 관점과 눈에 띄는 아이디어를 보여 준다. 자료는 있으면 참고만 하고 없어도 돈다.
    - TaloricPanel.agreement(노드) 는 신뢰 배지 쪽이 읽는 값인데, 아이디어 모드에서는 계산하지 않아 늘 level 'na'. (일치도와 숫자 불일치 함수는 사실 확인용으로 남겨 뒀고 화면은 쓰지 않는다)
-   - 회의 대화(ctx.live)는 질문을 보내자마자 시작한다: Haiku 의 답을 기다리지 않고 바로 다른 AI에게 묻고, Haiku 의 답은 나중에 TaloricPanel.settle(노드, 글)로 넣는다.
-     기다리는 동안은 AI마다 한 줄씩(캐릭터, 도는 글자, 「생각하는 중…」→「답변 완료」)만 보이고, 모두 끝나면 탭과 종합으로 바뀐다.
+   - 회의 대화(ctx.live): Taloric(Haiku)이 먼저 일반 대화처럼 답하고, 그 답이 끝나면 단추도 확인도 없이 회의가 시작된다. 회의용 질문은 Haiku 가 사용자의 말과 앞 대화를 보고 알아서 만들며, 실패하면 사용자가 쓴 말 그대로 보낸다.
+     기다리는 동안은 AI마다 한 줄(캐릭터, 도는 글자, 「생각하는 중…」→「답변 완료」)만 보이고, 모두 끝나면 탭과 종합으로 바뀐다. 결과는 일반 답변과 같은 글자 크기와 폭이다.
    순수 함수는 Node 에서도 돈다(test/panel.test.js). */
 (function (root) {
   'use strict';
@@ -151,7 +151,7 @@
     var found = ctx.found && ctx.found.results ? ctx.found : { results: [], block: '' };   // 없어도 된다
     var qUse = ctx.q, ac = typeof AbortController !== 'undefined' ? new AbortController() : null, seats = [], by = {}, finished = false, synthStarted = false, startedAt = Date.now(), serverDone = false, failed = false, stopped = false, timer = null;
     function seat(id, label, extra) { if (!by[id]) { by[id] = { id: id, label: label || SEAT_NAMES[id] || id, state: 'wait', text: '', notice: '' }; seats.push(by[id]); } if (extra) for (var k in extra) by[id][k] = extra[k]; return by[id]; }
-    seat('haiku', 'Haiku', ctx.live ? { state: 'wait' } : { state: 'ok', text: clean(ctx.answer) });   // 회의 화면에서는 Haiku 도 아직 답하는 중이다
+    seat('haiku', 'Haiku', ctx.live && !String(ctx.answer || '').trim() ? { state: 'wait' } : { state: 'ok', text: clean(ctx.answer) });   // 회의 화면에서는 Haiku 도 아직 답하는 중이다
     var synth = null, synthState = 'wait', selected = 'sum';
     var tabsEl = el('div', 'panel-tabs'), paneEl = el('div', 'panel-pane'), headEl = el('p', 'panel-head'), statusEl = el('div', 'panel-sts');
     tabsEl.setAttribute('role', 'tablist'); paneEl.setAttribute('role', 'tabpanel'); paneEl.setAttribute('aria-live', 'polite');
