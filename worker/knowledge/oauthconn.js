@@ -134,8 +134,9 @@ export async function oauthNav(req, env, d) {
       token = j ? def.pick(j, app) : '';
       if (!token) return go('err_code');
     }
-    const info = await PROVIDERS[st.s].check(token, env, { oauth: true });
-    if (!info || typeof info !== 'object') return go('err_code');
+    let info = null;
+    try { info = await PROVIDERS[st.s].check(token, env, { oauth: true }); } catch (e) { info = null; }
+    if (!info || typeof info !== 'object') return go('err_check');   // 토큰은 받았지만 그 서비스가 계정 확인을 거절했다(권한 범위가 모자라는 경우 등)
     const exp = Date.now() + 600000, label = str(info.label, 80), meta = info.meta && typeof info.meta === 'object' ? info.meta : {};
     return go(await encrypt(env, JSON.stringify({ u: st.u, s: st.s, h: st.h, t: token, l: label, m: meta, e: exp })));
   } catch (e) { return go('err_fail'); }
