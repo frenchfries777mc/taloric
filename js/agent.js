@@ -311,7 +311,7 @@
     if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('coach') && CO.wants(String(last.text || ''))) {
       var cres = await CO.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
-      if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
+      if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', extra: cres.extra || null, q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
     }
     // GitHub: "로그인 고쳐서 PR 열어 줘", "14번 합쳐 줘", "저장소 만들어 줘"는 Worker 의 /github/* 로 한다(js/github.js). 쓰는 일은 확인 카드를 눌러야만 한다. 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var GH = window.TaloricGitHub;
