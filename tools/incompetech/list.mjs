@@ -68,6 +68,7 @@ async function main() {
   fs.writeFileSync(dbg + '/responses.txt', seen.join('\n'));
   fs.writeFileSync(dbg + '/page.txt', (await page.evaluate(() => document.body.innerText)).slice(0, 5000));
   let tracks = [], how = '';
+  jsons.forEach((j, i) => fs.writeFileSync(dbg + '/source-' + i + '.json', JSON.stringify(j.body).slice(0, 400000)));
   for (const j of jsons) { const t = findTracks(j.body); if (t.length > tracks.length) { tracks = t; how = 'json ' + j.u; } }
   if (!tracks.length) {
     const rows = await page.evaluate(() => [...document.querySelectorAll('tr, li')].map((r) => ({ cells: [...r.querySelectorAll('td, th, a, span')].filter((e) => !e.querySelector('td, th, a, span')).map((e) => e.textContent), href: (r.querySelector('a[href]') || {}).href || '' })));
