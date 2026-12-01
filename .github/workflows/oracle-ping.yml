@@ -1,0 +1,24 @@
+name: oracle-ping
+# Oracle 서고가 켜져 있고 GitHub 시크릿(ORACLE_URL, ORACLE_WRITE_TOKEN)이 맞는지 본다. 읽기만 하고 아무것도 바꾸지 않는다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 확인
+        env:
+          ORACLE_URL: ${{ secrets.ORACLE_URL }}
+          ORACLE_WRITE_TOKEN: ${{ secrets.ORACLE_WRITE_TOKEN }}
+        run: |
+          [ -n "$ORACLE_URL" ] || { echo "::error::ORACLE_URL 시크릿이 없어요"; exit 1; }
+          [ -n "$ORACLE_WRITE_TOKEN" ] || { echo "::error::ORACLE_WRITE_TOKEN 시크릿이 없어요"; exit 1; }
+          echo "health: $(curl -fsS "$ORACLE_URL/health")"
+          code=$(curl -s -o /tmp/size -w '%{http_code}' -X POST "$ORACLE_URL/w/size" -H "authorization: Bearer $ORACLE_WRITE_TOKEN" -d '{}')
+          echo "넣기 전용 길: HTTP $code"
+          [ "$code" = 200 ] && echo "Oracle DB 크기: $(( $(cat /tmp/size) / 1048576 ))MB" || { echo "::error::넣기 토큰이 서버 값과 달라요(setup.sh 를 다시 실행했는지 확인)"; exit 1; }
