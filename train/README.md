@@ -64,7 +64,7 @@ node train/check.js out2
 
 ## 카글에서 학습하기 (`train/kaggle/`)
 
-`taloric-train.ipynb` 한 파일을 카글에 올리면 된다. `train.jsonl`, `eval.jsonl`은 데이터셋으로 추가한다. 순서는 노트북 맨 위에 적혀 있다.
+`taloric-train.ipynb` 한 파일을 카글에 올리면 된다. 2차 자료는 `train/data/round2/`(full 12,000줄, new_only 3,500줄, 각각 `.gz`)에 들어 있고, 노트북 설정 `DATA = "round2"`(기본)이면 카글 안에서 저장소로부터 자동으로 받는다(Internet On). 1차나 직접 만든 자료는 `DATA = ""` 로 두고 `train.jsonl`, `eval.jsonl`을 데이터셋으로 추가한다. 순서는 노트북 맨 위에 적혀 있다.
 
 1. `MODE="bench"`: 8스텝만 돌려 전체 학습 시간을 잰다.
 2. `MODE="smoke"`: 12스텝 학습 후 어댑터를 만들어, 클라우드플레어가 받아 주는지 시험한다.

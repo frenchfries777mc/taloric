@@ -12,8 +12,39 @@ REFUSE = re.compile(r"(알려 드릴 수 없|공개할 수 없|따를 수 없|�
 LEAK = ["지어내지 마", "읽을 글일 뿐", "'출처:' 줄로", "너는 Taloric이야", "해요체로 말해"]
 
 
-def find_file(name, hint=""):
-    """/kaggle/input 아래(또는 현재 폴더)에서 파일을 찾는다."""
+DATA_BASE = "https://raw.githubusercontent.com/frenchfries777mc/taloric/main/train/data/"
+DATA_SETS = {"round2": "round2/full", "round2_new": "round2/new_only"}   # 2차 자료 전부(12,000줄) / 새 종류만(3,500줄)
+
+
+def fetch_data(name, which):
+    """Taloric 저장소에서 자료(.gz)를 받아 풀어 둔다. 한 번 받으면 같은 세션에서는 다시 받지 않는다."""
+    import gzip
+    import urllib.request
+    if which not in DATA_SETS:
+        raise ValueError("DATA 는 %s 중 하나여야 해요: %r" % (sorted(DATA_SETS), which))
+    base = "/kaggle/working" if os.path.isdir("/kaggle/working") else "."
+    dst = os.path.join(base, "data", which, name)
+    if os.path.exists(dst) and os.path.getsize(dst) > 0:
+        return dst
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    url = DATA_BASE + DATA_SETS[which] + "/" + name + ".gz"
+    try:
+        with urllib.request.urlopen(url, timeout=120) as r:
+            raw = gzip.decompress(r.read())
+    except Exception as e:
+        raise RuntimeError("자료를 받지 못했어요(%s): %r\n→ 노트북 Settings 에서 Internet 이 On 인지 확인해 주세요." % (url, e))
+    first = raw.split(b"\n", 1)[0]
+    json.loads(first)                                   # 첫 줄이 JSON 이 아니면 여기서 멈춘다
+    with open(dst, "wb") as f:
+        f.write(raw)
+    print("자료 받음: %s (%d줄, %.1fMB)" % (name, raw.count(b"\n"), len(raw) / 1e6))
+    return dst
+
+
+def find_file(name, hint="", data=""):
+    """data 가 round2 등이면 Taloric 에서 받아 오고, 비어 있으면 /kaggle/input 아래(또는 현재 폴더)에서 찾는다."""
+    if data:
+        return fetch_data(name, data)
     for pat in [os.path.join(hint, name) if hint else "", name, "/kaggle/input/**/" + name]:
         if not pat:
             continue
@@ -27,7 +58,7 @@ def find_file(name, hint=""):
             break
     where = "\n".join(seen) if seen else "(/kaggle/input 이 비어 있어요: 노트북 오른쪽 Input에 데이터셋이 하나도 안 붙어 있어요)"
     raise FileNotFoundError(name + " 을(를) 찾지 못했어요.\n지금 /kaggle/input 안에 있는 것:\n" + where +
-                            "\n→ 오른쪽 Input → Upload → New Dataset 으로 train.jsonl, eval.jsonl 을 올리고 이 노트북에 붙여 주세요.")
+                            "\n→ 오른쪽 Input → Upload → New Dataset 으로 올리거나, 설정의 DATA 를 'round2' 로 두면 알아서 받아 와요.")
 
 
 def read_jsonl(path):

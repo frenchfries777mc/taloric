@@ -25,7 +25,7 @@ md("""
 
 **준비 (한 번만)**
 1. 오른쪽 **Settings**: Accelerator는 **GPU T4 x2**, Internet **On**.
-2. **Input → Upload → New Dataset**: `train.jsonl`, `eval.jsonl` 두 파일을 올린다. 파일은 `train/out/`(또는 프로젝트 파일 `taloric-train/`)에 있다.
+2. 자료는 올릴 필요가 없다. 아래 `DATA = "round2"` 이면 노트북이 Taloric 저장소에서 2차 학습자료를 알아서 받아 온다(Internet On 필요). 직접 올린 데이터셋을 쓰려면 `DATA = ""` 로 두고 Input에 붙인다.
 3. **Add-ons → Secrets**에서 `HF_TOKEN`을 이 노트북에 **연결(Attach)** 한다. 이미 등록돼 있어도 노트북마다 연결해야 읽힌다. 기본 모델은 로그인 없이 받을 수 있는 `unsloth` 복사본이라 없어도 돌아가지만, 있으면 받는 속도 제한이 덜하다. 토큰 값은 화면에 출력하지 않는다.
 
 **순서** — 아래 `MODE`를 바꿔 가며 위에서 아래로 돌린다. 한 번에 한 모드만.
@@ -41,6 +41,7 @@ md("""
 
 code("""
 # ---- 설정 ----
+DATA = "round2"           # "round2" = 2차 자료 12,000줄(자동으로 받아 옴) / "round2_new" = 새 종류 3,500줄만 / "" = Input에 붙인 데이터셋 사용
 MODE = "smoke"            # "bench"(했음) → "smoke" → "full"
 N_GPU = 1                 # smoke는 1. full은 2로 바꾼다(T4 x2일 때). 2장이면 약 2배 빠르고 한도는 시간 기준이라 절반만 쓴다
 MODEL = "unsloth/Llama-3.2-11B-Vision-Instruct"
@@ -65,7 +66,7 @@ except Exception:
     print("HF_TOKEN: 연결 안 됨 (Add-ons → Secrets에서 Attach). 없어도 기본 모델은 받을 수 있어요.")
 json.dump({"mode": MODE, "model": MODEL, "epochs": EPOCHS, "eff_batch": EFF_BATCH, "lr": LR, "rank": RANK, "alpha": ALPHA,
            "max_len": MAX_LEN, "time_budget_h": TIME_BUDGET_H, "n_eval": N_EVAL, "compare_base": COMPARE_BASE,
-           "resume_from": RESUME_FROM}, open("config.json", "w"))
+           "resume_from": RESUME_FROM, "data": DATA}, open("config.json", "w"))
 print("GPU", torch.cuda.device_count(), "장:", [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])
 """)
 
