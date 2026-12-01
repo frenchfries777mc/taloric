@@ -194,7 +194,7 @@
 
   // =========================== 입력창: / 목록과 고른 스킬 칩 ===========================
   var menu = null, items = [], sel = 0;
-  function usableNow() { return S.all().filter(function (s) { return s.enabled && s.body; }); }   // 고르는 목록에는 내가 만든 스킬만(기본 5개는 내장 기능)
+  function usableNow() { return S.usable(); }
   function closeMenu() { if (menu) { menu.remove(); menu = null; } items = []; if (input) input.removeAttribute('aria-expanded'); }
   function slashQuery() {
     if (!input) return null;
