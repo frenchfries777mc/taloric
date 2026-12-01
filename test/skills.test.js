@@ -8,7 +8,6 @@ let signed = false, fake = makeDb();
 let nick = '';
 globalThis.TaloricAuth = { state: () => ({ signedIn: signed, name: nick }), client: async () => fake.client };
 const S = require('../js/skills.js');
-S.setUserSkills(true);   // 화면에서는 뺐지만 내 스킬 기능 자체는 그대로 시험한다
 const AV = 'data:image/png;base64,iVBORw0KGgo=';
 
 (async () => {
