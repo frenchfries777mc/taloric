@@ -2,12 +2,12 @@
 // 쓰는 법: node tools/incompetech/list.mjs [--out data/incompetech.json] [--debug debug]   (Playwright 필요. 워크플로 incompetech-list 가 돌린다)
 // 방법: full_list.html 을 브라우저로 한 번 열어(robots.txt 가 허용하는 곳, 요청 한 번) 페이지가 불러오는 곡 데이터를 읽는다. 곡 파일(mp3)은 받지 않는다.
 //   1) 페이지가 받은 JSON 에서 곡 배열을 찾고, 2) 없으면 화면에 그려진 표·목록 줄에서 읽는다.
-// 곡 한 줄: [제목, 장르, 분위기, 초, ISRC]. 제목이 없거나 ISRC 모양이 아닌 줄은 ISRC 를 비워 둔다(링크는 목록 페이지로 간다).
+// 곡 한 줄: [제목, 악기, 분위기, 초, ISRC]  (페이지의 장르는 숫자 번호뿐이라 넣지 않는다. 실제 모양은 pieces.json: title, length 00:05:07, instruments, feel, isrc). 제목이 없거나 ISRC 모양이 아닌 줄은 ISRC 를 비워 둔다(링크는 목록 페이지로 간다).
 import fs from 'node:fs';
 
 const PAGE = 'https://incompetech.com/music/royalty-free/full_list.html';
 const UA = 'Taloric/1.0 (https://taloric.frenchfries777.com; one-time track list)';
-const KEY = { title: /^(title|name|track|track_?name|song)$/i, genre: /^(genre|category|genres)$/i, feel: /^(feel|mood|feels|moods|tags?|feeling)$/i, len: /^(length|duration|time|seconds|len|runtime)$/i, isrc: /^(isrc|id|code)$/i };
+const KEY = { title: /^(title|name|track|track_?name|song)$/i, inst: /^(instruments?)$/i, feel: /^(feel|mood|feels|moods|tags?|feeling)$/i, len: /^(length|duration|time|seconds|len|runtime)$/i, isrc: /^(isrc|id|code)$/i };
 
 const str = (v) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v)).replace(/\s+/g, ' ').trim();
 export function seconds(v) {
@@ -22,7 +22,7 @@ export function trackFromObject(o) {
   const pick = (re) => { const k = Object.keys(o).find((x) => re.test(x)); return k ? o[k] : ''; };
   const title = str(pick(KEY.title)); if (!title) return null;
   const isrc = str(pick(KEY.isrc)).toUpperCase();
-  return [title.slice(0, 100), str(pick(KEY.genre)).slice(0, 40), str(pick(KEY.feel)).slice(0, 80), seconds(pick(KEY.len)), /^[A-Z0-9]{8,14}$/.test(isrc) ? isrc : ''];
+  return [title.slice(0, 100), str(pick(KEY.inst)).slice(0, 60), str(pick(KEY.feel)).slice(0, 80), seconds(pick(KEY.len)), /^[A-Z0-9]{8,14}$/.test(isrc) ? isrc : ''];
 }
 // JSON 어디에 있든 「제목이 있는 객체 50개 이상」 배열을 찾는다(가장 긴 것)
 export function findTracks(json) {

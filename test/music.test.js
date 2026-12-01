@@ -85,8 +85,8 @@ let finished = false;
 async function finish() {
   if (finished) return; finished = true;
   const T = await import('../tools/incompetech/list.mjs');
-  eq([T.seconds('3:20'), T.seconds('1:02:03'), T.seconds(95), T.seconds('x'), T.seconds(99999)], [200, 3723, 95, 0, 0], '길이 읽기');
-  eq(T.trackFromObject({ Title: 'A', Genre: 'Jazz', Feel: ['Happy', 'Fun'], Length: '2:05', ISRC: 'usuan1100001' }), ['A', 'Jazz', 'Happy, Fun', 125, 'USUAN1100001'], '객체 한 개');
+  eq([T.seconds('3:20'), T.seconds('00:05:07'), T.seconds('1:02:03'), T.seconds(95), T.seconds('x'), T.seconds(99999)], [200, 307, 3723, 95, 0, 0], '길이 읽기');
+  eq(T.trackFromObject({ Title: 'A', Instruments: 'Piano, Drums', Genre: '22', Feel: ['Happy', 'Fun'], Length: '2:05', ISRC: 'usuan1100001' }), ['A', 'Piano, Drums', 'Happy, Fun', 125, 'USUAN1100001'], '객체 한 개');
   ok(T.trackFromObject({ x: 1 }) === null, '제목 없으면 건너뜀');
   const many = Array.from({ length: 60 }, (_, i) => ({ title: 'T' + i, genre: 'g', length: 100 + i }));
   eq(T.findTracks({ a: { b: [{ foo: 1 }] }, data: { tracks: many } }).length, 60, '깊은 곳의 곡 배열 찾기');
