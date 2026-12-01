@@ -12,7 +12,7 @@ const recent = new Map();
 async function nt(token, method, path, body) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), NOTION_LIMITS.timeoutMs);
   try {
-    const r = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + token, 'notion-version': VERSION, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, redirect: 'error' });
+    const r = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + token, 'notion-version': VERSION, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, redirect: 'manual' });
     const j = await r.json().catch(() => null);
     return { s: r.status, j };
   } catch (e) { return { s: 0, j: null }; } finally { clearTimeout(timer); }
