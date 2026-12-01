@@ -1,0 +1,14 @@
+200 text/html https://incompetech.com/music/royalty-free/full_list.html
+200 text/css https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@700&family=Droid+Sans:wght@400;700&display=swap
+200 text/css https://incompetech.com/2025css/base.css
+200 text/css https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Roboto+Condensed:wght@400;700&display=swap
+200 text/css https://incompetech.com/2025css/layout.css
+200 text/css https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@400&display=swap
+200 text/css https://incompetech.com/2025css/components.css
+200 text/css https://incompetech.com/2025css/graphpaper.css
+200 font/ttf https://fonts.gstatic.com/s/robotocondensed/v31/ieVo2ZhZI2eCN5jzbjEETS9weq8-_d6T_POl0fRJeyWyovBJ.ttf
+200 font/ttf https://fonts.gstatic.com/s/robotocondensed/v31/ieVo2ZhZI2eCN5jzbjEETS9weq8-_d6T_POl0fRJeyVVpfBJ.ttf
+200 font/ttf https://fonts.gstatic.com/s/roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWubEbWmT.ttf
+200 font/ttf https://fonts.gstatic.com/s/ptsansnarrow/v19/BngSUXNadjH0qYEzV7ab-oWlsbg95DiC.ttf
+200 application/json https://incompetech.com/music/royalty-free/pieces.json
+200 font/ttf https://fonts.gstatic.com/s/roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWub2bWmT.ttf
