@@ -284,6 +284,13 @@
       if (ctx.cancelled) throw agentError('stop');
       if (dres && dres.lead) { ui.stream(dres.lead); ui.delegate({ card: dres.card || null, action: dres.action || '', q: String(last.text) }); ui.endBubble(); return { text: dres.lead, steps: 1 }; }
     }
+    // Supabase SQL · Cloudflare: "어제 가입한 사람 몇 명이야 (Supabase)", "이 코드를 my-worker 에 올려 줘", "blog.example.com 을 연결해 줘"는 Worker 의 /connections/* 로 한다(js/ops.js). 읽기는 바로, 쓰는 일은 확인 카드를 눌러야만 한다. 카드는 프롬프트 대행과 같은 길(ui.delegate)로 붙이고 같이 AI 회의·기억·공유·서버 동기화에서 뺀다.
+    var OP = window.TaloricOps;
+    if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && OP.wants(String(last.text || ''))) {
+      var ores = await OP.answer(String(last.text), opts.signal, opts.messages);
+      if (ctx.cancelled) throw agentError('stop');
+      if (ores && ores.lead) { ui.stream(ores.lead); ui.delegate({ card: ores.card || null, action: ores.action || '', q: String(last.text) }); ui.endBubble(); return { text: ores.lead, steps: 1 }; }
+    }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {

@@ -8,7 +8,7 @@
   var doc = root.document;
   var A = function () { return root.TaloricAuth; };
   var $ = function (id) { return doc.getElementById(id); };
-  var adapters = [], serviceInfo = {}, started = false, lastFocus = null, dlgState = null;
+  var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' } }, started = false, lastFocus = null, dlgState = null;
 
   function cfg() { return root.TALORIC_CONFIG || {}; }
   function base() { return String(cfg().knowledgeUrl || '').replace(/\/+$/, ''); }
@@ -162,7 +162,15 @@
       else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     root.addEventListener('storage', function (e) { if (e.key === (root.TaloricAIKey && root.TaloricAIKey.META)) render(); });
-    function paint() { loadServer().then(render); }
+    var hashDone = false;
+    function openHash() {   // 채팅의 「연결」 단추로 왔으면(#supabase, #cloudflare) 줄이 생긴 뒤 토큰 창을 연다. 이미 연결돼 있으면 열지 않는다.
+      var sv = /^#(supabase|cloudflare)$/.exec(String(root.location && root.location.hash || ''));
+      if (!sv || hashDone || !signedIn()) return;
+      var row = adapters.filter(function (x) { return x.id === sv[1]; })[0];
+      if (!row) return;
+      hashDone = true; if (!serverRows[sv[1]]) row.connect({ say: function () {}, refresh: render });
+    }
+    function paint() { return loadServer().then(function () { render(); openHash(); }); }
     paint();
     var a = A(); if (a) { if (a.onChange) a.onChange(paint); if (a.init) a.init(); }
     // 채팅에서 "키 연결" 단추로 왔으면(#claude, #openai, #gemini) 그 키 창을 바로 연다
