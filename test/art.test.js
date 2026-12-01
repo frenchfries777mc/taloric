@@ -53,6 +53,18 @@ const many = A.termsFor({ g: { x: Array.from({ length: 9 }, (_, i) => ({ n: '이
 ok(P(many.map((k) => k.t + '는').join(' '), many).length === A.MAX && A.MAX === 6, '한 답에 최대 6개');
 ok(P('').length === 0 && P('그림이 없는 글이에요').length === 0, '없으면 빈 목록');
 
+// 중심 대상 고르기
+const F = (t, terms) => A.focus(Array.isArray(t) ? t : [t], terms || t1);
+let f = F(['스틱시움의 칸은 독침을 써요.', '칸의 독침은 빠르고 기사는 느려요. 칸이 강해요.']);
+ok(f && f.e.f.endsWith('khan.webp') && f.n === 3 && f.i === 0, '가장 많이 나온 칸이 중심: ' + JSON.stringify(f));
+ok(F('사무라이는 칼을 써요.') && F('사무라이는 칼을 써요.').e.f.endsWith('samurai.webp'), '첫 글 조각에 한 번만 나와도 중심');
+ok(F(['사무라이 이야기예요.', '자세한 내용은 아래에 있어요. 기사단은 따로예요. 사무라이는 칼을 써요.']).n === 2, '여러 번 나오면 중심(기사단은 안 셈)');
+ok(F(['설명이에요.', '그 아래 문단에서 사무라이는 칼을 써요.']) === null, '한 번뿐인데 첫 글 조각 밖이면 없음');
+ok(F('칸, 기사, 사무라이, 빌헬름 텔은 모두 캐릭터예요.') === null, '서로 다른 대상이 4개 이상(목록·비교)이면 없음');
+ok(F('칸과 기사와 사무라이를 비교해요.') === null && F('칸과 기사와 사무라이를 비교해요. 칸이 가장 강해요.').e.f.endsWith('khan.webp'), '비슷하게 나온 대상이 둘 이상이면 없음, 하나가 더 많이 나오면 그것');
+ok(F('그림이 없는 글이에요.') === null && F('') === null, '없으면 null');
+ok(F('가죽 각반을 만들려면 가죽 각반 재료와 가죽이 필요해요.', tb).e.f.endsWith('gajuk-gakban.webp'), '긴 이름이 차지한 자리의 가죽은 세지 않음');
+
 // 그림 표 점검(저장소의 실제 파일)
 const root = path.join(__dirname, '..', 'assets', 'art'), idx = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
 ok(idx.v === 1 && idx.g.seumarena && idx.g.stickseum && idx.g.tumblecrown && idx.g.beaconfall && idx.g.isleport, '표에 게임 5개');
