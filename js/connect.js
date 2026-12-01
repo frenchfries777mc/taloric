@@ -8,7 +8,7 @@
   var doc = root.document;
   var A = function () { return root.TaloricAuth; };
   var $ = function (id) { return doc.getElementById(id); };
-  var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' }, huggingface: { name: 'Hugging Face', order: 23, tokenUrl: 'https://huggingface.co/settings/tokens/new?tokenType=fineGrained' }, notion: { name: 'Notion', order: 24, tokenUrl: 'https://www.notion.so/profile/integrations' }, kaggle: { name: 'Kaggle', order: 25, tokenUrl: 'https://www.kaggle.com/settings', keyLabel: '사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)' } }, started = false, lastFocus = null, dlgState = null;
+  var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' }, huggingface: { name: 'Hugging Face', order: 23, tokenUrl: 'https://huggingface.co/settings/tokens/new?tokenType=fineGrained' }, notion: { name: 'Notion', order: 24, tokenUrl: 'https://www.notion.so/profile/integrations' }, dropbox: { name: 'Dropbox', order: 26, tokenUrl: 'https://www.dropbox.com/developers/apps', keyLabel: '액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)' }, kaggle: { name: 'Kaggle', order: 25, tokenUrl: 'https://www.kaggle.com/settings', keyLabel: '사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)' } }, started = false, lastFocus = null, dlgState = null;
 
   function cfg() { return root.TALORIC_CONFIG || {}; }
   function base() { return String(cfg().knowledgeUrl || '').replace(/\/+$/, ''); }
@@ -164,7 +164,7 @@
     root.addEventListener('storage', function (e) { if (e.key === (root.TaloricAIKey && root.TaloricAIKey.META)) render(); });
     var hashDone = false;
     function openHash() {   // 채팅의 「연결」 단추로 왔으면(#supabase, #cloudflare) 줄이 생긴 뒤 토큰 창을 연다. 이미 연결돼 있으면 열지 않는다.
-      var sv = /^#(supabase|cloudflare|huggingface|notion|kaggle)$/.exec(String(root.location && root.location.hash || ''));
+      var sv = /^#(supabase|cloudflare|huggingface|notion|kaggle|dropbox)$/.exec(String(root.location && root.location.hash || ''));
       if (!sv || hashDone || !signedIn()) return;
       var row = adapters.filter(function (x) { return x.id === sv[1]; })[0];
       if (!row) return;
