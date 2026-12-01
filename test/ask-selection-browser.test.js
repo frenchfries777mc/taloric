@@ -23,7 +23,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ctx.on('page', (p) => { p.on('pageerror', (e) => errors.push(String(e))); });
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', (route) => {
     searches.push(JSON.parse(route.request().postData() || '{}'));
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ results: [{ title: '스틱시움 시작하기', url: 'https://frenchfries777.com/wiki/#stickseum/getting-started', text: '조작 방법', score: 0.9 }], top: 0.9, min: 0.79 }) });
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ results: [{ title: '스틱시움 시작하기', url: 'https://ko.wikipedia.org/wiki/Stickseum_start', text: '조작 방법', score: 0.9 }], top: 0.9, min: 0.79 }) });
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     agents.push(JSON.parse(route.request().postData() || '{}'));

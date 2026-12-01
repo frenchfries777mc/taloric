@@ -48,6 +48,7 @@
 
   // 답 아래에 보여 줄 출처: 같은 글(주소나 제목이 같은 것)은 한 번만, 허용된 주소만(이 사이트, 한국어 위키백과),
   // 1등과 점수 차가 SCORE_GAP 보다 큰 약한 결과는 빼고, 최대 3개. 점수가 없는 결과는 점수로 거르지 않는다.
+  var BUILTIN = { site: 1, game: 1, tool: 1, help: 1 };
   function sources(results) {
     var seen = {}, seenTitle = {}, out = [], list = (results || []).filter(function (r) { return r && typeof r === 'object'; }), top = -1;
     list.forEach(function (r) { if (typeof r.score === 'number' && r.score > top) top = r.score; });
@@ -56,7 +57,9 @@
       if (!url || seen[url] || (tk && seenTitle[tk]) || out.length >= MAX_SOURCES) return;
       if (typeof r.score === 'number' && top >= 0 && r.score < top - SCORE_GAP) return;
       seen[url] = 1; if (tk) seenTitle[tk] = 1;
-      var o = { title: attr(r.title) || url, url: url, kind: kindOf(r, url) }, lic = safeLicense(r.license);
+      var kind = kindOf(r, url);
+      if (BUILTIN[kind]) return;   // 사용 안내, 이 사이트(frenchfries777.com), 게임 공략은 내장 자료라서 출처로 안 보인다
+      var o = { title: attr(r.title) || url, url: url, kind: kind }, lic = safeLicense(r.license);
       if (lic) o.license = lic;
       out.push(o);
     });
