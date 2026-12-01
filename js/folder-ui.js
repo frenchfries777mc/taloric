@@ -215,7 +215,7 @@
           } else node.firstChild.setAttribute('data-label', window.TaloricKnowledge && TaloricKnowledge.enabled() ? '위키에서 찾는 중…' : '생각하는 중…');
           if (c.meeting && !meet && window.TaloricPanel && !(window.TaloricCoach && TaloricCoach.wants(lastQuestion(c))) && !(window.TaloricGitHub && TaloricGitHub.wants(lastQuestion(c))) && !(window.TaloricFF777 && TaloricFF777.wants(lastQuestion(c))) && !(window.TaloricDelegate && TaloricDelegate.wants(lastQuestion(c)))) {   // 내 기록 코치, GitHub, FF777, 프롬프트 대행 질문은 회의를 열지 않는다
             var host = document.createElement('div'); host.className = 'msg bot panel-host'; App.thread.appendChild(host);
-            if (TaloricPanel.attach(host, { q: lastQuestion(c), live: true })) meet = host; else host.remove();
+            if (TaloricPanel.attach(host, { q: lastQuestion(c), live: true, history: c.messages.slice(0, -1).filter(function (m) { return m && (m.role === 'user' || m.role === 'bot') && m.text; }) })) meet = host; else host.remove();
           }
           App.scrollDown();
         }
