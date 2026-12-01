@@ -129,6 +129,8 @@ jobs:
           node worker/knowledge/weatherconn.test.mjs
           node test/weather.test.js
           node test/translate.test.js
+          node worker/knowledge/googleconn.test.mjs
+          node test/google.test.js
           node test/hf.test.js
           node test/aikey.test.js
           node test/connections-page.test.js
