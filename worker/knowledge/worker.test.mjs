@@ -1,5 +1,6 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
+import { liveIntent, parseNotes, keywords, pickNotes, liveNotes } from './live.js';
 import w, { originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat, cleanOracleRows } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -252,6 +253,36 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   await call({ q: '민법 제4조', k: 3 }, { ip: '8.8.8.4', e: { ...e2, ORACLE_TOKEN: '' } });
   await call({ q: '민법 제5조', k: 3 }, { ip: '8.8.8.5', e: { ...e2, ORACLE_URL: 'http://oracle.test' } });
   ok(oracleCalls.length === 0, '토큰이 없거나 https 가 아니면 부르지 않는다');
+  globalThis.fetch = real;
+}
+
+// 실시간 패치노트: 질문하는 순간 사이트 파일을 읽어 맨 앞에 붙이고, 못 읽으면 평소 검색만 쓴다.
+{
+  ok(liveIntent('스틱시움 최근 패치노트 알려줘') && liveIntent('what changed in the latest update') && liveIntent('크라운 엔보이 너프됐어?') && !liveIntent('스틱시움 공략') && !liveIntent(''), '패치노트 질문 감지');
+  const raw = { notes: [{ date: '2026-11-28', build: 'b12', title: '밸런스', items: ['검사 체력 -5', '마법사 스킬 쿨 +1'] }, { date: '2026-11-30', title: '신규', items: ['새 모드', 7, '  '] }, { date: '2026-10-01', title: '옛날 너프', items: ['도적 피해 감소'] }, null, { title: '' }] };
+  const ns = parseNotes(raw);
+  ok(ns.length === 3 && ns[0].date === '2026-11-30' && ns[0].items.length === 2 && ns[1].build === 'b12', '정리: 날짜 내림차순, 숫자·빈 줄 제거, 잘못된 항목 버림');
+  ok(parseNotes(null).length === 0 && parseNotes({ notes: 'x' }).length === 0 && parseNotes([{ date: 'd', title: 't' }]).length === 1, '모양이 틀리면 빈 목록');
+  const many = parseNotes({ notes: Array.from({ length: 9 }, (_, i) => ({ date: '2026-11-' + String(20 + i).padStart(2, '0'), title: i === 0 ? '도적 너프' : 't' + i, items: ['x'] })) });
+  ok(pickNotes(many, []).length === 4 && pickNotes(many, ['도적']).some((n) => n.title === '도적 너프'), '최근 4개 + 낱말이 든 옛 글');
+  ok(keywords('스틱시움 도적 너프 알려줘', [{ re: /스틱\s?시움/i }]).join() === '도적', '질문에서 찾을 낱말');
+  const real = globalThis.fetch;
+  let urls = [], mode = 'ok';
+  const fake = async (u) => { urls.push(String(u)); if (mode === 'down') throw new Error('down'); if (mode === 'bad') return new Response('x', { status: 500 }); return new Response(JSON.stringify(String(u).includes('stickseum') ? raw : { notes: [{ date: '2026-12-01', title: '허브 개편', items: ['메뉴 변경'] }] }), { status: 200 }); };
+  const named = await liveNotes({}, '스틱시움 패치노트 뭐 바뀌었어?', fake);
+  ok(named.length === 1 && named[0].id === 'live/patchnotes/stickseum' && named[0].url === 'https://frenchfries777.com/patchnotes/#stickseum' && named[0].text.includes('신규') && named[0].score === 1 && urls.length === 1 && urls[0] === 'https://frenchfries777.com/games/stickseum/patchnotes.json', '게임을 말하면 그 게임 파일만 읽는다: ' + JSON.stringify(named).slice(0, 160));
+  urls = [];
+  const any = await liveNotes({}, '최근 업데이트 알려줘', fake);
+  ok(any.length === 1 && any[0].id === 'live/patchnotes/all' && urls.length === 8, '게임을 안 밝히면 모든 게임의 최근 것을 한 항목으로');
+  ok((await liveNotes({ LIVE_MODE: 'off' }, '스틱시움 패치노트', fake)).length === 0 && (await liveNotes({}, '스틱시움 공략', fake)).length === 0, '끄면, 패치노트 질문이 아니면 읽지 않는다');
+  mode = 'down'; ok((await liveNotes({}, '스틱시움 패치노트', fake)).length === 0, '못 읽으면 빈 결과');
+  mode = 'bad'; ok((await liveNotes({}, '스틱시움 패치노트', fake)).length === 0, '오류 응답도 빈 결과');
+  // /search 통합: 맨 앞에 붙고, 일반 검색 결과는 그대로 뒤에 온다
+  mode = 'ok'; urls = [];
+  globalThis.fetch = async (u, init) => (String(u).startsWith('https://frenchfries777.com/') ? fake(u) : real(u, init));
+  dbRows = [row('wiki/stickseum/x', 0.9)]; aiOut = { data: [vec] };
+  const sr = await call({ q: '스틱시움 패치노트', k: 3 }, { ip: '9.9.9.1' });
+  ok(sr.s === 200 && sr.j.results[0].id === 'live/patchnotes/stickseum' && sr.j.results.some((x) => x.id === 'wiki/stickseum/x'), '/search 맨 앞에 실시간 패치노트: ' + JSON.stringify(sr.j.results.map((x) => x.id)));
   globalThis.fetch = real;
 }
 
