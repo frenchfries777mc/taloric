@@ -60,7 +60,7 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
 
   // ---- 누르기 흐름 ----
   let saves = 0; const ctx = { question: () => '스틱시움 보스 공략', save: () => { saves++; } };
-  const h = host(), box = F.render(h, msg, ctx), up = box.children[1], dn = box.children[2], why = box.find('fb-why');
+  const h = host(), box = F.render(h, msg, ctx), up = box.children[0], dn = box.children[1], why = box.find('fb-why');
   ok(up.attrs['aria-pressed'] === 'false' && why.hidden === true, '처음엔 아무것도 안 눌렸고 이유 칸은 숨김');
   calls = []; up.onclick(); await settle();
   let sent = JSON.parse(calls[0].init.body);
@@ -69,12 +69,7 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
   calls = []; up.onclick(); await settle();
   ok(calls[0].init.method === 'DELETE' && calls[0].url === 'https://k.test/feedback/ans-1234' && msg.fb.vote === 0 && up.attrs['aria-pressed'] === 'false' && box.find('fb-note').textContent === '취소했어요', '같은 표를 다시 누르면 취소');
   calls = []; dn.onclick(); await settle();
-  ok(JSON.parse(calls[0].init.body).vote === -1 && msg.fb.vote === -1 && why.hidden === false && why.findAll('fb-chip').length === 5, '👎: 이유 칩 5개가 나온다');
-  calls = []; why.findAll('fb-chip')[2].onclick(); await settle();
-  sent = JSON.parse(calls[0].init.body);
-  ok(sent.vote === -1 && sent.reason === 'long' && msg.fb.reason === 'long' && why.findAll('fb-chip')[2].attrs['aria-pressed'] === 'true', '이유 칩: 너무 김');
-  calls = []; why.findAll('fb-chip')[2].onclick(); await settle();
-  ok(JSON.parse(calls[0].init.body).reason === undefined && msg.fb.reason === null && msg.fb.vote === -1, '같은 칩을 다시 누르면 이유만 지운다');
+  ok(JSON.parse(calls[0].init.body).vote === -1 && msg.fb.vote === -1 && why.hidden === true && why.findAll('fb-chip').length === 0, '👎: 이유 칩은 없다(👍/👎 두 개만)');
   calls = []; up.onclick(); await settle();
   ok(JSON.parse(calls[0].init.body).vote === 1 && msg.fb.vote === 1 && why.hidden === true && msg.fb.reason === null, '👍 로 바꾸면 이유 칸이 닫힌다');
 
