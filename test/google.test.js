@@ -1,0 +1,12 @@
+'use strict';
+// 실행: node test/google.test.js   (바깥에 접속하지 않는다) Google 말 알아보기(js/google.js)
+const assert = require('assert');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
+require('../js/ops.js'); const G = require('../js/google.js'), Ops = globalThis.TaloricOps;
+const yes = ['지메일에서 어제 온 메일 요약해 줘', 'Gmail 안 읽은 메일 보여 줘', '받은 메일 검색해 줘 회의', '메일함에서 홍길동 메일 찾아 줘', '드라이브에서 기획서 찾아 줘', '구글 드라이브에 뭐 있어?', '내 드라이브에서 발표 자료 찾아줘', '구글 문서 읽어 줘 https://docs.google.com/document/d/' + 'a'.repeat(30) + '/edit', '스프레드시트 읽어 줘', '구글 시트에 「사과, 3」 한 줄 추가해 줘', 'https://docs.google.com/spreadsheets/d/' + 'b'.repeat(30) + '/edit 내용 알려 줘', '구글 독스에 오늘 한 일 덧붙여 줘 「운동」'];
+yes.forEach((q) => ok(G.classify(q) && G.classify(q).kind === 'google', '후보: ' + q));
+const no = ['메일 보내 줘', '지메일로 답장 써서 보내 줘', '받은 메일 삭제해 줘', '지메일 스팸 라벨 달아 줘', '지메일 api 키 발급 방법', '드라이브 요금이 어떻게 돼', '구글 시트가 뭐야', '안녕', '오늘 날씨', '이메일 주소 형식 알려 줘', '드라이브 파일 공유해 줘', '시트 지워 줘'];
+no.forEach((q) => ok(G.classify(q) === null, '무시: ' + q));
+ok(G.idFromUrl('x https://docs.google.com/document/d/' + 'a'.repeat(30) + '/edit') === 'a'.repeat(30) && G.idFromUrl('https://drive.google.com/file/d/' + 'c'.repeat(25) + '/view') === 'c'.repeat(25) && G.idFromUrl('https://evil.test/d/' + 'a'.repeat(30)) === '', '주소에서 id');
+ok(Ops.classify('지메일 메일 요약해 줘').svc === 'google', 'ops 에 서비스로 등록돼 있다');
+console.log('google.test: ' + n + ' ok');
