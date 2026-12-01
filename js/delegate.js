@@ -131,7 +131,7 @@
   }
   // 답 아래 단추 하나: action 은 'connect:<서비스>'. 새 탭에서 연결하고 오면 같은 질문을 다시 보낸다.
   function attachAction(node, action, again) {
-    if (/^connect:(supabase|cloudflare)$/.test(String(action || '')) && root.TaloricOps) return root.TaloricOps.attachAction(node, action, again);
+    if (/^connect:(?!claude$|openai$|gemini$)[a-z]+$/.test(String(action || '')) && root.TaloricOps) return root.TaloricOps.attachAction(node, action, again);
     var m = /^connect:(claude|openai|gemini)$/.exec(String(action || '')), Kk = K();
     if (!node || !m || !Kk || node.querySelector(':scope > .coach-act')) return null;
     var p = Kk.provider(m[1]), row = el('div', 'coach-act'), btn = mkBtn(p.name + ' 키 연결'), note = el('span', 'coach-wait'); note.hidden = true;

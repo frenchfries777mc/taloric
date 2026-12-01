@@ -525,7 +525,7 @@
     // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
-    var useSkill = !!(window.TaloricSkills && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 질문과 딱 맞으면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
+    var useSkill = !!(window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(text)) && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 질문과 딱 맞으면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
     var go = function () {
       if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
