@@ -88,7 +88,7 @@ async function start(env, d, uid, b, req) {
 // ---------------- 2. 서비스가 돌려보내는 곳(브라우저 이동: origin 이 없어 서명된 state 로 확인한다) ----------------
 async function post(url, init) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);
-  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'error' }); return { s: r.status, t: await r.text().catch(() => '') }; }
+  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'manual' }); return { s: r.status, t: await r.text().catch(() => '') }; }
   catch (e) { return { s: 0, t: '', n: String((e && e.name) || '').slice(0, 20) }; } finally { clearTimeout(timer); }
 }
 async function exchange(def, app, code, cb) {
