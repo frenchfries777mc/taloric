@@ -57,4 +57,13 @@ const long = I.check('가'.repeat(150) + ' 파일을 고쳐줘', F);
 ok(long.quote.length <= 70 && long.quote.endsWith('…'), '따온 글은 70자까지');
 ok(I.quoteOf('\n\n  첫 줄  \n둘째 줄') === '첫 줄', '빈 줄은 건너뛴다');
 ok(!/[<>]/.test(I.check('a.txt 파일을 <b>고쳐</b> 줘 제발', F).desc), '설명에는 사용자 글이 안 들어간다');
+
+// 앞 말을 가리키는 짧은 말: 앞 말이 큰 작업이었을 때만 앞 말과 이어서 묻는다
+const PV = 'README.md 파일로 회의 내용을 정리해서 만들어줘';
+const fu = I.check('그거 다시 해 줘', { folder: false, watch: true, prev: PV });
+ok(fu && fu.kind === 'make' && fu.quote === '그거 다시 해 줘' && /앞서 하신 말씀 「README\.md/.test(fu.desc), '앞 말을 이어서 묻는다: ' + JSON.stringify(fu));
+ok(I.check('그거 다시 해 줘', { folder: false, watch: true, prev: '스틱시움은 어떤 게임이야 알려줘' }) === null, '앞 말이 큰 작업이 아니면 묻지 않는다');
+ok(I.check('고마워 잘 했어', { folder: false, watch: true, prev: PV }) === null, '앞 말을 가리키지 않는 짧은 말은 묻지 않는다');
+ok(I.check('그거 다시 해 줘', { folder: false, watch: true }) === null && I.check('그거 다시 해 줘', NF) === null, '앞 말이 없으면 묻지 않는다');
+ok(I.check('그거 다시 해 줘', { folder: false, watch: true, prev: 'https://shop.example.com/item/1 페이지 가격이 5만원 아래로 내려가면 알려줘' }) === null, '감시는 앞 말로 이어 가지 않는다');
 console.log('intent.test.js: ' + n + ' 통과');
