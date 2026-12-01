@@ -50,6 +50,7 @@ jobs:
         run: |
           node worker/knowledge/wiki.test.mjs
           node test/music.test.js
+          node test/links.test.js
           node test/music-browser.test.js
       - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)
         run: node test/actions.test.js
@@ -102,9 +103,11 @@ jobs:
         run: |
           node worker/knowledge/github.test.mjs
           node test/github-browser.test.js
-      - name: 연결 시험 (토큰 암호화 저장, 계획 한 번만, GPT·Gemini 중계, AI 키 보관, 연결 페이지, 프롬프트 대행 카드; 화면 시험은 Playwright 가 있을 때만)
+          node test/github-wants.test.js
+      - name: 연결 시험 (토큰 암호화 저장, 계획 한 번만, GPT·Gemini 중계, Supabase SQL 가르기·카드, Cloudflare 올리기·되돌리기·하위 도메인, AI 키 보관, 연결 페이지, 프롬프트 대행·SQL·Worker 카드; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node worker/knowledge/connections.test.mjs
+          node worker/knowledge/svcops.test.mjs
           node test/aikey.test.js
           node test/connections-page.test.js
       - name: 화면 파일 문법 검사

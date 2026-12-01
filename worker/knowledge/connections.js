@@ -60,16 +60,25 @@ export async function takePlan(env, d, uid, id, expect) {
   if (p.status !== 'new') return { error: 'used' };
   if (Date.parse(p.expires_at) < Date.now()) return { error: 'expired' };
   if ((await planHash(p.payload)) !== p.hash) return { error: 'changed' };
+  if (expect.hash && expect.hash !== p.hash) return { error: 'changed' };   // 카드가 보여 준 지문과 서버가 들고 있는 계획이 같아야 한다
+  if (typeof expect.verify === 'function') { const why = expect.verify(p.payload); if (why) return { error: why }; }   // 서비스별 확인(예: 빨강 카드의 이름 입력). 실행 중으로 바꾸기 전에 본다
   const got = await d.rest(env, 'taloric_plans?id=eq.' + id + '&status=eq.new', { method: 'PATCH', headers: { prefer: 'return=representation' }, body: { status: 'running' } });
   if (!Array.isArray(got) || !got.length) return { error: 'used' };
-  return { payload: p.payload };
+  return { payload: p.payload, hash: p.hash, id: p.id };
+}
+// 끝난 내 계획 하나(되돌리기가 이전 코드를 꺼낼 때)
+export async function loadPlan(env, d, uid, id, expect) {
+  if (!UUIDRE.test(String(id || ''))) return null;
+  const rows = await d.rest(env, 'taloric_plans?select=*&id=eq.' + id + '&user_id=eq.' + uid + '&limit=1');
+  const p = Array.isArray(rows) ? rows[0] : null;
+  return p && p.service === expect.service && p.kind === expect.kind ? p : null;
 }
 export const finishPlan = (env, d, id, ok, result) => d.rest(env, 'taloric_plans?id=eq.' + id, { method: 'PATCH', headers: { prefer: 'return=minimal' }, body: { status: ok ? 'done' : 'failed', result: result || null } });
 // 한 일 기록과 오늘 한 횟수(하루 한도 세기). 대상 이름만 남기고 내용은 남기지 않는다.
 export const logAct = (env, d, uid, service, kind, ref) => d.rest(env, 'taloric_conn_log', { method: 'POST', headers: { prefer: 'return=minimal' }, body: { user_id: uid, service, kind, ref: String(ref || '').slice(0, 120) } });
-export async function countToday(env, d, uid, service) {
+export async function countToday(env, d, uid, service, kind) {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const rows = await d.rest(env, 'taloric_conn_log?select=id&user_id=eq.' + uid + '&service=eq.' + encodeURIComponent(service) + '&created_at=gte.' + encodeURIComponent(since) + '&limit=200');
+  const rows = await d.rest(env, 'taloric_conn_log?select=id&user_id=eq.' + uid + '&service=eq.' + encodeURIComponent(service) + (kind ? '&kind=eq.' + encodeURIComponent(kind) : '') + '&created_at=gte.' + encodeURIComponent(since) + '&limit=200');
   return Array.isArray(rows) ? rows.length : 0;
 }
 
@@ -147,6 +156,11 @@ async function delegate(env, d, uid, b) {
 }
 
 const ROUTES = { list, put, remove, delegate };
+// 서비스 파일이 자기 길을 더한다: registerRoute('sqlplan', async (env, d, uid, body) => ({ body, s? })). 이름은 영문 소문자만.
+export function registerRoute(name, fn) {
+  if (!/^[a-z]{3,20}$/.test(name) || typeof fn !== 'function' || Object.prototype.hasOwnProperty.call(ROUTES, name)) throw new Error('route');
+  ROUTES[name] = fn;
+}
 export async function connectionsApi(req, env, parts, d) {
   if (parts.length !== 2 || req.method !== 'POST' || !Object.prototype.hasOwnProperty.call(ROUTES, parts[1])) return d.reply(req, { error: 'method' }, 405);
   const uid = await d.authUser(req, env);
