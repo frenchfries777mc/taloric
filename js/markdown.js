@@ -5,7 +5,9 @@
   'use strict';
   var DOC = function () { return root.document; };
 
-  function safeHref(u) { return /^https:\/\/[^\s<>"']+$/i.test(String(u || '')) ? String(u) : ''; }
+  // 없는 주소는 링크로 안 만든다: frenchfries.com("777" 빠진 오타, AI 가 지어낸 주소)과 사이트에 없는 /ai/ 아래 경로
+  var FAKE_HOST = /^https:\/\/(www\.)?(frenchfries\.com|frenchfries777\.com\/ai\/)/i;
+  function safeHref(u) { return /^https:\/\/[^\s<>"']+$/i.test(String(u || '')) && !FAKE_HOST.test(String(u)) ? String(u) : ''; }
 
   function mk(tag, text) { var e = DOC().createElement(tag); if (text != null) e.textContent = text; return e; }
 
@@ -26,7 +28,8 @@
       else if (m[6] != null) { var i = mk('em'); if (depth < 3) inline(i, m[6], depth + 1); else i.textContent = m[6]; parent.appendChild(i); }
       else if (m[7] != null) {
         var url = m[7].replace(/[.,!?:;]+$/, ''), tail = m[7].slice(url.length);
-        var al = mk('a', url); al.href = safeHref(url) || '#'; al.target = '_blank'; al.rel = 'noopener noreferrer'; parent.appendChild(al);
+        if (!safeHref(url)) parent.appendChild(DOC().createTextNode(url));
+        else { var al = mk('a', url); al.href = safeHref(url); al.target = '_blank'; al.rel = 'noopener noreferrer'; parent.appendChild(al); }
         if (tail) parent.appendChild(DOC().createTextNode(tail));
       }
       last = m.index + m[0].length;
