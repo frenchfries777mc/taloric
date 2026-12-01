@@ -33,6 +33,9 @@
     'github.pr_open':   { risk: 'low',       approve: 'own', undo: true,  days: 30, title: 'GitHub PR 열기' },   // 확인 카드의 「가지 만들고 PR 열기」가 승인이다. 되돌리기 = PR 닫기
     'github.pr_merge':  { risk: 'files',     approve: 'own', undo: true,  days: 30, title: 'GitHub PR 합치기' },   // 확인 카드가 승인이다. 되돌리기 = 되돌리는 PR 을 새로 열기(main 을 직접 되돌리지 않는다)
     'github.repo_create': { risk: 'low',      approve: 'own', undo: false, days: 0,  title: 'GitHub 저장소 만들기' },
+    'supabase.sql':     { risk: 'files',     approve: 'own', undo: false, days: 0,  title: 'Supabase 에 SQL 실행' },   // 확인 카드의 「실행」이 승인이다. SQL 내용은 기록하지 않고 프로젝트·종류·표 이름만 남긴다
+    'cloudflare.deploy': { risk: 'files',    approve: 'own', undo: false, days: 0,  title: 'Cloudflare Worker 코드 올리기' },   // 확인 카드의 「올리기」가 승인이다. 이전 코드는 서버가 보관해 카드의 「되돌리기」로 다시 올린다
+    'cloudflare.dns':   { risk: 'files',     approve: 'own', undo: false, days: 0,  title: 'Cloudflare 하위 도메인 만들기' },
     'ffsite.chat_send':  { risk: 'low',       approve: 'own', undo: true,  days: 30, title: 'FF777 챗 보내기' },   // 확인 카드가 승인이다. 되돌리기 = 보낸 글을 삭제된 메시지로(ffc_unsend)
     'ffsite.friend_request': { risk: 'low',   approve: 'own', undo: true,  days: 30, title: 'FF777 친구 신청' },   // 되돌리기 = 신청 취소(받기 전까지)
     'ffsite.friend_accept': { risk: 'low',    approve: 'own', undo: false, days: 0,  title: 'FF777 친구 신청 받기' },
