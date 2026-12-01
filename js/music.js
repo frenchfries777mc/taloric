@@ -74,7 +74,9 @@
     var top = scored.length ? scored[0].sc : 0, pool = scored.filter(function (x) { return x.sc >= (p.words.length ? Math.max(1, top - 1) : 0); });   // 가장 잘 맞는 곡 근처에서 질문마다 다르게(같은 질문은 같게)
     pool.sort(function (a, b) { return a.h - b.h; });
     var rest = scored.filter(function (x) { return pool.indexOf(x) < 0; });   // 가까운 곡이 모자라면 다음으로 잘 맞는 곡으로 채운다
-    return pool.concat(rest).slice(0, PICK).map(function (x) { return x.t; });
+    var ql = String(q).toLowerCase(), named = tracks.filter(function (t) { return t.t.length >= 4 && ql.indexOf(t.t.toLowerCase()) >= 0 && (!p.max || !t.s || t.s <= p.max) && (!p.min || !t.s || t.s >= p.min); });   // 곡 이름을 말했으면 그 곡을 맨 앞에
+    var out = named.concat(pool.concat(rest).map(function (x) { return x.t; }).filter(function (t) { return named.indexOf(t) < 0; }));
+    return out.slice(0, PICK);
   }
   function mmss(s) { return s ? Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) : ''; }
   function link(t) { return t.i ? 'https://incompetech.com/music/royalty-free/index.html?isrc=' + t.i + '&Search=Search' : HOME; }

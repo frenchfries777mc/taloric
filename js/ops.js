@@ -112,7 +112,8 @@
     return post('sqlschema', { project: p.ref }, signal).then(function (r) {
       if (r.s !== 200 || r.j.error) return { lead: lineFor(r.j.error === 'unlinked' ? 'fail' : r.j.error) };
       return ai(sqlPrompt(q, p.name, r.j.schema), signal).then(function (t) {
-        var o = jsonOf(t); if (!o || typeof o.sql !== 'string' || !o.sql.trim()) return { lead: '이 말은 SQL 로 바꾸지 못했어요. 표 이름이나 조건을 알려 주세요.' };
+        var o = jsonOf(t); if (!o) return null;   // AI 가 거절했거나 빈 글, 깨진 글을 줬다: 막지 않고 평소 채팅으로 넘어간다
+        if (typeof o.sql !== 'string' || !o.sql.trim()) return { lead: '이 말은 SQL 로 바꾸지 못했어요. 표 이름이나 조건을 알려 주세요.' };
         return post('sqlplan', { project: p.ref, sql: o.sql, undo: typeof o.undo === 'string' ? o.undo : '' }, signal).then(function (x) {
           var j = x.j || {};
           if (x.s === 429) return { lead: LINE.limit };
@@ -130,7 +131,8 @@
   function cfFlow(q, c, signal, messages) {
     if (c.kind === 'dns') {
       return ai('아래 말에서 Cloudflare DNS 레코드 값을 뽑아 JSON 한 줄로만 답하세요(설명 금지): {"zone":"등록한 도메인(예 example.com)","name":"만들 하위 이름(예 blog 또는 blog.example.com)","type":"A 또는 AAAA 또는 CNAME","content":"가리킬 IP 나 도메인","proxied":true 또는 false}\n말에 없는 값은 지어내지 말고 빈 글로 두세요. proxied 는 주황 구름(프록시)을 켜라고 했을 때만 true 예요.\n말: ' + String(q).slice(0, 800), signal).then(function (t) {
-        var o = jsonOf(t); if (!o || !o.zone || !o.name || !o.type || !o.content) return { lead: '도메인, 하위 이름, 가리킬 곳(IP 나 도메인)을 같이 말해 주세요.' };
+        var o = jsonOf(t); if (!o) return null;   // 거절·빈 글·깨진 글이면 평소 채팅으로 넘어간다
+        if (!o.zone || !o.name || !o.type || !o.content) return { lead: '도메인, 하위 이름, 가리킬 곳(IP 나 도메인)을 같이 말해 주세요.' };
         return post('cfplan', { kind: 'dns', dns: { zone: String(o.zone), name: String(o.name), type: String(o.type), content: String(o.content), proxied: o.proxied === true } }, signal).then(function (x) {
           var j = x.j || {};
           if (x.s === 429) return { lead: LINE.limit };

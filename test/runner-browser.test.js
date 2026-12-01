@@ -24,7 +24,7 @@ const PY = process.env.PYODIDE_DIR;
     const ct = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.wasm') ? 'application/wasm' : f.endsWith('.json') ? 'application/json' : 'application/octet-stream';
     route.fulfill({ status: 200, contentType: ct, headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) });
   });
-  await page.goto('http://localhost:' + srv.address().port + '/');
+  await page.goto('http://localhost:' + srv.address().port + '/'); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   await page.evaluate(() => { window.TALORIC_CONFIG.codeRunner = { enabled: true, python: true }; });
   const run = (language, code) => page.evaluate(([l, c]) => TaloricRunner.run({ language: l, code: c, purpose: 't' }), [language, code]);
 
