@@ -583,3 +583,10 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .fb-chip, .ev-btn, .ev-conf { overflow: hidden; text-overflow: ellipsis; }
 .ev-row > .ev-btn, .panel-btn { min-width: calc(var(--ctl-w) * 2 + 6px); }
 .ev-conf { cursor: default; }
+
+/* 답 아래 단추: 마우스를 쓰는 화면에서는 답 위에 올릴 때(또 누른 표시가 있을 때)만 보인다. 터치 화면은 늘 보인다 */
+@media (hover: hover) {
+  .msg.bot:not(:hover):not(:focus-within) .fb:not(:has(.fb-btn.on)),
+  .msg.bot:not(:hover):not(:focus-within) .evidence:not(:has(.ev-btn[aria-expanded="true"])) { opacity: 0; }
+  .fb, .evidence { transition: opacity .12s; }
+}

@@ -104,7 +104,7 @@
       c[0].appendChild(lk);
       c[0].onclick = function () { L.open({ reason: '평가는 로그인하면 남길 수 있어요.' }); };
     });
-    box.appendChild(el('span', 'fb-q', '도움이 됐나요?')); box.appendChild(up); box.appendChild(dn);
+    box.appendChild(up); box.appendChild(dn);
     node.appendChild(box);
     lockedBoxes.push({ box: box, node: node, msg: msg, ctx: ctx });
     return box;
@@ -136,14 +136,7 @@
       upImg.src = ICON + 'fb-up' + (v === 1 ? '-on' : '') + '.png'; dnImg.src = ICON + 'fb-down' + (v === -1 ? '-on' : '') + '.png';
       up.disabled = dn.disabled = busy;
       why.textContent = ''; why.hidden = v !== -1;
-      if (v === -1) {
-        why.appendChild(el('span', 'fb-l', '이유(선택)'));
-        REASONS.forEach(function (r) {
-          var c = el('button', 'fb-chip' + (msg.fb.reason === r[0] ? ' on' : ''), r[1]); c.type = 'button'; c.setAttribute('aria-pressed', String(msg.fb.reason === r[0])); c.disabled = busy;
-          c.onclick = function () { vote(-1, msg.fb.reason === r[0] ? null : r[0]); };
-          why.appendChild(c);
-        });
-      }
+      why.hidden = true;   // 👎 이유 칩 5개는 없앴다(👍/👎 두 개만)
       note.textContent = text || (v ? '기록했어요' : '');
     }
     function done() { busy = false; if (ctx.save) ctx.save(); }
@@ -163,7 +156,7 @@
         function (e) { busy = false; paint((e && e.message) || '취소하지 못했어요.'); });
     }
     up.onclick = function () { toggle(1); }; dn.onclick = function () { toggle(-1); };
-    box.appendChild(el('span', 'fb-q', '도움이 됐나요?')); box.appendChild(up); box.appendChild(dn); box.appendChild(note); box.appendChild(why);
+    box.appendChild(up); box.appendChild(dn); box.appendChild(note); box.appendChild(why);
     paint();
     node.appendChild(box);
     return box;
