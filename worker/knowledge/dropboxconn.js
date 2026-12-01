@@ -16,7 +16,7 @@ async function call(url, init) {
 async function access(token) {   // 리프레시 모양이면 매번 새 액세스 토큰을 받는다(저장하지 않는다)
   const m = REFRESH_RE.exec(token) || /^([\w.~-]{4,64}):([\w.~-]{4,64}):([\w.~-]{20,300})$/.exec(token);
   if (!m) return ACCESS_RE.test(token) ? token : '';
-  const r = await call('https://api.dropbox.com/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(m[1] + ':' + m[2]), 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(m[3]) });
+  const r = await call('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(m[1] + ':' + m[2]), 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(m[3]) });
   return r.s === 200 && r.j && typeof r.j.access_token === 'string' ? r.j.access_token : '';
 }
 const rpc = (at, path, body) => call(RPC + path, { method: 'POST', headers: { authorization: 'Bearer ' + at, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });

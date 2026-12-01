@@ -22,7 +22,7 @@ export const SERVICES = {
   },
   dropbox: {   // 리프레시 토큰을 「앱키:앱시크릿:리프레시토큰」 모양으로 저장한다(dropboxconn.js 가 이미 이 모양을 읽는다)
     kind: 'code', authorize: 'https://www.dropbox.com/oauth2/authorize', extra: { token_access_type: 'offline' },
-    token: 'https://api.dropbox.com/oauth2/token', auth: 'body', body: 'form',
+    token: 'https://api.dropboxapi.com/oauth2/token', auth: 'body', body: 'form',
     pick: (j, app) => (typeof j.refresh_token === 'string' && j.refresh_token ? app.id + ':' + app.secret + ':' + j.refresh_token : '')
   },
   discord: {   // webhook.incoming: 사용자가 고른 채널에 웹훅이 하나 만들어져 돌아온다(discordconn.js 가 읽는 웹훅 주소 모양)
@@ -89,7 +89,7 @@ async function start(env, d, uid, b, req) {
 async function post(url, init) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);
   try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'error' }); return { s: r.status, t: await r.text().catch(() => '') }; }
-  catch (e) { return { s: 0, t: '' }; } finally { clearTimeout(timer); }
+  catch (e) { return { s: 0, t: '', n: String((e && e.name) || '').slice(0, 20) }; } finally { clearTimeout(timer); }
 }
 async function exchange(def, app, code, cb) {
   const fields = { grant_type: 'authorization_code', code, redirect_uri: cb };
@@ -100,7 +100,7 @@ async function exchange(def, app, code, cb) {
   const r = await post(def.token, { method: 'POST', headers, body });
   let j = null; try { j = JSON.parse(r.t); } catch (e) { j = null; }
   if (r.s === 200 && j && typeof j === 'object') return { j };
-  const why = j && typeof j === 'object' && typeof j.error === 'string' ? j.error : r.s === 0 ? 'net' : 'http' + r.s;
+  const why = j && typeof j === 'object' && typeof j.error === 'string' ? j.error : r.s === 0 ? 'net_' + (r.n || 'x') : 'http' + r.s;
   return { why };   // 이유는 돌려보내는 주소 끝에 짧게 붙어 화면에 나온다(비밀은 없다: 서비스가 준 오류 이름이나 상태 번호뿐)
 }
 const slug = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40) || 'x';
