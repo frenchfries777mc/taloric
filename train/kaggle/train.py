@@ -29,7 +29,7 @@ def log(*a):
 
 
 # ---------- 자료 ----------
-rows = lib.read_jsonl(lib.find_file("train.jsonl", cfg.get("data_dir", "")))
+rows = lib.read_jsonl(lib.find_file("train.jsonl", cfg.get("data_dir", ""), cfg.get("data", "")))
 tok = AutoTokenizer.from_pretrained(cfg["model"])
 if tok.pad_token_id is None:
     tok.pad_token = "<|finetune_right_pad_id|>" if "<|finetune_right_pad_id|>" in tok.get_vocab() else tok.eos_token
