@@ -194,7 +194,7 @@
 
   function handle(c) {
     var again = function (q) { return function () { if (App.resend) App.resend(q); }; };   // 연결을 끝낸 뒤 같은 질문을 다시 보내는 함수. 질문은 지금 붙잡아 둔다(이 턴이 끝나면 ...Info 가 비워진다)
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, dgInfo = null, quizInfo = null;
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, dgInfo = null, quizInfo = null, bsInfo = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
     // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
@@ -295,6 +295,7 @@
               if (dgInfo.card && window.TaloricDelegate) TaloricDelegate.attach(node, dgInfo.card);
               if (dgInfo.action && window.TaloricDelegate) TaloricDelegate.attachAction(node, dgInfo.action, again(dgInfo.q));
             }
+            if (bsInfo && bsInfo.card && window.TaloricBeacon) TaloricBeacon.attach(node, bsInfo.card);   // BeaconScript 검수: 틀린 줄을 빨갛게 보여 주는 카드(고친 코드는 답 글에 들어 있어 카드는 저장하지 않는다)
             if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장
             if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);   // (main 에서 앞 줄 주석에 들어가 버려 안 돌던 두 줄을 되살림)
             if (docs && saved && Act) docs.forEach(function (d, i) {   // 만든 파일 카드마다 기록(되돌리기 = 카드와 저장된 내용 지우기). 토스트는 마지막 한 번만
@@ -305,13 +306,14 @@
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; dgInfo = null; quizInfo = null;
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; dgInfo = null; quizInfo = null; bsInfo = null;
       },
       calc: function (card) { calcCard = card; },
       coach: function (info) { coachInfo = info; },
       github: function (info) { ghInfo = info; },
       ff777: function (info) { ffInfo = info; },
       delegate: function (info) { dgInfo = info; },
+      beacon: function (info) { bsInfo = info; },
       quiz: function (z) { quizInfo = z; },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },

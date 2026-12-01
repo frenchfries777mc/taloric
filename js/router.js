@@ -19,11 +19,13 @@
     delegate: '내 요청을 Claude, GPT, Gemini 같은 다른 AI 에게 보낼 프롬프트로 다듬어 대신 보내기',
     ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간 보기와 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약·질문 답하기, 내 Discord 채널로 글 보내기, 오늘 날씨·미세먼지 알려 주기, DeepL·Papago 로 글 번역하기, 내 Google 의 Gmail 메일 검색·읽기·요약(보내기 없음), Drive 파일 찾기·읽기, Docs·Sheets 읽기와 덧붙이기',
     calc: '게임 표 값으로 확률, 평균 횟수, 비용 합계 계산',
+    beacon: 'BeaconScript(.bs, 비콘폴 모드 언어) 코드를 새로 짜 달라는 부탁. 만든 코드를 명령 목록으로 검사해 틀린 줄을 고치고 통과한 줄 수를 알려 줌',
+    beaconcheck: '사용자가 붙여 넣은(또는 방금 나온) BeaconScript(.bs) 코드를 명령 목록과 맞춰 검수: 틀린 줄을 빨갛게 보여 주고 고친 코드를 줌. 코드를 새로 짜 달라는 말은 아님',
     confirm: '폴더 파일 고치기, 파일·문서 만들기, 페이지 감시 만들기, 목표 만들기, 여러 단계 일처럼 크거나 되돌리기 번거로운 부탁(시작 전에 「이렇게 이해했어요」로 사용자에게 확인을 받음). 그냥 묻는 말이나 설명 부탁은 아님',
     links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기(파일을 받아 주지는 않음)',
     wiki: '위키백과에서 실시간으로 찾아 요약'
   };
-  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -43,6 +45,8 @@
     if (FX && safe(function () { return FX.wants(t); })) c.push('ff777');
     if (DG && safe(function () { return DG.wants(t); })) c.push('delegate');
     if (CA && safe(function () { return CA.enabled() && CA.wanted(t); })) c.push('calc');
+    var BS = w.TaloricBeacon;
+    if (BS && safe(function () { return BS.wanted(t) || (/검수|검사|맞는지|맞나|틀린|오류|에러|고쳐|확인해|check|fix|review|valid/i.test(t) && BS.extractCode(prevBot(conv))); })) { c.push('beacon'); c.push('beaconcheck'); }
     var LK = w.TaloricLinks;
     if (LK && safe(function () { return LK.khWanted(t) || LK.mapsWanted(t) || (LK.jokboWanted && LK.jokboWanted(t)); })) c.push('links');
     if (WS && safe(function () { return WS.wanted(t); })) c.push('wiki');
@@ -58,6 +62,12 @@
     return '';
   }
 
+  // 바로 앞 AI 답("방금 코드 검수해 줘" 같은 말에서 검수할 코드가 거기 있는지 본다)
+  function prevBot(conv) {
+    var ms = conv && conv.messages;
+    if (Array.isArray(ms)) for (var i = ms.length - 1; i >= 0; i--) if (ms[i] && ms[i].role === 'bot' && ms[i].text) return String(ms[i].text);
+    return '';
+  }
   function oneLine(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
 
   // 하이쿠에게 보낼 글: 후보 이름 중 하나 또는 chat
@@ -83,7 +93,7 @@
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
   var CAP = [['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자·랭킹'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
     ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간으로 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약과 질문 답하기(자막 없으면 없다고 함), 내 Discord 채널로 글 보내기(확인 카드), 오늘 날씨·미세먼지(연결 없이), DeepL·Papago 번역(키 연결), 내 Google 의 Gmail 읽기·요약(보내기 없음)·Drive 찾기·Docs/Sheets 읽기와 덧붙이기(확인 카드)'], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
-    ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
+    ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['beacon', 'BeaconScript(.bs) 모드 코드 짜기(명령 목록으로 검사해 틀린 줄을 고치고 통과 줄 수를 알려 줌), 붙여 넣은 코드 검수(틀린 줄 빨간 표시와 고친 코드)'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
   function note() {
     var lines = CAP.map(function (c) {
       var st = '';
