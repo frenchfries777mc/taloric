@@ -8,7 +8,7 @@ const AT = 'sl.' + 'aBcDeFgHiJ'.repeat(5), RT = 'appkey12345:appsecret99:' + 'rE
 const dbx = { calls: [], uploads: [], refreshed: 0, taken: new Set(['/memo/taken.txt']) };
 install(async (url, init, body, h) => {
   const raw = init && init.body;
-  if (url === 'https://api.dropbox.com/oauth2/token') { dbx.refreshed++; return h.authorization === 'Basic ' + btoa('appkey12345:appsecret99') && /refresh_token=rEfReSh/.test(String(raw)) ? json({ access_token: AT }) : json({ error: 'invalid_grant' }, 400); }
+  if (url === 'https://api.dropboxapi.com/oauth2/token') { dbx.refreshed++; return h.authorization === 'Basic ' + btoa('appkey12345:appsecret99') && /refresh_token=rEfReSh/.test(String(raw)) ? json({ access_token: AT }) : json({ error: 'invalid_grant' }, 400); }
   if (!url.startsWith('https://api.dropboxapi.com') && !url.startsWith('https://content.dropboxapi.com')) return null;
   const p = new URL(url).pathname; dbx.calls.push({ p, auth: h.authorization });
   if (h.authorization !== 'Bearer ' + AT) return json({ error: 'invalid_access_token' }, 401);
