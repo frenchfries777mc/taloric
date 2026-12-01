@@ -36,6 +36,8 @@ return {
     if (name === 'ff_is_admin') return Promise.resolve({ data: admin(), error: null });
     if (name === 'ffc_open_dm') return Promise.resolve({ data: 'r1', error: null });
     if (name === 'ff_coin_give') return admin() ? Promise.resolve({ data: 77, error: null }) : Promise.resolve({ data: null, error: { message: 'denied' } });
+    if (name === 'ff_coin_daily') return Promise.resolve({ data: [{ coins: 150, got: 30, streak: 7 }], error: null });
+    if (name === 'ff_quest_claim') return Promise.resolve({ data: [{ coins: 130, got: args.p_qid === 'play' ? 5 : 2 }], error: null });
     if (name === 'ff_coin_gift') return Promise.resolve({ data: 90, error: null });
     return Promise.resolve({ data: 1, error: null });
   }

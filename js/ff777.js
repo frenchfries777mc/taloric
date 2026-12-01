@@ -3,7 +3,7 @@
    저장하는 비밀이 없다: FF777 은 Taloric 로그인과 같은 Supabase 프로젝트라서, 로그인한 사용자의 토큰으로 사이트가 이미 정해 둔 규칙(RLS, 함수) 안에서만 일한다.
    서비스 키는 쓰지 않는다. 그래서 남의 계정이나 관리자 기능은 말로 시켜도 서버가 거절한다.
    1) 말이 FF777 일인지 글자 규칙으로 알아본다(애매하면 부르지 않는다. 방법을 묻는 질문은 평소 답으로).
-   2) 읽기(내 계정, 친구, 안 읽은 방, 채팅 읽기, 내 게시물, 허브 코인 계산)는 바로 한다. AI 를 거치지 않고 코드가 보여 준다(남이 쓴 글이 AI 를 속일 길이 없다).
+   2) 읽기(Taloric 전용 통로: 오늘 할 일, 코인 내역, 내 앱 심사, 지금 사이트는 Worker 의 /connections/siteread 가 서비스 키로 한 번에 묶어 준다. 사이트에 로그인한 토큰만으로는 못 받는 묶음이다. 내 계정, 친구, 안 읽은 방, 채팅 읽기, 내 게시물, 허브 코인 계산)는 바로 한다. AI 를 거치지 않고 코드가 보여 준다(남이 쓴 글이 AI 를 속일 길이 없다).
    3) 쓰기(챗 보내기, 친구 신청·수락, 게시물, 닉네임, 알림, 코인 선물)는 확인 카드를 눌러야 한다. 관리자 기능(코인·칭호 주기, 소식 올리기)은 관리자 계정에만 열리고 빨강 카드, 처음 포커스는 「취소」.
    답과 카드는 AI 회의·기억·공유·서버 대화 동기화에서 뺀다(남의 비공개 글이 섞여서). 카드는 저장하지 않는다. 하루 쓰기 20회(관리자는 제외). */
 (function (root) {
@@ -36,6 +36,9 @@
     if (/(칭호)/.test(q) && /(줘|주기|주세요|지급|바꿔|지워|없애)/.test(q)) return { kind: 'a_title', q: q, quotes: qs };
     if (/(소식|공지)/.test(q) && /(올려|올리|보내|발행|써\s*줘|작성)/.test(q)) return { kind: 'a_news', q: q, quotes: qs };
     if (/코인/.test(q) && /(지급|관리자)/.test(q) && /(주|지급|보내)/.test(q) && amt) return { kind: 'a_coin', q: q, amount: num(amt), quotes: qs };
+    // 내 것에 쓰는 일: 출석 받기, 퀘스트 보상 받기
+    if (/출석/.test(q) && /(체크|받아|해\s*줘|해줘|해\s*주|해\s*봐|도장|찍어)/.test(q) && !/(몇|얼마|하면|동안|\d\s*일|일주일|한\s*달|연속|며칠)/.test(b)) return { kind: 'daily', q: q };
+    if (/(퀘스트|미션)/.test(q) && /(받아|보상|수령|청구)/.test(q)) return { kind: 'quest', q: q };
     // 내 것에 쓰는 일
     if (/선물/.test(q) && /코인/.test(q) && amt) return { kind: 'gift', q: q, amount: num(amt) };
     if (/친구/.test(q) && /(수락|받아|승낙)/.test(q)) return { kind: 'accept', q: q };
@@ -44,6 +47,11 @@
     if (/(알림|음소거|뮤트)/.test(q) && /(꺼|끄|켜|켤|끌|해제|음소거|뮤트)/.test(q) && /(방|채팅|챗|친구|님)/.test(q)) return { kind: 'mute', q: q, on: !/(켜|켤|해제)/.test(q) };
     if (/(게시물|게시글|글)/.test(q) && /(올려|써\s*줘|작성|등록|쓰고|써\s*주)/.test(q) && !/(내\s*(?:게시물|글)|목록)/.test(q)) return { kind: 'post', q: q, quotes: qs };
     if (/(보내|전해|남겨|써\s*줘|전달)/.test(q) && (/(채팅|챗|메시지|메세지|DM|디엠|쪽지|말)/i.test(q) || PART.test(b) || /(방에|단톡|그룹)/.test(q)) && !/(읽|확인|있어|안\s*읽)/.test(q)) return { kind: 'send', q: q, quotes: qs };
+    // 읽기: Taloric 전용 통로(/connections/siteread)가 묶어 주는 것
+    if (/코인/.test(q) && /(내역|흐름|기록|어디서|어디에|뭐로|뭘로|벌었|썼|쓴\s|썼)/.test(q)) return { kind: 'coinlog', q: q };
+    if (/(앱|게임)\s*심사|심사\s*(?:중|결과|상태|어떻|됐|현황)/.test(q)) return { kind: 'apps', q: q };
+    if (/(접속자|접속\s*중|몇\s*명\s*(?:접속|들어|있)|랭킹|순위|투표|공지|지금\s*사이트)/.test(q) && !/(내\s*순위)/.test(q)) return { kind: 'live', q: q };
+    if (!/(채팅|챗|메시지|메세지|대화|친구|게시)/.test(q) && /(할\s*일|해야\s*(?:할|돼|되|해|하)|뭐\s*해야|퀘스트|미션|이번\s*주|한눈에|요약|출석\s*(?:했|안\s*했|됐|상태))/.test(q)) return { kind: 'todo', q: q };
     // 읽기
     if (/(내|나의)\s*(?:코인|계정|프로필|정보|칭호)|계정\s*(?:정보|상태)|프로필/.test(q) && !/\d|바꾸|바꿀|환전|교환|골드|출석/.test(b)) return { kind: 'me', q: q };
     if (/코인/.test(q) && (/(몇|얼마|계산|바꾸면|바꿀|환전|교환|출석|며칠|일째)/.test(q) || /\d/.test(b)) && !/(내\s*코인\s*(?:있|얼마|몇)\s*$)/.test(q)) return { kind: 'calc', q: q };
@@ -289,6 +297,7 @@
     if (k === 'chat') return readChat(cl, me, c, q);
     if (k === 'posts') return readPosts(cl, me);
     if (k === 'calc') return readCalc(cl, me, q);
+    if (k === 'todo' || k === 'coinlog' || k === 'apps' || k === 'live') return readSite(k === 'todo' ? 'today' : k === 'coinlog' ? 'coins' : k);
     if (/^a_/.test(k)) return isAdmin(cl, me).then(function (adm) { return adm ? adminPlan(cl, me, c, q) : { lead: L.notadmin }; });
     return planWrite(cl, me, c, q);
   }
@@ -360,6 +369,84 @@
       return info('내 게시물', rows.map(function (p) { return [String(p.created_at || '').slice(0, 10), cut(p.title, 60) + ' · ' + p.game]; }), '게시물을 ' + rows.length + '개 찾았어요(최근 10개까지).');
     });
   }
+  // ---- Taloric 전용 통로: Worker 가 서비스 키로 묶어 준 "내 것"(읽기만). 토큰은 요청에만 실리고 어디에도 남기지 않는다 ----
+  function cfg() { return root.TALORIC_CONFIG || {}; }
+  function siteGet(kind) {
+    var a = A();
+    return (a && a.token ? a.token() : Promise.resolve('')).then(function (t) {
+      if (!t) throw new Error('login');
+      return root.fetch(String(cfg().knowledgeUrl || '').replace(/\/+$/, '') + '/connections/siteread', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ kind: kind }) })
+        .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { return { s: res.status, j: j || {} }; }); }, function () { throw new Error('fetch'); });
+    });
+  }
+  var QNAME = { play: '게임 한 판', proto: '프로토타입 한 판', trio: '게임 3종류 하기', post: '게시물 쓰기', vote: '투표하기', wiki: '위키 보기' };
+  var GNAME = { stickseum: 'Stickseum', crownenvoy: 'Crown Envoy', beaconfall: 'Beaconfall', isleport: 'Isleport', vowkeep: 'Vowkeep', dummyparty: 'Dummy Party', tumblecrown: 'Tumblecrown', gatecrash: 'Gatecrash', kitchendefense: 'Kitchen Defense', seumarena: 'SeumArena', hub: '허브', all: '전체' };
+  var RNAME = { daily: '출석', streak: '연속 출석 보너스', quest: '퀘스트', exchange: '게임 재화로 바꿈', admin: '운영자가 줌', code: '코드', bet_in: '내기 이김', bet_out: '내기 건 코인', bet_refund: '내기 돌려받음', emote_buy: '이모티콘 샀음', emote_sale: '이모티콘 팔았음', gift_in: '선물 받음', gift_out: '선물 줌' };
+  function gname(g) { return GNAME[g] || g; }
+  function mins(secs) { var m = Math.round((secs || 0) / 60); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분'; }
+  function keys(o) { return Object.keys(o || {}); }
+  function siteRows(kind, d) {
+    var rows = [], lead = '', title = '';
+    if (kind === 'today') {
+      title = '오늘 FF777';
+      var qs = d.quests || [], open = qs.filter(function (x) { return !x.claimed; }), ready = qs.filter(function (x) { return x.done && !x.claimed; });
+      rows.push(['코인', (d.coins || 0) + '코인 · 연속 출석 ' + (d.streak || 0) + '일']);
+      rows.push(['출석', d.claimed ? '오늘 받았어요' : '아직 안 받았어요 (+' + (d.daily_next || 10) + '코인)']);
+      qs.forEach(function (x) { rows.push([QNAME[x.qid] || x.qid, (x.claimed ? '받았어요' : x.done ? '끝! 보상 받기 +' + x.reward + '코인' : '아직 · +' + x.reward + '코인')]); });
+      var nt = d.notes || {}, ncount = keys(nt).reduce(function (a, k) { return a + (nt[k] || 0); }, 0);
+      if (ncount) rows.push(['안 읽은 알림', ncount + '개']);
+      if (d.friend_requests) rows.push(['받은 친구 신청', d.friend_requests + '개']);
+      if (d.grants) rows.push(['받을 선물 코인', d.grants + '건']);
+      keys(d.coin_out).forEach(function (g) { rows.push([gname(g) + ' 바꾼 재화 안 받음', d.coin_out[g]]); });
+      var pd = d.play_days || {}, pg = keys(pd).sort(function (a, b) { return pd[b] - pd[a]; });
+      if (pg.length) rows.push(['이번 주 논 날', pg.map(function (g) { return gname(g) + ' ' + pd[g] + '일'; }).join(', ')]);
+      var pt = d.playtime || {}, ptg = keys(pt).sort(function (a, b) { return pt[b] - pt[a]; }).slice(0, 3);
+      if (ptg.length) rows.push(['많이 한 게임(전체)', ptg.map(function (g) { return gname(g) + ' ' + mins(pt[g]); }).join(', ')]);
+      var ach = d.ach || {}, ag = keys(ach).filter(function (g) { return ach[g][0] < ach[g][1]; }).sort(function (a, b) { return (ach[b][0] / ach[b][1]) - (ach[a][0] / ach[a][1]); }).slice(0, 2);
+      if (ag.length) rows.push(['도전과제 가장 가까운 것', ag.map(function (g) { return gname(g) + ' ' + ach[g][0] + '/' + ach[g][1]; }).join(', ')]);
+      var todo = [];
+      if (!d.claimed) todo.push('출석');
+      if (ready.length) todo.push('퀘스트 보상 ' + ready.length + '개');
+      var left = open.length - ready.length;
+      lead = todo.length ? '오늘 받을 게 있어요: ' + todo.join(', ') + '.' : (left > 0 ? '받을 건 다 받았어요. 퀘스트 ' + left + '개가 남았어요.' : '오늘 할 일은 다 했어요.');
+    } else if (kind === 'coins') {
+      title = '코인 내역 (30일)';
+      (d.by_reason || []).forEach(function (r) { rows.push([RNAME[r.reason] || r.reason, (r.sum > 0 ? '+' : '') + r.sum + '코인 · ' + r.n + '번' + (r.sum7 ? ' (이번 주 ' + (r.sum7 > 0 ? '+' : '') + r.sum7 + ')' : '')]); });
+      rows.push(['지금 코인', (d.coins || 0) + '코인']);
+      lead = '30일 동안 ' + (d.in30 || 0) + '코인이 들어오고 ' + Math.abs(d.out30 || 0) + '코인이 나갔어요.';
+      if (!(d.by_reason || []).length) lead = '30일 동안 코인 움직임이 없어요.';
+    } else if (kind === 'apps') {
+      title = '내 앱 심사';
+      var ST = { pending: '심사 중', approved: '승인됨', rejected: '거절됨', withdrawn: '철회함' };
+      (d.apps || []).forEach(function (a) {
+        var st = a.stats || {}, o = st.open || st.view || st.play || null;
+        rows.push([cut(a.name, 40), (ST[a.status] || a.status) + (a.status === 'rejected' && a.reason ? ' · ' + cut(a.reason, 80) : '') + (a.has_edit ? ' · 고침 심사 중' : '') + (o ? ' · 이번 주 ' + o.last7 + '번 열림' : '') + (a.rating ? ' · 별점 ' + a.rating + ' (' + a.reviews + ')' : '')]);
+      });
+      lead = rows.length ? '올린 앱이 ' + rows.length + '개예요.' : '올린 앱이 없어요.';
+    } else {
+      title = '지금 FF777';
+      var on = d.online || {};
+      rows.push(['접속자', (on.all || 0) + '명' + (keys(on).filter(function (k) { return k !== 'all' && on[k] > 0; }).length ? ' (' + keys(on).filter(function (k) { return k !== 'all' && on[k] > 0; }).map(function (k) { return gname(k) + ' ' + on[k]; }).join(', ') + ')' : '')]);
+      (d.announce || []).slice(0, 3).forEach(function (a) { rows.push(['소식', cut(a.body, 120)]); });
+      (d.polls || []).slice(0, 3).forEach(function (p) { rows.push(['투표', cut(p.q, 100)]); });
+      var top = d.top || {};
+      keys(top).forEach(function (g) { rows.push([gname(g) + ' 랭킹', top[g].map(function (x, i) { return (i + 1) + '. ' + x.name + ' ' + x.points; }).join(' · ')]); });
+      lead = (on.all || 0) + '명이 접속해 있어요.';
+    }
+    return { title: title, rows: rows, lead: lead };
+  }
+  function readSite(kind) {
+    return siteGet(kind).then(function (r) {
+      if (r.s === 401) return { lead: L.login, action: 'login' };
+      if (r.j.error === 'unlinked') return { lead: L.link, action: 'link' };
+      if (r.s === 429) return { lead: '너무 빨라요. 잠시 뒤에 다시 해 주세요.' };
+      if (r.s !== 200 || !r.j.data) return { lead: L.fail };
+      var v = siteRows(kind, r.j.data);
+      if (!v.rows.length) return { lead: v.lead };
+      return info(v.title, v.rows, v.lead);
+    });
+  }
+
   function readCalc(cl, me, q) {
     return Promise.all([cl.from('ff_coin_rates').select('game,unit,per_coin').eq('active', true).then(ok), cl.from('ff_coins').select('coins,earned,streak,last_day').eq('user_id', me).maybeSingle().then(ok)]).then(function (R) {
       var r = calc(q, R[0] || [], R[1] || {});
@@ -384,7 +471,33 @@
       if (k === 'nick') return planNick(cl, me, c, q);
       if (k === 'mute') return planMute(cl, me, c, q);
       if (k === 'gift') return planGift(cl, me, c, q);
+      if (k === 'daily') return planDaily(cl, me);
+      if (k === 'quest') return planQuest(cl, me);
       return { lead: L.fail };
+    });
+  }
+  function planDaily(cl, me) {
+    return cl.from('ff_coins').select('coins,streak,last_day').eq('user_id', me).maybeSingle().then(ok).then(function (w) {
+      w = w || {};
+      if (w.last_day === today()) return { lead: '오늘 출석은 이미 받았어요. 코인은 ' + (w.coins || 0) + '코인이에요.' };
+      var n = nextStreak(w), amt = 10 + (n % 7 === 0 ? 20 : 0);
+      return { lead: '이렇게 받을게요.', card: { type: 'act', title: '출석 받기', rows: [['받는 코인', amt + '코인'], ['연속', n + '일째']], label: '받기', undoable: false,
+        run: function () { return cl.rpc('ff_coin_daily').then(ok).then(function (rows) { var r = Array.isArray(rows) ? rows[0] : rows; r = r || {}; return { msg: r.got ? r.got + '코인을 받았어요. 코인은 ' + r.coins + '코인이에요.' : '오늘 출석은 이미 받았어요.', record: { kind: 'ffsite.daily', label: 'FF777 출석을 받았어요', after: { got: r.got || 0 } } }; }); } } };
+    });
+  }
+  function planQuest(cl, me) {
+    return siteGet('today').then(function (r) {
+      if (r.j.error === 'unlinked') return { lead: L.link, action: 'link' };
+      if (r.s !== 200 || !r.j.data) return { lead: L.fail };
+      var ready = (r.j.data.quests || []).filter(function (x) { return x.done && !x.claimed; });
+      if (!ready.length) return { lead: '받을 퀘스트 보상이 없어요.' };
+      var sum = ready.reduce(function (a, x) { return a + x.reward; }, 0);
+      return { lead: '이렇게 받을게요.', card: { type: 'act', title: '퀘스트 보상 받기', rows: ready.map(function (x) { return [QNAME[x.qid] || x.qid, '+' + x.reward + '코인']; }).concat([['합계', sum + '코인']]), label: '받기', undoable: false,
+        run: function () {
+          var got = 0;
+          return ready.reduce(function (p, x) { return p.then(function () { return cl.rpc('ff_quest_claim', { p_qid: x.qid }).then(ok).then(function (rows) { var o = Array.isArray(rows) ? rows[0] : rows; got += (o && o.got) || 0; }); }); }, Promise.resolve())
+            .then(function () { return { msg: got + '코인을 받았어요.', record: { kind: 'ffsite.quest', label: 'FF777 퀘스트 보상을 받았어요', after: { got: got } } }; });
+        } } };
     });
   }
   function planSend(cl, me, c, q) {
