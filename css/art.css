@@ -1,12 +1,7 @@
-/* 답 안의 게임 그림(js/art.js). 글자 높이에 맞춘 작은 단추, 누르면 크게. */
-.bubble button.art { display: inline-block; vertical-align: middle; margin: 0 .25em 0 0; padding: 0; border: 0; background: none; cursor: zoom-in; line-height: 0; border-radius: 3px; }
-.bubble button.art img { display: block; width: 1.5em; height: 1.5em; object-fit: contain; }
-.bubble button.art.scene img { width: 2.7em; height: 1.52em; object-fit: cover; border-radius: 3px; }
-.bubble button.art.px img { image-rendering: pixelated; }
-.bubble button.art:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-.art-pop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: var(--overlay); cursor: zoom-out; }
-.art-pop[hidden] { display: none; }
-.art-pop img { max-width: 92vw; max-height: 80vh; border-radius: 6px; background: var(--surface); }
-.art-pop img.icon { width: 192px; height: 192px; object-fit: contain; }
-.art-pop img.scene { width: min(92vw, 640px); height: auto; }
-.art-pop img.px { image-rendering: pixelated; }
+/* 답 중간의 게임 그림(js/art.js): 모서리 둥근 큰 그림 한 장과 작은 캡션. */
+.bubble figure.art-fig { margin: 14px auto; padding: 0; text-align: center; max-width: 100%; }
+.bubble figure.art-fig img { display: block; margin: 0 auto; max-width: 100%; height: auto; border-radius: 22px; background: var(--code-bg); object-fit: cover; }
+.bubble figure.art-fig.scene img { width: min(100%, 480px); aspect-ratio: 16 / 9; }
+.bubble figure.art-fig.char img { width: min(100%, 220px); aspect-ratio: 1 / 1; }
+.bubble figure.art-fig.item img { width: min(100%, 220px); aspect-ratio: 1 / 1; object-fit: contain; padding: 18px; box-sizing: border-box; image-rendering: pixelated; }
+.bubble figure.art-fig figcaption { margin-top: 6px; font-size: .78em; font-style: italic; color: var(--muted); }
