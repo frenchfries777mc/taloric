@@ -99,8 +99,11 @@ async function exchange(def, app, code, cb) {
   if (def.body === 'json') { headers['content-type'] = 'application/json'; body = JSON.stringify(fields); } else { headers['content-type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(fields).toString(); }
   const r = await post(def.token, { method: 'POST', headers, body });
   let j = null; try { j = JSON.parse(r.t); } catch (e) { j = null; }
-  return r.s === 200 && j && typeof j === 'object' ? j : null;
+  if (r.s === 200 && j && typeof j === 'object') return { j };
+  const why = j && typeof j === 'object' && typeof j.error === 'string' ? j.error : r.s === 0 ? 'net' : 'http' + r.s;
+  return { why };   // 이유는 돌려보내는 주소 끝에 짧게 붙어 화면에 나온다(비밀은 없다: 서비스가 준 오류 이름이나 상태 번호뿐)
 }
+const slug = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40) || 'x';
 // Steam OpenID: 돌려받은 openid.* 값을 Steam 에 그대로 되묻는다(check_authentication). 맞다는 답이고, 돌아온 주소가 우리 것이고, 알린 사람 번호가 Steam ID 모양일 때만 믿는다.
 async function steamId(q, cb, state) {
   if (q.get('openid.mode') !== 'id_res' || q.get('openid.return_to') !== cb + '?state=' + encodeURIComponent(state)) return '';
@@ -130,16 +133,17 @@ export async function oauthNav(req, env, d) {
       if (!code) return go('err_cancel');
       const app = await appOf(env, d, st.s);
       if (!app) return go('err_off');
-      const j = await exchange(def, app, code, cb);
-      token = j ? def.pick(j, app) : '';
-      if (!token) return go('err_code');
+      const ex = await exchange(def, app, code, cb);
+      if (!ex.j) return go('err_code.' + slug(ex.why));
+      token = def.pick(ex.j, app);
+      if (!token) return go('err_code.notoken');
     }
-    let info = null;
-    try { info = await PROVIDERS[st.s].check(token, env, { oauth: true }); } catch (e) { info = null; }
-    if (!info || typeof info !== 'object') return go('err_check');   // 토큰은 받았지만 그 서비스가 계정 확인을 거절했다(권한 범위가 모자라는 경우 등)
+    let info = null, why = 'x';
+    try { info = await PROVIDERS[st.s].check(token, env, { oauth: true }); } catch (e) { info = null; why = slug(e && e.message); }
+    if (!info || typeof info !== 'object') return go('err_check.' + why);   // 토큰은 받았지만 그 서비스가 계정 확인을 거절했다(권한 범위가 모자라는 경우 등)
     const exp = Date.now() + 600000, label = str(info.label, 80), meta = info.meta && typeof info.meta === 'object' ? info.meta : {};
     return go(await encrypt(env, JSON.stringify({ u: st.u, s: st.s, h: st.h, t: token, l: label, m: meta, e: exp })));
-  } catch (e) { return go('err_fail'); }
+  } catch (e) { return go('err_fail.' + slug(e && e.message)); }
 }
 
 // ---------------- 3. 끝내기: 로그인한 본인이고 이 브라우저가 시작한 것일 때만 저장 ----------------
