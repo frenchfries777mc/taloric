@@ -181,6 +181,40 @@ const X = require('../js/ff777.js');
   siteOut.today = { kind: 'today', data: { quests: [{ qid: 'play', done: false, claimed: false, reward: 5 }] } }; a = await X.answer('FF777 퀘스트 보상 받아줘'); ok(/받을 퀘스트 보상이 없어요/.test(a.lead), '받을 게 없으면 카드 없음');
   ok(!JSON.stringify(siteCalls).includes('sb_secret'), '서비스 키는 브라우저에 없다');
 
+  // ---- 코인 최적 사용: 이름 없이 "내 코인으로 뭐가 이득이야?" ----
+  eq(k('내 코인으로 뭐가 이득이야?'), 'best', '이름 없이도 내 코인이면 알아본다');
+  eq(k('FF777 코인 어디에 쓰는 게 좋아?'), 'best'); eq(k('내 코인 뭐 살까'), 'best'); eq(k('허브 코인 최적으로 쓰는 법'), 'best');
+  eq(k('비트코인으로 뭐가 이득이야?'), null, '남의 코인 얘기는 건드리지 않는다');
+  eq(k('코인 뭐 사면 이득이야?'), null, '"내"도 FF777도 없으면 가로채지 않는다');
+  eq(k('FF777 코인 어디서 벌었어?'), 'coinlog', '내역 질문은 그대로'); eq(k('FF777 내 코인 얼마야?'), 'me');
+  const NOW = Date.parse('2026-12-01T03:00:00Z');   // 한국 12월 1일
+  eq(X.daysToReach(0, { last_day: '2026-11-30', streak: 6 }, NOW, 0, false), 0, '이미 있으면 0일');
+  eq(X.daysToReach(30, { last_day: '2026-11-30', streak: 6 }, NOW, 0, false), 0, '오늘 7일째 출석이 30코인');
+  eq(X.daysToReach(31, { last_day: '2026-11-30', streak: 6 }, NOW, 0, false), 1, '다음 날 10코인이 더 붙는다');
+  eq(X.daysToReach(10, { last_day: '2026-12-01', streak: 3 }, NOW, 0, false), 1, '오늘 출석을 이미 받았으면 내일부터');
+  ok(X.daysToReach(100, { last_day: '2026-12-01', streak: 3 }, NOW, 5, true) < X.daysToReach(100, { last_day: '2026-12-01', streak: 3 }, NOW, 5, false), '퀘스트까지 하면 더 빠르다');
+  const plan = X.bestPlan([{ kind: '이모티콘', name: '웃음', price: 8 }, { kind: '꾸러미', name: '큰 꾸러미', price: 400 }, { kind: '이모티콘', name: '공짜', price: 0 }], T.ff_coin_rates, { coins: 120, streak: 6, last_day: '2026-11-30' }, [{ qid: 'play', done: true, claimed: false, reward: 5 }, { qid: 'vote', done: false, claimed: false, reward: 2 }], NOW);
+  eq(plan.rows[0], ['오늘 출석', '+30코인 · 바로 받아요'], '받을 것부터 앞에');
+  ok(plan.rows.some((r) => r[0] === '끝난 퀘스트' && /\+5코인/.test(r[1])) && plan.rows.some((r) => r[0] === '남은 퀘스트' && /\+2코인/.test(r[1])), '끝난 퀘스트와 남은 퀘스트');
+  ok(plan.rows.some((r) => r[0] === '이모티콘 · 웃음' && /지금 살 수 있어요 · 본전 1일/.test(r[1])), '살 수 있는 것');
+  ok(plan.rows.some((r) => r[0] === '꾸러미 · 큰 꾸러미' && /출석만 \d+일 뒤, 퀘스트까지 \d+일 뒤/.test(r[1])), '모자라면 며칠 뒤');
+  ok(!JSON.stringify(plan.rows).includes('공짜'), '공짜는 비교에서 뺀다');
+  ok(plan.rows[plan.rows.length - 1][0] === '게임 재화로' && /gold 5/.test(plan.rows[plan.rows.length - 1][1]), '게임 재화 비율 한 줄');
+  ok(/먼저 오늘 받을 35코인/.test(plan.lead) && /155코인/.test(plan.lead), '리드: ' + plan.lead);
+  const none = X.bestPlan([], [], { coins: 7, last_day: '2026-12-01', streak: 2 }, [], NOW);
+  ok(/살 만한 상점 물건은 없어요/.test(none.lead) && none.rows.length === 0, '살 게 없으면 솔직히');
+  T.ffc_emotes = [{ id: 'e1', name: '웃음', price: 8, owner: DA, listed: true, deleted: false }, { id: 'e2', name: '내 것', price: 5, owner: ME, listed: true, deleted: false }, { id: 'e3', name: '샀음', price: 6, owner: DA, listed: true, deleted: false }, { id: 'e4', name: '지움', price: 4, owner: DA, listed: true, deleted: true }];
+  T.ffc_emote_own = [{ user_id: ME, emote_id: 'e3' }];
+  T.ffc_emote_packs = [{ id: 'p1', name: '비싼 꾸러미', price: 400, owner: DA, listed: true }];
+  T.ffc_pack_own = []; T.ff_avatar_items = []; T.ff_avatar_own = [];
+  flags.quests = [{ qid: 'play', done: false, claimed: false, reward: 5 }];
+  a = await X.answer('내 코인으로 뭐가 이득이야?');
+  ok(a.card && a.card.title === '코인 쓰는 법', '카드 한 장');
+  const names = a.card.rows.map((r) => r[0]);
+  ok(names.includes('이모티콘 · 웃음') && names.includes('꾸러미 · 비싼 꾸러미') && !names.includes('이모티콘 · 내 것') && !names.includes('이모티콘 · 샀음') && !names.includes('이모티콘 · 지움'), '내가 만든 것, 이미 산 것, 지운 것은 뺀다: ' + names);
+  ok(rpcLog.some((r) => r[0] === 'ff_quest_status') && !rpcLog.some((r) => /buy|exchange|daily|claim/.test(r[0]) && r[0] !== 'ff_quest_claim'), '읽기만 한다(사지도 바꾸지도 않는다)');
+  auth.ff = false; eq((await X.answer('내 코인으로 뭐가 이득이야?')).action, 'link', 'FF777 계정이 아니면 연결 단추'); auth.ff = true;
+
   // ---- 하루 한도 ----
   adminCacheReset();
   const key = Object.keys(mem).filter((k2) => /taloric\.v1\.ffW\./.test(k2));

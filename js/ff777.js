@@ -17,17 +17,20 @@
   var ASK = /줘|주세요|줄래|주라|해\s*봐|해봐|해라|부탁|해요|하자|please|보내|올려|바꿔|꺼|켜|수락|신청|지급|선물|읽어|보여|알려|확인|있어|몇|얼마|\?/i;
   var QUOTE = /[“"‘'「『`]([^”"’'」』`]{1,2000})[”"’'」』`]/g;
 
+  var BESTW = /(이득|이익|최적|효율|가성비|본전|뭐\s*(?:사|살|쓸|써|하면|바꿀)|뭘\s*(?:사|살|쓸|써|바꿀)|어디에?\s*(?:쓰|써|쓸)|뭐에\s*(?:쓰|써|쓸)|(?:살|쓸)\s*만)/;
+  var BESTNO = /(내역|기록|벌었|썼|어디서|흐름|선물|지급)/;
   function noName(q) { return String(q || '').replace(/ff\s?777\+?|에프\s?에프\s?777|프렌치\s?프라이즈?|frenchfries777?/ig, ' '); }
   function quotes(q) { var out = [], m; QUOTE.lastIndex = 0; while ((m = QUOTE.exec(q))) out.push(m[1].trim()); return out; }
   function num(s) { var n = parseInt(String(s || '').replace(/,/g, ''), 10); return isFinite(n) ? n : 0; }
   function cut(s, n) { return String(s == null ? '' : s).slice(0, n); }
   function today(now) { return new Date((now || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10); }   // 한국 날짜
 
-  // 돌려주는 값: { kind, ... } 또는 null.  kind: me friends unread chat posts calc | send friendreq accept post nick mute gift | a_coin a_title a_news
+  // 돌려주는 값: { kind, ... } 또는 null.  kind: me friends unread chat posts calc best | send friendreq accept post nick mute gift | a_coin a_title a_news
   function classify(q) {
     q = String(q || '').trim();
     if (!q || q.length > 700) return null;
     var has = FFW.test(q) || HUBCOIN.test(q);
+    if (/코인/.test(q) && BESTW.test(q) && !BESTNO.test(q) && (has || /(내|나의)\s*코인/.test(q))) return { kind: 'best', q: q };   // "내 코인으로 뭐가 이득이야?": 이름 없이도 내 코인이면 알아본다
     if (!has) return null;
     if (INFO.test(q) && !quotes(q).length) return null;   // 방법·뜻을 묻는 말은 평소 답으로(따옴표로 내용을 준 시킴은 제외)
     var ask = ASK.test(q), b = noName(q);   // b: FF777 이라는 이름의 숫자(777)가 계산에 끼지 않게 뺀 글
@@ -143,6 +146,57 @@
     }
     if ((rates || []).length) return { kind: 'rates', rows: rates.map(function (r) { return [r.unit, '1코인 = ' + r.per_coin + ' ' + r.unit]; }), lead: '코인 바꾸는 비율이에요. 하루 출석은 10코인, 연속 7일째마다 20코인을 더 줘요.' };
     return null;
+  }
+
+  // ---------- 코인 최적 사용 ----------
+  // 사이트 규칙(DB 함수와 같은 값): 출석 10코인, 연속 7일째마다 +20. 퀘스트는 「게임 한 판」5코인이 늘 있고 날마다 둘이 더 뽑힌다(프로토 3, 게시물 3, 3종류 5, 투표 2, 위키 3 → 하나 평균 3.2).
+  var Q_LATER = 5 + 2 * ((3 + 3 + 5 + 2 + 3) / 5);   // 퀘스트를 다 하는 날의 평균(11.4코인)
+  var ATT_AVG = 10 + 20 / 7;
+  // 모자라는 코인(deficit)을 채우는 데 며칠 걸리나. withQ: 퀘스트도 한다. 0 이면 오늘 안에.
+  function daysToReach(deficit, c, now, remainQ, withQ, qLater) {
+    if (deficit <= 0) return 0;
+    var t = today(now), claimed = c && c.last_day === t, s = nextStreak(c || {}, now), got = 0, d, att;
+    qLater = qLater == null ? Q_LATER : qLater;
+    for (d = 0; d <= 400; d++) {
+      att = 0;
+      if (!(d === 0 && claimed)) { att = 10 + (s % 7 === 0 ? 20 : 0); s++; }
+      got += att + (withQ ? (d === 0 ? remainQ : qLater) : 0);
+      if (got >= deficit) return d;
+    }
+    return 999;
+  }
+  function whenText(d) { return d === 0 ? '오늘' : d >= 400 ? '아주 오래' : d + '일 뒤'; }
+  // items: [{kind:'이모티콘'|'꾸러미'|'아바타', name, price}], quests: [{qid,done,claimed,reward}], rates: [{unit,per_coin}]
+  function bestPlan(items, rates, c, quests, now) {
+    c = c || {}; quests = quests || [];
+    var coins = c.coins || 0, rows = [], t = today(now), claimed = c.last_day === t;
+    var attNow = claimed ? 0 : 10 + (nextStreak(c, now) % 7 === 0 ? 20 : 0);
+    var readyQ = quests.filter(function (x) { return x.done && !x.claimed; }), openQ = quests.filter(function (x) { return !x.done && !x.claimed; });
+    var sumQ = function (a) { return a.reduce(function (n, x) { return n + (x.reward || 0); }, 0); };
+    var free = attNow + sumQ(readyQ), remainQ = sumQ(readyQ) + sumQ(openQ);
+    if (attNow) rows.push(['오늘 출석', '+' + attNow + '코인 · 바로 받아요']);
+    if (readyQ.length) rows.push(['끝난 퀘스트', '+' + sumQ(readyQ) + '코인 · 바로 받아요']);
+    if (openQ.length) rows.push(['남은 퀘스트', '+' + sumQ(openQ) + '코인 · 오늘 하면']);
+    var perDay = Math.round(ATT_AVG + Q_LATER);
+    var list = (items || []).filter(function (x) { return x.price > 0; }).sort(function (a, b) { return a.price - b.price; });
+    var buyable = list.filter(function (x) { return x.price <= coins; }), later = list.filter(function (x) { return x.price > coins; });
+    buyable.slice(0, 3).concat(later.slice(0, 3)).forEach(function (x) {
+      var nm = x.kind + ' · ' + cut(x.name, 16), pay = Math.max(1, Math.ceil(x.price / (ATT_AVG + Q_LATER))) + '일';
+      if (x.price <= coins) rows.push([nm, x.price + '코인 · 지금 살 수 있어요 · 본전 ' + pay]);
+      else {
+        var d1 = daysToReach(x.price - coins, c, now, remainQ, false), d2 = daysToReach(x.price - coins, c, now, remainQ, true);
+        rows.push([nm, x.price + '코인 · ' + (d1 === d2 ? whenText(d1) : '출석만 ' + whenText(d1) + ', 퀘스트까지 ' + whenText(d2)) + ' · 본전 ' + pay]);
+      }
+    });
+    if ((rates || []).length) rows.push(['게임 재화로', rates.map(function (r) { return r.unit + ' ' + r.per_coin; }).join(' · ') + ' (1코인당)']);
+    var lead;
+    if (free) lead = '먼저 오늘 받을 ' + free + '코인부터 받으면 ' + (coins + free) + '코인이 돼요.';
+    else lead = '지금 ' + coins + '코인이에요. 하루에 출석과 퀘스트로 평균 ' + perDay + '코인쯤 벌어요.';
+    if (list.length) {
+      var first = buyable.length ? buyable[0] : later[0];
+      lead += buyable.length ? ' 가장 싼 건 ' + cut(first.name, 16) + '(' + first.price + '코인)이에요.' : ' 가장 가까운 건 ' + cut(first.name, 16) + '(' + first.price + '코인)이에요.';
+    } else lead += ' 지금 코인으로 살 만한 상점 물건은 없어요.';
+    return { rows: rows, lead: lead, perDay: perDay };
   }
 
   // 하루 쓰기 한도(이 브라우저). 서버도 따로 막는다.
@@ -297,6 +351,7 @@
     if (k === 'chat') return readChat(cl, me, c, q);
     if (k === 'posts') return readPosts(cl, me);
     if (k === 'calc') return readCalc(cl, me, q);
+    if (k === 'best') return readBest(cl, me, q);
     if (k === 'todo' || k === 'coinlog' || k === 'apps' || k === 'live') return readSite(k === 'todo' ? 'today' : k === 'coinlog' ? 'coins' : k);
     if (/^a_/.test(k)) return isAdmin(cl, me).then(function (adm) { return adm ? adminPlan(cl, me, c, q) : { lead: L.notadmin }; });
     return planWrite(cl, me, c, q);
@@ -452,6 +507,29 @@
       var r = calc(q, R[0] || [], R[1] || {});
       if (!r) return { lead: '계산할 값을 못 찾았어요. 예: 스틱시움 골드 1000은 몇 코인?' };
       return info('코인 계산', r.rows, r.lead);
+    });
+  }
+
+  function readBest(cl, me) {
+    var one = function (p) { return p.then(ok, function () { return null; }); };   // 한 군데가 막혀도 나머지로 답한다
+    return Promise.all([
+      cl.from('ff_coins').select('coins,earned,streak,last_day').eq('user_id', me).maybeSingle().then(ok),
+      cl.from('ff_coin_rates').select('game,unit,per_coin').eq('active', true).then(ok),
+      one(cl.from('ffc_emotes').select('id,name,price,owner,listed,deleted').eq('listed', true).limit(60)),
+      one(cl.from('ffc_emote_packs').select('id,name,price,owner,listed').eq('listed', true).limit(60)),
+      one(cl.from('ffc_emote_own').select('emote_id').eq('user_id', me)),
+      one(cl.from('ffc_pack_own').select('pack_id').eq('user_id', me)),
+      one(cl.from('ff_avatar_items').select('id,kind,price').eq('kind', 'coin').limit(100)),
+      one(cl.from('ff_avatar_own').select('avatar_id').eq('user_id', me)),
+      cl.rpc('ff_quest_status').then(function (r) { return r.error || !Array.isArray(r.data) ? [] : r.data; }, function () { return []; })
+    ]).then(function (R) {
+      var c = R[0] || { coins: 0 }, items = [], own = {}, i;
+      (R[4] || []).forEach(function (x) { own['e' + x.emote_id] = 1; }); (R[5] || []).forEach(function (x) { own['p' + x.pack_id] = 1; }); (R[7] || []).forEach(function (x) { own['a' + x.avatar_id] = 1; });
+      (R[2] || []).forEach(function (e) { if (!e.deleted && e.owner !== me && !own['e' + e.id]) items.push({ kind: '이모티콘', name: e.name || '이름 없음', price: e.price || 0 }); });
+      (R[3] || []).forEach(function (p) { if (p.owner !== me && !own['p' + p.id]) items.push({ kind: '꾸러미', name: p.name || '이름 없음', price: p.price || 0 }); });
+      (R[6] || []).forEach(function (a) { if (!own['a' + a.id]) items.push({ kind: '아바타', name: a.id, price: a.price || 0 }); });
+      var plan = bestPlan(items, R[1] || [], c, R[8] || [], Date.now());
+      return info('코인 쓰는 법', plan.rows, plan.lead);
     });
   }
 
@@ -694,7 +772,7 @@
     Act.register('ffsite.mute', { undo: function (e) { var a = need(e, 'room'); return withDb(function (c, me) { return c.from('ffc_members').update({ muted: !!a.was }).eq('room_id', a.room).eq('user_id', me).then(chk); }); } });
   })();
 
-  var api = { classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, calc: calc, dailyTotal: dailyTotal, nextStreak: nextStreak,
+  var api = { classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, calc: calc, bestPlan: bestPlan, daysToReach: daysToReach, dailyTotal: dailyTotal, nextStreak: nextStreak,
     _reset: function () { adminCache = null; pending = null; }, sendSlots: sendSlots, postSlots: postSlots, nickSlot: nickSlot, matchName: matchName, quotes: quotes, errText: errText, today: today, DAY_LIMIT: DAY_LIMIT };
   root.TaloricFF777 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
