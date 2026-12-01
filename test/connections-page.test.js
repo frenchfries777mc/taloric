@@ -31,13 +31,28 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
       const b = q.postData() ? JSON.parse(q.postData()) : {}; st.calls.push({ p: u.pathname, b, auth: q.headers().authorization });
       if (u.pathname === '/github/status') return J({ configured: true, linked: false });
-      if (u.pathname === '/connections/list') return J({ items: st.conn.map((c) => ({ service: c.service, label: c.label, linked_at: 'x', meta: {} })), available: [{ service: 'testsvc', name: 'Test' }] });
+      if (u.pathname === '/connections/list') return J({ items: st.conn.map((c) => ({ service: c.service, label: c.label, linked_at: 'x', meta: c.service === 'supabase' ? { projects: [{ ref: 'a'.repeat(20), name: 'shop' }] } : {} })), available: [{ service: 'testsvc', name: 'Test' }] });
       if (u.pathname === '/connections/put') {
         if (b.token.startsWith('bad')) return J({ error: 'rejected' }, 400);
         if (b.token.startsWith('wide') && !b.force) return J({ ok: false, error: 'wide', label: '계정 전체', meta: {} });
         st.conn = [{ service: b.service, label: '내 계정' }]; return J({ ok: true, label: '내 계정' });
       }
       if (u.pathname === '/connections/remove') { st.conn = []; return J({ ok: true }); }
+      if (u.pathname === '/connections/sqlschema') return J({ project: { ref: 'a'.repeat(20), name: 'shop' }, schema: 'users(id uuid, email text, created_at timestamptz)\n' });
+      if (u.pathname === '/connections/sqlplan') {
+        if (/^select/i.test(b.sql)) return J({ status: 'rows', project: 'shop', cols: ['id', 'email', 'password_hash'], rows: [['1', 'a@b.c', '••••'], ['2', null, '••••']], more: 0 });
+        if (/^delete/i.test(b.sql)) return J({ status: 'plan', plan_id: 'p-red', hash: 'h'.repeat(64), project: 'shop', op: 'delete', table: 'users', sql: b.sql, red: true, noWhere: false, est: 2, undo: '' });
+        if (/^drop/i.test(b.sql)) return J({ status: 'blocked', why: 'DROP·TRUNCATE 는 아직 쓸 수 없어요.' });
+        return J({ status: 'plan', plan_id: 'p-ins', hash: 'g'.repeat(64), project: 'shop', op: 'insert', table: 'users', sql: b.sql, red: false, noWhere: false, est: null, undo: b.undo || '' });
+      }
+      if (u.pathname === '/connections/sqlrun') return b.plan_id === 'p-red' && b.confirm.trim().toLowerCase() !== 'shop' ? J({ error: 'confirm' }, 400) : J({ ok: true, project: 'shop', op: 'insert', table: 'users', cols: [], rows: [], more: 0 });
+      if (u.pathname === '/connections/cfworkers') return J({ account: 'My', workers: ['my-worker'], listed: true });
+      if (u.pathname === '/connections/cfplan') {
+        if (b.kind === 'dns') return J({ status: 'plan', kind: 'dns', plan_id: 'p-dns', hash: 'd'.repeat(64), account: 'My', zone: b.dns.zone, name: b.dns.name.includes('.') ? b.dns.name : b.dns.name + '.' + b.dns.zone, type: b.dns.type, content: b.dns.content, proxied: !!b.dns.proxied });
+        if (b.kind === 'read') return J({ status: 'code', worker: 'my-worker', code: 'export default {};\n', size: 20 });
+        return J({ status: 'plan', kind: 'deploy', plan_id: b.from ? 'p-back' : 'p-dep', hash: 'c'.repeat(64), account: 'My', worker: 'my-worker', size: 60, was: 55, add: 1, del: 1, diff: [{ t: 'c', s: '  export default {' }, { t: 'd', s: '-   fetch() { return new Response("old"); }' }, { t: 'a', s: '+   fetch() { return new Response("new"); }' }], more: 0, bindings: ['DB', 'SECRET'], bindingCount: 2, rollback: !!b.from });
+      }
+      if (u.pathname === '/connections/cfrun') return J({ ok: true, worker: 'my-worker', name: 'blog.example.com', lost: st.lost || [], rollback_id: 'done-1' });
       if (/\/answer$/.test(u.pathname)) return r.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
       return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
     });
@@ -52,6 +67,8 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
       const body = route.request().postData() || ''; st.agents.push(body);
       const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
+      if (/사용자가 Supabase 프로젝트/.test(body)) { const rq = body.split('요청: ').pop(); return sse(JSON.stringify(/지워/.test(rq) ? { sql: "delete from users where email like '%test%'", undo: '' } : /없애/.test(rq) ? { sql: 'drop table users', undo: '' } : /추가/.test(rq) ? { sql: "insert into users(email) values ('n@b.c')", undo: "delete from users where email='n@b.c'" } : { sql: 'select id, email, password_hash from users limit 50', undo: '' })); }
+      if (/Cloudflare DNS 레코드 값을 뽑아/.test(body)) return sse('{"zone":"example.com","name":"blog","type":"CNAME","content":"x.pages.dev","proxied":false}');
       if (/다른 AI\(Claude\)에게 일을 시키려고/.test(body)) return sse('이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.');
       return sse('평소 답이에요.');
     });
@@ -196,6 +213,94 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await say('클로드가 뭐야?');
     await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
     ok(await page.locator('.gh-card').count() === 0, '그냥 물어보는 말은 대행하지 않는다');
+    await ctx.close();
+  }
+
+  // 6) 대화: Supabase SQL, Cloudflare
+  {
+    const { page, st, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricOps && window.TaloricApp && window.TaloricAgent);
+    const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
+    const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
+    await say('Supabase에서 users 표 보여줘');
+    await page.waitForSelector('.coach-act .btn', { timeout: 8000 });
+    ok(/Supabase를 연결해 주세요/.test(await page.locator('.msg.bot .bubble').last().innerText()) && await page.locator('.coach-act .btn').innerText() === 'Supabase 연결' && st.agents.length === 0, '연결이 없으면 한 줄 + 단추 하나, AI 는 부르지 않는다');
+    await page.click('.coach-act .btn');
+    ok((await page.evaluate(() => window.__opened)).slice(-1)[0] === 'connect.html#supabase', '단추는 연결 페이지(토큰 창이 바로 열리는 주소)를 새 탭으로 연다');
+    st.conn = [{ service: 'supabase', label: 'shop' }];   // 다른 탭에서 연결을 끝낸 것처럼
+    await page.waitForSelector('.gh-card .ops-table', { timeout: 12000 });
+    const card = page.locator('.gh-card');
+    ok(/Supabase/.test(await card.locator('.cc-chip').innerText()) && /shop · 읽기/.test(await card.innerText()) && (await card.locator('.gh-prompt').innerText()).startsWith('select id, email'), '연결을 끝내면 같은 질문을 다시 해서 읽기 결과 카드');
+    ok((await card.locator('th').allInnerTexts()).join() === 'id,email,password_hash' && (await card.locator('td').allInnerTexts()).join('|') === '1|a@b.c|••••|2|NULL|••••' && await card.locator('.gh-btns .btn').count() === 1, '표로 보이고 비밀 열은 가려져 있고 NULL 은 NULL, 단추는 복사 하나');
+    ok(!st.calls.some((c) => c.p === '/connections/sqlrun') && st.agents.length === 1 && !st.agents[0].includes('a@b.c'), '읽기는 실행 카드 없이, AI 는 SQL 쓰는 데 한 번만 부르고 결과는 AI 에게 가지 않는다');
+    ok(await page.locator('.panel-host').count() === 0 && await page.evaluate(() => (localStorage.getItem('taloric.v1.convos') || '').includes('"co":1')) && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') || '')).includes('ops-table'), 'AI 회의 없음, co 표시, 카드는 저장 안 함');
+    await shot(page, 'ops-sql-read-dark');
+    // 쓰기
+    await fresh(); await say('Supabase users 표에 n@b.c 추가해 줘');
+    await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
+    const wc = page.locator('.gh-card');
+    ok(/추가\(INSERT\)/.test(await wc.locator('.cc-title').innerText()) && /insert into users/.test(await wc.locator('.gh-prompt').first().innerText()) && /되돌리는 SQL/.test(await wc.innerText()) && await wc.locator('input').count() === 0, '쓰기 카드: SQL 전문, 되돌리는 SQL, 이름 입력 칸은 없다');
+    const sz = await page.locator('.gh-btns .btn').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height) + 'x' + Math.round(b.getBoundingClientRect().width)));
+    ok(sz.length === 2 && sz[0] === sz[1] && !st.calls.some((c) => c.p === '/connections/sqlrun'), '단추 두 개 크기가 같고, 누르기 전에는 실행하지 않는다: ' + sz.join());
+    await shot(page, 'ops-sql-write-dark');
+    await page.click('.gh-btns .btn.pri');
+    await page.waitForFunction(() => /실행했어요/.test(document.body.innerText), null, { timeout: 8000 });
+    const rc = st.calls.filter((c) => c.p === '/connections/sqlrun').slice(-1)[0].b;
+    ok(rc.plan_id === 'p-ins' && rc.hash === 'g'.repeat(64), '카드가 받은 계획 번호와 지문 그대로 보낸다');
+    // 빨강: 이름을 쳐야 실행
+    await fresh(); await say('Supabase users 표에서 test 들어간 사람 지워 줘');
+    await page.waitForSelector('.gh-card input', { timeout: 10000 });
+    const red = page.locator('.gh-card');
+    ok(/되돌릴 수 없어요/.test(await red.locator('.cc-tag').innerText()) && /약 2개/.test(await red.innerText()) && await red.locator('.btn.pri').isDisabled(), '빨강 카드: 되돌릴 수 없다는 표시, 영향 행, 실행은 잠겨 있다');
+    ok(await page.evaluate(() => document.activeElement.textContent) === '취소', '처음 포커스는 「취소」');
+    await red.locator('input').fill('sho'); ok(await red.locator('.btn.pri').isDisabled(), '이름이 덜 맞으면 잠겨 있다');
+    await red.locator('input').fill('Shop'); ok(!(await red.locator('.btn.pri').isDisabled()), '이름을 맞게 치면 열린다');
+    await shot(page, 'ops-sql-red-dark');
+    await red.locator('.btn.pri').click();
+    await page.waitForFunction(() => /실행했어요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(st.calls.filter((c) => c.p === '/connections/sqlrun').slice(-1)[0].b.confirm === 'Shop', '이름을 같이 보낸다');
+    // 막힌 문장
+    await fresh(); await say('Supabase users 표 없애 줘');
+    await page.waitForFunction(() => /실행할 수 없는 SQL/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-card').count() === 0 && /DROP/.test(await page.locator('.msg.bot .bubble').last().innerText()), '막힌 문장은 카드 없이 이유만');
+    // 그냥 묻는 말
+    await fresh(); await say('Supabase SQL 쓰는 법 알려 줘');
+    await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-card').count() === 0, '방법을 묻는 말은 그대로 평소 답');
+
+    // Cloudflare: 연결이 없으면
+    await fresh(); await say('my-worker 워커에 이 코드 올려 줘\n```js\nexport default { fetch() { return new Response("new"); } };\n```');
+    await page.waitForSelector('.coach-act .btn', { timeout: 8000 });
+    ok(await page.locator('.coach-act .btn').innerText() === 'Cloudflare 연결', 'Cloudflare 가 없으면 Cloudflare 연결 단추');
+    await page.click('.coach-act .btn');
+    ok((await page.evaluate(() => window.__opened)).slice(-1)[0] === 'connect.html#cloudflare', 'Cloudflare 연결 주소');
+    st.conn = [{ service: 'supabase', label: 'shop' }, { service: 'cloudflare', label: 'My' }];
+    await page.waitForSelector('.gh-card .gh-diff', { timeout: 12000 });
+    const dc = page.locator('.gh-card');
+    ok(/my-worker 올리기/.test(await dc.locator('.cc-title').innerText()) && /\+1 −1/.test(await dc.innerText()) && /DB, SECRET/.test(await dc.innerText()), '올리기 카드: 줄 비교, 바뀌는 줄 수, 그대로 두는 설정');
+    const dep = st.calls.filter((c) => c.p === '/connections/cfplan').slice(-1)[0].b;
+    ok(dep.kind === 'deploy' && dep.worker === 'my-worker' && dep.code.includes('new Response("new")') && !dep.code.includes('```'), '대화에 붙인 코드 블록이 코드로 간다');
+    await shot(page, 'ops-cf-deploy-dark');
+    await dc.locator('.btn.pri').click();
+    await page.waitForFunction(() => /my-worker 에 올렸어요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-btns .btn').innerText() === '되돌리기', '올린 뒤 「되돌리기」 단추');
+    await page.locator('.gh-btns .btn').click();
+    await page.waitForFunction(() => /my-worker 되돌리기/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(st.calls.filter((c) => c.p === '/connections/cfplan').slice(-1)[0].b.from === 'done-1', '되돌리기는 올린 계획에서 이전 코드를 가져온다(새 카드)');
+    // 하위 도메인
+    await fresh(); await say('Cloudflare에서 blog.example.com 서브도메인 만들어 줘, x.pages.dev 로 연결');
+    await page.waitForSelector('.gh-card dl', { timeout: 10000 });
+    ok(/하위 도메인 만들기/.test(await page.locator('.gh-card .cc-title').innerText()) && /blog\.example\.com/.test(await page.locator('.gh-card').innerText()) && /x\.pages\.dev/.test(await page.locator('.gh-card').innerText()), '하위 도메인 카드');
+    await page.locator('.gh-card .btn.pri').click();
+    await page.waitForFunction(() => /blog\.example\.com 을 만들었어요/.test(document.body.innerText), null, { timeout: 8000 });
+    // 코드 읽기
+    await fresh(); await say('my-worker 워커 코드 보여 줘');
+    await page.waitForSelector('.gh-card .gh-prompt', { timeout: 10000 });
+    ok(/export default/.test(await page.locator('.gh-card .gh-prompt').innerText()) && await page.locator('.gh-card .gh-btns .btn').innerText() === '복사', '코드 읽기 카드');
+    // 코드 없이 올려 달라고
+    await fresh(); await say('my-worker 워커 올려 줘');
+    await page.waitForFunction(() => /코드 블록/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-card').count() === 0, '코드가 없으면 카드 없이 붙여 달라고만');
     await ctx.close();
   }
 
