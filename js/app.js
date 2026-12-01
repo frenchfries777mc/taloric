@@ -673,14 +673,6 @@
   function closeMenu() { if (window.TaloricSettings) TaloricSettings.close(); }   // 내 기억 화면이 열기 전에 설정 창을 닫는 창구
   document.addEventListener('settings:open', function () { closeDrawer(); });   // 폰에서는 서랍을 먼저 닫는다
   document.addEventListener('settings:close', resetConfirms);
-  // 알림 감시와 폴더는 원래 자리(사이드바, 입력창)에 있는 화면을 설정 창에서 대신 열어 준다
-  var watchOpen = $('watchOpen'), folderOpen = $('folderOpen'), watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');
-  document.addEventListener('settings:open', function () {
-    watchOpen.disabled = !watchReady();
-    $('watchOpenNote').textContent = watchOpen.disabled ? '지금은 쓸 수 없어요.' : '한 번 확인하는 간격은 최소 6시간이에요.';
-  });
-  watchOpen.addEventListener('click', function () { closeMenu(); if (watchBtnEl) watchBtnEl.click(); });
-  folderOpen.addEventListener('click', function () { closeMenu(); if (folderBtnEl) folderBtnEl.click(); });
   clearAll.addEventListener('click', function () {
     if (!clearAll.classList.contains('confirm')) {
       resetConfirms();
