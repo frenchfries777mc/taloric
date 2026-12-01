@@ -136,13 +136,13 @@
   var OA_ERR = { err_cancel: '연결을 취소했어요.', err_off: '아직 연결을 준비하지 못했어요.', err_code: '연결하지 못했어요. 다시 해 주세요.', err_check: '허용은 됐지만 계정을 확인하지 못했어요. 서비스 앱의 권한 설정을 확인해 주세요.', err_fail: '연결하지 못했어요. 다시 해 주세요.' };
   // 서비스에서 돌아온 새 탭: 주소 끝의 #oacb=표 를 읽어 내 브라우저가 시작한 것이 맞는지(st) 확인하고 끝낸다
   function consumeOAuth() {
-    var m = /^#oacb=(err_[a-z]+|v1\.[\w-]+\.[\w-]+)$/.exec(String(root.location && root.location.hash || ''));
+    var m = /^#oacb=(err_[a-z]+(?:\.[a-z0-9_]{1,40})?|v1\.[\w-]+\.[\w-]+)$/.exec(String(root.location && root.location.hash || ''));
     if (!m) return false;
     try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) { /* 무시 */ }
     var tag = m[1], p = String(store(ST_KEY) || '').split('|'), st = p[0], svc = p[2] || '';
     store(ST_KEY, null);
     var done = function (ok, msg) { store(DONE_KEY, JSON.stringify({ ok: !!ok, msg: msg || '', t: Date.now() })); if (!ok) flash = { id: svc, msg: msg }; };
-    if (/^err_/.test(tag)) { done(false, OA_ERR[tag] || OA_ERR.err_fail); return true; }
+    if (/^err_/.test(tag)) { var tp = tag.split('.'); done(false, (OA_ERR[tp[0]] || OA_ERR.err_fail) + (tp[1] ? ' (' + tp[1] + ')' : '')); return true; }
     if (!st || Date.now() - Number(p[1]) > ST_TTL) { done(false, '시간이 지났어요. 다시 연결해 주세요.'); return true; }
     var t0 = Date.now();
     (function go() {
