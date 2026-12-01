@@ -169,6 +169,7 @@
         if (h) h.done(res);
         return resultBlock(tu.id, R.toResult(res, chk.language), !res.ok);
       }
+      if (ctx.room && /^folder_/.test(tu.name)) return resultBlock(tu.id, '같이 쓰는 방에서는 내 폴더를 쓸 수 없어요.', true);   // 방의 답이 질문한 사람의 폴더를 건드리지 못하게
       if (tu.name === 'folder_list') return resultBlock(tu.id, fitList(await F.list(inp.path)));
       if (tu.name === 'folder_read') return resultBlock(tu.id, wrapFile(await F.read(inp.path)));
       if (tu.name === 'folder_write') {
@@ -223,8 +224,8 @@
   }
 
   // local 이면(브라우저 안 작은 모델) 파일 만들기 안내는 붙이지 않는다
-  function context(local, list) {
-    var base = !F.connected() ? '[연결된 폴더 없음: 폴더 도구는 쓸 수 없어요]'
+  function context(local, list, room) {
+    var base = room || !F.connected() ? '[연결된 폴더 없음: 폴더 도구는 쓸 수 없어요]'
       : '[연결된 폴더: ' + F.name() + (F.mode() === 'virtual' ? ' (이 브라우저에서는 읽기만 돼요. 만든 파일은 다운로드로 내려가요)' : '') + ']';
     var A = window.TaloricArtifact;
     var R = window.TaloricRunner, code = !local && R && R.enabled() ? '\n' + R.instruction() : '';
@@ -261,10 +262,10 @@
 
   // opts: {messages:[{role,text}] (마지막이 방금 보낸 말), ui:{stream, endBubble, approve, wrote}, signal}
   async function run(opts) {
-    var ui = opts.ui, ctx = { ui: ui, writes: 0, runs: 0, cost: 0, seen: {}, toolFound: null, signal: opts.signal, cancelled: false };
+    var ui = opts.ui, ctx = { ui: ui, writes: 0, runs: 0, cost: 0, seen: {}, toolFound: null, signal: opts.signal, cancelled: false, room: !!opts.room };   // room: 같이 쓰기 방의 답(js/room.js). 내 폴더·기억·활동 기록은 쓰지 않는다
     if (opts.signal) opts.signal.addEventListener('abort', function () { ctx.cancelled = true; });
     // 지식 서고에서 이 질문과 관련된 자료를 찾아 붙인다(꺼져 있으면 건너뛴다). 찾은 출처는 마지막 답 아래에 보여 준다.
-    var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] }, pj = opts.project || null;   // pj: 프로젝트 맥락(js/projects.js forConv). 지침과 자료 글, 위키·기억을 쓸지
+    var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] }, pj = opts.project || (opts.room ? { name: '', block: '', wiki: true, memory: false, room: true } : null);   // pj: 프로젝트 맥락(js/projects.js forConv). 지침과 자료 글, 위키·기억을 쓸지
     // "내 브라우저에서 실행"(실험)이 켜져 있으면 답은 이 기기의 작은 모델이 만든다. 폴더 도구와 사진이 필요한 요청은 서버 AI 가 맡는다.
     var LM = window.TaloricLocal, local = !!(LM && LM.wanted() && K && K.enabled() && !F.connected() && last && !(last.files && last.files.length));
     // 복습 퀴즈 채점: 직전 퀴즈 말풍선에 정답표가 저장돼 있으면 사용자의 답은 모델이 아니라 코드(js/quiz.js)가 채점한다. 답하지 않은 문제는 "아직 답을 안 주셨어요"만 쓴다.
@@ -331,7 +332,7 @@
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
-      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
+      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
@@ -359,7 +360,7 @@
     if (opts.skill && ui.skillUsed) ui.skillUsed(opts.skill);   // 스킬을 썼다는 걸 답 밑에 보여 주도록 알린다(js/skills.js plan)
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
     var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
-    var msgs = history(opts.messages, context(local, opts.messages), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block].filter(Boolean).join('\n\n')), final = '';
+    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
