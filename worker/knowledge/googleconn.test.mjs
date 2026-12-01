@@ -29,6 +29,12 @@ install(async (url, init, body, h) => {
     if (u.pathname === '/v1/documents/' + DOC + ':batchUpdate') { g.writes.push(JSON.parse(raw)); return json({}); }
     if (u.pathname === '/v1/documents/' + DOC) return json({ title: '일기', body: { content: [{ endIndex: 1 }, { paragraph: { elements: [{ textRun: { content: '첫 줄\n' } }] }, endIndex: 5 }, { table: { tableRows: [{ tableCells: [{ content: [{ paragraph: { elements: [{ textRun: { content: '칸' } }] } }] }] }] }, endIndex: 9 }] } });
   }
+  if (u.host === 'slides.googleapis.com') return json({ title: '발표', slides: [{ pageElements: [{ shape: { text: { textElements: [{ textRun: { content: '제목 슬라이드\n' } }] } } }, { shape: {} }] }, { pageElements: [] }, { pageElements: [{ shape: { text: { textElements: [{ textRun: { content: '마지막 줄' } }] } } }] }] });
+  if (u.host === 'www.googleapis.com' && u.pathname === '/calendar/v3/calendars/primary/events') {
+    if (init && init.method === 'POST') { g.writes.push({ ev: JSON.parse(raw) }); return json({ id: 'e1' }); }
+    g.calQ = u.search;
+    return json({ items: [{ id: 'e1', summary: '치과', start: { dateTime: '2026-12-02T10:00:00+09:00' }, end: { dateTime: '2026-12-02T11:00:00+09:00' }, location: '강남' }, { id: 'e2', summary: '휴가', start: { date: '2026-12-03' }, end: { date: '2026-12-04' } }, { id: 'e3' }] });
+  }
   if (u.host === 'sheets.googleapis.com') {
     if (u.pathname.endsWith(':append')) { g.writes.push({ q: u.search, b: JSON.parse(raw), p: decodeURIComponent(u.pathname) }); return json({}); }
     if (u.pathname.includes('/values/')) return json({ range: '시트1!A1:B2', values: [['이름', '점수'], ['가', 3], ['나']] });
@@ -77,6 +83,29 @@ ok(r.j.ok && /valueInputOption=RAW/.test(g.writes[1].q) && /INSERT_ROWS/.test(g.
 r = await call('/connections/googleplan', { kind: 'docappend', id: DOC, text: '나중에' }); const pl = r.j;
 await call('/connections/put', { service: 'google', token: TOK });
 r = await call('/connections/googlerun', { kind: 'docappend', plan_id: pl.plan_id, hash: pl.hash }); ok(r.j.error === 'changed' && g.writes.length === 2, '그새 연결을 바꿨으면 계획은 못 쓴다');
+// ── Calendar·Slides ──
+ok(abilities([SC + 'calendar.events']).calendar === 'rw' && abilities([SC + 'calendar.readonly']).calendar === 'r' && abilities([SC + 'presentations.readonly']).slides === 'r' && abilities([]).calendar === '', 'Calendar·Slides 권한 읽기');
+r = await call('/connections/googlecalendar', {}); ok(r.j.error === 'scope', 'Calendar 권한이 없으면 안 한다');
+g.scopes = [SC + 'calendar.events', SC + 'presentations.readonly', SC + 'documents', SC + 'spreadsheets'];
+r = await call('/connections/put', { service: 'google', token: TOK }); ok(r.j.ok && /Calendar, Slides/.test(r.j.label) && r.j.meta.ab.calendar === 'rw', '연결(Calendar, Slides 가 이름에)');
+r = await call('/connections/googlecalendar', { from: '2026-12-02T00:00:00+09:00', days: 3, q: '치과' });
+ok(r.j.items.length === 2 && r.j.items[0].title === '치과' && r.j.items[0].where === '강남' && r.j.items[1].allDay === true && /timeMin=2026-12-01T15/.test(g.calQ) && /q=%EC%B9%98%EA%B3%BC/.test(g.calQ), '일정 보기(제목 없는 줄은 뺀다, 기본 캘린더만)');
+r = await call('/connections/googlecalendar', { from: 'x;drop' }); ok(r.s === 400, '이상한 시작 시각');
+r = await call('/connections/googleslides', { id: 'S'.repeat(25) }); ok(r.j.name === '발표' && r.j.text === '[1] 제목 슬라이드\n\n[3] 마지막 줄' && r.j.count === 3, 'Slides 글 읽기(빈 슬라이드는 빼고 번호는 유지)');
+r = await call('/connections/googleslides', { id: '../x' }); ok(r.s === 400, '이상한 슬라이드 id');
+const w0 = g.writes.length;
+r = await call('/connections/googleplan', { kind: 'calevent', title: '', start: '2026-12-05T10:00:00+09:00' }); ok(r.j.status === 'blocked', '제목 없는 일정');
+r = await call('/connections/googleplan', { kind: 'calevent', title: '회의', start: '2026-12-05T10:00' }); ok(r.j.status === 'blocked', '시간대 없는 시각은 거절');
+r = await call('/connections/googleplan', { kind: 'calevent', title: '회의', start: '2026-12-05T10:00:00+09:00', end: '2026-12-05T09:00:00+09:00' }); ok(r.j.status === 'blocked', '끝이 시작보다 빠르면 거절');
+r = await call('/connections/googleplan', { kind: 'calevent', title: '회의', start: '2026-12-05T10:00:00+09:00', end: '2026-12-05T11:00:00+09:00', where: '3층' }); const pc = r.j;
+ok(pc.status === 'plan' && pc.title === '회의' && g.writes.length === w0, '일정 카드: 누르기 전엔 만들지 않는다');
+r = await call('/connections/googlerun', { kind: 'calevent', plan_id: pc.plan_id, hash: pc.hash });
+ok(r.j.ok && g.writes[w0].ev.summary === '회의' && g.writes[w0].ev.start.dateTime === '2026-12-05T10:00:00+09:00' && g.writes[w0].ev.location === '3층', '확인하면 기본 캘린더에 만든다');
+r = await call('/connections/googlerun', { kind: 'calevent', plan_id: pc.plan_id, hash: pc.hash }); ok(r.s === 409 && g.writes.length === w0 + 1, '두 번 눌러도 한 번만');
+r = await call('/connections/googleplan', { kind: 'calevent', title: '휴가', start: '2026-12-10', end: '2026-12-11' }); const pa = r.j;
+r = await call('/connections/googlerun', { kind: 'calevent', plan_id: pa.plan_id, hash: pa.hash });
+ok(pa.allDay === true && g.writes[w0 + 1].ev.start.date === '2026-12-10' && g.writes[w0 + 1].ev.end.date === '2026-12-12', '하루 종일 일정(끝 날짜는 다음 날로)');
+ok(g.calls.filter((c) => /calendar/.test(c)).every((c) => !/DELETE|PATCH|PUT/.test(c) && !/\/calendars\/(?!primary)/.test(c)), '지우기·고치기 없음, 기본 캘린더만');
 db.taloric_conn_log.push(...Array.from({ length: 30 }, () => ({ user_id: uid, service: 'google', kind: 'write', ref: 'x', created_at: new Date().toISOString() })));
 r = await call('/connections/googleplan', { kind: 'docappend', id: DOC, text: '한도' }); ok(r.s === 429, '하루 한도');
 ok(!JSON.stringify(db.taloric_plans).includes(SEC) && !JSON.stringify(db.taloric_plans).includes(RT) && !JSON.stringify(db.taloric_conn_log).includes('AT-1'), '계획과 기록에 토큰이 없다');
