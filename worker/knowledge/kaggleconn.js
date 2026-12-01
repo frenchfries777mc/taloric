@@ -13,7 +13,7 @@ async function kg(token, path) {
   const c = splitToken(token); if (!c) return { s: 0, j: null };
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), KAGGLE_LIMITS.timeoutMs);
   try {
-    const r = await fetch(API + path, { headers: { authorization: 'Basic ' + btoa(c.user + ':' + c.key), accept: 'application/json' }, signal: ctl.signal, redirect: 'error' });
+    const r = await fetch(API + path, { headers: { authorization: 'Basic ' + btoa(c.user + ':' + c.key), accept: 'application/json' }, signal: ctl.signal, redirect: 'manual' });
     const j = await r.json().catch(() => null);
     return { s: r.status, j };
   } catch (e) { return { s: 0, j: null }; } finally { clearTimeout(timer); }

@@ -18,7 +18,7 @@ export function parseCred(raw) {
 async function cf(token, method, path, o) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CF_LIMITS.timeoutMs);
   try {
-    const r = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + token, ...(o && o.json ? { 'content-type': 'application/json' } : {}) }, body: o && o.json ? JSON.stringify(o.json) : o && o.form ? o.form : undefined, signal: ctl.signal, redirect: 'error' });
+    const r = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + token, ...(o && o.json ? { 'content-type': 'application/json' } : {}) }, body: o && o.json ? JSON.stringify(o.json) : o && o.form ? o.form : undefined, signal: ctl.signal, redirect: 'manual' });
     const t = (await r.text()).slice(0, CF_LIMITS.bodyChars * 2);
     let j = null; try { j = JSON.parse(t); } catch (e) { j = null; }
     return { s: r.status, t, j, type: r.headers.get('content-type') || '' };

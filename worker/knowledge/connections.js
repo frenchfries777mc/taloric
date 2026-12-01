@@ -152,7 +152,7 @@ async function delegate(env, d, uid, b) {
   const spec = buildDelegate(provider, key, model, prompt, maxTokens);
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   let r;
-  try { r = await fetch(spec.url, { method: 'POST', headers: spec.headers, body: JSON.stringify(spec.body), signal: ctl.signal, redirect: 'error' }); }
+  try { r = await fetch(spec.url, { method: 'POST', headers: spec.headers, body: JSON.stringify(spec.body), signal: ctl.signal, redirect: 'manual' }); }
   catch (e) { return { s: 502, body: { error: 'upstream' } }; } finally { clearTimeout(timer); }
   if (r.status === 401 || r.status === 403) return { s: 200, body: { ok: false, error: 'key' } };
   if (r.status === 404 || r.status === 400) return { s: 200, body: { ok: false, error: 'model' } };

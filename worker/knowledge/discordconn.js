@@ -10,7 +10,7 @@ const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 async function call(url, init) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), DC_LIMITS.timeoutMs);
-  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'error' }); const j = await r.json().catch(() => null); return { s: r.status, j }; }
+  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'manual' }); const j = await r.json().catch(() => null); return { s: r.status, j }; }
   catch (e) { return { s: 0, j: null }; } finally { clearTimeout(timer); }
 }
 const failOf = (r) => (r.s === 401 || r.s === 403 || r.s === 404 ? 'denied' : r.s === 429 ? 'limit' : r.s === 0 ? 'net' : 'upstream');

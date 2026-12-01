@@ -13,7 +13,7 @@ const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 async function call(url, init) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), G_LIMITS.timeoutMs);
-  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'error' }); const raw = await r.text(); let j = null; try { j = JSON.parse(raw); } catch (e) { /* 글 내보내기는 JSON 이 아니다 */ } return { s: r.status, j, raw }; }
+  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'manual' }); const raw = await r.text(); let j = null; try { j = JSON.parse(raw); } catch (e) { /* 글 내보내기는 JSON 이 아니다 */ } return { s: r.status, j, raw }; }
   catch (e) { return { s: 0, j: null, raw: '' }; } finally { clearTimeout(timer); }
 }
 // 리프레시 토큰 → 짧은 액세스 토큰(저장하지 않는다). 돌려주는 값: { at, scopes } 또는 null
