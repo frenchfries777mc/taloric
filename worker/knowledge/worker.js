@@ -20,6 +20,7 @@ import { connectionsApi } from './connections.js';
 import './sqlconn.js';   // Supabase SQL 연결(서비스와 길을 connections.js 에 등록한다)
 import './cfconn.js';   // Cloudflare 연결
 import './hfconn.js';   // Hugging Face 연결
+import './notionconn.js';   // Notion 연결
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
