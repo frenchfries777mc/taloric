@@ -92,6 +92,17 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   await say('우주 느낌 배경 음악 찾아 줘');
   await page.waitForFunction(() => document.querySelectorAll('.msg.bot').length >= 1 && !document.querySelector('.msg.typing'), null, { timeout: 10000 });
   ok(agents.length === 1 && await page.locator('.msg.bot .bubble pre').count() === 0, '맞는 곡이 없으면 지어내지 않고 평소 답');
+  // 지도·KHInsider 링크: 링크 한 줄, AI 도 부르지 않는다
+  await fresh();
+  await say('서울역에서 부산역까지 대중교통으로 가는 길 알려줘');
+  await page.waitForSelector('.msg.bot .bubble a', { timeout: 8000 });
+  const ma = page.locator('.msg.bot .bubble a').last();
+  ok(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&origin=/.test(await ma.getAttribute('href')) && /travelmode=transit/.test(await ma.getAttribute('href')) && await ma.getAttribute('target') === '_blank' && /noopener/.test(await ma.getAttribute('rel')), '지도 길찾기 링크(새 탭, noopener)');
+  ok(agents.length === 0 && await page.locator('.panel-host').count() === 0, '지도 링크는 AI 도 AI 회의도 부르지 않는다');
+  await fresh();
+  await say('KHInsider에서 Chrono Trigger OST 찾아줘');
+  await page.waitForFunction(() => /KHInsider에서/.test(document.body.innerText), null, { timeout: 8000 });
+  ok(await page.locator('.msg.bot .bubble a').last().getAttribute('href') === 'https://downloads.khinsider.com/search?search=Chrono+Trigger+OST' && agents.length === 0, 'KHInsider 검색 링크만, AI 는 부르지 않는다');
   ok(errors.length === 0, '화면 오류 없음: ' + errors.join(' | '));
   await browser.close(); srv.close();
   console.log('music-browser.test.js OK (' + n + ')');
