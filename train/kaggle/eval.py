@@ -12,7 +12,7 @@ import lib
 
 cfg = json.load(open("config.json"))
 OUT = "/kaggle/working/taloric" if os.path.isdir("/kaggle/working") else "./taloric-out"
-rows = lib.read_jsonl(lib.find_file("eval.jsonl", cfg.get("data_dir", "")))
+rows = lib.read_jsonl(lib.find_file("eval.jsonl", cfg.get("data_dir", ""), cfg.get("data", "")))
 random.seed(3)
 by = defaultdict(list)
 for r in rows:
