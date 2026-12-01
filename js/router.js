@@ -22,7 +22,7 @@
     links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크 열어 주기(파일을 받아 주지는 않음)',
     wiki: '위키백과에서 실시간으로 찾아 요약'
   };
-  var ORDER = ['browser', 'coach', 'github', 'namu', 'music', 'ff777', 'delegate', 'ops', 'calc', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -32,12 +32,12 @@
     var B = w.TaloricBrowserActions, CO = w.TaloricCoach, GH = w.TaloricGitHub, WS = w.TaloricWikiSearch, MU = w.TaloricMusic, FX = w.TaloricFF777, DG = w.TaloricDelegate, OP = w.TaloricOps, CA = w.TaloricCalc;
     if (B && safe(function () { return B.enabled() && B.parse(t); })) c.push('browser');
     if (CO && safe(function () { return CO.wants(t); })) c.push('coach');
+    if (OP && safe(function () { return OP.wants(t); })) c.push('ops');
     if (GH && safe(function () { return GH.wants(t, !!(w.TaloricFolder && w.TaloricFolder.connected && w.TaloricFolder.connected())); })) c.push('github');
     if (WS && safe(function () { return WS.namuWanted(t); })) c.push('namu');
     if (MU && safe(function () { return MU.wanted(t); })) c.push('music');
     if (FX && safe(function () { return FX.wants(t); })) c.push('ff777');
     if (DG && safe(function () { return DG.wants(t); })) c.push('delegate');
-    if (OP && safe(function () { return OP.wants(t); })) c.push('ops');
     if (CA && safe(function () { return CA.enabled() && CA.wanted(t); })) c.push('calc');
     var LK = w.TaloricLinks;
     if (LK && safe(function () { return LK.khWanted(t) || LK.mapsWanted(t); })) c.push('links');
