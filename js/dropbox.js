@@ -9,13 +9,14 @@
   var INFO = /왜\s|어떻게|가능해|돼\?|되나요|할\s*수\s*있/, INFO_STRONG = /방법|는\s*법|뭐야|무엇|설명|차이|이란|뭔가요|가격|요금/;
   var IMP = /(?:줘|주세요|줄래|해\s*봐|해봐|해라|부탁|해요|올려|저장해)\s*[.!]?$/;
   var QUOTE = /[「"“]([^」"”]{1,40000})[」"”]/, FENCE = /```[^\n]*\n([\s\S]*?)```/;
-  var FILE = /(\/?[^\s「」"“”`]*[^\s「」"“”`/.]\.[A-Za-z0-9]{1,8})(?=\s|$|[로으에])/;
+  var FILE = /(\/?[^\s「」"“”`]*[^\s「」"“”`/.]\.[A-Za-z0-9]{1,8})(?=\s|$|[로으에]|파일)/;   // "README.txt파일"처럼 이름 바로 뒤에 파일이 붙어도 이름으로 본다
+  var CONTENT = /내용(?:은|을|이)?\s*[:：]?\s*['‘]([^'’]{1,40000})['’]/;   // 내용은 '…' (작은따옴표는 "내용은" 뒤에서만 글로 본다)
 
-  function textOf(q) { var f = FENCE.exec(q); if (f) return f[1].replace(/\n$/, ''); var m = QUOTE.exec(q); return m ? m[1] : ''; }
+  function textOf(q) { var f = FENCE.exec(q); if (f) return f[1].replace(/\n$/, ''); var m = QUOTE.exec(q) || CONTENT.exec(q); return m ? m[1] : ''; }
   function classify(q) {
     q = String(q || '');
     if (!q.trim() || q.length > 42000 || !DB.test(q)) return null;
-    var head = q.replace(FENCE, ' ').replace(new RegExp(QUOTE.source, 'g'), ' ');
+    var head = q.replace(FENCE, ' ').replace(new RegExp(QUOTE.source, 'g'), ' ').replace(new RegExp(CONTENT.source, 'g'), ' ');
     if (INFO_STRONG.test(head) || (INFO.test(head) && !IMP.test(head.replace(INFO, '').trim()))) return null;
     if (/올려|업로드|저장해|넣어/.test(head)) { var f = FILE.exec(head.replace(DB, ' ')); return { kind: 'upload', path: f ? f[1] : '', text: textOf(q) }; }
     if (/보여|목록|뭐\s*있|있어|알려|폴더|파일/.test(head)) { var p = /(\/[^\s「」"“”]*)/.exec(head); return { kind: 'list', path: p ? p[1].replace(/\/+$/, '') || '/' : '/' }; }
