@@ -27,6 +27,11 @@ install(async (url, init, body, h, method) => {
     return f.get('code') === 'good-code' && f.get('client_secret') === 'dbxsecret123456' ? json({ access_token: 'sl.' + 'a'.repeat(60), refresh_token: 'R'.repeat(64), account_id: 'x' }) : json({}, 400);
   }
   if (u.hostname === 'api.dropboxapi.com' && u.pathname === '/2/users/get_current_account') return json({ name: { display_name: '드롭 사람' } });
+  if (u.hostname === 'oauth2.googleapis.com' && u.pathname === '/token') {
+    const f = new URLSearchParams(String(init.body)); seen.tokenCalls.push({ svc: 'google', f: Object.fromEntries(f) });
+    if (f.get('grant_type') === 'refresh_token') return f.get('refresh_token') === 'G'.repeat(50) ? json({ access_token: 'ya29.x', scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/documents' }) : json({}, 400);
+    return f.get('code') === 'good-code' && f.get('client_secret') === 'GOCSPX-secret12345' ? json({ access_token: 'ya29.x', refresh_token: 'G'.repeat(50), scope: 'x' }) : json({}, 400);
+  }
   if (u.hostname === 'discord.com' && u.pathname === '/api/oauth2/token') {
     const f = new URLSearchParams(String(init.body)); seen.tokenCalls.push({ svc: 'discord', f: Object.fromEntries(f), ct: h['content-type'] });
     return f.get('code') === 'good-code' ? json({ access_token: 'x', webhook: { id: '123456789012345678', token: 'T'.repeat(68), url: 'https://discord.com/api/webhooks/123456789012345678/' + 'T'.repeat(68), name: 'Taloric' } }) : json({}, 400);
@@ -107,6 +112,16 @@ res = await get('/connections/callback?state=' + encodeURIComponent(cstate) + '&
 r = await call('/connections/oauthfinish', { ticket: res.headers.get('location').split('#oacb=')[1], st: stv });
 ok(r.s === 200 && r.j.label === '공지 채널 웹훅' && (await decrypt(env, db.taloric_connections[0].tok_enc)).startsWith('https://discord.com/api/webhooks/123456789012345678/'), 'Discord 웹훅 연결');
 ok(seen.tokenCalls.find((x) => x.svc === 'discord').ct === 'application/x-www-form-urlencoded', 'Discord 는 폼 방식');
+
+// ── Google: 클라이언트ID:시크릿:리프레시토큰 ──
+db.taloric_connections.length = 0;
+const GID = 'abc123-xyz.apps.googleusercontent.com';
+await call('/connections/oauthapp', { service: 'google', client_id: GID, client_secret: 'GOCSPX-secret12345' });
+const gu = new URL((await call('/connections/oauthstart', { service: 'google', st_hash: h, next: NEXT })).j.url);
+ok(gu.origin + gu.pathname === 'https://accounts.google.com/o/oauth2/v2/auth' && gu.searchParams.get('access_type') === 'offline' && gu.searchParams.get('prompt') === 'consent' && gu.searchParams.get('scope').includes('gmail.readonly') && !gu.searchParams.get('scope').includes('gmail.send') && !gu.searchParams.get('scope').includes('gmail.modify'), 'Google 로그인 주소(오프라인, Gmail 은 읽기만)');
+res = await get('/connections/callback?state=' + encodeURIComponent(gu.searchParams.get('state')) + '&code=good-code');
+r = await call('/connections/oauthfinish', { ticket: res.headers.get('location').split('#oacb=')[1], st: stv });
+ok(r.s === 200 && r.j.label === 'Google · Gmail, Docs' && (await decrypt(env, db.taloric_connections[0].tok_enc)) === GID + ':GOCSPX-secret12345:' + 'G'.repeat(50), 'Google 연결: 허용된 권한만 라벨에, googleconn 이 읽는 모양으로 저장');
 
 // ── Steam OpenID ──
 db.taloric_connections.length = 0;
