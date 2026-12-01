@@ -23,6 +23,9 @@ import './hfconn.js';   // Hugging Face 연결
 import './notionconn.js';   // Notion 연결
 import './kaggleconn.js';   // Kaggle 연결(내 노트북 목록·상태 읽기)
 import './dropboxconn.js';   // Dropbox 연결(글 파일 올리기)
+import './steamconn.js';   // Steam 연결(내 게임·플레이 시간 읽기)
+import './youtubeconn.js';   // YouTube 연결(영상 자막 읽기)
+import './discordconn.js';   // Discord 연결(웹훅으로 글 보내기)
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
