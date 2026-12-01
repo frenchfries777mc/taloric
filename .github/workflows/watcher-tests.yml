@@ -111,6 +111,10 @@ jobs:
           node worker/knowledge/hfconn.test.mjs
           node worker/knowledge/notionconn.test.mjs
           node test/notion.test.js
+          node worker/knowledge/kaggleconn.test.mjs
+          node test/kaggle.test.js
+          node worker/knowledge/dropboxconn.test.mjs
+          node test/dropbox.test.js
           node test/hf.test.js
           node test/aikey.test.js
           node test/connections-page.test.js
