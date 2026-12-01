@@ -51,6 +51,8 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
       TaloricAgent.setTransport(async (msgs, onText) => {
         const c = msgs[msgs.length - 1].content, t = typeof c === 'string' ? c : c.map((x) => x.text || '').join('\n');
         window.__ai.push(t);
+        window.__ai.push(t);
+        if (/Rewrite the user's last message/.test(t)) { if (window.__rewriteFail) throw new Error('fail'); const r = '[회의용] ' + (t.match(/<message>([\s\S]*?)<\/message>/) || [])[1]; if (onText) onText(r); return { text: r, tools: [], stop: 'end_turn' }; }   // 하이쿠가 회의용 질문으로 풀어 쓴다
         if (!/brainstorming answers/.test(t) && window.__holdHaiku) await window.__holdHaiku;   // Haiku 답을 늦춘다(회의가 답을 기다리지 않는지 보려고)
         const text = /brainstorming answers/.test(t) ? window.__SYNTH : '블로그는 주제부터 잡아요';
         if (onText) onText(text); return { text, tools: [], stop: 'end_turn' };
@@ -88,7 +90,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   await page.evaluate(() => { window.__holdHaiku = new Promise((r) => { window.__releaseHaiku = r; }); });
   await say(page, '블로그 첫 글 주제를 뭘로 하면 좋을까? 영어 공부 기록이 주제야');
   for (let i = 0; i < 50 && page.panelCalls.length < 1; i++) await page.waitForTimeout(100);
-  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', 'Haiku 답을 기다리지 않고 바로 시작한다(동의 단계 없음). 다른 AI에는 질문과 mode 만 간다');
+  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', 'Haiku 답을 기다리지 않고 바로 시작한다(동의 단계 없음). 다른 AI에는 질문과 mode 만 간다');
   ok(await page.locator('.panel .panel-btn:has-text("이해했어요")').count() === 0, '전달 동의 단추가 없다');
   ok(await page.locator('.panel-st .spr').count() >= 1 && /AI들을 부르는 중/.test(await page.textContent('.panel-sts')), '서버 응답 전: 「AI들을 부르는 중…」 줄(캐릭터와 함께)');
   ok(await page.locator('.panel-tabs').isHidden(), '기다리는 동안은 탭 대신 상태 줄만');
@@ -109,11 +111,13 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   ok(await page.locator('#history .conv.meet').count() === 1 && await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible(), '지난 대화 목록에 회의 표시, 대화 안에서도 회의 머리띠');
 
   // 두 번째 질문도 보내자마자 시작
-  page.holdPanel = null; await page.evaluate(() => { window.__holdHaiku = null; });
+  page.holdPanel = null; await page.evaluate(() => { window.__holdHaiku = null; window.__rewriteFail = true; });
   await say(page, '제목은 어떻게 지을까?');
   for (let i = 0; i < 100 && page.panelCalls.length < 2; i++) await page.waitForTimeout(100);
   await page.waitForSelector('.panel-sum');
-  ok(page.panelCalls.length === 2, '질문마다 자동으로 회의');
+  ok(page.panelCalls.length === 2 && page.panelCalls[1].q === '제목은 어떻게 지을까?', '질문마다 자동으로 회의. 하이쿠가 실패하면 사용자가 쓴 말 그대로 보낸다');
+  const w = await page.evaluate(() => { const b = document.querySelector('.msg.bot .bubble:not(:empty)').getBoundingClientRect(), p = document.querySelector('.panel-host .panel-body').getBoundingClientRect(); return { bf: parseFloat(getComputedStyle(document.querySelector('.msg.bot .bubble:not(:empty)')).fontSize), pf: parseFloat(getComputedStyle(document.querySelector('.panel-host .panel-pane')).fontSize), bw: b.width, pw: p.width }; });
+  ok(w.bf === w.pf && w.pw > 400, '결과 글자 크기가 일반 답변과 같고 폭이 넓다: ' + JSON.stringify(w));
 
   // ===== 일반 대화와 섞이지 않는다 =====
   await page.click('#newBtn');
