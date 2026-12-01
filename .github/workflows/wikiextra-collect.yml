@@ -26,7 +26,11 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,12 +53,51 @@ jobs:
             console.log('서고에 있는 제목 ' + all.size + '개');
           })().catch((e) => { console.error('::error::' + String(e.message).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
           "
-      - name: 후보 모으고 크기 재기
+      - name: 후보 모으고 크기 재기 (8개 작업이 나눠 받는다)
         env:
           IN_TOP: ${{ inputs.top }}
           IN_RANDOM: ${{ inputs.random }}
           IN_MONTHS: ${{ inputs.months }}
-        run: node knowledge/wikiextra/collect.js --top "$IN_TOP" --random "$IN_RANDOM" --months "$IN_MONTHS" --exclude have-titles.json --out wx-plan
+        run: node knowledge/wikiextra/collect.js --top "$IN_TOP" --random "$IN_RANDOM" --months "$IN_MONTHS" --exclude have-titles.json --shard "${{ matrix.shard }}/8" --out wx-plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: wx-plan/plan.json
+          retention-days: 3
+
+  merge:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+      - name: 서고에 있는 제목 읽기 (겹침 확인용)
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          node -e "
+          const { client } = require('./knowledge/lib/supabase');
+          const sb = client({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY });
+          (async () => {
+            const all = new Set();
+            for (const c of ['wikipedia', 'wikimedia']) (await sb.listTitles(c)).forEach((t) => all.add(t));
+            require('fs').writeFileSync('have-titles.json', JSON.stringify([...all]));
+            console.log('서고에 있는 제목 ' + all.size + '개');
+          })().catch((e) => { console.error('::error::' + String(e.message).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
+          "
+      - name: 합치고 크기 재기
+        env:
+          IN_TOP: ${{ inputs.top }}
+          IN_RANDOM: ${{ inputs.random }}
+          IN_MONTHS: ${{ inputs.months }}
+        run: node knowledge/wikiextra/collect.js --top "$IN_TOP" --random "$IN_RANDOM" --months "$IN_MONTHS" --exclude have-titles.json --merge shards --out wx-plan
       - name: 계획 파일을 wikiextra-plan 브랜치에 올리기
         run: |
           mkdir -p /tmp/planout && cp wx-plan/plan.json wx-plan/summary.md wx-plan/titles.txt /tmp/planout/
