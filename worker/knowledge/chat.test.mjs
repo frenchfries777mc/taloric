@@ -38,6 +38,13 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   impl = async () => sse(['data: {"respo', 'nse":"가"}\n\ndata: {"response":"나"}\n\n']);
   fr = await frames(await call(env({ CHAT_MODEL: 'taloric-v1' }), { q: '질문', results: [] }));
   ok(fr[0].model === 'taloric-v1' && fr.filter((f) => f.t).map((f) => f.t).join('') === '가나', '끊긴 줄 이어 읽기, 변수의 LoRA');
+  // 숫자만 있는 조각은 JSON 숫자로 온다({"response":0}): 빠뜨리면 "체력 3326"이 "체력 "이 된다(SeumArena 기사 답에서 수치가 전부 사라진 원인)
+  impl = async () => sse(['data: {"response":"체력 "}\n\ndata: {"response":332}\n\ndata: {"response":6}\n\n', 'data: {"response":"이고 간격 "}\n\ndata: {"response":0}\n\ndata: {"response":"."}\n\ndata: {"response":55}\n\ndata: {"response":"초"}\n\n']);
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(fr.filter((f) => f.t).map((f) => f.t).join('') === '체력 3326이고 간격 0.55초', '숫자 조각도 그대로: ' + JSON.stringify(fr));
+  impl = async () => ({ response: 3326 });
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(fr.some((f) => f.t === '3326') && fr[fr.length - 1].done, '숫자 하나만 온 답도 보냄');
   // 글 하나가 오는 모델(스트림 아님)
   impl = async () => ({ response: '한 번에 온 답' });
   fr = await frames(await call(env(), { q: '질문', results: R }));
