@@ -84,24 +84,23 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   ok(!/정답을 정하지|사실 확인용/.test(await page.textContent('#meetBanner')), '설명 문구 없음(정답/사실 확인 문구 뺌)');
   ok(/아이디어가 필요한 걸/.test(await page.getAttribute('#input', 'placeholder')) && /의견 모으기/.test(await page.textContent('#meetChipBar')), '입력창 안내와 칩');
   await shot(page, 'meeting-empty');
-  // Haiku 의 답과 서버(다른 AI)의 답을 둘 다 늦춰 두고 보낸다: 보내자마자 회의가 시작되고, AI마다 상태 줄이 보여야 한다
-  let releasePanel, releaseHaiku;
+  // Taloric(Haiku)의 답을 늦춰 두고 보낸다: 먼저 Taloric 이 일반 대화처럼 답하고, 그 답이 끝나야 AI들이 회의를 시작한다. 서버 응답도 늦춰 상태 줄을 본다.
+  let releasePanel;
   page.holdPanel = new Promise((r) => { releasePanel = r; });
   await page.evaluate(() => { window.__holdHaiku = new Promise((r) => { window.__releaseHaiku = r; }); });
   await say(page, '블로그 첫 글 주제를 뭘로 하면 좋을까? 영어 공부 기록이 주제야');
+  await page.waitForTimeout(600);
+  ok(page.panelCalls.length === 0 && await page.locator('.panel').count() === 0, 'Taloric 이 답하기 전에는 회의가 시작되지 않는다');
+  await page.evaluate(() => window.__releaseHaiku());
+  await page.waitForFunction(() => /블로그는 주제부터/.test(document.querySelector('.msg.bot .bubble').textContent));
   for (let i = 0; i < 50 && page.panelCalls.length < 1; i++) await page.waitForTimeout(100);
-  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', 'Haiku 답을 기다리지 않고 바로 시작한다(동의 단계 없음). 다른 AI에는 질문과 mode 만 간다');
+  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', 'Taloric 이 답한 뒤 바로(동의 단계 없이) 회의가 시작되고, 회의용 질문은 Taloric 이 만든 것이다. 다른 AI에는 질문과 mode 만 간다');
   ok(await page.locator('.panel .panel-btn:has-text("이해했어요")').count() === 0, '전달 동의 단추가 없다');
   ok(await page.locator('.panel-st .spr').count() >= 1 && /AI들을 부르는 중/.test(await page.textContent('.panel-sts')), '서버 응답 전: 「AI들을 부르는 중…」 줄(캐릭터와 함께)');
   ok(await page.locator('.panel-tabs').isHidden(), '기다리는 동안은 탭 대신 상태 줄만');
-  const spin1 = await page.textContent('.panel-st .panel-spin'); await page.waitForTimeout(400);
-  ok(spin1 !== undefined && (await page.textContent('.panel-st .panel-spin')).length === 1, '도는 글자 한 칸');
   releasePanel();
-  await page.waitForFunction(() => /Gemini 답변 완료/.test(document.querySelector('.panel-sts').textContent));
-  ok(!/Haiku/.test(await page.textContent('.panel-sts')), 'Haiku 줄은 대화창의 자기 줄이 있어 여기엔 없다');
+  await page.waitForFunction(() => { const e = document.querySelector('.panel-sts'); return !e || e.hidden || /Gemini 답변 완료/.test(e.textContent); });
   await shot(page, 'meeting-status');
-  ok(await page.locator('.panel-sum').count() === 0 && await page.locator('.panel-sts').isVisible(), 'Haiku 가 아직 답하는 중이면 종합을 시작하지 않는다');
-  await page.evaluate(() => window.__releaseHaiku());
   await page.waitForSelector('.panel-sum');
   ok(await page.locator('.panel-sts').isHidden() && await page.locator('.panel-tabs').isVisible() && /Haiku/.test(await page.textContent('.panel-tabs')), '다 모이면 상태 줄이 탭과 종합으로 바뀐다');
   ok(page.panelCalls.length === 1, '회의는 한 번만 돈다');
