@@ -866,6 +866,7 @@ async function panelApi(req, env, ctx) {
 // 라마가 실패하거나(무료 한도 포함) 빈 글이면 화면이 같은 질문을 Haiku 에게 다시 맡긴다. 이 길은 로그인이 필요 없고 질문과 공개 자료 조각만 받는다(기억, 파일, 사진은 오지 않는다).
 // ---------------------------------------------------------------------------------------------
 export const CHAT_BASE = '@cf/meta/llama-3.2-11b-vision-instruct', CHAT_LORA_DEFAULT = 'taloric-v2';
+const CHAT_PREV_N = 4, CHAT_PREV_USER = 200, CHAT_PREV_BOT = 400;   // 앞 대화: 최근 4개 말까지(화면이 두 턴을 보낸다), 사용자 말 200자·AI 답 400자
 const CHAT_TOKENS = 500, CHAT_Q_MAX = 600, CHAT_DOCS = 5, CHAT_PROMPT_MAX = 7000, CHAT_OUT_MAX = 2400, CHAT_BODY_MAX = 40000;
 export const chatLora = (env) => {
   const v = String((env && env.CHAT_MODEL) || '').trim();
@@ -874,7 +875,20 @@ export const chatLora = (env) => {
 };
 // 라마의 특수 표시(<|…|>)가 질문이나 자료 글에 끼어 대화 틀을 깨지 못하게 지운다(raw 글틀로 보내기 때문).
 const noTok = (s, n) => String(s == null ? '' : s).replace(/<\||\|>/g, ' ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n);
-export function chatPrompt(q, results) {
+// 화면이 보낸 앞 대화([{role, text}])를 믿지 않고 다시 다듬는다: 4개까지, 글자 수 제한, 특수 표시 제거, user 로 시작해 assistant 로 끝나게, 같은 역할이 이어지면 합친다.
+export function chatPrev(prev) {
+  const out = [];
+  for (const m of Array.isArray(prev) ? prev.slice(-CHAT_PREV_N) : []) {
+    if (!m || (m.role !== 'user' && m.role !== 'assistant')) continue;
+    const t = noTok(m.text, m.role === 'user' ? CHAT_PREV_USER : CHAT_PREV_BOT).replace(/\s+/g, ' ');
+    if (!t) continue;
+    if (out.length && out[out.length - 1].role === m.role) out[out.length - 1].text += ' ' + t; else out.push({ role: m.role, text: t });
+  }
+  while (out.length && out[0].role !== 'user') out.shift();
+  while (out.length && out[out.length - 1].role !== 'assistant') out.pop();
+  return out;
+}
+export function chatPrompt(q, results, prev) {
   const docs = []; let used = 0;
   for (const r of Array.isArray(results) ? results.slice(0, CHAT_DOCS) : []) {
     if (!r || typeof r !== 'object') continue;
@@ -884,7 +898,7 @@ export function chatPrompt(q, results) {
     if (used + size > CHAT_PROMPT_MAX) break;
     used += size; docs.push(d);
   }
-  return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs }), n: docs.length };
+  return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs, prev: chatPrev(prev) }), n: docs.length };
 }
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
 function chatStream(out, lora, info) {
@@ -926,7 +940,7 @@ async function chatApi(req, env) {
   let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
   const q = b && typeof b.q === 'string' ? b.q.replace(/[\u0000-\u001f]+/g, ' ').trim() : '';
   if (!q || q.length > CHAT_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
-  const built = chatPrompt(q, b.results);
+  const built = chatPrompt(q, b.results, b.prev);
   let out, used = lora;
   const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
   try { out = await runLlama(env, CHAT_BASE, input(lora), 25000); }
@@ -1005,7 +1019,9 @@ export function scoreCompare(item, out) {
 export function trainRawPrompt(item) {
   const src = item.docs.length ? item.docs.map((d, i) => '(' + (i + 1) + ') ' + d.g + ' 위키 › ' + d.title + ' › ' + d.heading + ' — ' + d.url + '\n' + d.text).join('\n\n') : '(찾은 자료가 없어요)';
   const user = '[자료]\n' + src + '\n\n[질문]\n' + item.q;
-  return '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\n' + TRAIN_SYSTEM + '<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n' + user + '<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n';
+  // 앞 대화가 있으면(item.prev) 마지막 질문 앞에 사용자·assistant 차례로 끼워 넣는다. 없으면 학습 때와 글자 하나 다르지 않다.
+  const before = (item.prev || []).map((m) => '<|start_header_id|>' + m.role + '<|end_header_id|>\n\n' + m.text + '<|eot_id|>').join('');
+  return '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\n' + TRAIN_SYSTEM + '<|eot_id|>' + before + '<|start_header_id|>user<|end_header_id|>\n\n' + user + '<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n';
 }
 export function compareInput(item, lora, mode) {
   if (mode === 'panel') {

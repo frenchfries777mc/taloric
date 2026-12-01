@@ -53,12 +53,23 @@
     long: '여러 단계로 나눠서 해야 하는 일로 이해했어요.'
   };
 
-  // 큰 작업인지 가린다. 아니면 null. ctx: { folder: 폴더 연결됨, watch: 감시를 만들 수 있음 }
+  // "그거 다시 해 줘", "아까 말한 걸로 만들어 줘"처럼 앞 말을 가리키는 짧은 말
+  var BACKREF = /(그거|그것|그건|그게|그걸|아까|방금|위에|앞에|다시|이어서|똑같이|그대로)/;
+
+  // 큰 작업인지 가린다. 아니면 null. ctx: { folder: 폴더 연결됨, watch: 감시를 만들 수 있음, prev: 바로 앞 사용자 말 }
+  // 짧은 말이 앞 말을 가리키고(BACKREF) 앞 말과 이어 붙이면 큰 작업이면, 앞 말을 같이 보여 준다.
   // 돌려주는 값: { kind: 'edit'|'make'|'watch'|'long', quote, desc, parts, url? }
   function check(text, ctx) {
     ctx = ctx || {};
     var raw = String(text == null ? '' : text), t = squash(raw);
-    if (t.length < MIN_LEN) return null;
+    if (t.length < MIN_LEN) {
+      var pv = squash(ctx.prev);
+      if (!pv || !BACKREF.test(t) || pv.length < MIN_LEN) return null;
+      var base = check(pv, { folder: ctx.folder, watch: ctx.watch });   // 앞 말이 큰 작업이었을 때만 이어서 묻는다
+      if (!base || base.kind === 'watch') return null;   // 감시는 주소와 조건을 새로 적어야 해서 앞 말로 이어 가지 않는다
+      var more = ' 앞서 하신 말씀 「' + quoteOf(pv).slice(0, 40) + '」을 이어서 하는 일로 봤어요.';
+      return { kind: base.kind, quote: quoteOf(raw), desc: base.desc + more, parts: base.parts, url: base.url };
+    }
     var question = QMARK.test(t), request = IMPER.test(t);
     if (question && !request) return null;   // "이 파일은 어떻게 고쳐?" 같은 물음은 묻지 않는다
     var parts = partsOf(raw), url = URL_RE.exec(t), kind = null;
