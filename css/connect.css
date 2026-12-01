@@ -1,0 +1,12 @@
+/* 연결 페이지(connect.html). 색과 버튼은 app.css 와 api.css 의 것을 그대로 쓰고, 여기는 줄 모양만 다룬다. 버튼은 모두 같은 크기다. */
+.connpage .rows { margin-top: 12px; }
+.connpage .row { padding: 14px 0; }
+.connpage .row .t b { font-size: 1rem; }
+.connpage .row .t > span { font-size: .875rem; }
+.connpage .row .t > span.on { color: var(--lime); }
+.connpage .row .btn { min-width: 6.5em; }
+.connpage .lnk { color: var(--lime); text-underline-offset: 2px; width: max-content; }
+.connpage .ap-dlg > div { gap: 14px; }
+.connpage .ap-dlg .end .btn { min-width: 6.5em; }
+.connpage .ap-dlg .warn { margin: 0; color: var(--warn); font-size: .875rem; }
+@media (max-width: 520px) { .connpage .row .btn { min-width: 5.5em; } }

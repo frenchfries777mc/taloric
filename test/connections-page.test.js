@@ -1,0 +1,205 @@
+'use strict';
+// 실행: node test/connections-page.test.js   (Playwright 크롬 필요. 연결 페이지(connect.html): 줄, 키 창, Worker 등록 서비스의 토큰 연결과 「그래도 연결」, 해제.
+//   대화의 프롬프트 대행: 키가 없을 때 한 줄 + 단추, 키가 있을 때 확인 카드, 「보내기」 뒤 Anthropic 직접 호출. Worker 와 AI 는 가짜)  SHOTS=폴더 를 주면 화면 캡처도 남긴다.
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { console.log('connections-page: Playwright 가 없어 건너뜀'); process.exit(0); }
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => {
+  const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+});
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const FAKE_AUTH = (signedIn) => 'window.TaloricAuth={_l:[],_s:{signedIn:' + signedIn + '},init:function(){},state:function(){return this._s},onChange:function(f){this._l.push(f)},token:function(){return Promise.resolve(' + (signedIn ? '"tok-aaaaaaaaaaaaaaaaaaaaaaaaaaaa"' : '""') + ')},recheck:function(){},loginFFTab:function(){return true},client:function(){return Promise.reject(new Error("x"))}};';
+const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
+
+(async () => {
+  await new Promise((r) => srv.listen(0, r));
+  const base = 'http://localhost:' + srv.address().port + '/';
+  const browser = await chromium.launch(), errors = global.__errors = [];
+  const shot = async (page, name) => { if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, name + '.png'), fullPage: true }); } };
+  const open = async ({ signedIn, viewport, url }) => {
+    const ctx = await browser.newContext({ viewport: viewport || { width: 1000, height: 1000 } });
+    const st = { conn: [], calls: [], anth: [], agents: [], tokenWide: true };
+    await ctx.addInitScript(() => { window.open = function (u) { (window.__opened = window.__opened || []).push(String(u)); return { close() {}, location: {}, set opener(v) {} }; }; try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '{}'); } catch (e) { /* 무시 */ } });
+    await ctx.route('**/js/auth.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_AUTH(signedIn) }));
+    await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', async (r) => {
+      const q = r.request(), u = new URL(q.url()), m = q.method(), J = (o, s) => r.fulfill({ status: s || 200, headers: H, contentType: 'application/json', body: JSON.stringify(o) });
+      if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+      const b = q.postData() ? JSON.parse(q.postData()) : {}; st.calls.push({ p: u.pathname, b, auth: q.headers().authorization });
+      if (u.pathname === '/github/status') return J({ configured: true, linked: false });
+      if (u.pathname === '/connections/list') return J({ items: st.conn.map((c) => ({ service: c.service, label: c.label, linked_at: 'x', meta: {} })), available: [{ service: 'testsvc', name: 'Test' }] });
+      if (u.pathname === '/connections/put') {
+        if (b.token.startsWith('bad')) return J({ error: 'rejected' }, 400);
+        if (b.token.startsWith('wide') && !b.force) return J({ ok: false, error: 'wide', label: '계정 전체', meta: {} });
+        st.conn = [{ service: b.service, label: '내 계정' }]; return J({ ok: true, label: '내 계정' });
+      }
+      if (u.pathname === '/connections/remove') { st.conn = []; return J({ ok: true }); }
+      if (/\/answer$/.test(u.pathname)) return r.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
+      return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
+    });
+    await ctx.route('https://api.anthropic.com/**', async (r) => {
+      const q = r.request(), u = new URL(q.url());
+      if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...H, 'access-control-allow-headers': '*' } });
+      st.anth.push({ p: u.pathname, h: q.headers(), body: q.postData() ? JSON.parse(q.postData()) : null });
+      if (u.pathname === '/v1/models') return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: '{"data":[]}' });
+      return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '<b>로그인</b> 페이지 코드예요' }], usage: { input_tokens: 40, output_tokens: 55 }, stop_reason: 'end_turn' }) });
+    });
+    await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+      const body = route.request().postData() || ''; st.agents.push(body);
+      const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
+      if (/다른 AI\(Claude\)에게 일을 시키려고/.test(body)) return sse('이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.');
+      return sse('평소 답이에요.');
+    });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    await page.goto(base + (url === undefined ? 'connect.html' : url));
+    return { page, st, ctx };
+  };
+  const rowsOf = (p) => p.evaluate(() => [...document.querySelectorAll('#rows .row')].map((r) => [r.getAttribute('data-id'), r.querySelector('b').textContent, r.querySelector('.t span').textContent, r.querySelector('.btn').textContent]));
+
+  // 1) 로그인 전: AI 키 줄 셋과 로그인 줄
+  {
+    const { page, ctx } = await open({ signedIn: false });
+    await page.waitForSelector('#rows .row');
+    const rows = await rowsOf(page);
+    ok(rows.map((r) => r[1]).join() === 'Claude 키,GPT 키,Gemini 키' && rows.every((r) => r[2] === '연결 안 됨' && r[3] === '연결'), '로그인 전: AI 키 줄 셋(연결 안 됨)');
+    ok(await page.isVisible('#loginRow') && (await page.locator('#rows .row [data-id=github]').count()) === 0, '로그인 줄이 보이고 GitHub 줄은 없다');
+    await shot(page, 'connect-signedout-dark');
+    await ctx.close();
+  }
+
+  // 2) 로그인 후: GitHub 줄 + Worker 등록 서비스 줄 + AI 키
+  {
+    const { page, st, ctx } = await open({ signedIn: true });
+    await page.waitForFunction(() => document.querySelectorAll('#rows .row').length >= 5);
+    let rows = await rowsOf(page);
+    ok(rows.map((r) => r[0]).join() === 'github,testsvc,ai-claude,ai-openai,ai-gemini', '줄 순서: GitHub, Worker 등록 서비스, AI 키 셋: ' + rows.map((r) => r[0]).join());
+    ok(!(await page.isVisible('#loginRow')), '로그인 후엔 로그인 줄 없음');
+    const sizes = await page.locator('#rows .row .btn').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height) + 'x' + Math.round(b.getBoundingClientRect().width)));
+    ok(new Set(sizes).size === 1, '줄 단추는 모두 같은 크기: ' + sizes.join());
+    ok(!/설명|스위치/.test(await page.locator('#rows').innerText()) && (await page.locator('input[type=checkbox]').count()) === 0, '설명 글도 스위치도 없다');
+    await shot(page, 'connect-signedin-dark');
+
+    // Worker 등록 서비스: 권한이 넓으면 경고 → 「그래도 연결」
+    await page.click('#rows [data-id=testsvc] .btn');
+    ok(await page.isVisible('#dlg') && (await page.evaluate(() => document.activeElement.id)) === 'fKey' && !(await page.isVisible('#modelWrap')) && (await page.inputValue('#fKey')) === '', '토큰 창: 토큰 칸에 포커스, 모델 칸 없음');
+    ok(await page.evaluate(() => document.getElementById('fKey').type === 'password'), '토큰은 가려서 입력');
+    await page.fill('#fKey', 'bad' + 'a'.repeat(30)); await page.click('#dlgGo');
+    await page.waitForFunction(() => !document.getElementById('dlgErr').hidden);
+    ok(/토큰을 확인/.test(await page.textContent('#dlgErr')) && st.conn.length === 0, '서비스가 거절하면 오류 글, 저장 안 됨');
+    await page.fill('#fKey', 'wide' + 'a'.repeat(30)); await page.click('#dlgGo');
+    await page.waitForFunction(() => document.getElementById('dlgGo').textContent === '그래도 연결');
+    ok(/계정 전체 권한/.test(await page.textContent('#dlgErr')) && st.conn.length === 0, '넓은 권한이면 알려 주고 저장하지 않는다');
+    await shot(page, 'connect-token-wide-dark');
+    await page.click('#dlgGo');
+    await page.waitForFunction(() => document.getElementById('dlgBack').hidden);
+    ok(st.calls.filter((c) => c.p === '/connections/put').slice(-1)[0].b.force === true && st.conn.length === 1, '「그래도 연결」은 force 로 다시 보낸다');
+    ok(!(await page.evaluate(() => JSON.stringify(localStorage)))?.includes('wide'), '토큰은 이 브라우저 저장소에 남지 않는다');
+    await page.waitForFunction(() => document.querySelector('#rows [data-id=testsvc]').getAttribute('data-linked') === '1');
+    rows = await rowsOf(page);
+    ok(rows.find((r) => r[0] === 'testsvc')[2] === '연결됨 · 내 계정' && rows.find((r) => r[0] === 'testsvc')[3] === '해제', '연결됨 · 내 계정, 단추는 「해제」');
+    await page.click('#rows [data-id=testsvc] .btn');
+    await page.waitForFunction(() => document.querySelector('#rows [data-id=testsvc]').getAttribute('data-linked') === '0');
+    ok(st.conn.length === 0 && st.calls.some((c) => c.p === '/connections/remove'), '해제');
+
+    // AI 키: Claude
+    await page.click('#rows [data-id=ai-claude] .btn');
+    ok(await page.isVisible('#modelWrap') && (await page.inputValue('#fModel')) === 'claude-sonnet-5-5', 'Claude 키 창: 모델 칸에 기본 모델');
+    await page.keyboard.press('Escape');
+    ok(!(await page.isVisible('#dlg')) && (await page.evaluate(() => document.activeElement.closest('[data-id]') && document.activeElement.closest('[data-id]').getAttribute('data-id'))) === 'ai-claude', 'Esc 로 닫으면 포커스가 단추로 돌아온다');
+    await page.click('#rows [data-id=ai-claude] .btn'); await page.fill('#fKey', KEY); await page.click('#dlgGo');
+    await page.waitForFunction(() => document.querySelector('#rows [data-id=ai-claude]').getAttribute('data-linked') === '1');
+    ok(st.anth[0].p === '/v1/models' && st.anth[0].h['x-api-key'] === KEY, '키 확인은 Anthropic 에 직접(무료 목록)');
+    ok(!st.calls.some((c) => JSON.stringify(c).includes('ZZZZZZZZ')), 'Claude 키는 Taloric 서버로 가지 않는다');
+    const l = await page.evaluate(() => localStorage.getItem('taloric.v1.aikeys') || '');
+    ok(l && !l.includes('ZZZZZZ') && !l.includes('sk-ant'), '저장소에는 암호문뿐(원문 없음)');
+    ok((await rowsOf(page)).find((r) => r[0] === 'ai-claude')[2] === '연결됨 · …ab12' && !(await page.content()).includes('ZZZZZZZZZZZZ'), '끝 4자리만 보인다');
+    ok(await page.evaluate(() => document.getElementById('fKey').value === ''), '입력 칸은 비워진다');
+    await shot(page, 'connect-ai-linked-dark');
+    // 틀린 키
+    await page.click('#rows [data-id=ai-gemini] .btn');
+    ok(await page.inputValue('#fModel') === '', 'GPT·Gemini 는 모델 이름을 직접 적는다');
+    await page.fill('#fKey', 'AIzaSyKEY0123456789abcdef'); await page.click('#dlgGo');
+    await page.waitForFunction(() => !document.getElementById('dlgErr').hidden);
+    ok(/모델 이름을 적어/.test(await page.textContent('#dlgErr')), '모델을 비우면 막는다');
+    await page.keyboard.press('Escape');
+    // 해제
+    await page.click('#rows [data-id=ai-claude] .btn');
+    await page.waitForFunction(() => document.querySelector('#rows [data-id=ai-claude]').getAttribute('data-linked') === '0');
+    ok((await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.aikeys') || '{}').claude)) === undefined, '해제하면 저장된 글도 지운다');
+    await ctx.close();
+  }
+
+  // 3) 폰 폭
+  {
+    const { page, ctx } = await open({ signedIn: true, viewport: { width: 390, height: 800 } });
+    await page.waitForFunction(() => document.querySelectorAll('#rows .row').length >= 5);
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '폰 폭에서 가로로 넘치지 않는다');
+    await shot(page, 'connect-phone-dark');
+    await ctx.close();
+  }
+
+  // 4) 설정 > 계정에 줄 하나
+  {
+    const { page, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricApp);
+    ok(await page.locator('#paneAcct #connOpen').getAttribute('href') === 'connect.html' && (await page.locator('#paneAcct .row').filter({ hasText: '연결' }).count()) >= 1, '계정 탭에 「연결」 줄');
+    await ctx.close();
+  }
+
+  // 5) 대화: 프롬프트 대행
+  {
+    const { page, st, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricDelegate && window.TaloricApp && window.TaloricAgent);
+    const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
+    await say('이 요구사항으로 로그인 페이지 만들어 달라고 Claude한테 시켜 줘');
+    await page.waitForSelector('.coach-act .btn', { timeout: 8000 });
+    ok(/Claude API 키를 연결해 주세요/.test(await page.locator('.msg.bot .bubble').last().innerText()) && await page.locator('.coach-act .btn').innerText() === 'Claude 키 연결', '키가 없으면 한 줄 + 단추 하나');
+    ok(st.agents.length === 0 && await page.locator('.gh-card').count() === 0 && await page.locator('.panel-host').count() === 0, 'AI 도 카드도 AI 회의도 없다');
+    await page.click('.coach-act .btn');
+    ok((await page.evaluate(() => window.__opened)).slice(-1)[0] === 'connect.html#claude', '단추는 연결 페이지를 새 탭으로 연다(키 창이 바로 열리는 주소)');
+    // 다른 탭에서 키를 저장한 것처럼
+    await page.evaluate(() => TaloricAIKey.save('claude', 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12', 'claude-sonnet-5-5'));
+    await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0;
+    await say('이 요구사항으로 로그인 페이지 만들어 달라고 Claude한테 시켜 줘');
+    await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
+    const card = page.locator('.gh-card');
+    ok(/Claude/.test(await card.locator('.cc-chip').innerText()) && /프롬프트 보내기/.test(await card.innerText()) && /내 API 키로 비용/.test(await card.innerText()), '확인 카드: 서비스, 제목, 비용 표시');
+    ok(/claude-sonnet-5-5/.test(await card.innerText()) && /약 \$0\.\d\d/.test(await card.innerText()), '모델과 최대 비용');
+    ok((await card.locator('.gh-prompt').innerText()) === '이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.', '보낼 프롬프트 전문이 그대로 보인다');
+    ok(st.agents.length === 1 && !st.agents.join('').includes('ZZZZZZZZ'), 'Taloric AI 는 프롬프트 다듬기에 한 번만, 키는 받지 않는다');
+    ok(st.anth.filter((a) => a.p === '/v1/messages').length === 0, '카드를 누르기 전에는 아무것도 보내지 않는다');
+    const sizes = await page.locator('.gh-btns .btn').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height) + 'x' + Math.round(b.getBoundingClientRect().width)));
+    ok(sizes.length === 2 && sizes[0] === sizes[1], '단추 두 개 크기가 같다: ' + sizes.join());
+    ok(await page.locator('.panel-host').count() === 0 && await page.evaluate(() => (localStorage.getItem('taloric.v1.convos') || '').includes('"co":1')) && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') || '')).includes('gh-prompt'), 'AI 회의 없음, co 표시, 카드는 저장 안 함');
+    await shot(page, 'delegate-card-dark');
+    await page.click('.gh-btns .btn.pri');
+    await page.waitForSelector('.gh-reply', { timeout: 8000 });
+    const msg = st.anth.filter((a) => a.p === '/v1/messages')[0];
+    ok(msg && msg.h['x-api-key'] === KEY && msg.body.model === 'claude-sonnet-5-5' && msg.body.max_tokens === 4000 && msg.body.messages[0].content === '이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.', '보낸 것: 카드에 보인 프롬프트 그대로, 내 키로 Anthropic 에 직접');
+    ok(await page.locator('.gh-reply').innerText() === '<b>로그인</b> 페이지 코드예요' && (await page.locator('.gh-reply b').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined, '답은 글자로만 들어간다(HTML 안 먹힘)');
+    ok(/입력 40 · 출력 55 토큰/.test(await page.locator('.gh-card .gh-out').innerText()) && await page.locator('.gh-btns .btn').innerText() === '복사', '토큰 수와 복사 단추');
+    ok(!st.calls.some((c) => JSON.stringify(c).includes('ZZZZZZZZ')), '키는 Taloric 서버로 가지 않았다');
+    await shot(page, 'delegate-result-dark');
+    // 취소
+    await page.evaluate(() => document.getElementById('newBtn').click()); st.anth.length = 0;
+    await say('GPT에게 물어봐서 결과 가져와');
+    await page.waitForSelector('.coach-act .btn', { timeout: 8000 });
+    ok(await page.locator('.coach-act .btn').innerText() === 'GPT 키 연결', 'GPT 키가 없으면 GPT 키 연결 단추');
+    await page.evaluate(() => document.getElementById('newBtn').click());
+    await say('클로드가 뭐야?');
+    await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-card').count() === 0, '그냥 물어보는 말은 대행하지 않는다');
+    await ctx.close();
+  }
+
+  ok(errors.length === 0, '화면 오류 없음: ' + errors.join(' | '));
+  await browser.close(); srv.close();
+  console.log('connections-page.test: ' + n + ' ok');
+})().catch((e) => { console.error(e); if (global.__errors && global.__errors.length) console.error('화면 오류:', global.__errors.join(' | ')); process.exit(1); });
