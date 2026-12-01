@@ -46,6 +46,11 @@ jobs:
           node test/art-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
+      - name: 위키백과 검색과 무료 음악 시험 (Worker /wiki 는 가짜 위키백과, 나무위키 링크, 곡 고르기와 출처 글, 곡 목록 읽기 도구)
+        run: |
+          node worker/knowledge/wiki.test.mjs
+          node test/music.test.js
+          node test/music-browser.test.js
       - name: 활동 기록·승인 규칙 시험 (규칙 표, SQL 보관일수와 같은지)
         run: node test/actions.test.js
       - name: AI 회의 모드 Worker 시험(/panel)

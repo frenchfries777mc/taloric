@@ -10,10 +10,12 @@
 // 관리자 대시보드(/admin/overview, 읽기 전용, 관리자는 표 taloric_admins(0020 SQL) 또는 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 그 표나 변수에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
 // API 키(/apikeys 관리, /v1/ask·/v1/usage 키로 부르기): 아래 「API 키」 부분과 0027 SQL. 화면 스위치 없이 한도는 자동이다.
 // GitHub(/github/*): 내 저장소를 고쳐서 PR 열기, 확인 후 합치기, 저장소 만들기. 코드는 github.js, 표는 0031 SQL. 앱 설정은 관리자가 「GitHub 앱 만들기」를 한 번 누르면 DB 에 저장된다(변수 입력 없음).
-// 이 파일은 calc.js, github.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 세 파일을 함께).
+// 위키백과 실시간 검색(/wiki): 「위키백과에서 찾아 줘」 한 번에 한국어 위키백과 요약을 돌려준다(글 저장 없음, 변수 WIKI_MODE=off 로 끈다). 코드는 wiki.js.
+// 이 파일은 calc.js, github.js, wiki.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 파일을 함께).
 import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute } from './calc.js';
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
+import { wikiApi } from './wiki.js';
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
@@ -1379,15 +1381,19 @@ export default {
     const isCoach = parts[0] === 'coach';
     const isGb = parts.length === 1 && parts[0] === 'gamebuddy';
     const isGithub = parts[0] === 'github';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGb && !isGithub && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    const isWiki = parts.length === 1 && parts[0] === 'wiki';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGb && !isGithub && !isWiki && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !isWiki && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
 
+    if (isWiki) {
+      try { return await wikiApi(req, env, { reply }); } catch (e) { return reply(req, { status: 'none' }); }
+    }
     if (isGb) {
       try { return await gbApi(req, env); } catch (e) { console.log(JSON.stringify({ gb: 'crash', msg: errMsg(e) })); return reply(req, { error: 'gb' }, 502); }
     }
