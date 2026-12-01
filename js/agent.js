@@ -7,6 +7,8 @@
   var F = window.TaloricFolder, L = F.LIMITS;
   var cfg = window.TALORIC_CONFIG || {};
   var MSG_CHARS = 4000, HISTORY = 12, RESULT_CHARS = 11500;
+  var NEAR = 4, FAR_CHARS = 1500;   // 직전 4개 말은 길이 그대로(최대 MSG_CHARS), 그보다 앞의 긴 말은 FAR_CHARS 까지만 보낸다(요청 크기와 돈을 줄인다)
+  var PREV_USER = 200, PREV_BOT = 400, PREV_N = 4;   // 라마 길에 붙이는 앞 대화: 최근 4개 말(두 턴), 사용자 말 200자·AI 답 400자까지
   var COST_CAP = 0.03;   // 질문 하나가 쓸 수 있는 돈(달러). 서버가 스트림 끝에 알려 주는 비용(q.cost)을 더해서 넘으면 멈춘다. 사용자 편의용이고 진짜 한도는 ff-ai 의 사람별 몫이다.
 
   var ERRORS = {
@@ -76,11 +78,11 @@
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
     return true;
   }
-  function llamaAnswer(q, results, onText, signal) {
+  function llamaAnswer(q, results, onText, signal, prev) {
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 45000), partial = '';
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
     var slim = results.slice(0, 5).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text }; });
-    return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ q: String(q).slice(0, 600), results: slim }) })
+    return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(prev && prev.length ? { q: String(q).slice(0, 600), results: slim, prev: prev } : { q: String(q).slice(0, 600), results: slim }) })
       .then(function (res) { return readStream(res, function (t) { partial = t; onText(t); }); })
       .then(function (out) { if (!out.text.trim()) throw agentError('empty'); return out; }, function (e) {
         if (partial.trim().length > 60 && !(signal && signal.aborted)) return { text: partial, tools: [], stop: 'end_turn', cost: 0, model: e && e.out && e.out.model };   // 도중에 끊겼어도 이미 나온 답이 충분하면 그대로 쓴다
@@ -110,10 +112,10 @@
     });
   }
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
-  function llamaFirst(q, results) {
+  function llamaFirst(q, results, prev) {
     return function (messages, onText, signal) {
       var shown = false, foreign = foreignQ(q);
-      return llamaAnswer(q, results, function (t) { if (foreign) return; if (t) shown = true; onText(t); }, signal).then(function (out) {
+      return llamaAnswer(q, results, function (t) { if (foreign) return; if (t) shown = true; onText(t); }, signal, prev).then(function (out) {
         return foreign ? translateAnswer(q, out, onText, signal) : out;
       }, function (e) {
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
@@ -196,13 +198,38 @@
     return arr(a).concat(arr(b));
   }
 
+  // 긴 말은 자르고 잘렸다고 표시한다(AI 가 끊긴 글을 끝난 글로 읽지 않게)
+  function clip(t, n) { t = String(t == null ? '' : t); return t.length > n ? t.slice(0, n) + '…(길어서 줄였어요)' : t; }
+
+  // 라마 길(자료 + 질문 한 줄만 받는다)에 붙일 앞 대화: 방금 말 앞의 최근 말들. [{role:'user'|'assistant', text}], user 로 시작해 assistant 로 끝난다. 없으면 [].
+  function prevTurns(list) {
+    var out = [];
+    for (var i = list.length - 2; i >= 0 && out.length < PREV_N; i--) {
+      var m = list[i], t = String(m && m.text || '').replace(/\s+/g, ' ').trim();
+      if (!t) continue;
+      out.unshift({ role: m.role === 'bot' ? 'assistant' : 'user', text: t.slice(0, m.role === 'bot' ? PREV_BOT : PREV_USER) });
+    }
+    while (out.length && out[0].role !== 'user') out.shift();
+    while (out.length && out[out.length - 1].role !== 'assistant') out.pop();
+    return out;
+  }
+
+  // 자료 검색어: "그거 더 자세히" 같은 말은 그 말만으로 찾으면 엉뚱한 자료가 붙으니, 앞 질문을 앞에 붙여 찾는다. 짧고 앞 말을 가리키는 낱말이 있을 때만이다(새 질문의 검색은 건드리지 않는다).
+  var BACKREF = /(그거|그것|그건|그게|그걸|그럼|그러면|이거|이건|이게|이걸|아까|방금|위에|앞에|다시|이어서|계속|그\s)/;
+  function followQ(q, list) {
+    q = String(q || '');
+    if (q.length > 40 || !BACKREF.test(q)) return q;
+    for (var i = list.length - 2; i >= 0; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) return (String(list[i].text).replace(/\s+/g, ' ').trim().slice(0, 120) + ' ' + q).trim();
+    return q;
+  }
+
   // 화면에 저장된 대화(role user/bot) → 서버로 보낼 메시지. 역할이 번갈아 가도록 합치고 user 로 시작한다.
   // 붙인 사진과 파일은 방금 보낸 말에만 실어 보내고(m.att, 이 탭의 메모리에만 있다), 지난 말에는 파일 이름만 남긴다.
   function history(list, ctxLine, extra) {
     var out = [], A = window.TaloricAttach, recent = list.slice(-HISTORY), last = recent[recent.length - 1];
     var lastSnd = null; recent.forEach(function (m) { if (m.role === 'bot' && m.snd && m.snd.length) lastSnd = m; });
-    recent.forEach(function (m) {
-      var role = m.role === 'bot' ? 'assistant' : 'user', text = String(m.text || '').slice(0, MSG_CHARS), content = text;
+    recent.forEach(function (m, idx) {
+      var role = m.role === 'bot' ? 'assistant' : 'user', text = clip(m.text, idx >= recent.length - NEAR ? MSG_CHARS : FAR_CHARS), content = text;
       if (m.files && m.files.length) {
         if (m === last && m.att && m.att.length && A && A.blocks) content = A.blocks(text, m.att);
         else content = (text ? text + '\n\n' : '') + '[붙였던 파일: ' + m.files.map(function (f) { return f.name; }).join(', ') + ']';
@@ -329,6 +356,7 @@
       var q = String(last.text);
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
+      else if (!last.quote) q = followQ(q, opts.messages);   // "그거 더 알려 줘" 는 앞 질문을 붙여 찾는다
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
       found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
@@ -364,7 +392,7 @@
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
       var useLlama = step === 0 && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found });
-      var res = await (local ? LM.transport : useLlama ? llamaFirst(String(last.text), found.results) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var res = await (local ? LM.transport : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
       var blocks = [];
@@ -401,6 +429,6 @@
     COST_CAP: COST_CAP,
     _llamaWanted: llamaWanted, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
-    _history: history
+    _history: history, _prevTurns: prevTurns, _followQ: followQ
   };
 })();

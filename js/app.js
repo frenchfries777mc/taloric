@@ -534,7 +534,7 @@
     // 브라우저 동작 명령("다크 모드로 바꿔 줘", "새 탭에서 열어 줘")은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
     var ba = !att.length && !jokeAsk ? browserPlan(c, msg, text) : null;
     var next = function () {
-      var plan = !att.length && !jokeAsk ? planOf(text) : null;
+      var plan = !att.length && !jokeAsk ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
     };
@@ -595,11 +595,15 @@
   // ---- 큰 부탁 확인(js/intent.js) ----
   var pendingAsk = null;
   function cancelAsk() { if (pendingAsk) { var p = pendingAsk; pendingAsk = null; p.cancel(); } }
-  function planOf(text) {
+  function prevUserText(c) {   // 방금 말 바로 앞의 사용자 말(방금 말은 맨 끝에 이미 들어 있다)
+    for (var i = c.messages.length - 2; i >= 0; i--) if (c.messages[i].role === 'user' && c.messages[i].text) return c.messages[i].text;
+    return '';
+  }
+  function planOf(text, c) {
     var G = window.TaloricGoalsUI, I = window.TaloricIntent, g = G && G.detect(text);
     if (g) return g;   // 목표 만들기는 AI를 한 번 부르니 끄는 스위치와 상관없이 항상 먼저 묻는다
     if (!I || !I.enabled()) return null;
-    return I.check(text, { folder: !!(window.TaloricFolderUI && TaloricFolderUI.active()), watch: watchReady() });
+    return I.check(text, { folder: !!(window.TaloricFolderUI && TaloricFolderUI.active()), watch: watchReady(), prev: c ? prevUserText(c) : '' });
   }
   function confirmPlan(c, msg, text, plan, go) {
     var h = TaloricIntent.ask({ thread: thread, scroll: scrollDown }, plan);
