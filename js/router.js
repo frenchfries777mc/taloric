@@ -17,7 +17,7 @@
     music: 'Incompetech(Kevin MacLeod) 무료 배경 음악 곡 찾기·추천(링크와 출처 글을 보여 줌, 음원 파일을 받아 주지는 않음)',
     ff777: 'FF777 사이트(채팅, 친구, 게시물, 설정, 코인 계산)를 내 계정으로 보거나 하기',
     delegate: '내 요청을 Claude, GPT, Gemini 같은 다른 AI 에게 보낼 프롬프트로 다듬어 대신 보내기',
-    ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기',
+    ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간 보기와 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약·질문 답하기, 내 Discord 채널로 글 보내기',
     calc: '게임 표 값으로 확률, 평균 횟수, 비용 합계 계산',
     confirm: '폴더 파일 고치기, 파일·문서 만들기, 페이지 감시 만들기, 목표 만들기, 여러 단계 일처럼 크거나 되돌리기 번거로운 부탁(시작 전에 「이렇게 이해했어요」로 사용자에게 확인을 받음). 그냥 묻는 말이나 설명 부탁은 아님',
     links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크 열어 주기(파일을 받아 주지는 않음)',
@@ -75,7 +75,7 @@
   // 채팅 AI(마지막에 답하는 모델)에게 붙이는 "이 사이트가 해 주는 일" 목록. AI 가 도구로 직접 쓰는 것이 아니라 사이트가 말을 알아보고 해 준다.
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
   var CAP = [['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
-    ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기'], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
+    ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간으로 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약과 질문 답하기(자막 없으면 없다고 함), 내 Discord 채널로 글 보내기(확인 카드)'], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
     ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
   function note() {
     var lines = CAP.map(function (c) {
