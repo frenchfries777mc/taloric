@@ -82,7 +82,7 @@ const FAKE = `
   const T = 1700000000000;
   const convo = { id: 'conv-share-0001', title: '스틱시움 팀 짜기', updated: T, messages: [
     { role: 'user', text: '4명 팀 짜는 법', ts: T - 40 },
-    { role: 'bot', text: '역할을 나누세요', ts: T - 30, sources: [{ title: '가이드', url: 'https://frenchfries777.com/x' }] },
+    { role: 'bot', text: '역할을 나누세요', ts: T - 30, sources: [{ title: '가이드', url: 'https://ko.wikipedia.org/wiki/x' }] },
     { role: 'user', text: '내 키 sk-ant-api03-abcdefghijklmnopqrstuvwx 로 연결해도 돼?', ts: T - 20 },
     { role: 'bot', text: '붙여 넣지 마세요', ts: T - 10 }] };
   const store = { 'taloric.v1.convos': JSON.stringify([convo]) };
@@ -149,7 +149,7 @@ const FAKE = `
 
   // ===== 링크를 연 사람(로그인 없이) =====
   const openData = {}; openData[TOKEN] = { title: '스틱시움 팀 짜기', expires_at: new Date(Date.now() + 5 * 86400000).toISOString(), updated_at: new Date().toISOString(), messages: [
-    { role: 'user', text: '4명 팀 짜는 법', ts: 1 }, { role: 'bot', text: '**역할**을 나누세요 <img src=x onerror=alert(1)>', ts: 2, sources: [{ title: '가이드', url: 'https://frenchfries777.com/x' }, { title: '나쁜', url: 'https://evil.example/x' }] }] };
+    { role: 'user', text: '4명 팀 짜는 법', ts: 1 }, { role: 'bot', text: '**역할**을 나누세요 <img src=x onerror=alert(1)>', ts: 2, sources: [{ title: '가이드', url: 'https://ko.wikipedia.org/wiki/x' }, { title: '나쁜', url: 'https://evil.example/x' }] }] };
   const p2 = await open({ __startSigned: false, __openData: openData }, null, '#/s/' + TOKEN);
   await p2.waitForSelector('.sh-band');
   ok((await p2.textContent('.sh-ro')) === '읽기 전용' && (await p2.textContent('.sh-bt')) === '스틱시움 팀 짜기' && /5일 남음/.test(await p2.textContent('.sh-exp')), '읽기 전용 띠와 남은 날');
