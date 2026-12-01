@@ -742,8 +742,9 @@ export function aiText(out) {
   if (!out) return '';
   if (typeof out === 'string') return out;
   if (typeof out.response === 'string') return out.response;
+  if (typeof out.response === 'number' && isFinite(out.response)) return String(out.response);   // 답이 숫자 하나뿐이면 JSON 숫자로 온다
   const c = out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content;
-  return typeof c === 'string' ? c : '';
+  return typeof c === 'string' ? c : typeof c === 'number' && isFinite(c) ? String(c) : '';
 }
 async function askAi(env, seat, prompt, system) {
   const input = { messages: [{ role: 'system', content: system || PANEL_SYSTEM }, { role: 'user', content: prompt }], max_tokens: PANEL_TOKENS };
@@ -909,7 +910,9 @@ export function chatPrompt(q, results, prev) {
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
 function chatStream(out, lora, info) {
   const enc = new TextEncoder(), dec = new TextDecoder(), frame = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
-  const piece = (j) => (j && typeof j.response === 'string' ? j.response : j && j.choices && j.choices[0] && ((j.choices[0].delta && j.choices[0].delta.content) || (j.choices[0].message && j.choices[0].message.content))) || '';
+  // 숫자만 있는 조각(라마가 "3", "326", "55" 처럼 숫자를 끊어 내보낸 것)은 Workers AI 가 글이 아니라 JSON 숫자({"response":3})로 보내 오니, 숫자도 글자로 바꿔 받는다. 이걸 거르면 답에서 숫자가 모두 사라진다.
+  const txt = (v) => (typeof v === 'string' ? v : typeof v === 'number' && isFinite(v) ? String(v) : '');
+  const piece = (j) => (j && txt(j.response)) || (j && j.choices && j.choices[0] && (txt(j.choices[0].delta && j.choices[0].delta.content) || txt(j.choices[0].message && j.choices[0].message.content))) || '';
   return new ReadableStream({
     async start(ctl) {
       let sent = 0;
