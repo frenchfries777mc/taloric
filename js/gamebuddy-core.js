@@ -9,9 +9,11 @@
     frames: 30,            // 한 번 공유하는 동안 서버에 보내는 장면 수 상한
     ms: 30 * 60 * 1000,    // 한 번 공유 시간 상한
     gap: 20000,            // 곁에서 훈수: 두 번 보내는 사이 최소 간격
+    beat: 60000,           // 장면이 조금이라도 움직이고 있으면 이 시간마다 한 번은 현재 상태를 읽는다(큰 변화가 없어도)
     tick: 2000,            // 변화를 재는 주기(내 기기에서만 비교, 서버로 안 감)
     idle: 5 * 60 * 1000,   // 이만큼 변화가 없으면 쉰다(보내지 않는다)
-    change: 0.08,          // 마지막으로 보낸 장면과 이 비율 넘게 달라져야 보낸다
+    change: 0.02,          // 마지막으로 보낸 장면과 이 비율 넘게 달라지면 보낸다(게임 화면은 한 번에 크게 안 바뀐다)
+    alive: 0.004,          // 이 비율 넘게 움직이고 있으면 아직 하는 중으로 본다(이보다 적으면 멈춘 화면)
     settle: 0.03,          // 직전 측정과는 이 비율보다 적게 달라야(장면이 멈춘 뒤) 보낸다
     pix: 24                // 한 칸이 "달라졌다"고 볼 밝기 차이(0~255)
   };
@@ -42,9 +44,11 @@
     var frac = st.base ? changeFrac(st.base, cur) : 1;
     var settled = st.prev ? changeFrac(st.prev, cur) < LIMITS.settle : !st.base;
     st.prev = cur;
-    if (frac < LIMITS.change) return now - st.lastChangeAt >= LIMITS.idle ? 'idle' : 'wait';
-    st.lastChangeAt = now;
-    if (settled && now - st.lastSentAt >= LIMITS.gap) return 'send';
+    if (frac >= LIMITS.alive) st.lastChangeAt = now;
+    var gapOk = now - st.lastSentAt >= LIMITS.gap;
+    if (frac >= LIMITS.change) { if (settled && gapOk) return 'send'; }
+    if (frac >= LIMITS.alive && now - st.lastSentAt >= LIMITS.beat) return 'send';   // 큰 변화가 없어도 움직이는 화면이면 가끔 현재 상태를 읽는다
+    if (frac < LIMITS.alive) return now - st.lastChangeAt >= LIMITS.idle ? 'idle' : 'wait';
     return 'wait';
   }
   function afterSend(st, cur, now) { st.sent++; st.lastSentAt = now; st.base = cur; st.lastChangeAt = now; }
@@ -92,7 +96,6 @@
   function decide(tip, allow, mode) {
     if (!tip || !tip.say) return { status: 'quiet' };
     if (!guardTip(tip, allow).ok) return { status: 'unsure', why: 'number' };
-    if (mode === 'auto' && tip.conf === 'low') return { status: 'unsure', why: 'low' };
     return { status: 'ok', say: tip.say, conf: tip.conf };
   }
 
