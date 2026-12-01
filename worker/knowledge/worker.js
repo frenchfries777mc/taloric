@@ -23,6 +23,7 @@ import './hfconn.js';   // Hugging Face 연결
 import './notionconn.js';   // Notion 연결
 import './kaggleconn.js';   // Kaggle 연결(내 노트북 목록·상태 읽기)
 import { advance as trainAdvance, activeLora, trainState, trainStart } from './loratrain.js';   // 학습 → 올리기 자동 흐름(길 trainstart, trainstate 를 연결 길에 등록한다)
+import './dropboxconn.js';   // Dropbox 연결(글 파일 올리기)
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
