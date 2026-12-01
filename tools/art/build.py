@@ -45,9 +45,9 @@ def save(im, path, **kw):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     im.save(path, 'WEBP', method=6, **kw)
 
-def portrait(src, box, dst):
+def portrait(src, box, dst, size=128):
     im = Image.open(src).convert('RGB').crop(box)
-    save(im.resize((128, 128), Image.LANCZOS), dst, quality=82)
+    save(im.resize((size, size), Image.LANCZOS), dst, quality=85)
 
 BG = np.array((217, 211, 191)); RING = np.array((230, 226, 213))
 def cut_item(src, dst, tol=10):
@@ -68,11 +68,24 @@ def cut_item(src, dst, tol=10):
             yy, xx = y + dy, x + dx
             if 0 <= yy < h and 0 <= xx < w and m[yy, xx] and not seen[yy, xx]:
                 seen[yy, xx] = True; q.append((yy, xx))
-    rgba = np.dstack([sub.astype('uint8'), np.where(seen, 0, 255).astype('uint8')])
+    keep = ~seen
+    # 동그라미 테두리가 남긴 작은 점(몇 픽셀짜리 덩어리)은 지운다. 그림의 별·모서리 표시는 훨씬 커서 남는다
+    lab = np.zeros(keep.shape, bool)
+    for y0, x0 in zip(*np.nonzero(keep)):
+        if lab[y0, x0]: continue
+        comp = [(y0, x0)]; lab[y0, x0] = True; i = 0
+        while i < len(comp):
+            y, x = comp[i]; i += 1
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < h and 0 <= xx < w and keep[yy, xx] and not lab[yy, xx]: lab[yy, xx] = True; comp.append((yy, xx))
+        if len(comp) < 40:
+            for y, x in comp: keep[y, x] = False
+    rgba = np.dstack([sub.astype('uint8'), np.where(keep, 255, 0).astype('uint8')])
     im = Image.fromarray(rgba, 'RGBA')
     bb = im.getchannel('A').getbbox()
     if not bb: return False
-    save(square(im.crop(bb), 128), dst, lossless=True)
+    save(square(im.crop(bb), 192), dst, lossless=True)
     return True
 
 def scene(src, dst):
@@ -118,7 +131,7 @@ def run():
         if not m: continue
         f, cid, name = m.groups()
         rel = f'{G}/classes/{cid}.webp'; src = f'{SRC}/{G}/{f}.png'
-        if add(G, 'classes', cid, name.strip(), src, rel): portrait(src, (460, 140, 820, 500), f'{OUT}/{rel}'); n += 1
+        if add(G, 'classes', cid, name.strip(), src, rel): portrait(src, (460, 140, 820, 500), f'{OUT}/{rel}', 256); n += 1
     # 비콘폴 아이템(별 개수만 다른 것은 가장 낮은 것 하나) 과 구조물
     G = 'beaconfall'; ids = set()
     def uid(base):
