@@ -160,11 +160,14 @@
       if (r.s !== 200 || r.j.status !== 'pick') return lineFor(r.j.error, r.j, 'fix');
       var repo = r.j.repo, sha = r.j.sha;
       return ai(r.j.prompt, signal).then(function (t1) {
-        return post('read', { q: q, repo: repo, sha: sha, pick: String(t1 || '') }, signal, TIMEOUT);
+        if (!String(t1 || '').trim()) return null;   // AI 가 거절했거나 빈 글을 줬다: 막지 않고 평소 채팅으로 넘어간다
+        return post('read', { q: q, repo: repo, sha: sha, pick: String(t1) }, signal, TIMEOUT);
       }).then(function (r2) {
+        if (!r2) return null;
         if (r2.s !== 200 || r2.j.status !== 'edit') return lineFor(r2.j.error, r2.j, 'fix');
         return ai(r2.j.prompt, signal).then(function (t2) {
-          return post('plan', { repo: repo, sha: sha, q: q, ai: String(t2 || '') }, signal, LONG);
+          if (!String(t2 || '').trim()) return null;
+          return post('plan', { repo: repo, sha: sha, q: q, ai: String(t2) }, signal, LONG);
         });
       }).then(function (p) {
         if (!p || p.s === undefined) return p;
@@ -509,7 +512,7 @@
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
   }
 
-  var api = { classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, paintAccount: paintAccount, finish: finish, consumeHash: consumeHash, startConnect: startConnect, onDone: onDone, unlink: unlink, prNumber: prNumber, _reset: function () { pending = null; forget(); } };
+  var api = { linkedNow: function () { return stCache ? !!stCache.linked : null; }, classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, paintAccount: paintAccount, finish: finish, consumeHash: consumeHash, startConnect: startConnect, onDone: onDone, unlink: unlink, prNumber: prNumber, _reset: function () { pending = null; forget(); } };
   root.TaloricGitHub = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

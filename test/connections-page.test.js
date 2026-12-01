@@ -75,7 +75,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    await page.goto(base + (url === undefined ? 'connect.html' : url));
+    await page.goto(base + (url === undefined ? 'connect.html' : url)); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 각 기능을 본다. 고르기는 test/router-browser.test.js
     return { page, st, ctx };
   };
   const rowsOf = (p) => p.evaluate(() => [...document.querySelectorAll('#rows .row')].map((r) => [r.getAttribute('data-id'), r.querySelector('b').textContent, r.querySelector('.t span').textContent, r.querySelector('.btn').textContent]));

@@ -37,7 +37,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
-  await page.goto(base); await page.waitForFunction(() => window.TaloricWikiSearch && window.TaloricMusic && window.TaloricApp && window.TaloricAgent);
+  await page.goto(base); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 각 기능을 본다. 고르기는 test/router-browser.test.js await page.waitForFunction(() => window.TaloricWikiSearch && window.TaloricMusic && window.TaloricApp && window.TaloricAgent);
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
   const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); wiki.length = 0; agents.length = 0; };
   const shot = async (name) => { if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, name + '.png') }); } };

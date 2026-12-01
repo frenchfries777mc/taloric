@@ -234,7 +234,8 @@
       var lm = list[list.length - 1], pb = list.length > 1 ? list[list.length - 2] : null;
       if (lm && lm.role !== 'bot' && CT.wants(String(lm.text || ''), !!(pb && pb.snd && pb.snd.length))) sound = '\n' + CT.instruction();
     }
-    return (!local && A && A.enabled() ? base + '\n' + A.instruction() : base) + code + sound;
+    var cap = !local && window.TaloricRouter ? '\n' + TaloricRouter.note() : '';   // 이 사이트가 해 주는 일 목록(js/router.js)
+    return (!local && A && A.enabled() ? base + '\n' + A.instruction() : base) + code + sound + cap;
   }
 
   // 질문을 검색에 알맞은 짧은 검색어로 다듬는다(서버 AI, 도구 없이 한 번). 실패하면 원래 질문 그대로 검색한다.
@@ -244,9 +245,18 @@
     var ask = '다음 질문을 사이트 자료 검색에 알맞은 짧은 검색어 한 줄로만 바꿔 쓰세요. 설명 없이 검색어만 쓰세요.' +
       (prev ? '\n앞선 질문: ' + prev : '') + '\n질문: ' + q.slice(0, 300);
     try {
-      var out = await realTransport([{ role: 'user', content: ask }], function () {}, signal);
+      var G = window.TaloricGuard, out = await realTransport([{ role: 'user', content: G ? G.wrap(ask) : ask }], function () {}, signal);
+      if (G && !G.clean(out.text, out.stop)) return q;   // 거절하거나 빈 글이면 사용자의 원래 질문 그대로 검색한다
       return window.TaloricLocal.cleanQuery(out.text, q);
     } catch (e) { if (e && e.code === 'stop') throw e; return q; }
+  }
+
+  // "답이 아닌" 보조 호출(질문 바꿔 쓰기, 값 뽑기, 계획 짜기): 글만 돌려받는다. 거절이거나 빈 글이면 ''(부르는 쪽이 평소 채팅으로 넘어간다).
+  // 서버가 거절을 오류로 알려도 ''로 바꾼다. 그 밖의 오류(한도, 끊김)는 그대로 던진다.
+  function aux(text, signal, max) {
+    var G = window.TaloricGuard, body = String(text).slice(0, max);
+    return transport([{ role: 'user', content: G ? G.wrap(body) : body }], function () {}, signal).then(function (r) { return G ? G.clean(r.text, r.stop) : (r.text || ''); },
+      function (e) { if (window.TaloricGuard && TaloricGuard.isRefusalError(e)) return ''; throw e; });
   }
 
   // opts: {messages:[{role,text}] (마지막이 방금 보낸 말), ui:{stream, endBubble, approve, wrote}, signal}
@@ -263,23 +273,28 @@
       var gq = QZ.grade(opts.messages, String(last.text || ''));
       if (gq) { ui.stream(gq.text); ui.quiz(gq.quiz); ui.endBubble(); return { text: gq.text, steps: 1 }; }
     }
+    // 기능 고르기: 아래 기능들(코치, GitHub, 나무위키·음악, FF777, 프롬프트 대행, SQL·Cloudflare, 계산, 위키백과)은 글자 규칙이 후보만 모으고 어느 기능인지는 하이쿠가 정한다(js/router.js).
+    // 하이쿠가 거절하거나 실패하면 'chat' 이라 평소 채팅으로 간다. 라우터가 없으면(시험) 예전처럼 규칙만으로 간다.
+    var RT = window.TaloricRouter, route = null;
+    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) { route = await RT.route(String(last.text || ''), opts.messages, opts.signal); if (ctx.cancelled) throw agentError('stop'); }
+    var R = function (id) { return !RT || route === id; };
     // 내 기록 코치: "실버까지 몇 판 남았어?" 같은 질문은 연동한 내 Stickseum 기록으로 코드가 계산한다(js/coach.js). AI 도 지식 검색도 거치지 않는다.
     var CO = window.TaloricCoach;
-    if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && CO.wants(String(last.text || ''))) {
+    if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('coach') && CO.wants(String(last.text || ''))) {
       var cres = await CO.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
     }
     // GitHub: "로그인 고쳐서 PR 열어 줘", "14번 합쳐 줘", "저장소 만들어 줘"는 Worker 의 /github/* 로 한다(js/github.js). 쓰는 일은 확인 카드를 눌러야만 한다. 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var GH = window.TaloricGitHub;
-    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && GH.wants(String(last.text || ''))) {
+    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('github') && GH.wants(String(last.text || ''))) {
       var gres = await GH.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
     // 나무위키 「열기」 링크와 무료 배경 음악 목록(js/wikisearch.js, js/music.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
     if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
-      var dmods = [window.TaloricWikiSearch, window.TaloricMusic];
+      var dmods = [R('namu') ? window.TaloricWikiSearch : null, R('music') ? window.TaloricMusic : null];
       for (var di = 0; di < dmods.length; di++) {
         var dlead = dmods[di] ? await dmods[di].direct(String(last.text || '')) : '';
         if (ctx.cancelled) throw agentError('stop');
@@ -288,34 +303,34 @@
     }
     // FF777: "FF777 안 읽은 채팅 있어?", "다혜한테 보내줘", "코인 계산"은 로그인한 사용자 토큰으로 FF777 에 직접 한다(js/ff777.js). 쓰는 일은 확인 카드를 눌러야 한다. AI 도 지식 검색도 거치지 않고, 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var FX = window.TaloricFF777;
-    if (FX && ui.ff777 && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && FX.wants(String(last.text || ''))) {
+    if (FX && ui.ff777 && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('ff777') && FX.wants(String(last.text || ''))) {
       var xres = await FX.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       if (xres && xres.lead) { ui.stream(xres.lead); ui.ff777({ card: xres.card || null, action: xres.action || '', q: String(last.text) }); ui.endBubble(); return { text: xres.lead, steps: 1 }; }
     }
     // 프롬프트 대행: "이걸 Claude한테 시켜 줘"는 프롬프트를 다듬어 확인 카드로 보여 주고, 사용자가 「보내기」를 누르면 내 API 키로 보낸다(js/delegate.js). 코치·GitHub 처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var DG = window.TaloricDelegate;
-    if (DG && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && DG.wants(String(last.text || ''))) {
+    if (DG && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('delegate') && DG.wants(String(last.text || ''))) {
       var dres = await DG.answer(String(last.text), opts.signal, opts.messages);
       if (ctx.cancelled) throw agentError('stop');
       if (dres && dres.lead) { ui.stream(dres.lead); ui.delegate({ card: dres.card || null, action: dres.action || '', q: String(last.text) }); ui.endBubble(); return { text: dres.lead, steps: 1 }; }
     }
     // Supabase SQL · Cloudflare: "어제 가입한 사람 몇 명이야 (Supabase)", "이 코드를 my-worker 에 올려 줘", "blog.example.com 을 연결해 줘"는 Worker 의 /connections/* 로 한다(js/ops.js). 읽기는 바로, 쓰는 일은 확인 카드를 눌러야만 한다. 카드는 프롬프트 대행과 같은 길(ui.delegate)로 붙이고 같이 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var OP = window.TaloricOps;
-    if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && OP.wants(String(last.text || ''))) {
+    if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('ops') && OP.wants(String(last.text || ''))) {
       var ores = await OP.answer(String(last.text), opts.signal, opts.messages);
       if (ctx.cancelled) throw agentError('stop');
       if (ores && ores.lead) { ui.stream(ores.lead); ui.delegate({ card: ores.card || null, action: ores.action || '', q: String(last.text) }); ui.endBubble(); return { text: ores.lead, steps: 1 }; }
     }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
-    var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
+    var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && R('calc') && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {
       if (ui.wait) ui.wait();
       var q = String(last.text);
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
       if (ctx.cancelled) throw agentError('stop');
-      var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
+      var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
       found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
@@ -324,7 +339,7 @@
       var cr = await calcP;
       if (cr && cr.needPlan && !ctx.cancelled) {   // 서버 AI 가 모두 실패 → Haiku 에게 계획만 받아 서버에 다시 보낸다(계산과 숫자는 서버 코드)
         var planText = '';
-        try { planText = String((await realTransport([{ role: 'user', content: cr.needPlan }], function () {}, opts.signal) || {}).text || ''); } catch (e) { planText = ''; }
+        try { var pr = (await realTransport([{ role: 'user', content: window.TaloricGuard ? TaloricGuard.wrap(cr.needPlan) : cr.needPlan }], function () {}, opts.signal)) || {}; planText = window.TaloricGuard ? TaloricGuard.clean(pr.text, pr.stop) : String(pr.text || ''); } catch (e) { planText = ''; }
         cr = planText ? await CA.ask(String(last.text), opts.signal, planText) : null;
       }
       if (ctx.cancelled) throw agentError('stop');
@@ -376,14 +391,10 @@
   }
 
   // 도구 없이 글 하나만 묻는 한 번의 요청(대화에서 기억할 사실을 뽑을 때 쓴다). 도구 호출이 와도 무시하고 글만 돌려준다.
-  function complete(text, signal) {
-    return transport([{ role: 'user', content: String(text).slice(0, 9000) }], function () {}, signal).then(function (r) { return r.text || ''; });
-  }
+  function complete(text, signal) { return aux(text, signal, 9000); }
 
   // 도구 없이 긴 글 하나를 묻는다(GitHub 고치기: 파일 목록, 파일 내용). 도구 호출이 와도 글만 돌려준다.
-  function completeLong(text, signal) {
-    return transport([{ role: 'user', content: String(text).slice(0, 60000) }], function () {}, signal).then(function (r) { return r.text || ''; });
-  }
+  function completeLong(text, signal) { return aux(text, signal, 60000); }
 
   window.TaloricAgent = {
     run: run, complete: complete, completeLong: completeLong, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },

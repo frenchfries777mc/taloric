@@ -531,10 +531,15 @@
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
     // 브라우저 동작 명령("다크 모드로 바꿔 줘", "새 탭에서 열어 줘")은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
     var ba = !att.length && !jokeAsk ? browserPlan(c, msg, text) : null;
-    if (ba) { runBrowser(c, ba); return; }
-    var plan = !att.length && !jokeAsk ? planOf(text) : null;
-    if (plan) { confirmPlan(c, msg, text, plan, go); return; }
-    go();
+    var next = function () {
+      var plan = !att.length && !jokeAsk ? planOf(text) : null;
+      if (plan) { confirmPlan(c, msg, text, plan, go); return; }
+      go();
+    };
+    if (!ba) { next(); return; }
+    // 글자 규칙은 "브라우저 동작일 수도 있다"는 후보만 만든다. 정말 그 뜻인지는 하이쿠가 고르고(js/router.js), 아니거나 실패하면 평소 대화로 간다.
+    var RT = window.TaloricRouter;
+    (RT ? RT.route(text, c.messages) : Promise.resolve('browser')).then(function (r) { if (r === 'browser') runBrowser(c, ba); else next(); }, next);
   }
 
   // ---- 브라우저 동작 명령(js/browser-actions.js) ----
