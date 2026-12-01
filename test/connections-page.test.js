@@ -62,6 +62,9 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/notionrun') return J({ ok: true, kind: b.kind, page: '회의록', url: 'https://www.notion.so/new1' });
       if (u.pathname === '/connections/kagglelist') return J({ user: 'me', items: [{ ref: 'me/lora-train', user: 'me', slug: 'lora-train', title: 'LoRA 학습', updated: '2026-12-01T00:00:00Z', gpu: true, private: true }, { ref: 'me/x', user: 'me', slug: 'x', title: '<img src=x onerror=window.__xss=1>', updated: '', gpu: false, private: false }] });
       if (u.pathname === '/connections/kagglestatus') return J({ ref: b.ref, status: 'running', message: '' });
+      if (u.pathname === '/connections/dropboxlist') return J({ path: b.path || '/', items: [{ name: '메모', folder: true, size: 0, modified: '' }, { name: '<img src=x onerror=window.__xss=1>.txt', folder: false, size: 2048, modified: '' }], more: false });
+      if (u.pathname === '/connections/dropboxplan') return J({ status: 'plan', plan_id: 'db-p', hash: 'd'.repeat(64), path: b.path.startsWith('/') ? b.path : '/' + b.path, size: b.text.length, preview: b.text, more: false });
+      if (u.pathname === '/connections/dropboxrun') return J({ ok: true, path: '/메모/notes (1).txt', renamed: true });
       if (u.pathname === '/connections/cfrun') return J({ ok: true, worker: 'my-worker', name: 'blog.example.com', lost: st.lost || [], rollback_id: 'done-1' });
       if (/\/answer$/.test(u.pathname)) return r.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
       return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
@@ -397,6 +400,32 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await fresh(); await say('캐글 lora-train 노트북 상태 알려 줘');
     await page.waitForFunction(() => /실행 중/.test(document.body.innerText) && document.querySelector('.gh-card .gh-dl'), null, { timeout: 10000 });
     ok(st.calls.filter((c) => c.p === '/connections/kagglestatus').slice(-1)[0].b.ref === 'me/lora-train', '이름으로 고른 노트북의 상태');
+    await ctx.close();
+  }
+
+  // 10) 대화: Dropbox (폴더 보기는 바로, 올리기는 카드)
+  {
+    const { page, st, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricDropbox && window.TaloricApp && window.TaloricAgent);
+    const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
+    const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
+    await say('드롭박스 폴더 보여 줘');
+    await page.waitForSelector('.coach-act .btn', { timeout: 10000 });
+    ok(await page.locator('.coach-act .btn').innerText() === 'Dropbox 연결', '연결이 없으면 연결 단추');
+    st.conn = [{ service: 'dropbox', label: '프라이' }];
+    await fresh(); await say('드롭박스 폴더 보여 줘');
+    await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
+    const dc = page.locator('.gh-card');
+    ok(await dc.locator('.hf-list li').count() === 2 && /2KB/.test(await dc.innerText()) && (await dc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined && st.agents.length === 0, '폴더 목록(이름 속 HTML 은 글자로만, AI 안 부름)');
+    await fresh(); await say('드롭박스에 /메모/notes.txt 로 올려 줘 「오늘 할 일」');
+    await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
+    ok(/오늘 할 일/.test(await page.locator('.gh-card .gh-prompt').innerText()) && !st.calls.some((c) => c.p === '/connections/dropboxrun'), '올리기 카드: 누르기 전에는 올리지 않는다');
+    await page.click('.gh-btns .btn.pri');
+    await page.waitForFunction(() => /같은 이름이 있어서/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(st.calls.filter((c) => c.p === '/connections/dropboxrun').slice(-1)[0].b.plan_id === 'db-p', '카드가 받은 계획으로 실행, 새 이름 알림');
+    await fresh(); await say('드롭박스에 올려 줘 「내용」');
+    await page.waitForFunction(() => /파일 이름을 말해/.test(document.body.innerText), null, { timeout: 8000 });
+    ok(await page.locator('.gh-card').count() === 0, '파일 이름이 없으면 카드 없이 되묻기');
     await ctx.close();
   }
 
