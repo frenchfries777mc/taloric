@@ -277,6 +277,15 @@
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
+    // 나무위키 「열기」 링크와 무료 배경 음악 목록(js/wikisearch.js, js/music.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
+    if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
+      var dmods = [window.TaloricWikiSearch, window.TaloricMusic];
+      for (var di = 0; di < dmods.length; di++) {
+        var dlead = dmods[di] ? await dmods[di].direct(String(last.text || '')) : '';
+        if (ctx.cancelled) throw agentError('stop');
+        if (dlead) { ui.stream(dlead); ui.endBubble(); return { text: dlead, steps: 1 }; }
+      }
+    }
     // FF777: "FF777 안 읽은 채팅 있어?", "다혜한테 보내줘", "코인 계산"은 로그인한 사용자 토큰으로 FF777 에 직접 한다(js/ff777.js). 쓰는 일은 확인 카드를 눌러야 한다. AI 도 지식 검색도 거치지 않고, 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var FX = window.TaloricFF777;
     if (FX && ui.ff777 && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && FX.wants(String(last.text || ''))) {
@@ -299,7 +308,8 @@
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
       if (ctx.cancelled) throw agentError('stop');
-      found = await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
+      var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
+      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? { memory: false } : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
