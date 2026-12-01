@@ -44,10 +44,14 @@ async function run(opt, deps) {
     log((kind === 'top' ? '조회수 상위' : '무작위') + ': ' + s.kept + '개 (이미 있어 뺀 ' + s.dup + ', 짧아 뺀 ' + s.short + ', 성인 글 뺀 ' + s.adult + ')');
   }
 
+  const sh = opt.shard || { i: 0, n: 1 };   // 여러 작업이 나눠 받을 때: 순번이 n 으로 나눈 나머지가 i 인 제목만 맡는다
+  const mine = (arr) => (sh.n > 1 ? arr.filter((_, k) => k % sh.n === sh.i) : arr);
+  const wantTop = sh.n > 1 ? Math.ceil(opt.top / sh.n) : opt.top, wantRnd = sh.n > 1 ? Math.ceil(opt.random / sh.n) : opt.random;
+  stat.top.want = wantTop; stat.random.want = wantRnd;
   const ranked = await L.topViews(getJson, L.lastMonths(opt.now || new Date(), opt.months || 12));
-  log('조회수 후보 ' + ranked.length + '개');
-  await take('top', ranked.map((x) => x[0]), opt.top, L.MIN_TEXT);
-  if (opt.random > 0) await take('random', await L.randomTitles(api, opt.random * 3), opt.random, 800);   // 무작위는 짧은 토막 글이 많아 800자 이상만
+  log('조회수 후보 ' + ranked.length + '개' + (sh.n > 1 ? ' (이 작업 몫 ' + sh.i + '/' + sh.n + ')' : ''));
+  await take('top', mine(ranked.map((x) => x[0])), wantTop, L.MIN_TEXT);
+  if (wantRnd > 0) await take('random', await L.randomTitles(api, wantRnd * 3), wantRnd, 800);   // 무작위는 짧은 토막 글이 많아 800자 이상만
   if (!items.length) throw new Error('글을 하나도 못 모았어요. 계획을 만들지 않아요');
   stat.overlap = items.filter((x) => have.has(L.norm(x.title))).length;
   const uniq = items.sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -63,7 +67,25 @@ function summaryMd(plan) {
     '겹침 확인: 계획의 글 중 서고에 이미 있는 제목과 같은 글은 **' + s.overlap + '개**. 검색 전용(학습에 쓰지 않음). 표기: 위키백과, CC BY-SA 4.0'].join('\n') + '\n';
 }
 
-module.exports = { run, summaryMd, chunker };
+// 나눠 받은 계획들을 하나로 합친다(같은 제목은 한 번만, 목표 개수까지만)
+function mergePlans(plans, opt) {
+  const seen = new Set(), items = [], stat = { top: { want: opt.top, kept: 0, dup: 0, short: 0, adult: 0 }, random: { want: opt.random, kept: 0, dup: 0, short: 0, adult: 0 } };
+  for (const p of plans) for (const k of ['top', 'random']) ['dup', 'short', 'adult'].forEach((f) => { stat[k][f] += p.stat[k][f]; });
+  for (const kind of ['top', 'random']) {
+    for (const p of plans) for (const it of p.items) {
+      if (it.topic !== kind || stat[kind].kept >= opt[kind]) continue;
+      const key = L.norm(it.title);
+      if (seen.has(key)) { stat[kind].dup++; continue; }
+      seen.add(key); items.push(it); stat[kind].kept++;
+    }
+  }
+  const have = new Set((opt.exclude || []).map(L.norm));
+  stat.overlap = items.filter((x) => have.has(L.norm(x.title))).length;
+  const uniq = items.sort((a, b) => (a.id < b.id ? -1 : 1));
+  return { hash: L.planHash(uniq), params: { chunk: 500, category: L.CATEGORY, top: opt.top, random: opt.random, months: opt.months || 12, excluded: have.size }, stat, estimate: L.estimate(uniq, chunker, {}), items: uniq };
+}
+
+module.exports = { run, summaryMd, chunker, mergePlans };
 
 if (require.main === module) {
   (async () => {
@@ -71,7 +93,18 @@ if (require.main === module) {
     const ex = arg('--exclude', '');
     const exclude = ex && fs.existsSync(ex) ? JSON.parse(fs.readFileSync(ex, 'utf8')) : [];
     console.log('겹침 확인용 제목 ' + exclude.length + '개');
-    const plan = await run({ top: Number(arg('--top', 2000)), random: Number(arg('--random', 500)), months: Number(arg('--months', 12)), exclude });
+    const opt = { top: Number(arg('--top', 2000)), random: Number(arg('--random', 500)), months: Number(arg('--months', 12)), exclude };
+    const mergeDir = arg('--merge', '');
+    let plan;
+    if (mergeDir) {   // 나눠 받은 계획 합치기: 폴더 안의 shard-*/plan.json
+      const plans = fs.readdirSync(mergeDir).filter((d) => /^shard-/.test(d)).sort().map((d) => JSON.parse(fs.readFileSync(path.join(mergeDir, d, 'plan.json'), 'utf8')));
+      if (!plans.length) throw new Error('합칠 계획이 없어요');
+      plan = mergePlans(plans, opt);
+    } else {
+      const sm = /^(\d+)\/(\d+)$/.exec(arg('--shard', '0/1'));
+      if (sm) opt.shard = { i: Number(sm[1]), n: Number(sm[2]) };
+      plan = await run(opt);
+    }
     const out = arg('--out', 'wx-plan');
     fs.mkdirSync(out, { recursive: true });
     fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify(plan));

@@ -51,5 +51,16 @@ const fakeApi = async (base, p) => {
     const r = spawnSync(process.execPath, ['knowledge/wikiextra/ingest.js', '--plan', 'x'], { encoding: 'utf8' });
     assert.notStrictEqual(r.status, 0); assert.ok(/--oracle/.test(r.stderr));
   });
+  await t('shards split the work and merge back without duplicates', async () => {
+    const o = { top: 2, random: 4, months: 2, now: new Date(Date.UTC(2026, 10, 30)), exclude: ['이미있는글', '랜덤이미'] };
+    const a = await C.run({ ...o, shard: { i: 0, n: 2 } }, { api: fakeApi, getJson: fakeGet, log: () => {} });
+    const b = await C.run({ ...o, shard: { i: 1, n: 2 } }, { api: fakeApi, getJson: fakeGet, log: () => {} });
+    const m = C.mergePlans([a, b], o);
+    const titles = m.items.map((x) => x.title);
+    assert.strictEqual(new Set(titles).size, titles.length);
+    assert.strictEqual(m.items.filter((x) => x.topic === 'top').length, 2);
+    assert.strictEqual(m.items.filter((x) => x.topic === 'random').length, 2);
+    assert.strictEqual(m.stat.overlap, 0);
+  });
   console.log('wikiextra: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
