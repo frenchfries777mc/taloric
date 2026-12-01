@@ -284,6 +284,13 @@
       if (ctx.cancelled) throw agentError('stop');
       if (xres && xres.lead) { ui.stream(xres.lead); ui.ff777({ card: xres.card || null, action: xres.action || '', q: String(last.text) }); ui.endBubble(); return { text: xres.lead, steps: 1 }; }
     }
+    // 프롬프트 대행: "이걸 Claude한테 시켜 줘"는 프롬프트를 다듬어 확인 카드로 보여 주고, 사용자가 「보내기」를 누르면 내 API 키로 보낸다(js/delegate.js). 코치·GitHub 처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
+    var DG = window.TaloricDelegate;
+    if (DG && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && DG.wants(String(last.text || ''))) {
+      var dres = await DG.answer(String(last.text), opts.signal, opts.messages);
+      if (ctx.cancelled) throw agentError('stop');
+      if (dres && dres.lead) { ui.stream(dres.lead); ui.delegate({ card: dres.card || null, action: dres.action || '', q: String(last.text) }); ui.endBubble(); return { text: dres.lead, steps: 1 }; }
+    }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {

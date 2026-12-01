@@ -6,7 +6,7 @@
 <title>Taloric</title>
 <meta name="description" content="Taloric 채팅">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://frenchfries777.com; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co https://ff-ai.frenchfries777mc.workers.dev https://taloric-backup.frenchfries777mc.workers.dev https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://frenchfries777.com; style-src 'self'; script-src 'self'; connect-src 'self' https://api.anthropic.com https://kebsbuvuutilitwlvxzv.supabase.co https://ff-ai.frenchfries777mc.workers.dev https://taloric-backup.frenchfries777mc.workers.dev https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
@@ -213,6 +213,7 @@
           <div class="row" id="acctGithub" hidden><div class="t"><b id="acctGithubName">GitHub</b><span id="acctGithubSub"></span></div><span class="row-btns"><button class="btn" id="acctGithubA" type="button">연결</button><button class="btn" id="acctGithubB" type="button" hidden>연결 해제</button></span></div>
           <div class="row"><div class="t"><b id="loginTitle">로그인</b><span id="acctNote">로그인하면 다른 기기에서도 이어서 쓸 수 있어요.</span></div><button class="btn pri" id="loginBtn" type="button">로그인</button></div>
           <div class="row"><div class="t"><b>API 키</b><span>내 앱에서 Taloric 쓰기</span></div><a class="btn" id="apiOpen" href="api.html">열기</a></div>
+          <div class="row"><div class="t"><b>연결</b><span>GitHub, AI 키</span></div><a class="btn" id="connOpen" href="connect.html">열기</a></div>
           <div class="row"><div class="t"><b>지난 대화 모두 지우기</b><span>저장된 대화가 사라져요. 되돌릴 수 없어요.</span></div><button class="btn danger" id="clearAll" type="button">지우기</button></div>
         </section>
         <section class="pane" id="paneMem" data-title="기억" role="tabpanel">
@@ -300,6 +301,8 @@
 <script src="js/coach.js" defer></script>
 <script src="js/github.js" defer></script>
 <script src="js/ff777.js" defer></script>
+<script src="js/aikey.js" defer></script>
+<script src="js/delegate.js" defer></script>
 <script src="js/panel.js" defer></script>
 <script src="js/feedback.js" defer></script>
 <script src="js/activity.js" defer></script>
