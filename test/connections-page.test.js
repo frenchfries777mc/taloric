@@ -24,7 +24,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   const open = async ({ signedIn, viewport, url }) => {
     const ctx = await browser.newContext({ viewport: viewport || { width: 1000, height: 1000 } });
     const st = { conn: [], calls: [], anth: [], agents: [], tokenWide: true };
-    await ctx.addInitScript(() => { window.open = function (u) { (window.__opened = window.__opened || []).push(String(u)); return { close() {}, location: {}, set opener(v) {} }; }; try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '{}'); } catch (e) { /* 무시 */ } });
+    await ctx.addInitScript(() => { window.__realOpen = window.open.bind(window); window.open = function (u) { (window.__opened = window.__opened || []).push(String(u)); return { close() {}, location: {}, set opener(v) {} }; }; try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '{}'); } catch (e) { /* 무시 */ } });
     await ctx.route('**/js/auth.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_AUTH(signedIn) }));
     await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', async (r) => {
       const q = r.request(), u = new URL(q.url()), m = q.method(), J = (o, s) => r.fulfill({ status: s || 200, headers: H, contentType: 'application/json', body: JSON.stringify(o) });
@@ -164,6 +164,20 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await page.waitForSelector('#rows [data-id=oauthsvc][data-linked="1"]');
     const fc = st.calls.filter((c) => c.p === '/connections/oauthfinish').pop();
     ok(fc && fc.b.ticket === 'v1.aaaa.bbbb' && fc.b.st === 'abababababababababababab' && !page.url().includes('oacb'), '끝내기에 표와 st 를 보내고 주소에서 표를 지운다');
+    await ctx.close();
+  }
+  {   // 원래 Taloric 탭이 열려 있으면: 돌아온 탭은 결과를 넘기고 스스로 닫히며, 원래 탭 줄이 연결됨으로 바뀐다(Taloric 탭이 두 개로 남지 않는다)
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
+    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.click('#rows [data-id=oauthsvc] .btn');
+    await page.waitForFunction(() => window.__opened && window.__opened.length > 0);
+    await page.waitForFunction(() => !!localStorage.getItem('taloric.v1.oaSt'));
+    const [b] = await Promise.all([ctx.waitForEvent('page'), page.evaluate((u) => { window.__realOpen(u); }, base + 'connect.html?z=1#oacb=v1.aaaa.bbbb')]);   // 스크립트가 연 탭(실제 환경과 같다)
+    await b.waitForEvent('close', { timeout: 6000 }).catch(() => null);
+    ok(b.isClosed(), '돌아온 탭은 원래 탭이 결과를 받으면 스스로 닫힌다');
+    await page.waitForSelector('#rows [data-id=oauthsvc][data-linked="1"]');
+    ok(true, '원래 탭 줄이 연결됨으로 바뀐다');
     await ctx.close();
   }
   {   // st 가 없으면(다른 브라우저) 끝내기를 부르지 않는다
