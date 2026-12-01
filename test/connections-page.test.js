@@ -60,6 +60,8 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/notionread') return J({ status: 'ok', page: { id: 'n1', title: '회의록', url: 'https://www.notion.so/n1' }, text: '제목\n첫 줄 <b>x</b>', cut: false });
       if (u.pathname === '/connections/notionplan') return J({ status: 'plan', kind: b.kind, plan_id: 'nt-p', hash: 'n'.repeat(64), page: '회의록', url: 'https://www.notion.so/n1', title: b.title || '', text: b.text });
       if (u.pathname === '/connections/notionrun') return J({ ok: true, kind: b.kind, page: '회의록', url: 'https://www.notion.so/new1' });
+      if (u.pathname === '/connections/kagglelist') return J({ user: 'me', items: [{ ref: 'me/lora-train', user: 'me', slug: 'lora-train', title: 'LoRA 학습', updated: '2026-12-01T00:00:00Z', gpu: true, private: true }, { ref: 'me/x', user: 'me', slug: 'x', title: '<img src=x onerror=window.__xss=1>', updated: '', gpu: false, private: false }] });
+      if (u.pathname === '/connections/kagglestatus') return J({ ref: b.ref, status: 'running', message: '' });
       if (u.pathname === '/connections/cfrun') return J({ ok: true, worker: 'my-worker', name: 'blog.example.com', lost: st.lost || [], rollback_id: 'done-1' });
       if (/\/answer$/.test(u.pathname)) return r.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
       return r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
@@ -375,6 +377,26 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await fresh(); await say('노션 회의록 페이지에 추가해 줘');
     await page.waitForFunction(() => /「」 안에 적어/.test(document.body.innerText), null, { timeout: 8000 });
     ok(await page.locator('.gh-card').count() === 0, '내용이 없으면 카드 없이 되묻기');
+    await ctx.close();
+  }
+
+  // 9) 대화: Kaggle (읽기만)
+  {
+    const { page, st, ctx } = await open({ signedIn: true, url: '' });
+    await page.waitForFunction(() => window.TaloricKaggle && window.TaloricApp && window.TaloricAgent);
+    const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
+    const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
+    await say('캐글 노트북 목록 보여 줘');
+    await page.waitForSelector('.coach-act .btn', { timeout: 10000 });
+    ok(await page.locator('.coach-act .btn').innerText() === 'Kaggle 연결', '연결이 없으면 연결 단추');
+    st.conn = [{ service: 'kaggle', label: 'me' }];
+    await fresh(); await say('캐글 노트북 목록 보여 줘');
+    await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
+    const kc = page.locator('.gh-card');
+    ok(await kc.locator('.hf-list li').count() === 2 && /비공개 · GPU/.test(await kc.innerText()) && await kc.locator('a').first().getAttribute('href') === 'https://www.kaggle.com/code/me/lora-train' && (await kc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined && st.agents.length === 0, '목록(링크, 이름 속 HTML 은 글자로만, AI 안 부름)');
+    await fresh(); await say('캐글 lora-train 노트북 상태 알려 줘');
+    await page.waitForFunction(() => /실행 중/.test(document.body.innerText) && document.querySelector('.gh-card .gh-dl'), null, { timeout: 10000 });
+    ok(st.calls.filter((c) => c.p === '/connections/kagglestatus').slice(-1)[0].b.ref === 'me/lora-train', '이름으로 고른 노트북의 상태');
     await ctx.close();
   }
 
