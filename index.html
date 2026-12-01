@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/watch.css">
 <link rel="stylesheet" href="css/goals.css">
 <link rel="stylesheet" href="css/projects.css">
+<link rel="stylesheet" href="css/skills.css">
 <link rel="stylesheet" href="css/ask.css">
 <link rel="stylesheet" href="css/login.css">
 <link rel="stylesheet" href="css/sound.css">
@@ -47,6 +48,9 @@
       <button class="ni" id="newBtn" type="button" title="새 대화"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg><span class="nm">새 대화</span></button>
       <button class="ni" id="projNav" type="button" title="프로젝트" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z"/></svg><span class="nm">프로젝트</span>
+      </button>
+      <button class="ni" id="skillNav" type="button" title="스킬">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span class="nm">스킬</span>
       </button>
       <button class="ni" id="meetNav" type="button" title="AI 회의" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="9" r="2.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 18c.5-3 2-4 4-4s3.5 1 4 4M13 18c.5-3 2-4 4-4s3.5 1 4 4"/></svg><span class="nm">AI 회의</span>
@@ -87,6 +91,7 @@
     </section>
 
     <section class="projview" id="projView" aria-label="프로젝트" hidden></section>
+    <section class="projview" id="skillView" aria-label="스킬" hidden></section>
 
     <div class="drop-hint" id="dropHint" hidden aria-hidden="true"><span>여기에 놓으면 질문에 붙어요</span></div>
 
@@ -142,6 +147,7 @@
     <form class="composer" id="composer" autocomplete="off">
       <div class="proj-chip-bar" id="projChipBar" hidden></div>
       <div class="proj-chip-bar" id="meetChipBar" hidden></div>
+      <div class="proj-chip-bar" id="skillChipBar" hidden></div>
       <div class="attach-bar" id="attachBar" aria-label="붙인 사진과 파일" hidden></div>
       <div class="folder-bar" id="folderBar" hidden><button class="folder-chip" id="folderChip" type="button" aria-haspopup="true"></button></div>
       <div class="folder-panel" id="folderPanel" role="dialog" aria-label="폴더 설정" hidden></div>
@@ -264,6 +270,7 @@
 <script src="js/goals.js" defer></script>
 <script src="js/projects.js" defer></script>
 <script src="js/skills.js" defer></script>
+<script src="js/skills-avatar.js" defer></script>
 <script src="js/quiz.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
@@ -283,6 +290,7 @@
 <script src="js/watch.js" defer></script>
 <script src="js/goals-ui.js" defer></script>
 <script src="js/projects-ui.js" defer></script>
+<script src="js/skills-ui.js" defer></script>
 <script src="js/meeting-ui.js" defer></script>
 <script src="js/admin.js" defer></script>
 <script src="js/locked.js" defer></script>
