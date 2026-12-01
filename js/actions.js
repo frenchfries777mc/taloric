@@ -46,7 +46,7 @@
     'ffsite.admin':      { risk: 'low',       approve: 'own', undo: false, days: 0,  title: 'FF777 관리자 일' },   // 빨강 카드가 승인이다
     'huggingface.create': { risk: 'files',  approve: 'own', undo: false, days: 0,  title: 'Hugging Face 저장소 만들기' },   // 확인 카드의 「만들기」가 승인이다
     'huggingface.visibility': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Hugging Face 공개 범위 바꾸기' },   // 공개로 바꾸는 일은 빨강 카드(이름 입력)가 승인이다
-    'ai.delegate':      { risk: 'low',       approve: 'own', undo: false, days: 0,  title: '다른 AI 에게 프롬프트 보내기' },   // 확인 카드의 「보내기」가 승인이다. 보낸 글과 답은 기록하지 않고 모델과 토큰 수만 남긴다
+    'ai.delegate':      { risk: 'low',       approve: 'own', undo: false, days: 0,  title: '다른 AI 에게 프롬프트 보내기' },   // 사용자가 시켜 달라고 말한 것이 승인이다(단추 없이 바로 보낸다). 보낸 글과 답은 기록하지 않고 모델과 토큰 수만 남긴다
     'actions.clear':    { risk: 'delete',    approve: true,  undo: false, days: 0,  title: '활동 기록 지우기', log: false }   // 기록을 지우는 일은 기록에 남기지 않는다
   };
   var UNKNOWN = { risk: 'unknown', approve: true, undo: false, days: 0, title: '알 수 없는 일' };
