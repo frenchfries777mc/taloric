@@ -39,6 +39,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B incompetech-list
           git add data/incompetech.json
-          git add -f debug
           git commit -m "Incompetech 곡 목록 만들기"
           git push -f origin incompetech-list

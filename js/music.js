@@ -24,6 +24,7 @@
     [/로맨|사랑|romantic|love/i, ['romantic', 'love', 'tender', 'gentle']],
     [/중세|판타지|medieval|fantasy|rpg/i, ['medieval', 'ren faire', 'folk', 'celtic', 'lute', 'fantasy']],
     [/8\s*비트|칩튠|레트로|8-?bit|chiptune|retro/i, ['8-bit', 'chiptune', 'retro', 'arcade', 'video game']],
+    [/피아노|piano/i, ['piano']], [/기타|guitar/i, ['guitar']], [/바이올린|violin/i, ['violin']], [/플루트|flute/i, ['flute']], [/드럼|drum/i, ['drum']], [/첼로|cello/i, ['cello']],
     [/우주|sci-?fi|공상/i, ['space', 'sci-fi', 'mysteri', 'futur']]
   ];
   var DATA_URL = 'data/incompetech.json', HOME = 'https://incompetech.com/music/royalty-free/music.html', PICK = 3;
@@ -83,7 +84,7 @@
   function build(tracks, q) {
     var list = pick(tracks, q, parse(q));
     if (!list.length) return '';
-    var lines = list.map(function (t, n) { return (n + 1) + '. [' + t.t + '](' + link(t) + ')' + [t.g, t.f, mmss(t.s)].filter(Boolean).map(function (x) { return ' · ' + x; }).join(''); });
+    var lines = list.map(function (t, n) { return (n + 1) + '. [' + t.t + '](' + link(t) + ')' + [t.g.split(', ').slice(0, 3).join(', '), t.f, mmss(t.s)].filter(Boolean).map(function (x) { return ' · ' + x; }).join(''); });
     return '곡 ' + list.length + '개를 골랐어요.\n\n' + lines.join('\n') + '\n\n출처 글\n```\n' + list.map(attribution).join('\n\n') + '\n```';
   }
 
