@@ -29,5 +29,7 @@ ok(R('2*3*4 곱하기') === '<p>2*3*4 곱하기</p>', '곱셈 별표는 기울�
 ok(R('') === '' && R(null) === '', '빈 입력');
 ok(R('---') === '<hr></hr>', '가로줄');
 ok(R('**굵게 *안 닫힘').includes('**굵게'), '안 닫힌 서식은 글자로');
+ok(!R('[도움말](https://frenchfries.com/ai/help/wiki/%ED%95%9C/)').includes('<a') && !R('https://frenchfries.com/ai/help/wiki/x/').includes('<a') && !R('[x](https://frenchfries777.com/ai/help/wiki/y/)').includes('<a'), '없는 주소(777 빠진 호스트, /ai/ 아래 경로)는 링크로 안 만든다');
+ok(R('[ok](https://frenchfries777.com/wiki/)').includes('<a') && R('https://ko.wikipedia.org/wiki/a').includes('<a'), '진짜 주소는 링크');
 ok(M.render(new Node('div'), 'x').cls === 'md', 'md 클래스');
 console.log('markdown ok:', n);

@@ -116,6 +116,12 @@ jobs:
           node worker/knowledge/dropboxconn.test.mjs
           node worker/knowledge/siteconn.test.mjs
           node test/dropbox.test.js
+          node worker/knowledge/steamconn.test.mjs
+          node test/steam.test.js
+          node worker/knowledge/youtubeconn.test.mjs
+          node test/youtube.test.js
+          node worker/knowledge/discordconn.test.mjs
+          node test/discord.test.js
           node test/hf.test.js
           node test/aikey.test.js
           node test/connections-page.test.js
