@@ -155,19 +155,8 @@ const PY = process.env.PYODIDE_DIR;
   ok(ui.imgs === 0 && !ui.html && /<script>1<\/script>/.test(ui.out), '카드는 textContent 로만: 태그가 요소로 안 만들어짐');
   ok(ui.state === 'ok' && ui.code === 'return "<b>x</b>"' && ui.open === false, '코드는 접혀 있고 코드 보기에서만 보임');
 
-  // ---- 설정 창: 꺼져 있으면 탭이 없고, 켜 두면 탭과 스위치가 나온다 ----
-  ok(await page.evaluate(() => !document.getElementById('paneCode') && !document.querySelector('#settingsPanes .pane[data-title="코드 계산"]')), '꺼져 있는 동안은 설정에 코드 계산 탭이 없음');
-  const page2 = await context.newPage();
-  await page2.route('**/js/config.js', async (route) => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replace('codeRunner: { enabled: false', 'codeRunner: { enabled: true') }); });
-  await page2.goto('http://localhost:' + srv.address().port + '/');
-  await page2.click('#settingsBtn'); await page2.click('#tab-g-tools');
-  ok(await page2.evaluate(() => document.getElementById('codeSw').getAttribute('aria-checked') === 'true' && document.getElementById('codePySw').getAttribute('aria-checked') === 'false'), '켜 두면 탭이 나오고 코드는 켜짐, 파이썬은 꺼짐이 기본');
-  await page2.click('#codePySw');
-  ok(await page2.evaluate(() => localStorage.getItem('taloric.v1.codepy') === '1' && TaloricRunner.pythonOn()), '파이썬 스위치를 켬');
-  await page2.click('#codeSw');
-  ok(await page2.evaluate(() => localStorage.getItem('taloric.v1.code') === '0' && !TaloricRunner.enabled() && document.getElementById('codePySw').disabled), '코드 계산을 끄면 파이썬도 못 켬');
-  await page2.evaluate(() => { localStorage.removeItem('taloric.v1.code'); localStorage.removeItem('taloric.v1.codepy'); });   // 같은 출처라 저장값을 나눠 쓴다
-  await page2.close();
+  // 설정 화면의 코드 계산 항목은 없앴다
+  ok(await page.evaluate(() => !document.getElementById('paneCode') && !document.getElementById('codeSw')), '설정에 코드 계산 항목이 없음');
 
   // ---- 파이썬 ----
   if (PY) {

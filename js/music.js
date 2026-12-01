@@ -7,37 +7,38 @@
   var WANT = /배경\s*음악|배경음|bgm|브금|무료\s*음악|저작권\s*(?:없|무료|걱정)[^\s]*\s*(?:음악|노래|곡)|로열티\s*프리|royalty[\s-]*free|incompetech|인컴피텍|케빈\s*맥(?:클라우드|리오드)|kevin\s*macleod/i;
   var DO = /찾|추천|골라|알려|줘|주세요|있어|보여|find|recommend|suggest|show/i;
   var ABOUT = /(?:incompetech|인컴피텍|케빈\s*맥(?:클라우드|리오드)|kevin\s*macleod)\s*(?:가|는|이란|란|이)\s*(?:뭐|무엇|누구|뭔)|라이선스|license|저작권\s*(?:법|침해)/i;
-  // 한국어 분위기 말 → 곡 목록의 영어 장르·분위기 낱말
+  // 한국어 분위기 말 → 곡 목록의 영어 분위기(feel)·악기 낱말
   var MOODS = [
-    [/차분|잔잔|평화|고요|편안|힐링|명상|calm|peace|relax/i, ['calm', 'peace', 'relax', 'ambient', 'soft', 'gentle', 'serene']],
-    [/신나|신난|활기|경쾌|밝은|행복|즐거|upbeat|happy|fun|bright/i, ['upbeat', 'happy', 'bright', 'fun', 'cheer', 'energetic', 'playful']],
-    [/슬픈|슬프|우울|쓸쓸|감성|애잔|sad|melanchol|emotional/i, ['sad', 'melanchol', 'emotional', 'sorrow', 'lonely', 'poignant']],
-    [/긴장|서스펜스|스릴|불안|suspense|tense|thriller/i, ['suspense', 'tense', 'tension', 'thriller', 'anxious', 'mystery']],
-    [/웅장|장엄|영웅|에픽|영화|시네마|epic|cinematic|heroic/i, ['epic', 'cinematic', 'heroic', 'orchestral', 'trailer', 'grand']],
-    [/어두운|어둡|공포|무서운|호러|dark|horror|creepy/i, ['dark', 'horror', 'creep', 'eerie', 'scary', 'sinister']],
-    [/전투|액션|빠른|격렬|보스|추격|action|fight|battle|chase|intense/i, ['action', 'driving', 'intense', 'battle', 'fight', 'aggressive', 'chase']],
-    [/재즈|jazz/i, ['jazz', 'swing', 'blues', 'lounge']],
-    [/클래식|classical|오케스트라/i, ['classical', 'orchestral', 'piano', 'string']],
-    [/일렉|전자|테크노|electro|techno|synth/i, ['electronic', 'electronica', 'techno', 'synth', 'dance']],
-    [/로파이|lo-?fi|칠|chill/i, ['chill', 'lofi', 'lo-fi', 'relax', 'downtempo']],
-    [/코믹|웃긴|귀여|장난|유쾌|comic|comedy|quirky|silly/i, ['comic', 'comedy', 'quirky', 'silly', 'playful', 'funny']],
-    [/로맨|사랑|romantic|love/i, ['romantic', 'romance', 'love', 'tender']],
-    [/중세|판타지|medieval|fantasy|rpg/i, ['medieval', 'fantasy', 'folk', 'celtic', 'adventure']],
-    [/8\s*비트|칩튠|레트로|8-?bit|chiptune|retro/i, ['8-bit', 'chiptune', 'retro', 'video game', 'arcade']],
-    [/우주|sci-?fi|공상/i, ['sci-fi', 'space', 'futur']]
+    [/차분|잔잔|평화|고요|편안|힐링|명상|calm|peace|relax/i, ['calm', 'relax', 'peace', 'gentle', 'soft']],
+    [/신나|신난|활기|경쾌|밝은|행복|즐거|upbeat|happy|fun|bright/i, ['bright', 'uplifting', 'bouncy', 'upbeat', 'happy', 'fun']],
+    [/슬픈|슬프|우울|쓸쓸|감성|애잔|sad|melanchol|emotional/i, ['somber', 'sad', 'melanchol', 'emotional', 'sorrow']],
+    [/긴장|서스펜스|스릴|불안|suspense|tense|thriller/i, ['suspense', 'mysteri', 'tense', 'unnerving', 'eerie']],
+    [/웅장|장엄|영웅|에픽|영화|시네마|epic|cinematic|heroic/i, ['epic', 'heroic', 'cinematic', 'orchestra', 'trailer']],
+    [/어두운|어둡|공포|무서운|호러|dark|horror|creepy/i, ['dark', 'eerie', 'unnerving', 'aggressive', 'horror', 'scary']],
+    [/전투|액션|빠른|격렬|보스|추격|action|fight|battle|chase|intense/i, ['action', 'driving', 'intense', 'aggressive', 'battle', 'fight']],
+    [/재즈|jazz/i, ['jazz', 'swing', 'blues', 'saxophone', 'trumpet', 'upright bass', 'lounge']],
+    [/클래식|classical|오케스트라/i, ['classical', 'piano', 'violin', 'cello', 'orchestra', 'string', 'harpsichord']],
+    [/일렉|전자|테크노|electro|techno|synth/i, ['electronic', 'synth', 'techno', 'grooving', 'dance']],
+    [/로파이|lo-?fi|칠|chill/i, ['chill', 'lofi', 'relax', 'calm', 'downtempo']],
+    [/코믹|웃긴|귀여|장난|유쾌|comic|comedy|quirky|silly/i, ['humorous', 'quirky', 'silly', 'bouncy', 'playful', 'funny', 'comic']],
+    [/로맨|사랑|romantic|love/i, ['romantic', 'love', 'tender', 'gentle']],
+    [/중세|판타지|medieval|fantasy|rpg/i, ['medieval', 'ren faire', 'folk', 'celtic', 'lute', 'fantasy']],
+    [/8\s*비트|칩튠|레트로|8-?bit|chiptune|retro/i, ['8-bit', 'chiptune', 'retro', 'arcade', 'video game']],
+    [/피아노|piano/i, ['piano']], [/기타|guitar/i, ['guitar']], [/바이올린|violin/i, ['violin']], [/플루트|flute/i, ['flute']], [/드럼|drum/i, ['drum']], [/첼로|cello/i, ['cello']],
+    [/우주|sci-?fi|공상/i, ['space', 'sci-fi', 'mysteri', 'futur']]
   ];
   var DATA_URL = 'data/incompetech.json', HOME = 'https://incompetech.com/music/royalty-free/music.html', PICK = 3;
   var loaded = null;
 
   function wanted(q) { q = String(q || ''); return q.length > 0 && q.length <= 300 && WANT.test(q) && DO.test(q) && !ABOUT.test(q); }
 
-  // 곡 한 줄 [제목, 장르, 분위기, 초, ISRC] 만 믿고 읽는다
+  // 곡 한 줄 [제목, 악기, 분위기, 초, ISRC] 만 믿고 읽는다
   function clean(d) {
     var out = [];
     (d && Array.isArray(d.tracks) ? d.tracks : []).forEach(function (r) {
       if (!Array.isArray(r) || typeof r[0] !== 'string' || !r[0].trim() || r[0].length > 100) return;
       var sec = Math.round(Number(r[3]) || 0);
-      out.push({ t: r[0].replace(/[\u0000-\u001f\[\]()<>]+/g, ' ').replace(/\s+/g, ' ').trim(), g: String(r[1] || '').slice(0, 40), f: String(r[2] || '').slice(0, 80), s: sec > 0 && sec < 3600 ? sec : 0, i: /^[A-Za-z0-9]{8,14}$/.test(String(r[4] || '')) ? String(r[4]) : '' });
+      out.push({ t: r[0].replace(/[\u0000-\u001f\[\]()<>]+/g, ' ').replace(/\s+/g, ' ').trim(), g: String(r[1] || '').slice(0, 60), f: String(r[2] || '').slice(0, 80), s: sec > 0 && sec < 3600 ? sec : 0, i: /^[A-Za-z0-9]{8,14}$/.test(String(r[4] || '')) ? String(r[4]) : '' });
     });
     return out;
   }
@@ -85,7 +86,7 @@
   function build(tracks, q) {
     var list = pick(tracks, q, parse(q));
     if (!list.length) return '';
-    var lines = list.map(function (t, n) { return (n + 1) + '. [' + t.t + '](' + link(t) + ')' + [t.g, t.f, mmss(t.s)].filter(Boolean).map(function (x) { return ' · ' + x; }).join(''); });
+    var lines = list.map(function (t, n) { return (n + 1) + '. [' + t.t + '](' + link(t) + ')' + [t.g.split(', ').slice(0, 3).join(', '), t.f, mmss(t.s)].filter(Boolean).map(function (x) { return ' · ' + x; }).join(''); });
     return '곡 ' + list.length + '개를 골랐어요.\n\n' + lines.join('\n') + '\n\n출처 글\n```\n' + list.map(attribution).join('\n\n') + '\n```';
   }
 

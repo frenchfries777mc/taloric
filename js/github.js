@@ -22,7 +22,7 @@
   var PRNUM = /(?:\bPR\b|풀\s*리퀘(?:스트)?|#)\s*(\d{1,6})|(\d{1,6})\s*번\s*(?:PR|풀\s*리퀘(?:스트)?|피알)?/i;
   var PRWORD = /\bPR\b|풀\s*리퀘|pull\s*request|피알/i;
   var INFO = /방법|하는\s*법|만드는\s*법|뭐야|무엇|왜\s|어떻게\s*(?:해|하|만들|쓰|열)|알려\s*줘|설명|차이|이란|란\?|뭔가요/;
-  var ACTION = /고쳐|수정|바꿔|바꾸|추가|넣어|삭제|지워|리팩|개선|만들어|열어|올려|적용|해결|합쳐|합치|머지|merge|닫아|되돌려|되돌리|리버트|revert/i;
+  var ACTION = /고쳐|수정|바꿔|바꾸|추가|넣어|삭제|지워|리팩|개선|만들어|열어|열기|열고|올려|적용|해결|합쳐|합치|머지|merge|닫아|되돌려|되돌리|리버트|revert/i;
   var ASK = /줘|주세요|줄래|주라|해\s*봐|해봐|해라|부탁|해요|하자|please/i;
   var STATUS = /상태|검사\s*결과|검사는|어떻게\s*됐|어떻게\s*돼|됐어|진행/;
   function prNumber(q) { var m = PRNUM.exec(q); return m ? parseInt(m[1] || m[2], 10) : 0; }
@@ -46,7 +46,7 @@
     if (/닫아|닫기|\bclose\b/i.test(q) && onPr) return { kind: 'close', number: num };
     if (/합쳐|합치|머지|merge/i.test(q)) return { kind: 'merge', number: num };
     if (/(저장소|레포|리포지토리|\brepo\b)/i.test(q) && /만들|생성|새로/.test(q) && !/고쳐|수정|바꿔|\bPR\b|풀\s*리퀘/i.test(q)) return { kind: 'repo', name: repoName(q), pub: /공개/.test(q) && !/비공개/.test(q) };
-    if (/고쳐|수정|바꿔|바꾸|추가|넣어|삭제|지워|리팩|개선|해결|만들어|열어|올려|적용/.test(q) && (hasPr || /저장소|레포|리포지토리|\brepo\b|github|깃허브|깃헙/i.test(q))) return { kind: 'fix' };
+    if (/고쳐|수정|바꿔|바꾸|추가|넣어|삭제|지워|리팩|개선|해결|만들어|열어|열기|열고|올려|적용/.test(q) && (hasPr || /저장소|레포|리포지토리|\brepo\b|github|깃허브|깃헙/i.test(q))) return { kind: 'fix' };
     return null;
   }
 
@@ -61,7 +61,9 @@
     if (pending.what === 'name' && /^[A-Za-z0-9._-]{1,100}$/.test(q)) return pending;
     return null;
   }
-  function wants(q) { return !!(classify(q) || continuation(q)); }
+  // 폴더를 연결한 대화에서는 "저장소"·"레포"가 내 폴더 얘기일 수 있어서 GitHub 라는 걸 분명히 말한 때만 알아본다(PR, GitHub, 깃허브, 머지 …).
+  var EXPLICIT = /github|깃허브|깃헙|\bPR\b|풀\s*리퀘|pull\s*request|피알|머지|\bmerge\b/i;
+  function wants(q, folder) { var c = classify(q); if (c && folder && !EXPLICIT.test(String(q))) c = null; return !!(c || continuation(q)); }
 
   // ---------- 서버 ----------
   function post(path, body, signal, ms) {

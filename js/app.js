@@ -312,7 +312,9 @@
     row.className = 'sources cards';
     sources.forEach(function (s) {
       if (!s || !SRC_URL.test(String(s.url))) return;
-      var kind = srcKind(s), a = document.createElement('a');
+      var kind = srcKind(s), a;
+      if (kind === 'site' || kind === 'game' || kind === 'tool' || kind === 'help') return;   // 내장 자료(사용 안내, 이 사이트, 게임 공략)는 출처로 안 보인다. 예전에 저장된 답도 같다
+      a = document.createElement('a');
       a.className = 'source-chip card t-' + kind;
       a.href = s.url;
       a.target = '_blank';
@@ -523,7 +525,7 @@
     // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
-    var useSkill = !!(window.TaloricSkills && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 질문과 딱 맞으면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
+    var useSkill = !!(window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(text)) && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 질문과 딱 맞으면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
     var go = function () {
       if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
@@ -678,14 +680,7 @@
   function closeMenu() { if (window.TaloricSettings) TaloricSettings.close(); }   // 내 기억 화면이 열기 전에 설정 창을 닫는 창구
   document.addEventListener('settings:open', function () { closeDrawer(); });   // 폰에서는 서랍을 먼저 닫는다
   document.addEventListener('settings:close', resetConfirms);
-  // 알림 감시와 폴더는 원래 자리(사이드바, 입력창)에 있는 화면을 설정 창에서 대신 열어 준다
-  var watchOpen = $('watchOpen'), folderOpen = $('folderOpen'), watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');
-  document.addEventListener('settings:open', function () {
-    watchOpen.disabled = !watchReady();
-    $('watchOpenNote').textContent = watchOpen.disabled ? '지금은 쓸 수 없어요.' : '한 번 확인하는 간격은 최소 6시간이에요.';
-  });
-  watchOpen.addEventListener('click', function () { closeMenu(); if (watchBtnEl) watchBtnEl.click(); });
-  folderOpen.addEventListener('click', function () { closeMenu(); if (folderBtnEl) folderBtnEl.click(); });
+  var watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');   // 감시와 폴더 화면을 여는 단추(글로 부르는 열기에서 쓴다)
   clearAll.addEventListener('click', function () {
     if (!clearAll.classList.contains('confirm')) {
       resetConfirms();

@@ -19,9 +19,10 @@
     delegate: '내 요청을 Claude, GPT, Gemini 같은 다른 AI 에게 보낼 프롬프트로 다듬어 대신 보내기',
     ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기',
     calc: '게임 표 값으로 확률, 평균 횟수, 비용 합계 계산',
+    links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크 열어 주기(파일을 받아 주지는 않음)',
     wiki: '위키백과에서 실시간으로 찾아 요약'
   };
-  var ORDER = ['browser', 'coach', 'github', 'namu', 'music', 'ff777', 'delegate', 'ops', 'calc', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'coach', 'github', 'namu', 'music', 'ff777', 'delegate', 'ops', 'calc', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -31,13 +32,15 @@
     var B = w.TaloricBrowserActions, CO = w.TaloricCoach, GH = w.TaloricGitHub, WS = w.TaloricWikiSearch, MU = w.TaloricMusic, FX = w.TaloricFF777, DG = w.TaloricDelegate, OP = w.TaloricOps, CA = w.TaloricCalc;
     if (B && safe(function () { return B.enabled() && B.parse(t); })) c.push('browser');
     if (CO && safe(function () { return CO.wants(t); })) c.push('coach');
-    if (GH && safe(function () { return GH.wants(t); })) c.push('github');
+    if (GH && safe(function () { return GH.wants(t, !!(w.TaloricFolder && w.TaloricFolder.connected && w.TaloricFolder.connected())); })) c.push('github');
     if (WS && safe(function () { return WS.namuWanted(t); })) c.push('namu');
     if (MU && safe(function () { return MU.wanted(t); })) c.push('music');
     if (FX && safe(function () { return FX.wants(t); })) c.push('ff777');
     if (DG && safe(function () { return DG.wants(t); })) c.push('delegate');
     if (OP && safe(function () { return OP.wants(t); })) c.push('ops');
     if (CA && safe(function () { return CA.enabled() && CA.wanted(t); })) c.push('calc');
+    var LK = w.TaloricLinks;
+    if (LK && safe(function () { return LK.khWanted(t) || LK.mapsWanted(t); })) c.push('links');
     if (WS && safe(function () { return WS.wanted(t); })) c.push('wiki');
     return c;
   }
@@ -67,7 +70,7 @@
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
   var CAP = [['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
     ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기'], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
-    ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
+    ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
   function note() {
     var lines = CAP.map(function (c) {
       var st = '';

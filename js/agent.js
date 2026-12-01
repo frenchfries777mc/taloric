@@ -276,7 +276,7 @@
     // 기능 고르기: 아래 기능들(코치, GitHub, 나무위키·음악, FF777, 프롬프트 대행, SQL·Cloudflare, 계산, 위키백과)은 글자 규칙이 후보만 모으고 어느 기능인지는 하이쿠가 정한다(js/router.js).
     // 하이쿠가 거절하거나 실패하면 'chat' 이라 평소 채팅으로 간다. 라우터가 없으면(시험) 예전처럼 규칙만으로 간다.
     var RT = window.TaloricRouter, route = null;
-    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) { route = await RT.route(String(last.text || ''), opts.messages, opts.signal); if (ctx.cancelled) throw agentError('stop'); }
+    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { route = await RT.route(String(last.text || ''), opts.messages, opts.signal); if (ctx.cancelled) throw agentError('stop'); }
     var R = function (id) { return !RT || route === id; };
     // 내 기록 코치: "실버까지 몇 판 남았어?" 같은 질문은 연동한 내 Stickseum 기록으로 코드가 계산한다(js/coach.js). AI 도 지식 검색도 거치지 않는다.
     var CO = window.TaloricCoach;
@@ -287,14 +287,14 @@
     }
     // GitHub: "로그인 고쳐서 PR 열어 줘", "14번 합쳐 줘", "저장소 만들어 줘"는 Worker 의 /github/* 로 한다(js/github.js). 쓰는 일은 확인 카드를 눌러야만 한다. 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var GH = window.TaloricGitHub;
-    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('github') && GH.wants(String(last.text || ''))) {
+    if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !(window.TaloricOps && window.TaloricOps.wants(String(last.text || ''))) && R('github') && GH.wants(String(last.text || ''), F.connected())) {
       var gres = await GH.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
-    // 나무위키 「열기」 링크와 무료 배경 음악 목록(js/wikisearch.js, js/music.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
+    // 나무위키 「열기」 링크, 무료 배경 음악 목록, Google 지도·KHInsider 링크(js/wikisearch.js, js/music.js, js/links.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
     if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
-      var dmods = [R('namu') ? window.TaloricWikiSearch : null, R('music') ? window.TaloricMusic : null];
+      var dmods = [R('namu') ? window.TaloricWikiSearch : null, R('music') ? window.TaloricMusic : null, R('links') ? window.TaloricLinks : null];
       for (var di = 0; di < dmods.length; di++) {
         var dlead = dmods[di] ? await dmods[di].direct(String(last.text || '')) : '';
         if (ctx.cancelled) throw agentError('stop');
