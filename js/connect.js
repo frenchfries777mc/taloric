@@ -1,0 +1,177 @@
+/* 연결 페이지(connect.html): 연결이 필요한 서비스를 한 줄씩 보여 준다. 줄은 이름, 상태 한 줄, 단추 하나(연결 또는 해제). 설정 스위치도 설명 글도 없다.
+   설계: /taloric-connectors/design.md §0.1. 서비스마다 「어댑터」 하나가 줄을 맡는다: { id, name, order, needLogin, status(), connect(ui), disconnect() }.
+   다른 서비스(FF777, Supabase, Cloudflare …)는 TaloricConnect.register({...}) 로 줄을 더하고, Worker 에 등록된 토큰 서비스는 /connections/list 의 available 로 줄이 자동으로 생긴다
+   (토큰 만드는 주소는 TaloricConnect.serviceInfo[서비스] = { tokenUrl } 로 알려 준다).
+   사용자가 쓴 글과 서버가 준 글은 항상 textContent 로만 넣는다. 키와 토큰은 입력 칸 밖에 보이지 않고, 연결한 뒤 칸을 비운다. */
+(function (root) {
+  'use strict';
+  var doc = root.document;
+  var A = function () { return root.TaloricAuth; };
+  var $ = function (id) { return doc.getElementById(id); };
+  var adapters = [], serviceInfo = {}, started = false, lastFocus = null, dlgState = null;
+
+  function cfg() { return root.TALORIC_CONFIG || {}; }
+  function base() { return String(cfg().knowledgeUrl || '').replace(/\/+$/, ''); }
+  function signedIn() { var a = A(); return !!(a && a.state && a.state().signedIn); }
+  // 서버(지식 Worker)의 /connections/* 를 로그인 토큰으로 부른다. 돌려주는 값: { s, j }
+  function call(path, body) {
+    var a = A();
+    return (a && a.token ? a.token() : Promise.resolve('')).then(function (t) {
+      if (!t || !base()) { var e = new Error('login'); e.code = 'login'; throw e; }
+      return root.fetch(base() + '/connections/' + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify(body || {}) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j || {} }; }); });
+  }
+
+  // ---------- 어댑터 ----------
+  function register(a) {
+    if (!a || !a.id || typeof a.status !== 'function') return;
+    adapters = adapters.filter(function (x) { return x.id !== a.id; });
+    adapters.push({ id: String(a.id), name: String(a.name || a.id), order: a.order == null ? 50 : a.order, needLogin: !!a.needLogin, status: a.status, connect: a.connect, disconnect: a.disconnect });
+    adapters.sort(function (x, y) { return x.order - y.order; });
+    if (started) render();
+  }
+  function builtin() {
+    var GH = root.TaloricGitHub;
+    if (GH) register({
+      id: 'github', name: 'GitHub', order: 10, needLogin: true,
+      status: function () { return GH.status().then(function (s) { if (!s || s.anon || !s.configured) return { hidden: true }; return { linked: !!s.linked, sub: s.linked ? '연결됨 · ' + s.login : '연결 안 됨' }; }); },
+      connect: function (ui) { if (!GH.startConnect(ui.say)) return ui.say('새 탭을 열지 못했어요. 팝업을 허용해 주세요.'); GH.onDone(function () { render(); }); },
+      disconnect: function () { return GH.unlink(); }
+    });
+    var K = root.TaloricAIKey;
+    if (K) K.PROVIDERS.forEach(function (p, i) {
+      register({
+        id: 'ai-' + p.id, name: p.name + ' 키', order: 30 + i,
+        status: function () { var it = K.list().filter(function (x) { return x.provider === p.id; })[0]; return Promise.resolve(it ? { linked: true, sub: '연결됨 · …' + it.last4 + (it.model && it.model !== p.model ? ' · ' + it.model : '') } : { linked: false, sub: '연결 안 됨' }); },
+        connect: function () { openDialog({ title: p.name + ' 키 연결', keyLabel: 'API 키', model: p.model || '', needModel: true, submit: function (v) { return K.save(p.id, v.key, v.model).then(function (r) { return r.ok ? { ok: true } : { error: keyError(r.error) }; }); } }); },
+        disconnect: function () { return K.remove(p.id); }
+      });
+    });
+  }
+  function keyError(c) { return { key: '키가 맞지 않아요.', model: '모델 이름을 확인해 주세요.', net: '인터넷 연결이 끊겼어요.', store: '이 브라우저에 키를 저장하지 못했어요.', rejected: '연결하지 못했어요. 토큰을 확인해 주세요.', token: '토큰 모양이 맞지 않아요.', login: '먼저 로그인해 주세요.' }[c] || '연결하지 못했어요. 잠시 뒤에 다시 해 주세요.'; }
+
+  // Worker 가 연결을 받는 서비스는 목록에서 알아내 어댑터로 만든다(이미 같은 id 가 있으면 그것을 쓴다)
+  var serverRows = {};
+  function loadServer() {
+    if (!signedIn()) { serverRows = {}; return Promise.resolve(); }
+    return call('list', {}).then(function (r) {
+      if (r.s !== 200) return;
+      var items = {}; (r.j.items || []).forEach(function (it) { items[it.service] = it; });
+      serverRows = items;
+      (r.j.available || []).forEach(function (av) {
+        if (adapters.some(function (x) { return x.id === av.service && !x.server; })) return;
+        var info = serviceInfo[av.service] || {};
+        var a = {
+          id: av.service, name: info.name || av.name || av.service, order: info.order == null ? 20 : info.order, needLogin: true, server: true,
+          status: function () { var it = serverRows[av.service]; return Promise.resolve(it ? { linked: true, sub: '연결됨' + (it.label ? ' · ' + it.label : '') } : { linked: false, sub: '연결 안 됨' }); },
+          connect: function () { openTokenDialog(av.service, a.name); },
+          disconnect: function () { return call('remove', { service: av.service }).then(function (x) { if (x.s !== 200) throw new Error('http'); delete serverRows[av.service]; }); }
+        };
+        var had = adapters.filter(function (x) { return x.id === av.service; })[0];
+        if (!had) { adapters.push(a); adapters.sort(function (x, y) { return x.order - y.order; }); }
+      });
+    }, function () { /* 줄이 안 보일 뿐이다 */ });
+  }
+
+  // ---------- 줄 ----------
+  function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var seq = 0;
+  function render() {
+    var my = ++seq, rows = $('rows'), inn = signedIn();
+    var list = adapters.filter(function (a) { return inn || !a.needLogin; });
+    Promise.all(list.map(function (a) { return Promise.resolve(a.status()).then(function (s) { return s || { hidden: true }; }, function () { return { hidden: true }; }); })).then(function (sts) {
+      if (my !== seq) return;
+      rows.textContent = '';
+      list.forEach(function (a, i) {
+        var s = sts[i]; if (s.hidden) return;
+        var row = el('div', 'row'), t = el('div', 't'), b = el('button', 'btn' + (s.linked ? '' : ' pri'), s.linked ? '해제' : '연결'), sub = el('span', s.linked ? 'on' : '', s.sub || '');
+        row.setAttribute('data-id', a.id); row.setAttribute('data-linked', s.linked ? '1' : '0');
+        t.appendChild(el('b', null, a.name)); t.appendChild(sub); row.appendChild(t); b.type = 'button'; row.appendChild(b); rows.appendChild(row);
+        var say = function (m) { sub.textContent = m; sub.className = ''; };
+        b.addEventListener('click', function () {
+          if (s.linked) {
+            b.disabled = true;
+            Promise.resolve(a.disconnect && a.disconnect()).then(function () { render(); }, function () { b.disabled = false; say('해제하지 못했어요.'); });
+          } else if (a.connect) { lastFocus = b; a.connect({ say: say, refresh: render }); }
+        });
+      });
+      $('loginRow').hidden = inn || !adapters.some(function (a) { return a.needLogin; });
+    });
+  }
+
+  // ---------- 키·토큰 창 ----------
+  function showErr(t) { $('dlgErr').textContent = t || ''; $('dlgErr').className = 'err'; $('dlgErr').hidden = !t; }
+  function openDialog(st) {
+    dlgState = st; lastFocus = lastFocus || doc.activeElement;
+    $('dlgTitle').textContent = st.title; $('keyLabel').textContent = st.keyLabel || '키';
+    $('fKey').value = ''; $('fModel').value = st.model || ''; $('modelWrap').hidden = !st.needModel;
+    var link = $('dlgLink'); link.hidden = !st.link; if (st.link) link.href = st.link;
+    $('dlgGo').textContent = '연결'; $('dlgGo').disabled = false; $('dlgCancel').textContent = '취소'; showErr('');
+    $('dlgBack').hidden = false; $('fKey').focus();
+  }
+  function closeDialog() {
+    $('dlgBack').hidden = true; $('fKey').value = ''; dlgState = null;   // 키 원문을 화면에 남기지 않는다
+    if (lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus();
+    lastFocus = null;
+  }
+  function submit() {
+    var st = dlgState; if (!st) return;
+    var v = { key: $('fKey').value.trim(), model: $('fModel').value.trim(), force: !!st.force };
+    if (!v.key) { showErr('키를 붙여 넣어 주세요.'); return $('fKey').focus(); }
+    if (st.needModel && !v.model) { showErr('모델 이름을 적어 주세요.'); return $('fModel').focus(); }
+    $('dlgGo').disabled = true; showErr('');
+    Promise.resolve(st.submit(v)).then(function (r) {
+      if (r && r.wide) { st.force = true; $('dlgGo').textContent = '그래도 연결'; $('dlgGo').disabled = false; $('dlgErr').textContent = r.wide; $('dlgErr').className = 'warn'; $('dlgErr').hidden = false; return; }
+      if (r && r.ok) { closeDialog(); return loadServer().then(render); }
+      showErr((r && r.error) || keyError()); $('dlgGo').disabled = false;
+    }, function (e) { showErr(keyError(e && e.code === 'login' ? 'login' : 'net')); $('dlgGo').disabled = false; });
+  }
+  function openTokenDialog(service, name) {
+    var info = serviceInfo[service] || {};
+    openDialog({
+      title: name + ' 연결', keyLabel: '토큰', link: /^https:\/\//.test(String(info.tokenUrl || '')) ? info.tokenUrl : '',
+      submit: function (v) {
+        return call('put', { service: service, token: v.key, force: v.force }).then(function (r) {
+          if (r.s === 200 && r.j.ok) return { ok: true };
+          if (r.s === 200 && r.j.error === 'wide') return { wide: '이 토큰은 ' + (r.j.label || '넓은 범위') + ' 권한이에요.' };
+          return { error: keyError(r.j && r.j.error === 'rejected' ? 'rejected' : r.j && r.j.error === 'token' ? 'token' : '') };
+        });
+      }
+    });
+  }
+
+  // ---------- 시작 ----------
+  function init() {
+    if (!doc || !$('rows') || started) return;
+    started = true;
+    builtin();
+    $('dlgCancel').addEventListener('click', closeDialog);
+    $('dlgGo').addEventListener('click', submit);
+    $('fKey').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!$('modelWrap').hidden && !$('fModel').value.trim()) $('fModel').focus(); else submit(); } });
+    $('fModel').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    $('dlgBack').addEventListener('mousedown', function (e) { if (e.target === $('dlgBack')) closeDialog(); });
+    $('loginBtn').addEventListener('click', function () { if (root.TaloricLogin) root.TaloricLogin.open({ reason: '연결은 로그인하면 쓸 수 있어요.' }); });
+    doc.addEventListener('keydown', function (e) {
+      if ($('dlgBack').hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeDialog(); return; }
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call($('dlg').querySelectorAll('a[href], button, input'), function (n) { return !n.disabled && !n.hidden && n.getClientRects().length > 0; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    root.addEventListener('storage', function (e) { if (e.key === (root.TaloricAIKey && root.TaloricAIKey.META)) render(); });
+    function paint() { loadServer().then(render); }
+    paint();
+    var a = A(); if (a) { if (a.onChange) a.onChange(paint); if (a.init) a.init(); }
+    // 채팅에서 "키 연결" 단추로 왔으면(#claude, #openai, #gemini) 그 키 창을 바로 연다
+    var m = /^#(claude|openai|gemini)$/.exec(String(root.location && root.location.hash || ''));
+    if (m && root.TaloricAIKey && !root.TaloricAIKey.has(m[1])) { var row = adapters.filter(function (x) { return x.id === 'ai-' + m[1]; })[0]; if (row) row.connect({ say: function () {}, refresh: render }); }
+  }
+
+  var api = { register: register, serviceInfo: serviceInfo, render: render, call: call, _adapters: function () { return adapters; }, _init: init };
+  root.TaloricConnect = api;
+  if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
