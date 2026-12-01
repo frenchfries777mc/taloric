@@ -173,6 +173,7 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 - **taloric 자리의 LoRA 이름**: Worker 변수 `TALORIC_LORA`(예: `taloric-v2`, 비었거나 이상하면 `taloric-v1`). 화면 스위치는 없고, 채팅 기본 답변(Haiku)과는 무관하다.
 - **v1/v2 비교**: 설정 > 관리자 아래 「모델 비교」(서버 `/admin/lora-compare`, 관리자만). 가짜 자료로 만든 질문 25개(A 한국어 10, B 모른다고 하기 5, C 다른 언어 6, E 거절 4)를 LoRA 이름마다 물어 `train/kaggle/lib.py`와 같은 규칙으로 채점하고, 학습 때와 같은 글틀과 AI 회의가 지금 보내는 글틀 두 가지로 돌린다(약 100번 호출, 한 요청에 질문 10개 x LoRA 3개 이하).
 - 시험: `node worker/knowledge/panel.test.mjs`.
+- **학습 → 올리기 자동 흐름**: 설정 > 관리자 > 「학습 시작」(서버 `/admin/train-start`, `/admin/train-state`, 코드는 `worker/knowledge/loratrain.js`, SQL `35_sql_train_jobs.sql`). Kaggle 에서 시험 학습 → 이름표 모양 5가지를 Cloudflare 에 올려 3043 가려내기 → 본 학습 → 올려서 시험 → 평가 50% 이상이면 채팅이 그 이름을 쓴다. 10분마다 도는 `scheduled`(wrangler crons)가 진행을 본다. 자세한 것은 `train/README.md`. 시험: `node worker/knowledge/loratrain.test.mjs`.
 
 ## 기억 자동 정리
 
