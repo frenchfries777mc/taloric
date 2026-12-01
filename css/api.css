@@ -20,7 +20,7 @@
 .apipage .head { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .apipage .head h3 { margin: 0; }
 .apipage #sumLine { margin: 6px 0 10px; }
-.apipage table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.apipage table { width: 100%; border-collapse: collapse; font-size: .875rem; }
 .apipage th { text-align: left; font-weight: 400; color: var(--muted); font-size: .8125rem; padding: 4px 8px 6px 0; }
 .apipage td { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
 .apipage td:last-child, .apipage th:last-child { text-align: right; padding-right: 0; }
