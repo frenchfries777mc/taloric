@@ -37,6 +37,8 @@ if [ ! -f "$DIR/env" ]; then
   printf 'PGURL=postgres://taloric_kb:%s@127.0.0.1:5432/kb\nORACLE_TOKEN=%s\nPORT=8791\n' "$PGPASS" "$TOKEN" > "$DIR/env"
   chmod 600 "$DIR/env"
 fi
+# 넣기 전용 비밀 값(없으면 만든다). 읽기용 ORACLE_TOKEN 과 다르다.
+grep -q '^ORACLE_WRITE_TOKEN=' "$DIR/env" || printf 'ORACLE_WRITE_TOKEN=%s\n' "$(openssl rand -hex 32)" >> "$DIR/env"
 sudo -u postgres psql -q -d kb -f "$HERE/schema.sql"
 sudo -u postgres psql -qd kb -c "grant all on all tables in schema public to taloric_kb; grant all on all sequences in schema public to taloric_kb; grant execute on all functions in schema public to taloric_kb"
 
@@ -66,7 +68,7 @@ MemoryMax=512M
 [Install]
 WantedBy=multi-user.target
 UNIT
-systemctl daemon-reload; systemctl enable --now taloric-kb
+systemctl daemon-reload; systemctl enable taloric-kb; systemctl restart taloric-kb
 sleep 2; curl -fsS http://127.0.0.1:8791/health && echo
 
 echo "== 5/5 Cloudflare 터널(선택)"
@@ -82,4 +84,4 @@ else
   echo "터널은 아직 안 깔았어요(CF_TUNNEL_TOKEN 없음)."
 fi
 echo
-echo "완료. 검색 서버 비밀 값은 $DIR/env 의 ORACLE_TOKEN 이에요(채팅에 붙이지 마세요)."
+echo "완료. 비밀 값은 $DIR/env 에 있어요: ORACLE_TOKEN(검색용, Cloudflare Worker 에), ORACLE_WRITE_TOKEN(넣기용, GitHub Secrets 에). 채팅에 붙이지 마세요."

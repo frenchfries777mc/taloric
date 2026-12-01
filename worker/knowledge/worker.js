@@ -917,11 +917,18 @@ async function chatApi(req, env) {
   const q = b && typeof b.q === 'string' ? b.q.replace(/[\u0000-\u001f]+/g, ' ').trim() : '';
   if (!q || q.length > CHAT_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
   const built = chatPrompt(q, b.results);
-  let out;
-  const t0 = Date.now();
-  try { out = await runLlama(env, CHAT_BASE, { raw: true, prompt: built.prompt, lora, max_tokens: CHAT_TOKENS, stream: true }, 25000); }
-  catch (e) { console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e) }, 502); }
-  return new Response(chatStream(out, lora, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+  let out, used = lora;
+  const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
+  try { out = await runLlama(env, CHAT_BASE, input(lora), 25000); }
+  catch (e) {
+    console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 }));
+    // LoRA 어댑터만 오류(3043 같은 내부 오류)일 때는 LoRA 없이 베이스 라마로 한 번 더 시도한다. 한도·시간초과·폐기 오류는 베이스도 같아서 바로 돌려 보낸다. 로그에는 lora 가 'base' 로 남는다.
+    if (lora === 'base' || errCode(e) !== 'fail') return reply(req, { error: errCode(e) }, 502);
+    used = 'base';
+    try { out = await runLlama(env, CHAT_BASE, input('base'), 25000); }
+    catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e2) }, 502); }
+  }
+  return new Response(chatStream(out, used, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
 // ---------------------------------------------------------------------------------------------
 // 모델 비교(관리자 전용, /admin/lora-compare): 같은 질문 세트를 LoRA 여러 개에게 물어 자동 채점한다. 사용자 질문이나 기억은 쓰지 않는다.

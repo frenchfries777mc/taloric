@@ -47,7 +47,7 @@
   --plate-edge: var(--green);
 }
 /* 글자 크기: html 글자 크기를 바꾸면 rem 으로 쓴 글자가 모두 따라온다 */
-:root { --fs: 1; }
+:root { --fs: 1; --col: 820px; }   /* 대화·입력창·게임 곁 패널이 같이 쓰는 폭 */
 :root[data-fs="s"] { --fs: .875; }
 :root[data-fs="l"] { --fs: 1.125; }
 :root[data-fs="xl"] { --fs: 1.3; }
@@ -78,7 +78,7 @@ button { font: inherit; color: inherit; }
 .ni:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .ni svg { flex: none; width: 18px; height: 18px; color: var(--lime); }
 .ni .badge { margin-left: auto; }
-.sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 2px solid var(--green); background: var(--bg); }
+.sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
 .brand { padding: 20px 18px 12px; }
 .brand img { display: block; width: 100%; max-width: 168px; height: auto; }
 .side-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
@@ -127,7 +127,7 @@ button { font: inherit; color: inherit; }
 .empty .spr.big { box-sizing: border-box; display: block; width: min(46vmin, 336px); padding: 8px; outline-width: 2px; border-radius: 12%; }
 .empty .spr.big svg { width: 100%; height: auto; }
 .empty .spr.big > img { display: block; width: 100%; height: auto; image-rendering: pixelated; }   /* 자바스크립트가 그림을 바꾸기 전 잠깐만 보인다 */
-.thread { width: min(780px, 100%); margin: 0 auto; padding: 28px 20px 12px; }
+.thread { width: min(var(--col), 100%); margin: 0 auto; padding: 28px 20px 12px; }
 .msg { display: flex; margin: 14px 0; }
 .msg.user { justify-content: flex-end; }
 .msg.bot { flex-direction: column; align-items: flex-start; }
@@ -145,8 +145,8 @@ button { font: inherit; color: inherit; }
 .bubble.md blockquote { margin: 0 0 .7em; padding: 2px 0 2px 12px; border-left: 3px solid rgba(34, 177, 76, .7); color: var(--muted); }
 .bubble.md a { color: var(--lime); }
 .bubble.md hr { border: 0; border-top: 1px solid rgba(34, 177, 76, .5); margin: .8em 0; }
-.msg.user .bubble { background: var(--user-bg); border: 1px solid var(--user-border); }
-.msg.bot .bubble { border: 1px solid rgba(34, 177, 76, .7); }
+.msg.user .bubble { background: var(--user-bg); border: 1px solid color-mix(in srgb, var(--lime) 45%, transparent); }
+.msg.bot .bubble { border: 1px solid color-mix(in srgb, var(--green) 38%, transparent); background: color-mix(in srgb, var(--green) 7%, transparent); }
 /* 답을 기다리는 동안: 말풍선 없이 상태줄만(- \ | / 가 돈다). 글이 오기 시작하면 말풍선이 나오고 끝에 블록 커서가 깜빡인다 */
 .msg.bot.typing .bubble:empty { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0; border: 0; border-radius: 0; font: .8125rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .msg.bot.typing .bubble:empty::before { content: "-"; content: attr(data-spin) / ""; width: 1ch; text-align: center; color: var(--lime); font-weight: 700; }
@@ -157,12 +157,18 @@ button { font: inherit; color: inherit; }
 @keyframes blink { 50% { opacity: 0; } }
 
 .composer { padding: 0 24px 22px; }
-.pill { display: flex; align-items: flex-end; gap: 6px; width: min(920px, 100%); margin: 0 auto; padding: 8px 10px; border: 2px solid var(--green); border-radius: 30px; background: var(--surface); }
+.pill { display: flex; align-items: flex-end; gap: 6px; width: min(var(--col), 100%); margin: 0 auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 30px; background: var(--surface); }
 .pill:focus-within { border-color: var(--lime); }
 .pill textarea { flex: 1; min-width: 0; max-height: 168px; padding: 9px 6px; background: transparent; border: 0; outline: 0; resize: none; color: var(--text); font: inherit; line-height: 1.5; }
 .pill textarea::placeholder { color: var(--muted); }
-.send[disabled] { opacity: .35; cursor: default; }
-.send[disabled]:hover { background: none; }
+.pill .icon-btn { color: var(--muted); }
+.pill .icon-btn:hover { color: var(--lime); }
+.pill .icon-btn.folder.on { color: var(--lime); }
+/* 보내기만 채운 동그라미. 못 보낼 때는 옅은 바탕에 흐린 화살표 */
+.pill .send { background: var(--fill); color: var(--on-fill); }
+.pill .send:hover { background: var(--fill-hover); }
+.pill .send svg { width: 20px; height: 20px; }
+.send[disabled] { cursor: default; background: var(--hover) !important; color: var(--muted) !important; }
 
 /* 접힌 사이드바(컴퓨터 화면만): 아이콘만 남는 좁은 줄. 폰에서는 접기 버튼이 없고 서랍으로 열린다 */
 @media (min-width: 761px) {
@@ -188,7 +194,16 @@ button { font: inherit; color: inherit; }
   .app.drawer .scrim { display: block; }
   .burger { display: inline-grid; position: absolute; z-index: 5; top: 8px; left: 8px; border: 2px solid var(--green); background: var(--bg); }
   .composer { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
-  .thread { padding-top: 60px; }
+  .thread { padding-top: 72px; }
+  /* 폰 입력창: 위 줄은 글, 아래 줄은 버튼들과 보내기 */
+  .pill { flex-wrap: wrap; align-items: center; padding: 6px 8px 6px 16px; border-radius: 24px; }
+  .pill textarea { order: 0; flex: 1 0 100%; padding: 8px 0 4px; }
+  .pill .icon-btn { order: 1; }
+  .pill .icon-btn.plus { margin-left: -8px; }
+  .pill .send { order: 2; margin-left: auto; }
+  /* 폰 윗줄: 막대를 깔아 버튼이 대화 글 위에 겹치지 않게 */
+  .main::before { content: ""; position: absolute; z-index: 4; inset: 0 0 auto 0; height: 58px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .burger { top: 9px; border: 0; }
   .empty .spr.big { width: min(80vw, 272px); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -200,7 +215,7 @@ button { font: inherit; color: inherit; }
 .icon-btn.folder { color: var(--muted); }
 .icon-btn.folder.on { color: var(--lime); }
 .composer { position: relative; }
-.folder-bar { width: min(920px, 100%); margin: 0 auto 6px; padding: 0 10px; }
+.folder-bar { width: min(var(--col), 100%); margin: 0 auto 6px; padding: 0 10px; }
 .folder-chip { max-width: 100%; padding: 4px 12px; background: none; border: 1px solid var(--green); border-radius: 14px; color: var(--lime); font-size: .8125rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folder-chip:hover { background: rgba(34, 177, 76, .14); }
 .folder-panel { position: absolute; z-index: 6; left: 50%; bottom: calc(100% - 12px); width: min(520px, calc(100% - 24px)); transform: translateX(-50%); max-height: 60vh; overflow-y: auto; padding: 12px 14px; background: var(--surface); border: 2px solid var(--green); border-radius: 14px; }
@@ -235,7 +250,7 @@ button { font: inherit; color: inherit; }
 .ba-pick option { background: var(--bg, #000); color: inherit; }
 /* 출처 카드: 종류 아이콘 + 종류 이름 + 제목(2줄) + 라이선스 */
 .sources.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; width: 100%; max-width: 640px; margin-top: 10px; }
-.card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; color: inherit; text-decoration: none; }
+.card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid color-mix(in srgb, var(--green) 38%, transparent); border-radius: 12px; color: inherit; text-decoration: none; }
 .card:hover, .card:focus-visible { background: rgba(34, 177, 76, .14); }
 .card .top { display: flex; align-items: center; gap: 8px; }
 .card .ic { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--tc, var(--lime)); background: color-mix(in srgb, var(--tc, var(--lime)) 16%, transparent); }
@@ -278,7 +293,7 @@ button { font: inherit; color: inherit; }
 
 /* 사진·파일 붙이기 */
 .drop-hint { position: absolute; z-index: 8; inset: 8px; display: grid; place-items: center; border: 2px dashed var(--lime); border-radius: 18px; background: var(--overlay); color: var(--lime); font-size: 1.125rem; pointer-events: none; }
-.attach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: min(920px, 100%); margin: 0 auto 6px; padding: 0 10px; }
+.attach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: min(var(--col), 100%); margin: 0 auto 6px; padding: 0 10px; }
 .att-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 4px 3px 8px; border: 1px solid var(--green); border-radius: 14px; font-size: .8125rem; }
 .att-thumb { flex: none; width: 28px; height: 28px; margin-left: -4px; object-fit: cover; border-radius: 8px; }
 .att-name { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

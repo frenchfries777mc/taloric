@@ -1,7 +1,7 @@
 /* 통합 로그인 창 (js/login-ui.js). 설정 창과 같은 검정 바탕, 초록 테두리, 라임 강조 */
 .side-login { flex: 1; min-width: 0; }
 .side-login[hidden], .top-login[hidden] { display: none; }
-.top-login { position: absolute; z-index: 5; top: 10px; right: 12px; }
+.top-login { position: absolute; z-index: 5; top: 9px; right: 12px; height: 40px; }
 @media (min-width: 761px) { .top-login { display: none; } }
 .railed .side-login { flex: none; padding: 6px 0; width: 100%; font-size: .72rem; }
 

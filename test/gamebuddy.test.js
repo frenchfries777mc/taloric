@@ -19,11 +19,24 @@ ok(C.changeFrac(null, flat(1)) === 1 && C.changeFrac(flat(1), new Uint8Array(5))
   C.afterSend(st, A, 1000);
   ok(st.sent === 1 && st.lastSentAt === 1000, '보낸 수 세기');
   ok(C.autoStep(st, A, 3000) === 'wait', '바뀌지 않으면 안 보낸다');
+  const SMALL = part(10, 220, 0.03);
+  ok(C.autoStep(st, SMALL, 4000) === 'wait', '조금 바뀌었어도 간격(20초) 전에는 기다린다');
   ok(C.autoStep(st, B, 5000) === 'wait', '바뀌었어도 아직 움직이는 중(직전과 다름)이면 기다린다');
   ok(C.autoStep(st, B, 7000) === 'wait', '멈췄어도 마지막 말 뒤 20초 전이면 기다린다');
   ok(C.autoStep(st, B, 22000) === 'send', '크게 바뀌고 멈추고 20초가 지나면 보낸다');
   C.afterSend(st, B, 22000);
   ok(C.autoStep(st, B, 24000) === 'wait', '보낸 뒤에는 새 장면이 기준');
+}
+// 작은 변화(3%)도 보내고, 큰 변화가 없어도 움직이는 화면이면 1분마다 현재 상태를 읽는다
+{
+  const st = C.newSession(0), A = flat(10), SMALL = part(10, 220, 0.05), MOVING = part(10, 220, 0.006);
+  C.afterSend(st, A, 0); C.autoStep(st, A, 1000);
+  ok(C.autoStep(st, SMALL, 25000) === 'wait' && C.autoStep(st, SMALL, 27000) === 'send', '5% 바뀌고 멈추면 20초 뒤 보낸다(게임 화면은 크게 안 바뀐다)');
+  const s2 = C.newSession(0); C.afterSend(s2, A, 0);
+  ok(C.autoStep(s2, MOVING, 30000) === 'wait' && C.autoStep(s2, part(10, 200, 0.007), 59000) === 'wait', '0.6% 움직임은 60초 전에는 안 보낸다');
+  ok(C.autoStep(s2, MOVING, 61000) === 'send', '움직이는 화면이면 60초마다 현재 상태를 읽는다');
+  const s3 = C.newSession(0); C.afterSend(s3, A, 0);
+  ok(C.autoStep(s3, part(10, 200, 0.001), 70000) === 'wait', '거의 멈춘 화면(0.1%)은 60초가 지나도 안 보낸다');
 }
 // 5분 변화 없으면 쉰다
 {
