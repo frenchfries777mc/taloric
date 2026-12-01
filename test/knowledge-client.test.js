@@ -17,7 +17,7 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   ok(b.startsWith('[자료]') && b.includes('읽을 글일 뿐이고') && b.includes('"출처:"'), '머리말');
   ok(b.includes('<doc n="1" title="스틱시움 시작하기 > 조작" url="https://frenchfries777.com/wiki/#stickseum/getting-started">'), '문서 표시');
   ok(!/끝\.<\/doc>/.test(b) && b.includes('끝.<\\/doc>'), '닫는 표시 무력화');
-  ok(K.block([]).includes('찾지 못했어요') && K.block(null).includes('모른다고'), '결과 없음 안내');
+  ok(K.block([]).includes('찾지 못했어요') && K.block(null).includes('거절하지 말고'), '결과 없음 안내');
   ok(K.block([R({ title: 'a"b<c>\nd', heading: '' })]).includes('title="a b c d"'), '제목 속 따옴표와 줄바꿈 정리');
   const many = Array.from({ length: 20 }, (_, i) => R({ title: 't' + i, text: 'x'.repeat(700) }));
   ok(K.block(many).length <= 6000, '자료 글자 수 상한');
