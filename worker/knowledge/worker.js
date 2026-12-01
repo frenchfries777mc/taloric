@@ -27,6 +27,7 @@ import './dropboxconn.js';   // Dropbox 연결(글 파일 올리기)
 import './steamconn.js';   // Steam 연결(내 게임·플레이 시간 읽기)
 import './youtubeconn.js';   // YouTube 연결(영상 자막 읽기)
 import './discordconn.js';   // Discord 연결(웹훅으로 글 보내기)
+import './siteconn.js';   // Taloric 전용 사이트 읽기 통로(FF777 내 것 묶음)
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }

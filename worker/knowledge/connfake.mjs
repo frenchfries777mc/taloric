@@ -14,6 +14,7 @@ export function install(service) {   // service(url, init, body, headers) → Re
     const base = env.SUPABASE_URL + '/rest/v1/';
     if (url.startsWith(base)) {
       const path = url.slice(base.length), [tbl, qs] = path.split('?'), q = [...new URLSearchParams(qs || '').entries()], rows = db[tbl];
+      if (tbl.startsWith('rpc/')) { const rr = service ? await service(url, init, body, h, method) : null; return rr || json({ message: 'no rpc ' + tbl }, 404); }   // 서비스 키로 부르는 DB 함수
       if (!rows) return json({ message: 'no table ' + tbl }, 404);
       const rep = /return=representation/.test(h.prefer || '');
       if (method === 'GET') return json(rows.filter((r) => matchRow(r, q)));

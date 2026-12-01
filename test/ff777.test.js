@@ -21,7 +21,10 @@ const T = {
 const flags = { admin: false }, rpcLog = [];
 const client = require('./fake-ff-db.js')(T, ME, flags, rpcLog);
 const auth = { signedIn: true, ff: true, name: '감자' };
-global.TaloricAuth = { state: () => auth, client: () => Promise.resolve(client), recheck() {} };
+global.TaloricAuth = { state: () => auth, client: () => Promise.resolve(client), recheck() {}, token: () => Promise.resolve('tok-' + 'x'.repeat(30)) };
+global.TALORIC_CONFIG = { knowledgeUrl: 'https://w.test' };
+const siteCalls = []; let siteOut = {}, siteStatus = 200;
+global.fetch = async (url, init) => { siteCalls.push({ url, auth: init.headers.authorization, body: JSON.parse(init.body) }); const o = siteOut[JSON.parse(init.body).kind] || {}; return { status: siteStatus, json: async () => o }; };
 const recs = []; global.TaloricActions = { record: (r) => recs.push(r), register() {} };
 const X = require('../js/ff777.js');
 
@@ -143,6 +146,40 @@ const X = require('../js/ff777.js');
   flags.admin = true; adminCacheReset(); a = await X.answer('FF777 관리자로 dahye에게 코인 5개 지급해줘'); flags.admin = false;
   try { await a.card.run(); ok(false, '거절돼야 한다'); } catch (e) { ok(/권한/.test(X.errText(e)), '서버가 거절하면 권한 글'); }
   eq(X.status().constructor, Promise);
+
+
+  // ---- Taloric 전용 통로(/connections/siteread): 오늘 할 일, 코인 내역, 지금 사이트, 출석·퀘스트 받기 ----
+  flags.admin = false; adminCacheReset();
+  eq(k('FF777 오늘 할 일 뭐 있어?'), 'todo'); eq(k('FF777 퀘스트 뭐 있어'), 'todo'); eq(k('FF777 출석했어?'), 'todo'); eq(k('FF777 이번 주 요약해줘'), 'todo');
+  eq(k('FF777 코인 어디서 벌었어?'), 'coinlog'); eq(k('FF777 코인 내역 보여줘'), 'coinlog'); eq(k('FF777 내 앱 심사 어떻게 됐어'), 'apps');
+  eq(k('FF777 지금 접속자 몇 명이야'), 'live'); eq(k('FF777 랭킹 보여줘'), 'live');
+  eq(k('FF777 출석 체크해줘'), 'daily'); eq(k('FF777 퀘스트 보상 받아줘'), 'quest');
+  eq(k('FF777 7일 출석하면 몇 코인이야?'), 'calc', '출석 계산은 그대로'); eq(k('FF777 내 코인 얼마야?'), 'me', '내 코인은 그대로'); eq(k('FF777 안 읽은 채팅 요약'), 'unread', '채팅 요약은 가로채지 않는다');
+  eq(k('FF777 소식 "점검" 올려줘'), 'a_news', '운영 소식은 관리자 쪽');
+  siteOut.today = { kind: 'today', data: { coins: 120, streak: 6, claimed: false, daily_next: 30, quests: [{ qid: 'play', done: true, claimed: false, reward: 5 }, { qid: 'vote', done: false, claimed: false, reward: 2 }], notes: { chat: 2 }, friend_requests: 1, grants: 0, coin_out: {}, play_days: { beaconfall: 5 }, playtime: { beaconfall: 3600 }, ach: { stickseum: [22, 54], hub: [15, 15] }, rank: {} } };
+  a = await X.answer('FF777 오늘 할 일 뭐 있어?');
+  ok(siteCalls.length === 1 && siteCalls[0].url === 'https://w.test/connections/siteread' && siteCalls[0].body.kind === 'today' && siteCalls[0].auth.startsWith('Bearer tok-'), '로그인 토큰으로 Worker 통로를 부른다');
+  ok(a.card && a.card.type === 'info' && /출석, 퀘스트 보상 1개/.test(a.lead) && a.card.rows.some((r) => r[0] === '출석' && /\+30코인/.test(r[1])) && a.card.rows.some((r) => r[0] === '안 읽은 알림'), '오늘 할 일 카드(받을 것만 앞에)');
+  ok(a.card.rows.some((r) => /Stickseum 22\/54/.test(r[1])) && !a.card.rows.some((r) => /허브 15\/15/.test(r[1])), '도전과제는 아직 안 끝난 것만');
+  siteOut.today = { error: 'unlinked' }; a = await X.answer('FF777 오늘 할 일 뭐 있어?'); eq(a.action, 'link', '사이트 계정이 아니면 연결 단추');
+  siteOut.today = {}; siteStatus = 502; a = await X.answer('FF777 오늘 할 일 뭐 있어?'); ok(/닿지 못했어요/.test(a.lead), '통로가 막히면 안내');
+  siteStatus = 429; a = await X.answer('FF777 오늘 할 일 뭐 있어?'); ok(/너무 빨라요/.test(a.lead), '한도'); siteStatus = 200;
+  siteOut.coins = { kind: 'coins', data: { coins: 120, earned: 500, by_reason: [{ reason: 'exchange', n: 3, sum: -300, sum7: -100 }, { reason: 'daily', n: 20, sum: 200, sum7: 60 }], in30: 200, out30: -300 } };
+  a = await X.answer('FF777 코인 어디서 벌었어?'); ok(a.card.rows[0][0] === '게임 재화로 바꿈' && /-300코인/.test(a.card.rows[0][1]) && /200코인이 들어오고 300코인이 나갔어요/.test(a.lead), '코인 내역');
+  siteOut.live = { kind: 'live', data: { online: { all: 3, hub: 2, beaconfall: 1 }, announce: [{ body: '새 게임', kind: 'notice' }], polls: [], top: { crownenvoy: [{ name: '프라이', points: 124 }] } } };
+  a = await X.answer('FF777 지금 접속자 몇 명이야'); ok(/3명/.test(a.lead) && a.card.rows.some((r) => /1\. 프라이 124/.test(r[1])), '지금 사이트');
+  siteOut.apps = { kind: 'apps', data: { apps: [] } }; a = await X.answer('FF777 내 앱 심사 어떻게 됐어'); ok(/올린 앱이 없어요/.test(a.lead), '앱 없음');
+  // 출석 받기: 카드를 눌러야 받는다
+  T.ff_coins[0].last_day = X.today(Date.now() - 86400000); T.ff_coins[0].streak = 6; rpcLog.length = 0;
+  a = await X.answer('FF777 출석 체크해줘'); ok(a.card && a.card.title === '출석 받기' && a.card.rows[0][1] === '30코인' && !rpcLog.some((r) => r[0] === 'ff_coin_daily'), '출석 카드: 누르기 전엔 받지 않는다(7일째 보너스 30코인)');
+  res = await a.card.run(); ok(/30코인을 받았어요/.test(res.msg) && rpcLog.slice(-1)[0][0] === 'ff_coin_daily' && res.record.kind === 'ffsite.daily', '서버 함수로 출석');
+  T.ff_coins[0].last_day = X.today(); a = await X.answer('FF777 출석 체크해줘'); ok(/이미 받았어요/.test(a.lead) && !a.card, '이미 받았으면 카드 없음');
+  // 퀘스트 보상 받기: 끝난 것만
+  siteOut.today = { kind: 'today', data: { quests: [{ qid: 'play', done: true, claimed: false, reward: 5 }, { qid: 'vote', done: true, claimed: false, reward: 2 }, { qid: 'post', done: false, claimed: false, reward: 3 }] } };
+  a = await X.answer('FF777 퀘스트 보상 받아줘'); ok(a.card.title === '퀘스트 보상 받기' && a.card.rows.length === 3 && a.card.rows[2][1] === '7코인', '끝난 퀘스트만 카드에');
+  rpcLog.length = 0; res = await a.card.run(); ok(/7코인을 받았어요/.test(res.msg) && rpcLog.filter((r) => r[0] === 'ff_quest_claim').length === 2, '퀘스트마다 서버 함수');
+  siteOut.today = { kind: 'today', data: { quests: [{ qid: 'play', done: false, claimed: false, reward: 5 }] } }; a = await X.answer('FF777 퀘스트 보상 받아줘'); ok(/받을 퀘스트 보상이 없어요/.test(a.lead), '받을 게 없으면 카드 없음');
+  ok(!JSON.stringify(siteCalls).includes('sb_secret'), '서비스 키는 브라우저에 없다');
 
   // ---- 하루 한도 ----
   adminCacheReset();
