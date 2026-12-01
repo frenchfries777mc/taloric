@@ -107,7 +107,9 @@ ok(dl === 'dbxkey123456789:dbxsecret123456:' + 'R'.repeat(64), 'Dropbox 는 앱�
 
 seen.dbxFail = true;
 res = await get('/connections/callback?state=' + encodeURIComponent(dstate) + '&code=good-code');
-ok(res.headers.get('location').startsWith(NEXT + '#oacb=err_check'), '토큰은 받았지만 서비스가 계정 확인을 거절하면 err_check(원인을 구분한다)');
+ok(/#oacb=v1\./.test(res.headers.get('location')), '계정 이름을 못 읽어도(권한 부족) Dropbox 연결은 끝난다');
+r = await call('/connections/oauthfinish', { ticket: res.headers.get('location').split('#oacb=')[1], st: stv });
+ok(r.s === 200 && r.j.label === 'Dropbox', '이름 대신 Dropbox 로 표시');
 seen.dbxFail = false;
 
 // ── Discord: 웹훅 주소 ──
