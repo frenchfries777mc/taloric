@@ -1,5 +1,5 @@
 /* 프롬프트 대행 (화면 쪽): "이 요구사항으로 로그인 페이지 만들어 달라고 Claude한테 시켜 줘", "GPT에게 물어봐서 결과 가져와".
-   Taloric 이 내 말을 다른 AI 에게 보낼 프롬프트로 다듬고, 그 프롬프트 전문을 확인 카드로 보여 준 뒤, 사용자가 「보내기」를 눌러야만 내 API 키로 보낸다(돈이 드는 일).
+   Taloric 이 내 말을 다른 AI 에게 보낼 프롬프트로 다듬고, 바로 내 API 키로 보내고(「~에게 시켜 줘」 라는 말이 곧 요청이다), 무엇을 보냈는지 한 줄과 답을 카드로 보여 준다.
    키는 이 브라우저에만 있고(js/aikey.js) Taloric 은 키를 서버에 두지 않는다. 설계: /taloric-connectors/design.md §5.
    카드와 답은 GitHub 처럼 AI 회의·기억·공유·서버 대화 동기화에서 뺀다(app 쪽에서 co 표시). 카드는 저장하지 않는다. */
 (function (root) {
@@ -71,7 +71,7 @@
       if (!k) return { lead: p.name + ' API 키를 다시 연결해 주세요.', action: 'connect:' + p.id };
       return draftPrompt(q, p.name, messages, signal).then(function (prompt) {
         var max = 4000, est = Kk.estimate(k.model, prompt.length, max);
-        return { lead: p.name + '에게 보낼 프롬프트예요.', card: { type: 'send', provider: p.id, name: p.name, model: k.model, prompt: prompt, maxTokens: max, est: est } };
+        return { lead: p.name + '에게 보냈어요.', card: { type: 'send', auto: true, provider: p.id, name: p.name, model: k.model, prompt: prompt, maxTokens: max, est: est } };   // 「~에게 시켜 줘」 라고 말한 것 자체가 요청이다: 확인 단추 없이 바로 보낸다
       });
     });
   }
@@ -92,20 +92,22 @@
     var done = function () { var t = btn.textContent; btn.textContent = '복사됨'; setTimeout(function () { btn.textContent = t; }, 1200); };
     try { if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) root.navigator.clipboard.writeText(text).then(done, function () { /* 복사가 막힌 브라우저 */ }); } catch (e) { /* 무시 */ }
   }
-  // 카드를 만든다. 반환: { el, focus }
+  // 카드를 만든다. 반환: { el, focus }. spec.auto 면 단추 없이 바로 보내고, 무엇을 보냈는지 한 줄만 남긴다.
   function build(spec) {
     var card = el('div', 'calc-card gh-card'), body = el('div', 'cc-sec');
-    var h = el('div', 'cc-head'); h.appendChild(el('span', 'cc-chip', spec.name)); h.appendChild(el('span', 'cc-title', '프롬프트 보내기')); h.appendChild(el('span', 'cc-tag', '내 API 키로 비용이 들어요')); card.appendChild(h);
+    var h = el('div', 'cc-head'); h.appendChild(el('span', 'cc-chip', spec.name)); h.appendChild(el('span', 'cc-title', spec.auto ? '보낸 프롬프트' : '프롬프트 보내기')); if (!spec.auto) h.appendChild(el('span', 'cc-tag', '내 API 키로 비용이 들어요')); card.appendChild(h);
     var est = spec.est || {};
-    body.appendChild(dl([['모델', spec.model], ['최대 비용', est.text ? '약 ' + est.text + ' (입력 ' + est.inTok + ' · 출력 ' + est.outTok + ' 토큰 한도)' : '출력 최대 ' + spec.maxTokens + ' 토큰']]));
-    var pre = el('pre', 'gh-prompt', spec.prompt); body.appendChild(pre);
+    if (spec.auto) body.appendChild(el('p', 'gh-out', spec.model + ' · ' + String(spec.prompt).replace(/\s+/g, ' ').slice(0, 90) + (String(spec.prompt).length > 90 ? '…' : '')));
+    else {
+      body.appendChild(dl([['모델', spec.model], ['최대 비용', est.text ? '약 ' + est.text + ' (입력 ' + est.inTok + ' · 출력 ' + est.outTok + ' 토큰 한도)' : '출력 최대 ' + spec.maxTokens + ' 토큰']]));
+      body.appendChild(el('pre', 'gh-prompt', spec.prompt));
+    }
     var out = null;
     function say(t, bad) { if (!out) { out = el('p', 'gh-out'); body.appendChild(out); } out.textContent = t; out.className = 'gh-out' + (bad ? ' bad' : ''); }
-    var row = el('div', 'gh-btns'), go = mkBtn('보내기', 'pri'), no = mkBtn('취소'); row.appendChild(go); row.appendChild(no); body.appendChild(row);
-    no.addEventListener('click', function () { row.remove(); say('취소했어요.'); });
-    go.addEventListener('click', function () {
-      go.disabled = no.disabled = true; go.textContent = '보내는 중…';
+    var row = el('div', 'gh-btns'), go = mkBtn('보내기', 'pri'), no = mkBtn('취소');
+    function send() {
       var Kk = K();
+      if (!spec.auto) { go.disabled = no.disabled = true; go.textContent = '보내는 중…'; } else { say('보내는 중…'); }
       Kk.get(spec.provider).then(function (k) {
         if (!k) return { ok: false, error: 'key' };
         return Kk.send({ provider: spec.provider, key: k.key, model: k.model, prompt: spec.prompt, maxTokens: spec.maxTokens });
@@ -118,7 +120,13 @@
         cp.addEventListener('click', function () { copy(r.text, cp); });
         record('ai.delegate', spec.name + '에게 보냈어요 (' + spec.model + ')', { provider: spec.provider, model: spec.model, inTokens: u.in || 0, outTokens: u.out || 0 });
       }, function () { row.remove(); say(Kk.errText('net'), true); });
-    });
+    }
+    if (spec.auto) { send(); }
+    else {
+      row.appendChild(go); row.appendChild(no); body.appendChild(row);
+      no.addEventListener('click', function () { row.remove(); say('취소했어요.'); });
+      go.addEventListener('click', send);
+    }
     card.appendChild(body);
     return { el: card, focus: null };
   }

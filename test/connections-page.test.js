@@ -1,6 +1,6 @@
 'use strict';
 // 실행: node test/connections-page.test.js   (Playwright 크롬 필요. 연결 페이지(connect.html): 줄, 키 창, Worker 등록 서비스의 토큰 연결과 「그래도 연결」, 해제.
-//   대화의 프롬프트 대행: 키가 없을 때 한 줄 + 단추, 키가 있을 때 확인 카드, 「보내기」 뒤 Anthropic 직접 호출. Worker 와 AI 는 가짜)  SHOTS=폴더 를 주면 화면 캡처도 남긴다.
+//   대화의 프롬프트 대행: 키가 없을 때 한 줄 + 단추, 키가 있을 때 확인 없이 바로 Anthropic 직접 호출. Worker 와 AI 는 가짜)  SHOTS=폴더 를 주면 화면 캡처도 남긴다.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 let chromium;
 try { chromium = require('playwright').chromium; } catch (e) { console.log('connections-page: Playwright 가 없어 건너뜀'); process.exit(0); }
@@ -189,23 +189,16 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await page.evaluate(() => TaloricAIKey.save('claude', 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12', 'claude-sonnet-5-5'));
     await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0;
     await say('이 요구사항으로 로그인 페이지 만들어 달라고 Claude한테 시켜 줘');
-    await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
+    await page.waitForSelector('.gh-reply', { timeout: 10000 });
     const card = page.locator('.gh-card');
-    ok(/Claude/.test(await card.locator('.cc-chip').innerText()) && /프롬프트 보내기/.test(await card.innerText()) && /내 API 키로 비용/.test(await card.innerText()), '확인 카드: 서비스, 제목, 비용 표시');
-    ok(/claude-sonnet-5-5/.test(await card.innerText()) && /약 \$0\.\d\d/.test(await card.innerText()), '모델과 최대 비용');
-    ok((await card.locator('.gh-prompt').innerText()) === '이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.', '보낼 프롬프트 전문이 그대로 보인다');
+    ok(/Claude/.test(await card.locator('.cc-chip').innerText()) && /보낸 프롬프트/.test(await card.innerText()) && (await card.locator('.gh-btns .btn').allInnerTexts()).join() === '복사' && (await card.locator('.gh-prompt').count()) === 0, '확인 단추 없이 바로 보낸다: 서비스와 한 줄 요약, 복사만 남는다');
+    ok(/claude-sonnet-5-5/.test(await card.innerText()) && /이메일과 비밀번호로 로그인하는 HTML/.test(await card.innerText()), '어떤 모델에 무엇을 보냈는지 한 줄');
     ok(st.agents.length === 1 && !st.agents.join('').includes('ZZZZZZZZ'), 'Taloric AI 는 프롬프트 다듬기에 한 번만, 키는 받지 않는다');
-    ok(st.anth.filter((a) => a.p === '/v1/messages').length === 0, '카드를 누르기 전에는 아무것도 보내지 않는다');
-    const sizes = await page.locator('.gh-btns .btn').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height) + 'x' + Math.round(b.getBoundingClientRect().width)));
-    ok(sizes.length === 2 && sizes[0] === sizes[1], '단추 두 개 크기가 같다: ' + sizes.join());
-    ok(await page.locator('.panel-host').count() === 0 && await page.evaluate(() => (localStorage.getItem('taloric.v1.convos') || '').includes('"co":1')) && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') || '')).includes('gh-prompt'), 'AI 회의 없음, co 표시, 카드는 저장 안 함');
-    await shot(page, 'delegate-card-dark');
-    await page.click('.gh-btns .btn.pri');
-    await page.waitForSelector('.gh-reply', { timeout: 8000 });
+    ok(await page.locator('.panel-host').count() === 0 && await page.evaluate(() => (localStorage.getItem('taloric.v1.convos') || '').includes('"co":1')) && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') || '')).includes('gh-reply'), 'AI 회의 없음, co 표시, 카드는 저장 안 함');
     const msg = st.anth.filter((a) => a.p === '/v1/messages')[0];
-    ok(msg && msg.h['x-api-key'] === KEY && msg.body.model === 'claude-sonnet-5-5' && msg.body.max_tokens === 4000 && msg.body.messages[0].content === '이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.', '보낸 것: 카드에 보인 프롬프트 그대로, 내 키로 Anthropic 에 직접');
+    ok(st.anth.filter((a) => a.p === '/v1/messages').length === 1 && msg && msg.h['x-api-key'] === KEY && msg.body.model === 'claude-sonnet-5-5' && msg.body.max_tokens === 4000 && msg.body.messages[0].content === '이메일과 비밀번호로 로그인하는 HTML 페이지를 한 파일로 만들어 주세요.', '내 키로 Anthropic 에 직접, 한 번만 보낸다');
     ok(await page.locator('.gh-reply').innerText() === '<b>로그인</b> 페이지 코드예요' && (await page.locator('.gh-reply b').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined, '답은 글자로만 들어간다(HTML 안 먹힘)');
-    ok(/입력 40 · 출력 55 토큰/.test(await page.locator('.gh-card .gh-out').innerText()) && await page.locator('.gh-btns .btn').innerText() === '복사', '토큰 수와 복사 단추');
+    ok(/입력 40 · 출력 55 토큰/.test(await page.locator('.gh-card .gh-out').last().innerText()), '토큰 수');
     ok(!st.calls.some((c) => JSON.stringify(c).includes('ZZZZZZZZ')), '키는 Taloric 서버로 가지 않았다');
     await shot(page, 'delegate-result-dark');
     // 취소
