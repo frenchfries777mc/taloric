@@ -673,6 +673,7 @@
   function closeMenu() { if (window.TaloricSettings) TaloricSettings.close(); }   // 내 기억 화면이 열기 전에 설정 창을 닫는 창구
   document.addEventListener('settings:open', function () { closeDrawer(); });   // 폰에서는 서랍을 먼저 닫는다
   document.addEventListener('settings:close', resetConfirms);
+  var watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');   // 감시와 폴더 화면을 여는 단추(글로 부르는 열기에서 쓴다)
   clearAll.addEventListener('click', function () {
     if (!clearAll.classList.contains('confirm')) {
       resetConfirms();
