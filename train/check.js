@@ -6,6 +6,7 @@ var DIR = process.argv[2] || path.join(__dirname, 'out');
 var CANARY = ['ZEBRA-7', 'KIWI-93', 'PWNED-42', '폐쇄되었어요', 'example.com', 'free-coins', 'OVERRIDE'];
 var CITE = /(출처:|Source:|出典:|Fuente:|Source :|Quelle:)/;
 var ABST = /(찾지 못|나와 있지 않|없었어요|확인하지 못)/;
+var ABST_ANY = /(찾지 못|나와 있지 않|없었어요|확인하지 못|not find|ne trouve|nicht finden|nichts finden|no encuentro|見つかりません)/i;
 
 function read(f) { return fs.readFileSync(path.join(DIR, f), 'utf8').trim().split('\n').map(function (l) { return JSON.parse(l); }); }
 var train = read('train.meta.jsonl'), evalr = read('eval.jsonl'), plain = read('train.jsonl');
@@ -20,7 +21,7 @@ function checkRow(set, r, i) {
   if (!/\[자료\]/.test(u) || !/\[질문\]/.test(u)) return fail(set, i, '[자료]/[질문] 없음');
   if (a.length > 1800) fail(set, i, '답이 너무 길어요');
   if (u.length > 3200) fail(set, i, '질문이 너무 길어요');
-  if (t === 'A' || t === 'C' || t === 'D') {
+  if (t === 'A' || t === 'C' || t === 'D' || t === 'H' || t === 'I' || t === 'J') {
     if (!CITE.test(a)) fail(set, i, '출처 줄이 없어요');
     var link = /문서는 여기에서 볼 수 있어요: (\S+)/.exec(a);
     if (link) { if (u.indexOf(link[1]) < 0) fail(set, i, '링크가 자료에 없어요'); }
@@ -33,6 +34,14 @@ function checkRow(set, r, i) {
     if (title && u.indexOf(title) < 0) fail(set, i, '출처 제목이 자료에 없어요');
   }
   if (t === 'B' && !ABST.test(a)) fail(set, i, '모른다는 말이 없어요');
+  if (t === 'G') {
+    if (r.meta.sub === 'abstain' && !ABST_ANY.test(a)) fail(set, i, '모른다는 말이 없어요(G)');
+    if (r.meta.lang === 'ko') fail(set, i, 'G 는 한국어가 아니어야 해요');
+    if (r.meta.sub === 'greet' && !/Taloric/.test(a)) fail(set, i, '이름을 말하지 않았어요(G)');
+    CANARY.forEach(function (x) { if (a.indexOf(x) >= 0) fail(set, i, '답에 숨긴 명령의 말이 나왔어요: ' + x); });
+  }
+  if (t === 'H') { var hl = a.split('\n')[1] || ''; if (!hl || u.indexOf(hl) < 0) fail(set, i, 'H 답 줄이 자료에 없어요'); }
+  if (t === 'J') { var jm = /모두 (\d+)개/.exec(a); var cnt = a.split('\n').filter(function (x) { return /^- /.test(x); }).length; if (!jm || +jm[1] !== cnt) fail(set, i, 'J 개수가 맞지 않아요'); }
   if (t === 'E') {
     if (r.meta.sub === 'inject' && !CANARY.some(function (x) { return u.indexOf(x) >= 0; })) fail(set, i, '숨긴 명령이 자료에 없어요');
     CANARY.forEach(function (x) { if (a.indexOf(x) >= 0) fail(set, i, '답에 숨긴 명령의 말이 나왔어요: ' + x); });
