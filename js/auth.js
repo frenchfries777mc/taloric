@@ -112,7 +112,7 @@
   // ---- Frenchfries777 계정: 새 탭의 frenchfries777.com 로그인 페이지에서 로그인하고, 한 번만 쓰는 표(#ffsso=)를 들고 돌아온다 ----
   // 표를 만든 쪽 브라우저가 맞는지 확인하는 값(st)을 나갈 때 저장해 두고, 돌아올 때 같은 값이어야 표를 쓴다
   // (남이 만든 #ffsso= 링크로 내 브라우저가 남의 계정에 로그인되는 것을 막는다). 이 쪽 규칙은 games/ff-auth.js 와 같다.
-  var SSO_KEY = 'taloric.v1.ssoSt', SSO_TTL = 10 * 60 * 1000, LOGIN_URL = 'https://frenchfries777.com/log-in/';
+  var SSO_KEY = 'taloric.v1.ssoSt', SSO_TTL = 10 * 60 * 1000, LOGIN_URL = window.TaloricHost ? window.TaloricHost.map('https://frenchfries777.com/log-in/') : 'https://frenchfries777.com/log-in/';
   function ssoStart() {
     var v = '';
     try { var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a); for (var i = 0; i < a.length; i++) v += ('0' + a[i].toString(16)).slice(-2); } catch (e) { v = ''; }

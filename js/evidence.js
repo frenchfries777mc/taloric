@@ -233,7 +233,7 @@
     var li = el('li', 'ev-item'), head = el('div', 'ev-head');
     head.appendChild(el('span', 'ev-rank', '#' + it.rank));
     var t;
-    if (it.url) { t = el('a', 'ev-ttl', it.title + (it.heading ? ' › ' + it.heading : '')); t.href = it.url; t.target = '_blank'; t.rel = 'noopener noreferrer'; }
+    if (it.url) { t = el('a', 'ev-ttl', it.title + (it.heading ? ' › ' + it.heading : '')); t.href = root.TaloricHost ? root.TaloricHost.map(it.url) : it.url; t.target = '_blank'; t.rel = 'noopener noreferrer'; }
     else t = el('span', 'ev-ttl', it.title + (it.heading ? ' › ' + it.heading : ''));
     head.appendChild(t);
     li.appendChild(head);
@@ -299,7 +299,7 @@
       var dn = el('div', 'ev-diff'); dn.setAttribute('role', 'note');
       dn.appendChild(el('b', null, '이전 답과 달라요'));
       dn.appendChild(el('span', null, ' ' + diffText(ev.diff)));
-      if (ev.diff.url) { var da = el('a', 'ev-ttl', '새 자료 보기'); da.href = ev.diff.url; da.target = '_blank'; da.rel = 'noopener noreferrer'; dn.appendChild(da); }
+      if (ev.diff.url) { var da = el('a', 'ev-ttl', '새 자료 보기'); da.href = root.TaloricHost ? root.TaloricHost.map(ev.diff.url) : ev.diff.url; da.target = '_blank'; da.rel = 'noopener noreferrer'; dn.appendChild(da); }
       box.appendChild(dn);
     }
     box.appendChild(panel);
