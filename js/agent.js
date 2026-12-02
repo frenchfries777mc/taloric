@@ -374,6 +374,25 @@
       if (ctx.cancelled) throw agentError('stop');
       if (cr && cr.card) { ui.stream(cr.lead); if (ui.calc) ui.calc(cr.card); ui.endBubble(); return { text: cr.lead, steps: 1 }; }
     }
+    // BeaconScript: 코드를 짜 달라는 부탁(만들고 검증)이나 붙여 넣은 코드(검수)는 검사기(js/beacon.js)로 코드가 직접 틀린 줄을 찾는다. 어느 쪽인지는 하이쿠가 고른다(js/router.js). 코드를 못 얻으면 평소 답으로 간다.
+    var BS = window.TaloricBeacon;
+    if (BS && RT && ui.beacon && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && !local && (route === 'beacon' || route === 'beaconcheck')) {
+      var bsAsk = function (p) { return realTransport([{ role: 'user', content: p }], function () {}, opts.signal).then(function (r) { ctx.cost += (r && r.cost) || 0; return window.TaloricGuard ? TaloricGuard.clean(r.text, r.stop) : String((r && r.text) || ''); }); };
+      var bres = null;
+      try {
+        if (ui.wait) ui.wait();
+        if (route === 'beaconcheck') {
+          var bcode = String(last.text || ''); if (!BS.extractCode(bcode)) { bcode = ''; for (var bi = opts.messages.length - 2; bi >= 0 && !bcode; bi--) if (opts.messages[bi] && opts.messages[bi].role === 'bot' && BS.extractCode(opts.messages[bi].text)) bcode = String(opts.messages[bi].text); }
+          bres = await BS.review(bcode, { ask: bsAsk });
+        } else bres = await BS.generate(String(last.text || ''), found.block, { ask: bsAsk });
+      } catch (e) { if (ctx.cancelled || (e && e.code === 'stop')) throw agentError('stop'); bres = null; }
+      if (ctx.cancelled) throw agentError('stop');
+      if (bres && bres.text) {
+        if (route === 'beacon' && found.sources && found.sources.length && ui.sources) ui.sources(found.sources);
+        ui.stream(bres.text); ui.beacon({ card: bres.card }); ui.endBubble();
+        return { text: bres.text, steps: 1 };
+      }
+    }
     // 복습 퀴즈 만들기: 모델은 문제 후보만 만들고, 근거 문장과 정답이 자료에 있는지는 코드가 확인한다(자료로 확인된 문제만 나가고 정답표가 저장된다). 못 만들면 지어내지 않고 범위를 되묻는다.
     if (QZ && ui.quiz && opts.skill && QZ.usesQuiz(opts.skill) && last && last.role !== 'bot') {
       if (ui.skillUsed) ui.skillUsed(opts.skill);

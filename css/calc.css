@@ -70,3 +70,12 @@
 .hf-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .8125rem; }
 .hf-list a { color: var(--lime); text-underline-offset: 2px; overflow-wrap: anywhere; }
 .hf-meta { color: var(--muted); font-size: .75rem; }
+
+/* BeaconScript 검수 카드(js/beacon.js): 틀린 줄은 빨갛게, 줄 밑에 이유 */
+.bs-code { max-height: 360px; overflow: auto; padding: 6px 0; background: var(--pre-bg); border: 1px solid var(--line); border-radius: 10px; font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.bs-row { display: grid; grid-template-columns: 3em 1fr; padding: 0 10px 0 0; border-left: 3px solid transparent; }
+.bs-n { padding-right: 8px; text-align: right; color: var(--muted); user-select: none; }
+.bs-t { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bs-row.bad { background: rgba(217, 103, 79, .16); border-left-color: var(--err-border); }
+.bs-row.bad .bs-t { color: var(--err); text-decoration: underline wavy var(--err-border); text-underline-offset: 3px; }
+.bs-why { margin: 0 0 2px 3em; padding: 0 10px 2px 3px; border-left: 3px solid var(--err-border); background: rgba(217, 103, 79, .16); color: var(--err); font-size: .75rem; }
