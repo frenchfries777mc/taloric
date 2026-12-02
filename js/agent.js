@@ -304,7 +304,7 @@
     // 기능 고르기: 아래 기능들(코치, GitHub, 나무위키·음악, FF777, 프롬프트 대행, SQL·Cloudflare, 계산, 위키백과)은 글자 규칙이 후보만 모으고 어느 기능인지는 하이쿠가 정한다(js/router.js).
     // 하이쿠가 거절하거나 실패하면 'chat' 이라 평소 채팅으로 간다. 라우터가 없으면(시험) 예전처럼 규칙만으로 간다.
     var RT = window.TaloricRouter, route = null;
-    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { route = await RT.route(String(last.text || ''), opts.messages, opts.signal, { mode: 'take' }); if (ctx.cancelled) throw agentError('stop'); }
+    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { if (ui.wait) ui.wait(); route = await RT.route(String(last.text || ''), opts.messages, opts.signal, { mode: 'take' }); if (ctx.cancelled) throw agentError('stop'); }
     var R = function (id) { return !RT || route === id; };
     // 내 기록 코치: "실버까지 몇 판 남았어?" 같은 질문은 연동한 내 Stickseum 기록으로 코드가 계산한다(js/coach.js). AI 도 지식 검색도 거치지 않는다.
     var CO = window.TaloricCoach;

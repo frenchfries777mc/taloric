@@ -13,4 +13,25 @@ no.forEach((q) => ok(G.classify(q) === null, '무시: ' + q));
 ['여행 일정 짜 줘', '일본 3박 4일 여행 일정 만들어 줘', '캘린더 앱 뭐가 좋아', '일정 관리 방법', '캘린더 일정 삭제해 줘', '슬라이드 디자인 팁 알려 줘', '파워포인트 슬라이드 만드는 법', '내 일정 취소해 줘'].forEach((q) => ok(G.classify(q) === null, '무시: ' + q));
 ok(G.idFromUrl('x https://docs.google.com/document/d/' + 'a'.repeat(30) + '/edit') === 'a'.repeat(30) && G.idFromUrl('https://drive.google.com/file/d/' + 'c'.repeat(25) + '/view') === 'c'.repeat(25) && G.idFromUrl('https://evil.test/d/' + 'a'.repeat(30)) === '', '주소에서 id');
 ok(Ops.classify('지메일 메일 요약해 줘').svc === 'google', 'ops 에 서비스로 등록돼 있다');
+
+// 「찾아서 요약해 줘」는 찾기에서 멈추지 않고 읽어서 요약한다 (AI 가 name 을 비우고 q 만 줘도)
+(async () => {
+  
+  const run = async (aiJson, items, read) => {
+    const calls = [], ai = []; const o0 = { ai: Ops.ai, post: Ops.post };
+    Ops.ai = async (p) => { ai.push(p); return ai.length === 1 ? JSON.stringify(aiJson) : '요약 결과'; };
+    Ops.post = async (path, b) => { calls.push([path, b]); if (path === 'googledrive' && b.op === 'read') return read(b); if (path === 'googledrive') return { s: 200, j: { items } }; return { s: 200, j: {} }; };
+    try { const flow = G.flow; return { res: await flow('내 구글 드라이브에 오사카 일정표 찾아서 요약해줘', {}, {}, undefined), calls, ai }; } finally { Ops.ai = o0.ai; Ops.post = o0.post; }
+  };
+  const items = [{ id: 'A'.repeat(25), name: '오사카 일정표', modified: '2026-11-22T00:00:00Z', link: '' }];
+  const okRead = (b) => ({ s: 200, j: { id: b.id, name: '오사카 일정표', text: '1일차 도톤보리', cut: false } });
+  let r = await run({ svc: 'drive', op: 'summarize', q: '오사카 일정표', name: '' }, items, okRead);
+  ok(r.calls.some((c) => c[1].op === 'read') && r.res.card && r.res.card.type === 'gtext' && /요약/.test(r.res.lead), 'name 이 비어도 summarize 는 읽고 요약한다');
+  r = await run({ svc: 'drive', op: 'search', q: '오사카 일정표' }, items, okRead);
+  ok(!r.calls.some((c) => c[1].op === 'read') && r.res.card.type === 'glist', 'search 는 목록만');
+  r = await run({ svc: 'drive', op: 'read', name: '오사카 일정표' }, [{ id: 'B'.repeat(25), name: '사진.png' }, items[0]], (b) => (b.id[0] === 'B' ? { s: 200, j: { error: 'type', name: '사진.png' } } : okRead(b)));
+  ok(r.res.card && r.res.card.title === '오사카 일정표', '이름이 맞는 파일을 먼저 읽는다');
+  r = await run({ svc: 'drive', op: 'summarize', q: '일정' }, [{ id: 'C'.repeat(25), name: '사진.png' }, { id: 'D'.repeat(25), name: '일정표' }], (b) => (b.id[0] === 'C' ? { s: 200, j: { error: 'type', name: '사진.png' } } : okRead(b)));
+  ok(r.res.card && r.res.card.type === 'gtext', '읽을 수 없는 형식이면 다음 후보로 넘어간다');
+})().then(() => console.log('google drive flow ok'), (e) => { console.error(e); process.exit(1); });
 console.log('google.test: ' + n + ' ok');
