@@ -24,6 +24,16 @@ install(async (url, init, body, h) => {
     if (p.startsWith('/api/user/')) return json({ error: 'Not found' }, 404);
     if (p === '/api/games/user/Pri2') return new Response([{ speed: 'blitz', createdAt: 5000, winner: 'white', players: { white: { user: { name: 'Pri2', id: 'pri2' }, rating: 1500 }, black: { user: { name: 'Foe', id: 'foe' }, rating: 1450 } } }, { speed: 'rapid', createdAt: 6000, players: { white: { user: { name: 'Foe', id: 'foe' }, rating: 1450 }, black: { user: { name: 'Pri2', id: 'pri2' }, rating: 1500 } } }, { speed: 'rapid', createdAt: 7000, winner: 'white', players: { white: { user: { name: 'Pri2', id: 'pri2' }, rating: 1500 }, black: { aiLevel: 3 } } }].map((x) => JSON.stringify(x)).join('\n') + '\n');
   }
+  if (u.hostname === 'public.api.bsky.app') {
+    const actor = u.searchParams.get('actor');
+    if (u.pathname.endsWith('getProfile')) return actor === 'pri.bsky.social' ? json({ handle: 'pri.bsky.social', displayName: '프라이', followersCount: 7, followsCount: 3, postsCount: 40 }) : json({ error: 'InvalidRequest' }, 400);
+    if (u.pathname.endsWith('getAuthorFeed')) return json({ feed: [{ post: { record: { text: '첫 글', createdAt: '2026-12-01T00:00:00Z' }, likeCount: 5, repostCount: 1, replyCount: 2 } }, { reason: { $type: 'repost' }, post: { record: { text: '남의 글' } } }, { post: { record: {} } }] });
+  }
+  if (u.hostname === 'mastodon.test') {
+    if (u.pathname === '/api/v1/accounts/lookup') return u.searchParams.get('acct') === 'pri' ? json({ id: '123', acct: 'pri', display_name: '프라이', followers_count: 9, following_count: 4, statuses_count: 50 }) : json({ error: 'nf' }, 404);
+    if (u.pathname === '/api/v1/accounts/123/statuses') return json([{ content: '<p>안녕 &amp; <a href="x">링크</a></p><p>둘째 줄</p>', created_at: '2026-12-01T00:00:00Z', favourites_count: 3, reblogs_count: 1, replies_count: 0 }, { content: '' }]);
+  }
+  if (u.hostname === 'hn.algolia.com') return json({ hits: [{ title: '글 1', points: 100, num_comments: 20, url: 'https://www.example.com/a', objectID: '111' }, { title: '글 2', points: 5, num_comments: 0, url: null, objectID: 'x' }, { points: 1 }] });
   return null;
 });
 let r = await call('/connections/put', { service: 'chesscom', token: 'ab' }); ok(r.j.error === 'token', '너무 짧은 이름');
@@ -36,6 +46,13 @@ r = await call('/connections/put', { service: 'lichess', token: 'zz' }); ok(r.j.
 r = await call('/connections/put', { service: 'lichess', token: 'Pri2' }); ok(r.j.ok && r.j.label === 'Pri2', 'Lichess 연결');
 r = await call('/connections/lichessread', { kind: 'stats' }); ok(r.j.perfs.map((x) => x.name).join() === 'rapid,puzzle' && r.j.record.win === 4, 'Lichess 전적(안 둔 종류는 뺀다)');
 r = await call('/connections/lichessread', { kind: 'games' }); ok(r.j.items.map((x) => x.result).join() === 'win,draw,win' && r.j.items[1].rating === 1500 && r.j.items[2].opp === 'AI', 'Lichess 최근 대국(흰/검 쪽 기준, 컴퓨터 상대는 AI)');
+r = await call('/connections/put', { service: 'bluesky', token: 'nobody.bsky.social' }); ok(r.j.error === 'rejected', 'Bluesky 없는 핸들');
+r = await call('/connections/put', { service: 'bluesky', token: 'Pri.bsky.social' }); ok(r.j.ok && r.j.label === '프라이', 'Bluesky 핸들만으로 연결');
+r = await call('/connections/blueskyread', {}); ok(r.j.followers === 7 && r.j.posts.length === 1 && r.j.posts[0].likes === 5, 'Bluesky 내 글(리포스트·빈 글은 뺀다)');
+r = await call('/connections/put', { service: 'mastodon', token: 'pri@127.0.0.1' }); ok(r.j.error === 'rejected', 'Mastodon IP 주소 서버는 거절');
+r = await call('/connections/put', { service: 'mastodon', token: 'pri@mastodon.test' }); ok(r.j.ok && r.j.label === '프라이', 'Mastodon 이름@서버로 연결(@ 허용)');
+r = await call('/connections/mastodonread', {}); ok(r.j.handle === 'pri@mastodon.test' && r.j.posts.length === 1 && r.j.posts[0].text === '안녕 & 링크\n\n둘째 줄' && r.j.posts[0].likes === 3, 'Mastodon 내 글(HTML 은 글자로)');
+r = await call('/connections/hnread', {}); ok(r.j.items.length === 2 && r.j.items[0].host === 'example.com' && r.j.items[1].id === '' && r.j.items[0].points === 100, 'Hacker News 첫 화면(연결 없이)');
 const lim = await Promise.all(Array.from({ length: 25 }, () => call('/connections/lichessread', { kind: 'stats' }))); ok(lim.some((x) => x.s === 429), '분당 한도');
 ok(db.taloric_connections.every((x) => !x.tok_enc.includes('Pri2') && x.tok_enc.startsWith('v1.')), '이름은 암호문으로 저장(표시 이름만 평문)');
 await call('/connections/remove', { service: 'chesscom' }); r = await call('/connections/chesscomread', {}); ok(r.j.error === 'unlinked', '해제');
