@@ -33,5 +33,19 @@ ok(Ops.classify('지메일 메일 요약해 줘').svc === 'google', 'ops 에 서
   ok(r.res.card && r.res.card.title === '오사카 일정표', '이름이 맞는 파일을 먼저 읽는다');
   r = await run({ svc: 'drive', op: 'summarize', q: '일정' }, [{ id: 'C'.repeat(25), name: '사진.png' }, { id: 'D'.repeat(25), name: '일정표' }], (b) => (b.id[0] === 'C' ? { s: 200, j: { error: 'type', name: '사진.png' } } : okRead(b)));
   ok(r.res.card && r.res.card.type === 'gtext', '읽을 수 없는 형식이면 다음 후보로 넘어간다');
+  // 권한에 없는 일은 안내하지 않고, 메일을 물으면 「권한을 더해 다시 연결」이 아니라 못 한다고 답한다
+  G._setAb(null); let cl = G.capLine();
+  ok(!/Gmail 메일 검색/.test(cl) && /새 글 파일/.test(cl) && /Calendar/.test(cl) && /못 해요/.test(cl), '연결 상태를 모를 때도 Gmail 읽기를 할 수 있다고 하지 않는다');
+  G._setAb({ put: 'rw', docs: 'rw', sheets: 'r', calendar: '', slides: 'r', gmail: false, drive: false }); cl = G.capLine();
+  ok(/Docs 읽기와 덧붙이기/.test(cl) && /Sheets 읽기(?!와)/.test(cl) && !/Calendar/.test(cl) && !/Gmail 메일 검색/.test(cl), '연결된 권한대로만 적는다');
+  G._setAb({ gmail: true, drive: true }); cl = G.capLine();
+  ok(/Gmail 메일 검색/.test(cl) && /Drive 파일 이름으로/.test(cl) && !/못 해요/.test(cl), '권한에 있으면 적는다');
+  G._setAb(false); ok(/아직 연결 안 됨/.test(G.capLine()), '연결 전이면 그렇게 적는다');
+  {
+    const o0 = { ai: Ops.ai, post: Ops.post };
+    Ops.ai = async () => JSON.stringify({ svc: 'gmail', op: 'search', q: 'in:inbox' });
+    Ops.post = async () => ({ s: 200, j: { error: 'scope', need: 'gmail' } });
+    try { const res = await G.flow('최근에 받은 메일 있어?', {}, {}, undefined); ok(/읽지 못해요/.test(res.lead) && !/권한을 더해|다시 연결/.test(res.lead), '메일 질문에 권한을 더하라고 하지 않는다'); } finally { Ops.ai = o0.ai; Ops.post = o0.post; }
+  }
 })().then(() => console.log('google drive flow ok'), (e) => { console.error(e); process.exit(1); });
 console.log('google.test: ' + n + ' ok');
