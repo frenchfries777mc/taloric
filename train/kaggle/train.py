@@ -47,6 +47,12 @@ total_tok = sum(lens)
 log("줄 수 %d (너무 길어 뺀 줄 %d) / 평균 %d토큰, 95%% %d토큰, 합계 %.2fM토큰(한 번 훑는 양)"
     % (len(data), dropped, total_tok / max(1, len(lens)), lib.percentile(lens, 0.95), total_tok / 1e6))
 random.shuffle(data)
+max_lines = int(cfg.get("max_lines") or 0)       # 0 이면 전부. 세션 시간 안에 끝나도록 줄 수를 줄이는 데 쓴다
+if max_lines and len(data) > max_lines:
+    data = data[:max_lines]
+    lens = [len(d["input_ids"]) for d in data]
+    total_tok = sum(lens)
+    log("시간 안에 끝내려고 %d줄만 써요 (합계 %.2fM토큰)" % (len(data), total_tok / 1e6))
 
 eff = cfg["eff_batch"]
 acc = max(1, eff // WORLD)
@@ -94,6 +100,15 @@ if RANK == 0:
 
 
 # ---------- 시간 재기와 멈추기 ----------
+def stop_everywhere(flag):
+    """GPU가 여러 장이면 0번 GPU의 결정을 모두에게 똑같이 전한다(한 장만 멈추면 나머지가 영원히 기다린다)."""
+    if WORLD == 1 or not torch.distributed.is_initialized():
+        return flag
+    t = torch.tensor([1 if flag else 0], device="cuda:%d" % RANK)
+    torch.distributed.broadcast(t, src=0)
+    return bool(t.item())
+
+
 class Clock(TrainerCallback):
     def __init__(self):
         self.t0 = time.time()
@@ -103,13 +118,21 @@ class Clock(TrainerCallback):
         now = time.time()
         if state.global_step == 1:
             self.t_first = now                       # 첫 스텝은 준비 시간이 섞여서 뺀다
+        if MODE == "full" and RANK == 0 and state.global_step >= 3 and self.t_first and (state.global_step in (3, 10) or state.global_step % 25 == 0):
+            per = (now - self.t_first) / (state.global_step - 1)
+            left = per * (state.max_steps - state.global_step) / 3600
+            used = (now - self.t0) / 3600
+            print("스텝 %d/%d: 스텝당 %.1f초 / 지금까지 %.1f시간, 남은 예상 %.1f시간%s" % (
+                state.global_step, state.max_steps, per, used, left,
+                "  ← 시간 한도(%.1f시간) 안에 못 끝나요. 한도에 닿으면 저장하고 멈추니 새 세션에서 이어 하세요" % cfg["time_budget_h"] if used + left > cfg["time_budget_h"] else ""), flush=True)
         if MODE == "bench" and RANK == 0 and state.global_step >= 2 and self.t_first:
             per = (now - self.t_first) / (state.global_step - 1)
             print("스텝 %d: 스텝당 %.1f초 → 전체 %d스텝이면 약 %.1f시간" % (state.global_step, per, total_steps, per * total_steps / 3600), flush=True)
-        if MODE == "full" and now - self.t0 > cfg["time_budget_h"] * 3600:
-            print("시간 한도에 닿아 체크포인트를 저장하고 멈춰요.", flush=True)
-            control.should_save = True
-            control.should_training_stop = True
+        if MODE == "full":
+            if stop_everywhere(now - self.t0 > cfg["time_budget_h"] * 3600):
+                log("시간 한도에 닿아 체크포인트를 저장하고 멈춰요.")
+                control.should_save = True
+                control.should_training_stop = True
 
 
 # warmup_ratio는 transformers 5에서 없어졌고 warmup_steps는 4.x에서 정수만 받아서, 정수 스텝으로 계산해 넘긴다
@@ -118,18 +141,48 @@ args = TrainingArguments(
     output_dir=CKPT, per_device_train_batch_size=1, gradient_accumulation_steps=acc,
     num_train_epochs=cfg["epochs"], max_steps=max_steps, learning_rate=cfg["lr"], lr_scheduler_type="cosine",
     warmup_steps=warmup, weight_decay=0.0, max_grad_norm=0.3, fp16=True, optim="paged_adamw_8bit",
-    logging_steps=5, save_strategy="no" if MODE != "full" else "steps", save_steps=100, save_total_limit=2,
+    logging_steps=5, save_strategy="no" if MODE != "full" else "steps", save_steps=25, save_total_limit=2,
     report_to="none", remove_unused_columns=False, dataloader_num_workers=2, ddp_find_unused_parameters=False,
     seed=7, gradient_checkpointing=False)
 trainer = Trainer(model=model, args=args, train_dataset=DS(), data_collator=collate, callbacks=[Clock()])
 
-resume = cfg.get("resume_from") or (get_last_checkpoint(CKPT) if os.path.isdir(CKPT) else None)
+def find_resume():
+    """직접 적은 폴더 > (full 일 때) 이 세션의 ckpt 와 Input 에 붙인 이전 세션 결과 중 가장 많이 학습한 체크포인트."""
+    r = cfg.get("resume_from")
+    if r and r != "auto":
+        return r
+    if MODE != "full":
+        return None
+    import glob
+    cands = [get_last_checkpoint(CKPT)] if os.path.isdir(CKPT) else []
+    cands += glob.glob("/kaggle/input/**/checkpoint-*", recursive=True)
+    best, best_step = None, -1
+    for c in cands:
+        try:
+            step = int(os.path.basename(c).rsplit("-", 1)[1])
+        except (ValueError, IndexError, AttributeError):
+            continue
+        if c and os.path.isfile(os.path.join(c, "trainer_state.json")) and step > best_step:
+            best, best_step = c, step
+    return best
+
+
+resume = find_resume()
 log("이어서 학습: %s" % resume if resume else "처음부터 학습")
 trainer.train(resume_from_checkpoint=resume or None)
+finished = trainer.state.global_step >= trainer.state.max_steps
 
 if MODE != "bench":
     trainer.save_model(ADAPTER)
     if RANK == 0:
         json.dump({"rows": len(data), "dropped": dropped, "avg_tokens": total_tok / max(1, len(lens)), "mode": MODE,
-                   "steps": trainer.state.global_step}, open(os.path.join(OUT, "train_stats.json"), "w"))
+                   "steps": trainer.state.global_step, "total_steps": trainer.state.max_steps, "finished": finished},
+                  open(os.path.join(OUT, "train_stats.json"), "w"))
         log("어댑터를 저장했어요:", ADAPTER)
+        flag = os.path.join(OUT, "PARTIAL")            # 노트북이 평가·포장을 건너뛰는 데 쓴다
+        if finished:
+            if os.path.exists(flag):
+                os.remove(flag)
+        else:
+            open(flag, "w").write("%d/%d" % (trainer.state.global_step, trainer.state.max_steps))
+            log("아직 다 못 배웠어요(%d/%d스텝). 이 세션이 끝나면 새 세션에서 이어서 하세요." % (trainer.state.global_step, trainer.state.max_steps))
