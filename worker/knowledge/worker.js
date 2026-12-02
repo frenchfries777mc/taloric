@@ -37,6 +37,7 @@ import './oauthconn.js';   // 로그인+허용(OAuth)으로 연결(Notion, Dropb
 import { isOAuthNav, oauthNav } from './oauthconn.js';
 import './siteconn.js';   // Taloric 전용 사이트 읽기 통로(FF777 내 것 묶음)
 import './weatherconn.js';   // 날씨·미세먼지(연결 없이)
+import './marketconn.js';   // 경제 실시간 시세(환율·코인·금리·원자재·지수, 연결 없이)
 import './translateconn.js';   // DeepL·Papago 번역
 import './googleconn.js';   // Google 연결(Gmail·Drive·Docs·Sheets)
 const ENGINES = {
