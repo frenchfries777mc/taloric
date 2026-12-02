@@ -12,6 +12,7 @@ export const LIMITS = { token: 400, body: 80000, promptChars: 24000, maxTokens: 
 const te = new TextEncoder(), td = new TextDecoder();
 
 // 서비스 등록 자리. 예: PROVIDERS.supabase = { name: 'Supabase', check: async (token, env) => ({ label: '내 프로젝트', meta: {} }), revoke: async (token, env) => {} }
+// minLen(선택): 붙여넣는 글의 최소 길이(기본 16). 계정 이름처럼 짧은 값을 받는 서비스가 낮춘다.
 // check 는 토큰이 맞는지 서비스에 물어보고 { label, meta } 를 돌려주거나 던진다(던진 글은 사용자에게 가지 않는다). meta 에는 비밀이 없어야 한다.
 export const PROVIDERS = {};
 export function registerProvider(service, def) {
@@ -107,7 +108,7 @@ export async function saveConnection(env, d, uid, service, token, label, meta) {
 async function put(env, d, uid, b) {
   const service = str(b.service, 20), token = str(b.token, LIMITS.token + 1).trim();
   if (!Object.prototype.hasOwnProperty.call(PROVIDERS, service)) return { s: 400, body: { error: 'service' } };
-  if (token.length < 16 || token.length > LIMITS.token || !/^[\w.\-=:+/]+$/.test(token)) return { s: 400, body: { error: 'token' } };
+  if (token.length < (PROVIDERS[service].minLen || 16) || token.length > LIMITS.token || !/^[\w.\-=:+/]+$/.test(token)) return { s: 400, body: { error: 'token' } };
   let info;
   try { info = await PROVIDERS[service].check(token, env); } catch (e) { return { s: 400, body: { error: 'rejected' } }; }
   if (!info || typeof info !== 'object') return { s: 400, body: { error: 'rejected' } };

@@ -8,7 +8,7 @@
   var doc = root.document;
   var A = function () { return root.TaloricAuth; };
   var $ = function (id) { return doc.getElementById(id); };
-  var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' }, huggingface: { name: 'Hugging Face', order: 23, tokenUrl: 'https://huggingface.co/settings/tokens/new?tokenType=fineGrained' }, notion: { name: 'Notion', order: 24, tokenUrl: 'https://www.notion.so/profile/integrations' }, google: { name: 'Google', order: 32, tokenUrl: 'https://developers.google.com/oauthplayground/', keyLabel: '클라이언트ID:클라이언트시크릿:리프레시토큰 (콜론으로 이어서)' }, deepl: { name: 'DeepL', order: 30, tokenUrl: 'https://www.deepl.com/your-account/keys', keyLabel: 'DeepL API 인증 키' }, papago: { name: 'Papago', order: 31, tokenUrl: 'https://www.ncloud.com/product/aiService/papagoTranslation', keyLabel: '클라이언트ID:시크릿 (콜론으로 이어서)' }, steam: { name: 'Steam', order: 27, tokenUrl: 'https://steamcommunity.com/dev/apikey', keyLabel: 'Steam ID 17자리 또는 프로필 주소 (키가 있으면 API키:Steam ID)' }, youtube: { name: 'YouTube', order: 28, tokenUrl: 'https://console.cloud.google.com/apis/credentials', keyLabel: 'YouTube Data API 키 (없어도 자막 요약은 돼요)' }, discord: { name: 'Discord', order: 29, tokenUrl: 'https://support.discord.com/hc/articles/228383668', keyLabel: '웹훅 주소 (채널 설정 > 연동 > 웹후크)' }, dropbox: { name: 'Dropbox', order: 26, tokenUrl: 'https://www.dropbox.com/developers/apps', keyLabel: '액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)' }, kaggle: { name: 'Kaggle', order: 25, tokenUrl: 'https://www.kaggle.com/settings', keyLabel: '사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)' }, spotify: { name: 'Spotify', order: 33, oauthOnly: true }, twitch: { name: 'Twitch', order: 34, oauthOnly: true }, reddit: { name: 'Reddit', order: 35, oauthOnly: true }, microsoft: { name: 'Microsoft', order: 36, oauthOnly: true }, slack: { name: 'Slack', order: 37, oauthOnly: true }, todoist: { name: 'Todoist', order: 38, oauthOnly: true } }, started = false, lastFocus = null, dlgState = null;
+  var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' }, huggingface: { name: 'Hugging Face', order: 23, tokenUrl: 'https://huggingface.co/settings/tokens/new?tokenType=fineGrained' }, notion: { name: 'Notion', order: 24, tokenUrl: 'https://www.notion.so/profile/integrations' }, google: { name: 'Google', order: 32, tokenUrl: 'https://developers.google.com/oauthplayground/', keyLabel: '클라이언트ID:클라이언트시크릿:리프레시토큰 (콜론으로 이어서)' }, deepl: { name: 'DeepL', order: 30, tokenUrl: 'https://www.deepl.com/your-account/keys', keyLabel: 'DeepL API 인증 키' }, papago: { name: 'Papago', order: 31, tokenUrl: 'https://www.ncloud.com/product/aiService/papagoTranslation', keyLabel: '클라이언트ID:시크릿 (콜론으로 이어서)' }, steam: { name: 'Steam', order: 27, tokenUrl: 'https://steamcommunity.com/dev/apikey', keyLabel: 'Steam ID 17자리 또는 프로필 주소 (키가 있으면 API키:Steam ID)' }, youtube: { name: 'YouTube', order: 28, tokenUrl: 'https://console.cloud.google.com/apis/credentials', keyLabel: 'YouTube Data API 키 (없어도 자막 요약은 돼요)' }, discord: { name: 'Discord', order: 29, tokenUrl: 'https://support.discord.com/hc/articles/228383668', keyLabel: '웹훅 주소 (채널 설정 > 연동 > 웹후크)' }, dropbox: { name: 'Dropbox', order: 26, tokenUrl: 'https://www.dropbox.com/developers/apps', keyLabel: '액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)' }, kaggle: { name: 'Kaggle', order: 25, tokenUrl: 'https://www.kaggle.com/settings', keyLabel: '사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)' }, spotify: { name: 'Spotify', order: 33, oauthOnly: true }, twitch: { name: 'Twitch', order: 34, oauthOnly: true }, reddit: { name: 'Reddit', order: 35, oauthOnly: true }, microsoft: { name: 'Microsoft', order: 36, oauthOnly: true }, slack: { name: 'Slack', order: 37, oauthOnly: true }, todoist: { name: 'Todoist', order: 38, oauthOnly: true }, chesscom: { name: 'Chess.com', order: 40, group: 'name', plain: true, keyLabel: 'Chess.com 아이디' }, lichess: { name: 'Lichess', order: 41, group: 'name', plain: true, keyLabel: 'Lichess 아이디' } }, started = false, lastFocus = null, dlgState = null;
   // 로그인+허용(OAuth) 연결에 쓰는 것: 서비스별 「앱 만들기」 주소(관리자가 앱 정보를 한 번 넣을 때 창의 링크)와 상태
   var oauthOf = {}, isAdmin = false, ST_KEY = 'taloric.v1.oaSt', DONE_KEY = 'taloric.v1.oaDone', ACK_KEY = 'taloric.v1.oaAck', ST_TTL = 10 * 60 * 1000;
   var APP_URL = { notion: 'https://www.notion.so/profile/integrations', dropbox: 'https://www.dropbox.com/developers/apps', discord: 'https://discord.com/developers/applications', google: 'https://console.cloud.google.com/apis/credentials', spotify: 'https://developer.spotify.com/dashboard', twitch: 'https://dev.twitch.tv/console/apps', reddit: 'https://www.reddit.com/prefs/apps', microsoft: 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade', slack: 'https://api.slack.com/apps', todoist: 'https://developer.todoist.com/appconsole.html' };
@@ -80,6 +80,13 @@
 
   // ---------- 줄 ----------
   function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var GROUPS = [{ id: 'login', title: '로그인으로 연결' }, { id: 'name', title: '계정 이름으로 연결' }, { id: 'token', title: '토큰·키 붙여넣기' }];
+  // 로그인→허용으로 되는 서비스(Worker 가 oauth 를 알려 준 것, GitHub, FF777)는 로그인, 이름만 넣는 서비스는 이름, 나머지는 토큰·키
+  function groupOf(a) {
+    var si = serviceInfo[a.id] || {};
+    if (si.group) return si.group;
+    return oauthOf[a.id] || a.id === 'github' || a.id === 'ff777' ? 'login' : 'token';
+  }
   var seq = 0;
   function render() {
     var my = ++seq, rows = $('rows'), inn = signedIn();
@@ -87,8 +94,14 @@
     Promise.all(list.map(function (a) { return Promise.resolve(a.status()).then(function (s) { return s || { hidden: true }; }, function () { return { hidden: true }; }); })).then(function (sts) {
       if (my !== seq) return;
       rows.textContent = '';
-      list.forEach(function (a, i) {
-        var s = sts[i]; if (s.hidden) return;
+      // 구분 제목만 나누어 보여 준다(줄 모양은 그대로): 로그인으로 바로 되는 것 / 계정 이름만 넣는 것 / 토큰·키를 붙여 넣는 것
+      var order = list.map(function (a, i) { return { a: a, s: sts[i], g: groupOf(a) }; }).filter(function (x) { return !x.s.hidden; });
+      var kinds = GROUPS.filter(function (g) { return order.some(function (x) { return x.g === g.id; }); });
+      order = [].concat.apply([], kinds.map(function (g) { return order.filter(function (x) { return x.g === g.id; }); }));
+      var lastG = '';
+      order.forEach(function (x) {
+        var a = x.a, s = x.s;
+        if (kinds.length > 1 && x.g !== lastG) { lastG = x.g; rows.appendChild(el('h2', 'conn-sec', GROUPS.filter(function (g) { return g.id === x.g; })[0].title)); }
         var row = el('div', 'row'), t = el('div', 't'), b = el('button', 'btn' + (s.linked ? '' : ' pri'), s.linked ? '해제' : '연결'), sub = el('span', s.linked ? 'on' : '', s.sub || '');
         row.setAttribute('data-id', a.id); row.setAttribute('data-linked', s.linked ? '1' : '0');
         t.appendChild(el('b', null, a.name)); t.appendChild(sub); row.appendChild(t); b.type = 'button'; row.appendChild(b); rows.appendChild(row);
@@ -176,7 +189,7 @@
   function openDialog(st) {
     dlgState = st; lastFocus = lastFocus || doc.activeElement;
     $('dlgTitle').textContent = st.title; $('keyLabel').textContent = st.keyLabel || '키';
-    $('fKey').value = ''; $('fModel').value = st.model || ''; $('modelWrap').hidden = !st.needModel;
+    $('fKey').type = st.plain ? 'text' : 'password'; $('fKey').value = ''; $('fModel').value = st.model || ''; $('modelWrap').hidden = !st.needModel;
     var m2 = st.model2 || { label: '모델', secret: false }; $('modelLabel').textContent = m2.label; $('fModel').type = m2.secret ? 'password' : 'text'; $('fModel').maxLength = m2.secret ? 320 : 80;
     var link = $('dlgLink'); link.hidden = !st.link; if (st.link) link.href = st.link;
     $('dlgGo').textContent = '연결'; $('dlgGo').disabled = false; $('dlgCancel').textContent = '취소'; showErr('');
@@ -202,7 +215,7 @@
   function openTokenDialog(service, name) {
     var info = serviceInfo[service] || {};
     openDialog({
-      title: name + ' 연결', keyLabel: String(info.keyLabel || '토큰'), link: /^https:\/\//.test(String(info.tokenUrl || '')) ? info.tokenUrl : '',
+      title: name + ' 연결', plain: !!info.plain, keyLabel: String(info.keyLabel || '토큰'), link: /^https:\/\//.test(String(info.tokenUrl || '')) ? info.tokenUrl : '',
       submit: function (v) {
         return call('put', { service: service, token: v.key, force: v.force }).then(function (r) {
           if (r.s === 200 && r.j.ok) return { ok: true };
@@ -237,7 +250,7 @@
     root.addEventListener('storage', function (e) { if (e.key === (root.TaloricAIKey && root.TaloricAIKey.META)) render(); });
     var hashDone = false;
     function openHash() {   // 채팅의 「연결」 단추로 왔으면(#supabase, #cloudflare) 줄이 생긴 뒤 토큰 창을 연다. 이미 연결돼 있으면 열지 않는다.
-      var sv = /^#(supabase|cloudflare|huggingface|notion|kaggle|dropbox|steam|youtube|discord|deepl|papago|google|spotify|twitch|reddit|microsoft|slack|todoist)$/.exec(String(root.location && root.location.hash || ''));
+      var sv = /^#(supabase|cloudflare|huggingface|notion|kaggle|dropbox|steam|youtube|discord|deepl|papago|google|spotify|twitch|reddit|microsoft|slack|todoist|chesscom|lichess)$/.exec(String(root.location && root.location.hash || ''));
       if (!sv || hashDone || !signedIn()) return;
       var row = adapters.filter(function (x) { return x.id === sv[1]; })[0];
       if (!row) return;
