@@ -47,7 +47,7 @@
   function handle(ev, session) {
     var user = session && session.user, on = !!user, uid = on ? user.id : '';
     if (on === state.signedIn && uid === curUid) return;
-    curUid = uid; state.signedIn = on;
+    curUid = uid; state.signedIn = on; state.uid = uid;
     setProfile(user, null, null);   // 먼저 계정에 있는 이름으로 보여 주고, 프로필은 아래에서 불러와 채운다
     emit();
     // onAuthStateChange 안에서는 Supabase 를 기다리지 않는다(멈출 수 있어서). 한 박자 뒤에 부른다.
