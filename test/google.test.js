@@ -7,6 +7,8 @@ const yes = ['지메일에서 어제 온 메일 요약해 줘', 'Gmail 안 읽�
 yes.forEach((q) => ok(G.classify(q) && G.classify(q).kind === 'google', '후보: ' + q));
 const no = ['메일 보내 줘', '지메일로 답장 써서 보내 줘', '받은 메일 삭제해 줘', '지메일 스팸 라벨 달아 줘', '지메일 api 키 발급 방법', '드라이브 요금이 어떻게 돼', '구글 시트가 뭐야', '안녕', '오늘 날씨', '이메일 주소 형식 알려 줘', '드라이브 파일 공유해 줘', '시트 지워 줘'];
 no.forEach((q) => ok(G.classify(q) === null, '무시: ' + q));
+['내일 일정 알려 줘', '이번 주 일정 보여 줘', '구글 캘린더에 내일 3시 치과 일정 잡아 줘', '다음 주 월요일 회의 일정 추가해 줘', '캘린더에서 오늘 뭐 있는지 확인해 줘', '슬라이드 요약해 줘 https://docs.google.com/presentation/d/' + 'a'.repeat(30) + '/edit', '구글 슬라이드 읽어 줘', '내 슬라이드 요약해 줘'].forEach((q) => ok(G.classify(q) && G.classify(q).kind === 'google', '후보: ' + q));
+['여행 일정 짜 줘', '일본 3박 4일 여행 일정 만들어 줘', '캘린더 앱 뭐가 좋아', '일정 관리 방법', '캘린더 일정 삭제해 줘', '슬라이드 디자인 팁 알려 줘', '파워포인트 슬라이드 만드는 법', '내 일정 취소해 줘'].forEach((q) => ok(G.classify(q) === null, '무시: ' + q));
 ok(G.idFromUrl('x https://docs.google.com/document/d/' + 'a'.repeat(30) + '/edit') === 'a'.repeat(30) && G.idFromUrl('https://drive.google.com/file/d/' + 'c'.repeat(25) + '/view') === 'c'.repeat(25) && G.idFromUrl('https://evil.test/d/' + 'a'.repeat(30)) === '', '주소에서 id');
 ok(Ops.classify('지메일 메일 요약해 줘').svc === 'google', 'ops 에 서비스로 등록돼 있다');
 console.log('google.test: ' + n + ' ok');
