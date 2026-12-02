@@ -35,11 +35,11 @@
     if (started) render();
   }
   function builtin() {
-    var GH = root.TaloricGitHub;
+    var GH = root.TaloricGitHub, ghSetup = false;   // 앱이 없을 때(관리자만 보임) 누르면 앱 만들기. 팝업이 막히지 않게 누르는 순간엔 기다리지 않는다
     if (GH) register({
       id: 'github', name: 'GitHub', order: 10, needLogin: true,
-      status: function () { return GH.status().then(function (s) { if (!s || s.anon || !s.configured) return { hidden: true }; return { linked: !!s.linked, sub: s.linked ? '연결됨 · ' + s.login : '연결 안 됨' }; }); },
-      connect: function (ui) { if (!GH.startConnect(ui.say)) return ui.say('새 탭을 열지 못했어요. 팝업을 허용해 주세요.'); GH.onDone(function () { render(); }); },
+      status: function () { return GH.status().then(function (s) { if (!s || s.anon || (!s.configured && !s.admin)) return { hidden: true }; ghSetup = !s.configured; return { linked: !!s.linked, sub: !s.configured ? '앱을 아직 만들지 않았어요' : s.linked ? '연결됨 · ' + s.login : '연결 안 됨' }; }); },
+      connect: function (ui) { var ok = ghSetup ? GH.startSetup(ui.say) : GH.startConnect(ui.say); if (!ok) return ui.say('새 탭을 열지 못했어요. 팝업을 허용해 주세요.'); GH.onDone(function () { render(); }); },
       disconnect: function () { return GH.unlink(); }
     });
     var K = root.TaloricAIKey;
