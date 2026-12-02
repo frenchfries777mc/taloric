@@ -115,6 +115,9 @@ ok(A.runLine({ summary: { added: 1500, note: 'ok' } }) === 'added 1,500 · note 
     ok(sm.total.v1[0] === 1 && sm.total.v1[1] === 2 && sm.total.v2[0] === 2 && sm.byType.A.v1[0] === 0 && sm.fails.length === 1 && sm.fails[0].lora === 'v1', '모델 비교 요약: 종류별 통과 수와 실패 목록');
     const tx = Adm.compareText({ train: { loras: ['v1', 'v2'], rows } });
     ok(/종류 \| v1 \| v2/.test(tx) && /합계 \| 1\/2 \(50%\) \| 2\/2 \(100%\)/.test(tx) && /\[실패 v1 A1\]/.test(tx), '모델 비교 글: 표와 실패 줄');
+    const prow = [{ id: 'A1', t: 'A', q: '당근?', per: { granite: { pass: true, text: '6시간 뒤예요.\n좋아요', ms: 1500 } } }, { id: 'B2', t: 'B', q: '얼음?', per: { granite: { pass: false, why: 'x', text: '', ms: 500 } } }];
+    const tp = Adm.compareText({ train: { loras: ['granite'], rows: [{ id: 'A1', t: 'A', q: 'q', per: {} }] }, panel: { loras: ['granite'], rows: prow } });
+    ok(/합계 \| -\n/.test(tp) && /합계 \| 1\/2 \(50%\)/.test(tp) && /평균 응답\(초\) \| 1\.0/.test(tp) && /\[답 granite A1\] 6시간 뒤예요\. 좋아요/.test(tp), '모델 비교 글: 안 돈 칸은 -, 평균 응답, 답 샘플');
   }
   console.log('admin: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
