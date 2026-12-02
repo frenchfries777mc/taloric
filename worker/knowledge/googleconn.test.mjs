@@ -2,7 +2,7 @@
 // 연결(권한 읽기), Gmail 검색·읽기(읽기 전용), Drive 찾기·읽기, Docs 읽기·덧붙이기, Sheets 읽기·덧붙이기(확인 카드, 덮어쓰기 없음), 권한 모자람, 한도, 토큰 비노출.
 import assert from 'node:assert';
 import { db, call, install, json, uid } from './connfake.mjs';
-import { bodyOf, abilities } from './googleconn.js';
+import { bodyOf, abilities, fileName } from './googleconn.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const CID = 'abc123-xyz.apps.googleusercontent.com', SEC = 'GOCSPX-secretsecret1234', RT = '1//0gRefreshTokenRefreshTokenRefresh-_x', TOK = CID + ':' + SEC + ':' + RT;
 const SC = 'https://www.googleapis.com/auth/';
@@ -19,6 +19,7 @@ install(async (url, init, body, h) => {
     if (u.searchParams.get('format') === 'metadata') return json({ snippet: '미리보기', payload: { headers: [{ name: 'From', value: '철수 <c@example.com>' }, { name: 'Subject', value: '회의 ' + u.pathname.slice(-8) }, { name: 'Date', value: 'Mon, 1 Dec 2026' }] } });
     return json({ payload: { headers: [{ name: 'Subject', value: '제목' }], mimeType: 'multipart/alternative', parts: [{ mimeType: 'text/html', body: { data: b64('<p>HTML 본문</p>') } }, { mimeType: 'text/plain', body: { data: b64('본문입니다 ' + 'x'.repeat(7000)) } }] } });
   }
+  if (u.host === 'www.googleapis.com' && u.pathname === '/upload/drive/v3/files' && init && init.method === 'POST') { g.writes.push({ up: raw, ct: h['content-type'], q: u.search }); return json({ id: 'N'.repeat(25), name: 'x', webViewLink: 'https://drive.google.com/file/d/' + 'N'.repeat(25) + '/view' }); }
   if (u.host === 'www.googleapis.com') {
     if (u.pathname === '/drive/v3/files') return json({ files: [{ id: FILE, name: '메모', mimeType: 'application/vnd.google-apps.document', modifiedTime: '2026-12-01T00:00:00Z', webViewLink: 'https://docs.google.com/document/d/' + FILE }, { id: 'bad', name: 'x' }, { id: 'E'.repeat(25), name: 'y', webViewLink: 'javascript:alert(1)' }], _q: u.searchParams.get('q') });
     if (u.pathname === '/drive/v3/files/' + FILE + '/export') return new Response('문서 글', { status: 200 });
@@ -106,6 +107,21 @@ r = await call('/connections/googleplan', { kind: 'calevent', title: '휴가', s
 r = await call('/connections/googlerun', { kind: 'calevent', plan_id: pa.plan_id, hash: pa.hash });
 ok(pa.allDay === true && g.writes[w0 + 1].ev.start.date === '2026-12-10' && g.writes[w0 + 1].ev.end.date === '2026-12-12', '하루 종일 일정(끝 날짜는 다음 날로)');
 ok(g.calls.filter((c) => /calendar/.test(c)).every((c) => !/DELETE|PATCH|PUT/.test(c) && !/\/calendars\/(?!primary)/.test(c)), '지우기·고치기 없음, 기본 캘린더만');
+// Drive 새 글 파일 만들기: drive.file 권한이 있어야 하고, 확인 카드를 눌러야만 만든다
+r = await call('/connections/googleplan', { kind: 'drivefile', name: '메모', text: '안녕' }); ok(r.j.error === 'scope' && r.j.need === 'put', 'drive.file 권한이 없으면 파일 만들기는 막힌다(읽기 권한만으로는 안 됨)');
+g.scopes = [SC + 'drive.readonly', SC + 'drive.file', SC + 'documents', SC + 'spreadsheets', SC + 'calendar.events'];
+r = await call('/connections/put', { service: 'google', token: TOK }); ok(r.j.ok && r.j.meta.ab.put === 'rw', 'drive.file 이 있으면 파일 만들기 권한');
+ok(abilities([SC + 'drive.readonly']).put === '' && abilities([SC + 'drive']).put === 'rw', '읽기 전용 권한은 만들기 아님');
+r = await call('/connections/googleplan', { kind: 'drivefile', name: '', text: 'x' }); ok(r.j.status === 'blocked', '이름 없는 파일');
+r = await call('/connections/googleplan', { kind: 'drivefile', name: '메모', text: 'x'.repeat(20001) }); ok(r.j.status === 'blocked', '너무 긴 글');
+ok(fileName('../a/b:c*.txt') === 'a b c .txt' && fileName('일기') === '일기.txt' && fileName('a.md') === 'a.md' && fileName('x.exe') === 'x.exe.txt' && fileName('...') === '' && fileName(5) === '', '파일 이름 다듬기');
+const wf = g.writes.length;
+r = await call('/connections/googleplan', { kind: 'drivefile', name: '오늘 메모', text: '안녕 Taloric' }); const pf = r.j;
+ok(pf.status === 'plan' && pf.title === '오늘 메모.txt' && pf.preview === '안녕 Taloric' && g.writes.length === wf, '파일 카드: 누르기 전엔 만들지 않는다');
+r = await call('/connections/googlerun', { kind: 'drivefile', plan_id: pf.plan_id, hash: pf.hash });
+ok(r.j.ok && r.j.link.startsWith('https://drive.google.com/') && g.writes[wf].up.includes('"name":"오늘 메모.txt"') && g.writes[wf].up.includes('안녕 Taloric') && /^multipart\/related; boundary=tal/.test(g.writes[wf].ct) && g.writes[wf].q.includes('uploadType=multipart'), '확인하면 새 파일을 만든다');
+r = await call('/connections/googlerun', { kind: 'drivefile', plan_id: pf.plan_id, hash: pf.hash }); ok(r.s === 409 && g.writes.length === wf + 1, '두 번 눌러도 한 번만');
+ok(g.calls.filter((c) => /upload\/drive/.test(c)).every((c) => c.startsWith('POST')), '만들기는 새 파일 올리기 한 길뿐(덮어쓰기·지우기 없음)');
 db.taloric_conn_log.push(...Array.from({ length: 30 }, () => ({ user_id: uid, service: 'google', kind: 'write', ref: 'x', created_at: new Date().toISOString() })));
 r = await call('/connections/googleplan', { kind: 'docappend', id: DOC, text: '한도' }); ok(r.s === 429, '하루 한도');
 ok(!JSON.stringify(db.taloric_plans).includes(SEC) && !JSON.stringify(db.taloric_plans).includes(RT) && !JSON.stringify(db.taloric_conn_log).includes('AT-1'), '계획과 기록에 토큰이 없다');
