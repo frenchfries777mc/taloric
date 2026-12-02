@@ -36,7 +36,6 @@ import './slackconn.js';   // Slack 연결(채널 읽기)
 import './todoistconn.js';   // Todoist 연결(할 일 보기·추가)
 import './nameconn.js';   // Chess.com·Lichess 연결(계정 이름만, 등록 필요 없음)
 import './pubconn.js';   // solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy·Lobsters·PokeAPI(공개 정보, 등록 필요 없음)
-import './kakaoconn.js';   // 카카오톡 나에게 보내기
 import './oauthconn.js';   // 로그인+허용(OAuth)으로 연결(Notion, Dropbox, Discord, Steam)
 import { isOAuthNav, oauthNav } from './oauthconn.js';
 import './siteconn.js';   // Taloric 전용 사이트 읽기 통로(FF777 내 것 묶음)
