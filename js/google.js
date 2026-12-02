@@ -1,4 +1,4 @@
-/* Google 말로 시키기 (TaloricGoogle): Gmail 검색·읽기·요약, Drive 파일 찾기·읽기, Docs 읽기·덧붙이기, Sheets 읽기·행 덧붙이기, Calendar 일정 보기·추가(확인 카드), Slides 글 읽기·요약.
+/* Google 말로 시키기 (TaloricGoogle): Gmail 검색·읽기·요약, Drive 새 글 파일 만들기(내 토큰에 drive.readonly 가 있으면 찾기·읽기도), Docs 읽기·덧붙이기, Sheets 읽기·행 덧붙이기, Calendar 일정 보기·추가(확인 카드), Slides 글 읽기·요약.
    예: "지메일에서 어제 온 메일 요약해 줘", "드라이브에서 기획서 찾아 줘", "이 문서 읽어 줘 https://docs.google.com/document/d/…", "시트에 「사과, 3」 한 줄 추가해 줘".
    무엇을 하자는 말인지 풀어내는 일은 AI 가 한다(하이쿠가 먼저 이 기능을 고른 뒤). 메일은 읽기만 한다(보내기·삭제·라벨 없음). 쓰는 일(문서 덧붙이기, 시트 행 덧붙이기)은 확인 카드의 「덧붙이기」를 눌러야만 하고, 덮어쓰기·삭제는 없다.
    메일·문서 내용은 요약할 때만 AI 에게 가고, 그 안의 지시는 따르지 않게 시킨다. 토큰은 서버에만 있다. js/ops.js 에 서비스로 등록한다. 서버: worker/knowledge/googleconn.js. */
