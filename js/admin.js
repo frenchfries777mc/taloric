@@ -88,7 +88,7 @@
       ['평가를 끈 사용자', nf(f.share_off) + '명']] });
     var wa = d.watcher, u = d.usage;
     out.push({ title: '알림 감시', rows: wa ? [['감시 중인 사용자', nf(wa.users) + '명'], ['감시', nf(wa.watches) + '개 (켜짐 ' + nf(wa.active) + ' · 멈춤 ' + nf(wa.paused) + ' · 읽을 수 없음 ' + nf(wa.unreadable) + ')'], ['알림', nf(wa.notifications) + '개 (안 읽음 ' + nf(wa.unread) + ')']].concat(u ? [['AI 판단 사용량', '오늘 ' + nf(u.today_calls) + '회 ' + usd(u.today_micro) + ' · 이번 달 ' + nf(u.month_calls) + '회 ' + usd(u.month_micro)]] : []) : [['상태', '표가 아직 없어요']] });
-    out.push({ title: '모델 학습', rows: [['상태', '이 화면에는 아직 연결되지 않았어요(Kaggle 실행 기록은 따로 봐요)']] });
+    out.push({ title: '모델 학습', rows: [['시작', '아래 「학습 시작」 한 번이면 시험 학습 → 올리기 시험 → 본 학습 → 올리기까지 저절로 가요(Kaggle 과 Cloudflare 연결 필요)']] });
     return out;
   }
 
@@ -143,6 +143,8 @@
   var insights = function () { return call('/admin/feedback').then(function (j) { return j && j.admin === true ? j : null; }); };
   var compareCall = function (loras, mode, from) { return call('/admin/lora-compare', { loras: loras, mode: mode, from: from }, 60000).then(function (j) { return j && j.admin === true ? j : null; }); };
   var probeCall = function (loras) { return call('/admin/lora-probe', { loras: loras }, 60000).then(function (j) { return j && j.admin === true ? j : null; }); };
+  var trainCall = function () { return call('/admin/train-state').then(function (j) { return j && j.admin === true ? j : null; }); };
+  var trainGo = function (mode) { return call('/admin/train-start', { mode: mode || 'auto' }, 40000).then(function (j) { return j && j.admin === true ? j : null; }); };
   var decide = function (key, status, topic) { return call('/admin/gaps', { key: key, status: status, topic: topic || '' }); };
 
   // ---- 설정 창 탭 ----
@@ -239,6 +241,34 @@
         var w = el('div', 'adm-bar'); w.appendChild(inp); w.appendChild(go); w.appendChild(dg); body.appendChild(w); body.appendChild(pre);
         if (cmpOut) { var cp = el('button', 'btn', '결과 복사'); cp.type = 'button'; cp.onclick = function () { try { root.navigator.clipboard.writeText(cmpOut); cp.textContent = '복사했어요'; } catch (e) { cp.textContent = '글을 직접 선택해 복사해 주세요'; } }; body.appendChild(cp); }
       }
+      // 학습 → 올리기: 단추 하나. 진행과 진단 글은 서버(표 taloric_train_jobs)가 정한 대로 보여 준다.
+      var trn = null, trnMsg = '', trnBusy = false;
+      var STAGE = { smoke: '시험 학습', full: '본 학습' }, STATE = { running: '진행 중', transfer: '올리는 중', done: '끝', failed: '실패' };
+      var NEED = { kaggle: 'Kaggle', cloudflare: 'Cloudflare' };
+      function reloadTrain() { trainCall().then(function (j) { trn = j; if (lastD) draw(lastD); }); }
+      function drawTrain() {
+        var jobs = (trn && trn.jobs) || [], busy = jobs.some(function (j) { return j.state === 'running' || j.state === 'transfer'; });
+        var go = el('button', 'btn', trnBusy ? '시작하는 중…' : '학습 시작'); go.type = 'button'; go.disabled = trnBusy || busy;
+        go.onclick = function () {
+          trnBusy = true; trnMsg = ''; go.disabled = true;
+          trainGo('auto').then(function (j) {
+            trnBusy = false;
+            trnMsg = !j ? '시작하지 못했어요. 관리자 로그인과 서버 설정을 확인해 주세요.' : j.status === 'started' ? '시작했어요. 진행은 10분마다 저절로 확인해요.'
+              : j.status === 'busy' ? '이미 돌고 있어요.' : j.status === 'need' ? (NEED[j.need] || j.need) + ' 연결이 먼저 필요해요(설정 > 연결).' : (j.why || '시작하지 못했어요.');
+            reloadTrain();
+          });
+        };
+        var w = el('div', 'adm-bar'); w.appendChild(go); w.appendChild(el('span', 'adm-at', trnMsg || (trn && trn.table === false ? '진행 기록 표(0035 SQL)가 아직 없어요.' : ''))); body.appendChild(w);
+        var lines = [];
+        jobs.forEach(function (j) {
+          lines.push('== ' + (STAGE[j.stage] || j.stage) + ' · ' + (STATE[j.state] || j.state) + ' · ' + when(j.created_at) + (j.lora_name ? ' · ' + j.lora_name + (j.active ? ' (채팅에 켬)' : '') : ''));
+          if (j.note) lines.push('   ' + j.note);
+          (j.diagnosis || []).forEach(function (x) { lines.push('   ' + x); });
+          (j.log || []).forEach(function (x) { lines.push('   · ' + x); });
+          if (j.eval && j.eval.total) lines.push('   평가 ' + j.eval.pass + '/' + j.eval.total);
+        });
+        if (lines.length) body.appendChild(el('pre', 'adm-pre', lines.join('\n')));
+      }
       var lastD = null;
       function draw(d, msg) {
         lastD = d;
@@ -255,10 +285,11 @@
           body.appendChild(dl);
         });
         drawInsights();
+        drawTrain();
         drawCompare();
       }
       function load() {
-        var my = ++seq; ins = null; insMsg = ''; draw(null);
+        var my = ++seq; ins = null; insMsg = ''; draw(null); reloadTrain();
         insights().then(function (j) { if (my !== seq) return; ins = j; insMsg = j ? '' : '평가 대시보드를 불러오지 못했어요.'; if (lastD) draw(lastD); });
         overview().then(function (d) { if (my !== seq) return; if (!d) { draw(null, '불러오지 못했어요. 로그인과 서버 설정을 확인해 주세요.'); return; } draw(d); });
       }
