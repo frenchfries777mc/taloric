@@ -91,7 +91,7 @@
       }
       if (c.source && c.source.title) {
         var src = el('div', 'cc-src');
-        if (c.source.url) { var a = el('a', '', c.source.title + ' ↗'); a.href = c.source.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; src.appendChild(a); } else src.appendChild(el('span', '', c.source.title));
+        if (c.source.url) { var a = el('a', '', c.source.title + ' ↗'); a.href = root.TaloricHost ? root.TaloricHost.map(c.source.url) : c.source.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; src.appendChild(a); } else src.appendChild(el('span', '', c.source.title));
         if (c.source.code) src.appendChild(el('code', '', c.source.code));
         sec.appendChild(src);
       }
