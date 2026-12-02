@@ -27,8 +27,8 @@ ok(lead('khinsider 열어줘') === '[KHInsider 열기](https://downloads.khinsid
 ok(/search\?search=Zelda/.test(lead('KHInsider에서 Zelda 다운로드 받아줘')) && !/다운/.test(lead('KHInsider에서 Zelda 다운로드 받아줘')), '"다운로드"라고 해도 검색 링크까지만, 파일을 받지 않는다');
 ok(lead('게임 OST 다운로드 사이트 알려줘') === '' && lead('KHInsider가 뭐야') === '', 'KHInsider 를 말하지 않았거나 동작이 없으면 평소 답');
 // 족보닷컴: 링크만
-r = L.jokboLead('족보닷컴에서 미적분학 중간고사 찾아줘'); ok(/^\[족보닷컴에서 「미적분학 중간고사」 찾아보기\]\(https:\/\/www\.google\.com\/search\?q=site%3Ajokbo\.com\+/.test(r), '족보닷컴 검색 링크: ' + r);
-ok(L.jokboLead('족보닷컴 열어줘').startsWith('[족보닷컴 열기](https://www.jokbo.com/)'), '검색어가 없으면 첫 화면');
+r = L.jokboLead('족보닷컴에서 미적분학 중간고사 찾아줘'); ok(/^\[족보닷컴에서 「미적분학 중간고사」 찾아보기\]\(https:\/\/www\.google\.com\/search\?q=site%3Azocbo\.com\+/.test(r), '족보닷컴 검색 링크: ' + r);
+ok(L.jokboLead('족보닷컴 열어줘').startsWith('[족보닷컴 열기](https://www.zocbo.com/)'), '검색어가 없으면 첫 화면');
 ok(L.jokboWanted('족보닷컴에서 경제학원론 찾아줘') && !L.jokboWanted('족보닷컴이 뭐야') && !L.jokboWanted('족보닷컴 요금 알려줘') && !L.jokboWanted('오늘 날씨 알려줘'), '족보닷컴 말 알아보기');
 // direct
 L.direct('서울역에서 부산역까지 가는 길').then((x) => { ok(/dir\/\?api=1/.test(x), 'direct 는 마크다운 문자열'); return L.direct('안녕'); }).then((x) => { ok(x === '', '해당 없으면 빈 글'); console.log('links.test: ' + n + ' ok'); });
