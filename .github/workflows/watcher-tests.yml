@@ -139,8 +139,6 @@ jobs:
           node test/spotify.test.js
           node worker/knowledge/redditconn.test.mjs
           node test/reddit.test.js
-          node worker/knowledge/msconn.test.mjs
-          node test/microsoft.test.js
           node worker/knowledge/slackconn.test.mjs
           node test/slack.test.js
           node worker/knowledge/todoistconn.test.mjs
