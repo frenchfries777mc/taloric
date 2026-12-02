@@ -53,6 +53,8 @@
 .sh-center h2 { margin: 0; color: var(--text); }
 /* 프로젝트·회의 머리띠가 있는 대화에서는 머리띠 오른쪽 끝을 공유 버튼 자리만큼 비운다 */
 @media (min-width: 761px) { .share-btn:not([hidden]) ~ .proj-banner { margin-right: 84px; } }
+/* 공유 버튼(위 9~49px)이 있는 넓은 화면에서는 첫 말풍선이 버튼 밑으로 올라오지 않게 대화 위쪽을 비운다. 머리띠가 있으면 머리띠가 자리를 대신한다 */
+@media (min-width: 761px) { .share-btn:not([hidden]) ~ .stage .thread { padding-top: 60px; } .share-btn:not([hidden]) ~ .proj-banner:not([hidden]) ~ .stage .thread { padding-top: 28px; } }
 
 /* 같이 쓰기 방 (js/room.js): 링크를 연 화면 틀(.sh-view)을 그대로 쓰고, 사람 이름표와 아래 입력창만 더한다 */
 .sh-lab[hidden], .sh-prev[hidden], .sh-foot [hidden] { display: none; }
