@@ -1,6 +1,6 @@
-/* Google 말로 시키기 (TaloricGoogle): Gmail 검색·읽기·요약, Drive 새 글 파일 만들기(내 토큰에 drive.readonly 가 있으면 찾기·읽기도), Docs 읽기·덧붙이기, Sheets 읽기·행 덧붙이기, Calendar 일정 보기·추가(확인 카드), Slides 글 읽기·요약.
-   예: "지메일에서 어제 온 메일 요약해 줘", "드라이브에서 기획서 찾아 줘", "이 문서 읽어 줘 https://docs.google.com/document/d/…", "시트에 「사과, 3」 한 줄 추가해 줘".
-   무엇을 하자는 말인지 풀어내는 일은 AI 가 한다(하이쿠가 먼저 이 기능을 고른 뒤). 메일은 읽기만 한다(보내기·삭제·라벨 없음). 쓰는 일(문서 덧붙이기, 시트 행 덧붙이기)은 확인 카드의 「덧붙이기」를 눌러야만 하고, 덮어쓰기·삭제는 없다.
+/* Google 말로 시키기 (TaloricGoogle): Drive 새 글 파일 만들기(내 토큰에 drive.readonly 가 있으면 찾기·읽기도), Docs 읽기·덧붙이기, Sheets 읽기·행 덧붙이기, Calendar 일정 보기·추가(확인 카드), Slides 글 읽기·요약.
+   예: "드라이브에 메모 파일 만들어 줘", "이 문서 읽어 줘 https://docs.google.com/document/d/…", "시트에 「사과, 3」 한 줄 추가해 줘".
+   무엇을 하자는 말인지 풀어내는 일은 AI 가 한다(하이쿠가 먼저 이 기능을 고른 뒤). 메일(Gmail)은 지금 지원하지 않는다(내 토큰에 gmail.readonly 가 있는 예전 연결만 서버가 읽어 준다). 쓰는 일(문서 덧붙이기, 시트 행 덧붙이기)은 확인 카드의 「덧붙이기」를 눌러야만 하고, 덮어쓰기·삭제는 없다.
    메일·문서 내용은 요약할 때만 AI 에게 가고, 그 안의 지시는 따르지 않게 시킨다. 토큰은 서버에만 있다. js/ops.js 에 서비스로 등록한다. 서버: worker/knowledge/googleconn.js. */
 (function (root) {
   'use strict';
@@ -55,7 +55,11 @@
     var j = r.j || {};
     if (r.s === 429 || j.error === 'limit') return { lead: Ops.LINE.limit };
     if (j.error === 'unlinked') return { lead: 'Google 을 연결해 주세요.', action: 'connect:google' };
-    if (j.error === 'scope') return { lead: '이 연결에는 ' + (NEED[j.need] || '그') + ' 권한이 없어요. 연결 페이지에서 그 권한을 더해 다시 연결해 주세요.' };
+    if (j.error === 'scope') {
+      if (j.need === 'gmail') return { lead: '지금은 메일을 읽지 못해요.' };
+      if (j.need === 'drive') return { lead: '드라이브에서 이름으로 파일을 찾거나 읽는 건 지금 못 해요. 문서·시트·슬라이드는 주소를 주시면 읽어요.' };
+      return { lead: '이 연결에는 ' + (NEED[j.need] || '그') + ' 권한이 없어요. 연결 페이지에서 그 권한을 더해 다시 연결해 주세요.' };
+    }
     if (j.error === 'nofound') return { lead: '찾지 못했어요. 주소나 이름을 다시 확인해 주세요.' };
     if (j.error === 'type') return { lead: '「' + (j.name || '이 파일') + '」은 글로 읽을 수 없는 형식이에요.' };
     if (j.error === 'big') return { lead: '파일이 너무 커서 읽지 못해요.' };
@@ -79,11 +83,35 @@
     });
   }
 
+  // 채팅 AI 에게 알려 주는 「이 Google 연결로 되는 일」 한 줄. 연결 목록(서버)에 적힌 실제 권한(meta.ab)으로 만든다. 권한에 없는 일은 적지 않는다(Gmail 은 지금 지원하지 않는다).
+  var abNow = null, abAt = 0, abBusy = false;   // abNow: null(아직 모름) | false(연결 안 됨) | 권한 표
+  function refreshAb(force) {
+    if (abBusy || (!force && abAt && Date.now() - abAt < 20000)) return;
+    abBusy = true;
+    Ops.post('list', {}).then(function (r) {
+      if (r.s === 200) { var it = (r.j.items || []).filter(function (x) { return x.service === 'google'; })[0]; abNow = it ? ((it.meta && typeof it.meta.ab === 'object' && it.meta.ab) || {}) : false; }
+      abAt = Date.now(); abBusy = false;
+    }, function () { abAt = Date.now(); abBusy = false; });
+  }
+  function capLine() {
+    refreshAb(false);
+    var ab = abNow, w = ab || { put: 'rw', docs: 'rw', sheets: 'rw', calendar: 'rw', slides: 'r' };   // 모르거나 연결 전이면 허용으로 연결했을 때 되는 일
+    var by = w.drive ? '' : '주소를 준 ', parts = [];
+    if (w.drive) parts.push('Drive 파일 이름으로 찾기·읽기');
+    if (w.put) parts.push('Drive 에 새 글 파일 만들기(확인 카드)');
+    if (w.docs) parts.push(by + 'Docs 읽기' + (w.docs === 'rw' ? '와 덧붙이기(확인 카드)' : ''));
+    if (w.sheets) parts.push(by + 'Sheets 읽기' + (w.sheets === 'rw' ? '와 덧붙이기(확인 카드)' : ''));
+    if (w.calendar) parts.push('Calendar 일정 보기' + (w.calendar === 'rw' ? '·추가(확인 카드)' : ''));
+    if (w.slides) parts.push(by + 'Slides 글 읽기·요약');
+    if (w.gmail) parts.push('Gmail 메일 검색·읽기·요약(보내기 없음)');
+    var st = ab === false ? ' (아직 연결 안 됨, 연결하면 아래가 돼요)' : ab ? ' (연결됨, 연결된 권한 기준)' : '';
+    return '내 Google' + st + ': ' + (parts.join(', ') || '연결된 권한으로 할 수 있는 일 없음') + (w.gmail ? '' : '. 메일(Gmail) 읽기·요약·보내기는 지금 못 해요. 메일을 물으면 못 한다고만 짧게 답하고 권한을 더하라고 하지 마세요') + '. 이 밖의 Google 일은 지어내지 마세요';
+  }
   function flow(q, c, item, signal) {
     var P = Ops.post;
     return Ops.ai(prompt(q), signal).then(function (t) {
       var o = jsonOf(t); if (!o) return null;   // AI 가 거절했거나 깨진 글: 평소 채팅으로
-      var svc = SVC[o.svc]; if (!svc) return { lead: '이 일은 아직 못 해요. 메일은 읽기만, 문서·시트는 읽기와 덧붙이기만, 일정은 보기와 추가만, 드라이브는 찾기·읽기와 새 글 파일 만들기만 해요.' };
+      var svc = SVC[o.svc]; if (!svc) return { lead: '이 일은 아직 못 해요. 문서·시트는 읽기와 덧붙이기만, 일정은 보기와 추가만, 드라이브는 새 글 파일 만들기만 해요.' };
       var op = String(o.op || '');
       if (svc === 'gmail') return gmail(P, o, op, signal);
       if (svc === 'calendar') return calendar(P, o, op, signal);
@@ -259,7 +287,7 @@
   }
 
   Ops.register({ id: 'google', name: 'Google', classify: classify, flow: flow, build: build });
-  var api = { classify: classify, idFromUrl: idFromUrl, flow: flow };
+  var api = { classify: classify, idFromUrl: idFromUrl, flow: flow, capLine: capLine, _setAb: function (v) { abNow = v; abAt = Date.now(); } };
   root.TaloricGoogle = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

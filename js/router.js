@@ -17,7 +17,7 @@
     music: 'Incompetech(Kevin MacLeod) 무료 배경 음악 곡 찾기·추천(링크와 출처 글을 보여 줌, 음원 파일을 받아 주지는 않음)',
     ff777: 'FF777 사이트(채팅, 친구, 게시물, 설정, 코인 계산, 내 코인 최적 사용(뭐가 이득인지), 오늘 할 일·출석·퀘스트, 코인 내역, 내 앱 심사, 지금 접속자·랭킹)를 내 계정으로 보거나 하기',
     delegate: '내 요청을 Claude, GPT, Gemini 같은 다른 AI 에게 보낼 프롬프트로 다듬어 대신 보내기',
-    ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간 보기와 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약·질문 답하기, 내 Discord 채널로 글 보내기, 오늘 날씨·미세먼지 알려 주기, DeepL·Papago 로 글 번역하기, 내 Google 의 Gmail 메일 검색·읽기·요약(보내기 없음), Drive 에 새 글 파일 만들기, 주소를 준 Docs·Sheets 읽기와 덧붙이기',
+    ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간 보기와 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약·질문 답하기, 내 Discord 채널로 글 보내기, 오늘 날씨·미세먼지 알려 주기, DeepL·Papago 로 글 번역하기, 내 Google 의 Drive 새 글 파일 만들기, Docs·Sheets 읽기와 덧붙이기, Calendar 일정 보기·추가, Slides 읽기·요약(메일 질문도 여기로 보내면 지금 못 한다고 짧게 답함)',
     calc: '게임 표 값으로 확률, 평균 횟수, 비용 합계 계산',
     beacon: 'BeaconScript(.bs, 비콘폴 모드 언어) 코드를 새로 짜 달라는 부탁. 만든 코드를 명령 목록으로 검사해 틀린 줄을 고치고 통과한 줄 수를 알려 줌',
     beaconcheck: '사용자가 붙여 넣은(또는 방금 나온) BeaconScript(.bs) 코드를 명령 목록과 맞춰 검수: 틀린 줄을 빨갛게 보여 주고 고친 코드를 줌. 코드를 새로 짜 달라는 말은 아님',
@@ -92,15 +92,16 @@
   // 채팅 AI(마지막에 답하는 모델)에게 붙이는 "이 사이트가 해 주는 일" 목록. AI 가 도구로 직접 쓰는 것이 아니라 사이트가 말을 알아보고 해 준다.
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
   var CAP = [['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산, 내 코인 최적 사용, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자·랭킹'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
-    ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간으로 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약과 질문 답하기(자막 없으면 없다고 함), 내 Discord 채널로 글 보내기(확인 카드), 오늘 날씨·미세먼지(연결 없이), DeepL·Papago 번역(키 연결), 내 Google 의 Gmail 읽기·요약(보내기 없음)·Drive 새 글 파일 만들기·주소를 준 Docs/Sheets 읽기와 덧붙이기(확인 카드)'], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
+    ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간으로 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약과 질문 답하기(자막 없으면 없다고 함), 내 Discord 채널로 글 보내기(확인 카드), 오늘 날씨·미세먼지(연결 없이), DeepL·Papago 번역(키 연결)'], ['google', ''], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
     ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['beacon', 'BeaconScript(.bs) 모드 코드 짜기(명령 목록으로 검사해 틀린 줄을 고치고 통과 줄 수를 알려 줌), 붙여 넣은 코드 검수(틀린 줄 빨간 표시와 고친 코드)'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
   function note() {
     var lines = CAP.map(function (c) {
       var st = '';
       if (c[0] === 'github') { var g = root.TaloricGitHub && root.TaloricGitHub.linkedNow && root.TaloricGitHub.linkedNow(); st = g === true ? ' (연결됨)' : g === false ? ' (아직 연결 안 됨)' : ''; }
       if (c[0] === 'delegate') { var K = root.TaloricAIKey, any = K && ['claude', 'openai', 'gemini'].some(function (id) { try { return K.has(id); } catch (e) { return false; } }); st = K ? (any ? ' (API 키 연결됨)' : ' (API 키 아직 연결 안 됨)') : ''; }
+      if (c[0] === 'google') { var GG = root.TaloricGoogle; return GG && GG.capLine ? '- ' + GG.capLine() : ''; }   // 연결된 실제 권한으로 만든 한 줄(Gmail 같은 안 되는 일은 말하지 않는다)
       return '- ' + c[1] + st;
-    });
+    }).filter(Boolean);
     var BR = root.TaloricBrand ? root.TaloricBrand.RULE + '\n' : '';
     return BR + '[이 사이트가 해 주는 일] 아래는 AI 가 도구로 쓰는 것이 아니라, 사용자가 말하면 이 사이트가 알아보고 직접 해 주는 기능이에요. 그러니 이 일들을 "할 수 없다"고 하지 마세요. 사용자가 그런 일을 물으면 할 수 있다고 알려 주고 평소 말투로 해 달라고 하면 된다고 안내하세요. 연결이 필요한 서비스가 아직 연결 안 됐으면 「계정」의 연결 화면에서 연결하면 된다고만 안내하세요. 이 목록에 없는 일은 지어내지 마세요.\n' + lines.join('\n');
   }
