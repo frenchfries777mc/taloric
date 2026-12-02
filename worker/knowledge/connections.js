@@ -108,7 +108,7 @@ export async function saveConnection(env, d, uid, service, token, label, meta) {
 async function put(env, d, uid, b) {
   const service = str(b.service, 20), token = str(b.token, LIMITS.token + 1).trim();
   if (!Object.prototype.hasOwnProperty.call(PROVIDERS, service)) return { s: 400, body: { error: 'service' } };
-  if (token.length < (PROVIDERS[service].minLen || 16) || token.length > LIMITS.token || !/^[\w.\-=:+/]+$/.test(token)) return { s: 400, body: { error: 'token' } };
+  if (token.length < (PROVIDERS[service].minLen || 16) || token.length > LIMITS.token || !/^[\w.\-=:+/@]+$/.test(token)) return { s: 400, body: { error: 'token' } };
   let info;
   try { info = await PROVIDERS[service].check(token, env); } catch (e) { return { s: 400, body: { error: 'rejected' } }; }
   if (!info || typeof info !== 'object') return { s: 400, body: { error: 'rejected' } };
