@@ -41,12 +41,12 @@
   }
 
   // ---------- 족보닷컴 ----------
-  // 족보닷컴(jokbo.com)은 자료 저작권이 있는 사이트라서 링크만 연다(자료를 가져오거나 저장하거나 우회해서 받지 않는다). 사이트 안 검색 주소는 확인하지 못해서 Google 의 site: 검색 링크를 쓴다.
-  var JB = /족보\s*닷컴|jokbo(?:\.com)?/i, JB_DO = /찾|검색|링크|열어|있어|줘|주세요|보여/;
+  // 족보닷컴(zocbo.com)은 자료 저작권이 있는 사이트라서 링크만 연다(자료를 가져오거나 저장하거나 우회해서 받지 않는다). 사이트 안 검색 주소는 확인하지 못해서 Google 의 site: 검색 링크를 쓴다.
+  var JB = /족보\s*닷컴|jokbo(?:\.com)?|zocbo(?:\.com)?/i, JB_DO = /찾|검색|링크|열어|있어|줘|주세요|보여/;
   function jokboWanted(q) { q = String(q || ''); return q.length > 0 && q.length <= 300 && JB.test(q) && JB_DO.test(q) && !INFO.test(q); }
   function jokboLead(q) {
     var t = String(q || '').replace(JB, ' ').replace(/(?:에서|에서의|으로|로)\s*/g, ' ').replace(/(?:을|를|좀)?\s*(?:찾아|검색|링크|열어|보여|알려)[^\s]*/g, ' ').replace(/(?:있어|있나|줘|주세요|줄래|해\s*줘)[?？.!]*/g, ' ').replace(/[「」"'“”?？]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
-    return t ? mdLink('족보닷컴에서 「' + t + '」 찾아보기', 'https://www.google.com/search?q=' + enc('site:jokbo.com ' + t)) : mdLink('족보닷컴 열기', 'https://www.jokbo.com/');
+    return t ? mdLink('족보닷컴에서 「' + t + '」 찾아보기', 'https://www.google.com/search?q=' + enc('site:zocbo.com ' + t)) : mdLink('족보닷컴 열기', 'https://www.zocbo.com/');
   }
 
   // 대화에서 부른다: 해당하면 마크다운 한 줄, 아니면 ''
