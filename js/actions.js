@@ -48,6 +48,8 @@
     'discord.send': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Discord 에 글 보내기' },   // 확인 카드의 「보내기」가 승인이다(멘션 알림은 막는다)
     'google.docappend': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 문서에 글 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다(앞 글은 그대로)
     'google.sheetappend': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 시트에 행 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다(덮어쓰지 않는다)
+    'google.drivefile': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google Drive 에 새 글 파일 만들기' },   // 확인 카드의 「파일 만들기」가 승인이다(덮어쓰지 않고 새로 만든다)
+    'google.calevent': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 캘린더에 일정 추가' },
     'dropbox.upload': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Dropbox 에 파일 올리기' },   // 확인 카드의 「올리기」가 승인이다(덮어쓰지 않는다)
     'notion.append': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notion 페이지에 글 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다
     'notion.create': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notion 새 페이지 만들기' },   // 확인 카드의 「만들기」가 승인이다
