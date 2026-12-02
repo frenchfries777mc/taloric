@@ -29,3 +29,5 @@ SUPABASE_URL = "https://kebsbuvuutilitwlvxzv.supabase.co"
 
 # 비밀 값은 여기에 쓰지 않는다. 올리기 전에 한 번만:
 #   wrangler secret put SUPABASE_SERVICE_KEY
+# 경제 시세(marketconn.js)의 선택 비밀 값. 없어도 환율·금·은·코인은 동작하고, 없는 키의 칸만 "준비 중"으로 나온다:
+#   FRED_API_KEY(미국 금리·유가), ECOS_API_KEY(한국 기준금리), DATA_GO_KR_KEY(코스피·코스닥)

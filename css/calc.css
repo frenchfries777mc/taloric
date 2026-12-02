@@ -79,3 +79,14 @@
 .bs-row.bad { background: rgba(217, 103, 79, .16); border-left-color: var(--err-border); }
 .bs-row.bad .bs-t { color: var(--err); text-decoration: underline wavy var(--err-border); text-underline-offset: 3px; }
 .bs-why { margin: 0 0 2px 3em; padding: 0 10px 2px 3px; border-left: 3px solid var(--err-border); background: rgba(217, 103, 79, .16); color: var(--err); font-size: .75rem; }
+/* 경제 시세 카드(js/market.js): 이름은 왼쪽, 값은 오른쪽, 기준 시각과 출처는 아래 작은 줄 */
+.mk-list { gap: 10px; }
+.mk-row { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; align-items: baseline; }
+.mk-l { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.mk-v { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.mk-v.bad { color: var(--warn); font-weight: 400; }
+.mk-ch { font-weight: 400; font-size: .8125rem; }
+.mk-ch.up { color: #e5534b; }
+.mk-ch.down { color: #4f8cf0; }
+.mk-s { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; opacity: .85; }
+.mk-note { margin: 0; }
