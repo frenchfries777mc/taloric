@@ -74,7 +74,7 @@
       var acts = el('div', 'lg-acts');
       var go = el('button', 'lg-btn pri', '로그인'); go.type = 'button'; go.id = 'lgGo';
       var bk = el('button', 'lg-btn', '뒤로'); bk.type = 'button';
-      var mk = el('a', 'lg-new', '계정 만들기'); mk.href = 'https://frenchfries777.com/log-in/?m=up'; mk.target = '_blank'; mk.rel = 'noopener';
+      var mk = el('a', 'lg-new', '계정 만들기'); mk.href = window.TaloricHost ? window.TaloricHost.map('https://frenchfries777.com/log-in/?m=up') : 'https://frenchfries777.com/log-in/?m=up'; mk.target = '_blank'; mk.rel = 'noopener';
       acts.appendChild(go); acts.appendChild(bk); acts.appendChild(mk);
       f.appendChild(l1); f.appendChild(id); f.appendChild(l2); f.appendChild(pw); f.appendChild(msg); f.appendChild(acts);
       body.appendChild(f);

@@ -7,7 +7,7 @@
 
   // 없는 주소는 링크로 안 만든다: frenchfries.com("777" 빠진 오타, AI 가 지어낸 주소)과 사이트에 없는 /ai/ 아래 경로
   var FAKE_HOST = /^https:\/\/(www\.)?(frenchfries\.com|frenchfries777\.com\/ai\/)/i;
-  function safeHref(u) { return /^https:\/\/[^\s<>"']+$/i.test(String(u || '')) && !FAKE_HOST.test(String(u)) ? String(u) : ''; }
+  function safeHref(u) { return /^https:\/\/[^\s<>"']+$/i.test(String(u || '')) && !FAKE_HOST.test(String(u)) ? (root.TaloricHost ? root.TaloricHost.map(u) : String(u)) : ''; }
 
   function mk(tag, text) { var e = DOC().createElement(tag); if (text != null) e.textContent = text; return e; }
 
