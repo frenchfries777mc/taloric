@@ -69,10 +69,6 @@ export const SERVICES = {
     token: 'https://todoist.com/oauth/access_token', auth: 'body', body: 'form', noGrant: true,
     pick: (j) => (typeof j.access_token === 'string' ? j.access_token : '')
   },
-  kakao: {   // 동의항목 talk_message(카카오톡 메시지 전송). REST API 키 + 클라이언트 시크릿(기본 켜짐)을 본문에 보낸다
-    kind: 'code', authorize: 'https://kauth.kakao.com/oauth/authorize', extra: { scope: 'talk_message' },
-    token: 'https://kauth.kakao.com/oauth/token', auth: 'body', body: 'form', pick: refreshPick
-  },
   steam: { kind: 'openid', login: 'https://steamcommunity.com/openid/login' }
 };
 
