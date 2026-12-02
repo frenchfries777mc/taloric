@@ -80,6 +80,18 @@ node train/check.js out2
 
 서비스에서 쓸 때는 `prompt_example.txt`와 같은 모양의 글을 `raw: true`로 보내야 학습 때와 같은 대화 틀이 된다.
 
+### 자동으로 돌리기 (사람이 안 만진다)
+
+설정 > 관리자 > 「학습 시작」 한 번이면 아래가 저절로 간다. 먼저 연결 화면에 Kaggle(`사용자이름:키`)과 Cloudflare(「계정ID:토큰」, Workers AI 편집 권한) 토큰을 한 번 붙여 넣어 둔다. 압축 파일도, 스크립트 실행도 필요 없다.
+
+1. Worker(`worker/knowledge/loratrain.js`)가 아주 짧은 노트북(저장소를 받아 `auto.py` 를 부른다)을 Kaggle 에 비공개로 올려 돌린다(GPU, 인터넷 켬).
+2. `auto.py`: 도구 설치 → 위키 글 받기(`https://frenchfries777mc.github.io/hub/wiki/pages.json` 과 `tr/*.json`) → `gen.js`(ROUND=2)와 `check.js` → 학습 → (full 일 때) 평가 → `package.py` → `variants.py` 로 이름표 모양 5가지(`t1`~`t5`)를 만든다. 결과는 `out/` 에만 남는다.
+3. 먼저 **시험 학습(smoke, 12스텝, 약 40분)**: 만들어진 모양을 Cloudflare 에 차례로 올려 짧게 불러 본다. 3043 이 나는 모양을 여기서 가려낸다. 되는 모양이 하나도 없으면 8시간짜리 본 학습을 시작하지 않고, 이름표 예·설정·단계별 오류를 관리자 화면(과 표 `taloric_train_jobs.report`)에 남기고 멈춘다.
+4. 되는 모양이 있으면 **본 학습(full)** 을 그 모양으로 이어서 돌린다. 끝나면 올려서 시험하고, 평가 점수가 50% 이상일 때만 채팅이 그 이름을 쓴다(Worker 변수 `CHAT_MODEL` 이 있으면 그것이 먼저). 점수가 낮거나 없으면 올리기만 하고 켜지 않는다.
+5. 진행은 Worker 가 10분마다(`wrangler.toml` 의 crons) 확인한다. 진행 기록 표는 `35_sql_train_jobs.sql`.
+
+확인하지 못한 것: 실제 Kaggle·Cloudflare 계정으로 돌려 보지 못했다(시험은 가짜 서버로). 위키 글을 공개 주소에서 받을 수 있다고 가정했다(안 되면 단계 2 에서 멈추고 그 주소가 오류로 나온다). Kaggle 이 결과 파일을 주는 주소의 호스트가 허용 목록(`googleapis.com`, `kaggle.com` 등)에 없으면 막고 호스트 이름을 보고한다. Kaggle 에서 GPU 종류(T4 x2, P100)는 고를 수 없다(`auto.py` 가 있는 대로 쓴다).
+
 ### 확인하지 못한 것
 - 이 환경에는 GPU가 없어서 노트북을 실제로 돌려 보지 못했다. 자료 처리, 채점, 문법은 시험했고, 모델 불러오기와 학습은 `bench` 모드가 처음 시험이다.
 - 4비트로 학습한 어댑터를 클라우드플레어의 원래 가중치에 얹어도 품질이 유지되는지는 `smoke`와 평가로 확인해야 한다.

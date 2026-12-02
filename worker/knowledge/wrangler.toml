@@ -15,6 +15,10 @@ enabled = true
 [ai]
 binding = "AI"
 
+# 10분마다 worker.js 의 scheduled 가 돈다: 학습(Kaggle)이 끝났는지 보고, 끝났으면 어댑터를 Cloudflare 에 올려 시험한다(loratrain.js). 진행 중인 일이 없으면 표를 한 번 읽을 뿐이다.
+[triggers]
+crons = ["*/10 * * * *"]
+
 [vars]
 SUPABASE_URL = "https://kebsbuvuutilitwlvxzv.supabase.co"
 # 아래 값들은 대시보드(Variables)에서 관리한다. 여기 적으면 대시보드 값을 덮어쓰니 적지 않는다.

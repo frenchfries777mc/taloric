@@ -23,6 +23,7 @@ import './cfconn.js';   // Cloudflare 연결
 import './hfconn.js';   // Hugging Face 연결
 import './notionconn.js';   // Notion 연결
 import './kaggleconn.js';   // Kaggle 연결(내 노트북 목록·상태 읽기)
+import { advance as trainAdvance, activeLora, trainState, trainStart } from './loratrain.js';   // 학습 → 올리기 자동 흐름(길 trainstart, trainstate 를 연결 길에 등록한다)
 import './dropboxconn.js';   // Dropbox 연결(글 파일 올리기)
 import './steamconn.js';   // Steam 연결(내 게임·플레이 시간 읽기)
 import './youtubeconn.js';   // YouTube 연결(영상 자막 읽기)
@@ -480,12 +481,21 @@ async function isAdmin(env, uid) {
   try { const rows = await rest(env, 'taloric_admins?select=user_id&limit=1&user_id=eq.' + id); return Array.isArray(rows) && rows.length > 0; } catch (e) { return false; }
 }
 async function adminApi(req, env, parts) {
-  const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps', 'lora-compare', 'llama-agree', 'lora-probe'].includes(sub);
-  if (req.method !== (sub === 'gaps' || sub === 'lora-compare' || sub === 'llama-agree' || sub === 'lora-probe' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
+  const sub = parts.length === 2 ? parts[1] : '', known = ['overview', 'feedback', 'gaps', 'lora-compare', 'llama-agree', 'lora-probe', 'train-state', 'train-start'].includes(sub);
+  if (req.method !== (sub === 'gaps' || sub === 'lora-compare' || sub === 'llama-agree' || sub === 'lora-probe' || sub === 'train-start' ? 'POST' : 'GET')) return reply(req, { error: 'method' }, 405);
   if (!known) return reply(req, { error: 'not found' }, 404);
   const uid = await authUser(req, env);
   if (!uid) return reply(req, { error: 'auth' }, 401);
   if (!(await isAdmin(env, uid))) return reply(req, { error: 'not found' }, 404);   // 관리자가 아니면 있는지도 알려 주지 않는다. 표도 변수도 비어 있으면 아무에게도 열리지 않는다
+  if (sub === 'train-state') {   // 학습 → 올리기 진행(loratrain.js): 최근 4번의 상태와 진단 글
+    const o = await trainState(env, githubDeps, uid);
+    return reply(req, { admin: true, ...o.body }, o.s || 200);
+  }
+  if (sub === 'train-start') {   // 시험 학습부터 본 학습까지 한 번에 시작(Kaggle 과 Cloudflare 연결이 있어야 한다)
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    const o = await trainStart(env, githubDeps, uid, b || {});
+    return reply(req, { admin: true, ...o.body }, o.s || 200);
+  }
   if (sub === 'feedback') {
     let raw; try { raw = await rest(env, 'rpc/kb_feedback_insights', { method: 'POST', body: { p_limit: 30 } }); } catch (e) { if (e && e.status === 404) return reply(req, { admin: true, ready: false }); throw e; }   // 0010 SQL 전에는 ready:false
     return reply(req, shapeInsights(raw));
@@ -880,6 +890,12 @@ export const chatLora = (env) => {
   if (/^(haiku|claude|off|none)$/i.test(v)) return null;
   return LORA_OK.test(v) ? v : CHAT_LORA_DEFAULT;
 };
+// 채팅이 쓸 이름: 변수 CHAT_MODEL 이 있으면 그것, 없으면 자동 학습이 켜 둔 이름(표 taloric_train_jobs, 2분 캐시), 그것도 없으면 기본.
+export const chatLoraNow = async (env) => {
+  if (String((env && env.CHAT_MODEL) || '').trim()) return chatLora(env);
+  const a = await activeLora(env, rest).catch(() => null);
+  return a || chatLora(env);
+};
 // 라마의 특수 표시(<|…|>)가 질문이나 자료 글에 끼어 대화 틀을 깨지 못하게 지운다(raw 글틀로 보내기 때문).
 const noTok = (s, n) => String(s == null ? '' : s).replace(/<\||\|>/g, ' ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n);
 // 화면이 보낸 앞 대화([{role, text}])를 믿지 않고 다시 다듬는다: 4개까지, 글자 수 제한, 특수 표시 제거, user 로 시작해 assistant 로 끝나게, 같은 역할이 이어지면 합친다.
@@ -939,7 +955,7 @@ function chatStream(out, lora, info) {
 }
 const chatHits = new Map();
 async function chatApi(req, env) {
-  const lora = chatLora(env);
+  const lora = await chatLoraNow(env);
   if (!lora) return reply(req, { error: 'off' }, 404);
   const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
   const recent = (chatHits.get(ip) || []).filter((t) => now - t < 60000);
@@ -1247,7 +1263,7 @@ async function v1Api(req, env, ctx, parts) {
   if (!results.length) return apiReply({ answer: '서고에서 관련 자료를 찾지 못했어요.', sources: [], usage: info(use.r) }, 200, heads(use.r));
   let text;
   try {
-    const out = await runLlama(env, CHAT_BASE, { raw: true, prompt: chatPrompt(q, results).prompt, lora: chatLora(env) || CHAT_LORA_DEFAULT, max_tokens: CHAT_TOKENS }, 25000);
+    const out = await runLlama(env, CHAT_BASE, { raw: true, prompt: chatPrompt(q, results).prompt, lora: (await chatLoraNow(env)) || CHAT_LORA_DEFAULT, max_tokens: CHAT_TOKENS }, 25000);
     text = aiText(out).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '').trim().slice(0, CHAT_OUT_MAX);
   } catch (e) { return apiReply({ error: 'busy' }, 503); }
   if (!text) return apiReply({ error: 'busy' }, 503);
@@ -1401,6 +1417,10 @@ async function gbApi(req, env) {
 const githubDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env) };
 
 export default {
+  // 10분마다(wrangler.toml 의 crons): 학습 진행을 보고 끝났으면 올려서 시험한다. 일이 없으면 표를 한 번 읽을 뿐이다.
+  async scheduled(event, env, ctx) {
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(trainAdvance(env, githubDeps).catch(() => null));
+  },
   async fetch(req, env, ctx) {
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
     if (parts[0] === 'v1') {   // 키로 부르는 길: 누구의 앱에서든 오므로 origin 검사 대신 키로 확인한다(위 「API 키」)
