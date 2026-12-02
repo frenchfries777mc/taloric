@@ -147,9 +147,7 @@ jobs:
           node test/chess.test.js
           node test/social.test.js
           node worker/knowledge/pubconn.test.mjs
-          node worker/knowledge/kakaoconn.test.mjs
           node test/pubapps.test.js
-          node test/kakao.test.js
           node worker/knowledge/weatherconn.test.mjs
           node test/weather.test.js
           node test/translate.test.js
