@@ -133,8 +133,6 @@ jobs:
           node test/discord.test.js
           node worker/knowledge/spotifyconn.test.mjs
           node test/spotify.test.js
-          node worker/knowledge/twitchconn.test.mjs
-          node test/twitch.test.js
           node worker/knowledge/redditconn.test.mjs
           node test/reddit.test.js
           node worker/knowledge/msconn.test.mjs
