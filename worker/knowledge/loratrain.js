@@ -54,7 +54,7 @@ async function http(url, init, ms) {
     return { s: r.status, t, j };
   } catch (e) { return { s: 0, t: '', j: null }; } finally { clearTimeout(timer); }
 }
-const kg = (S, method, path, json) => http(KG + path, { method, headers: { authorization: S.auth, accept: 'application/json', ...(json ? { 'content-type': 'application/json' } : {}) }, body: json ? JSON.stringify(json) : undefined, redirect: 'error' });
+const kg = (S, method, path, json) => http(KG + path, { method, headers: { authorization: S.auth, accept: 'application/json', ...(json ? { 'content-type': 'application/json' } : {}) }, body: json ? JSON.stringify(json) : undefined, redirect: 'manual' });
 export async function kgPush(S, job) {
   const r = await kg(S, 'POST', '/kernels/push', {
     slug: S.user + '/' + TRAIN.slug, newTitle: TRAIN.title, text: bootstrapNotebook(job), language: 'python', kernelType: 'notebook', isPrivate: true,
@@ -108,7 +108,7 @@ export async function cfCreds(env, d, uid) {
   return /^[0-9a-f]{32}$/i.test(account) ? { account: account.toLowerCase(), token: cr.token } : null;
 }
 const cfHead = (S, extra) => ({ authorization: 'Bearer ' + S.token, ...(extra || {}) });
-const cf = (S, method, path, json, ms) => http(CF + '/accounts/' + S.account + path, { method, headers: cfHead(S, json ? { 'content-type': 'application/json' } : {}), body: json ? JSON.stringify(json) : undefined, redirect: 'error' }, ms);
+const cf = (S, method, path, json, ms) => http(CF + '/accounts/' + S.account + path, { method, headers: cfHead(S, json ? { 'content-type': 'application/json' } : {}), body: json ? JSON.stringify(json) : undefined, redirect: 'manual' }, ms);
 export const cfErr = (r) => { const e = r && r.j && Array.isArray(r.j.errors) && r.j.errors[0]; return e ? (e.code ? e.code + ': ' : '') + short(e.message, 160) : 'HTTP ' + (r ? r.s : 0); };
 const cfOk = (r) => r.s >= 200 && r.s < 300 && r.j && r.j.success !== false;
 export async function cfPreflight(S) {   // 올리기 권한이 있는지(Workers AI 편집)
@@ -142,7 +142,7 @@ export async function uploadAsset(S, name, fileName, src) {   // src: { url } | 
       bodyInit = fls.readable;
     } else bodyInit = new Blob([m.head, await dl.arrayBuffer(), m.tail]);
   } else bodyInit = new Blob([m.head, src.bytes, m.tail]);
-  const req = fetch(url, { method: 'POST', headers: cfHead(S, { 'content-type': m.ct }), body: bodyInit, redirect: 'error' }).then(async (r) => { const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { j = null; } return { s: r.status, j, t }; });
+  const req = fetch(url, { method: 'POST', headers: cfHead(S, { 'content-type': m.ct }), body: bodyInit, redirect: 'manual' }).then(async (r) => { const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { j = null; } return { s: r.status, j, t }; });
   const [r] = await Promise.all([req, pump].filter(Boolean)).catch((e) => [{ s: 0, j: null, t: '', why: short(e && e.message, 120) }]);
   return r;
 }

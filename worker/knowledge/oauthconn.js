@@ -36,7 +36,7 @@ export const SERVICES = {
   },
   google: {   // Drive 읽기, Docs·Sheets(덧붙이기까지). Gmail 은 뺐다: 구글이 가장 까다롭게 심사하는 권한이라 모든 사용자에게 열 수 없다(본인 앱으로 직접 붙여 넣는 예전 방식은 그대로 Gmail 까지 된다). 리프레시 토큰을 「클라이언트ID:시크릿:리프레시토큰」 모양으로 저장한다(googleconn.js 가 읽는 모양)
     kind: 'code', authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
-    extra: { access_type: 'offline', prompt: 'consent', scope: ['drive.readonly', 'documents', 'spreadsheets', 'calendar.events', 'presentations.readonly'].map((x) => 'https://www.googleapis.com/auth/' + x).join(' ') },
+    extra: { access_type: 'offline', prompt: 'consent', scope: ['drive.readonly', 'drive.file', 'documents', 'spreadsheets', 'calendar.events', 'presentations.readonly'].map((x) => 'https://www.googleapis.com/auth/' + x).join(' ') },
     token: 'https://oauth2.googleapis.com/token', auth: 'body', body: 'form',
     pick: (j, app) => (typeof j.refresh_token === 'string' && j.refresh_token ? app.id + ':' + app.secret + ':' + j.refresh_token : '')
   },
