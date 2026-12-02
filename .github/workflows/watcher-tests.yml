@@ -99,6 +99,10 @@ jobs:
           node test/tables.test.js
           node worker/knowledge/calc.test.mjs
           node test/calc-browser.test.js
+      - name: BeaconScript 검사 시험 (자료 예제 통과, 틀린 줄 찾기와 자동 고침, 만들고 검증, 코드 검수 카드; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/beacon.test.js
+          node test/beacon-browser.test.js
       - name: 복습 퀴즈 시험 (정답 비교, 번호 쪼개기, 코드 채점, 근거 문장 확인, 저장 거르기; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node test/quiz.test.js
