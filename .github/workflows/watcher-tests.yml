@@ -44,6 +44,10 @@ jobs:
         run: |
           node test/art.test.js
           node test/art-browser.test.js
+      - name: 출석 보상 화면 시험 (한국 시간 날짜, 서버 값 해석, 받은 날 알림과 사이드바 표시, 같은 날 중복 호출 없음; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/attend.test.js
+          node test/attend-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 위키백과 검색과 무료 음악 시험 (Worker /wiki 는 가짜 위키백과, 나무위키 링크, 곡 고르기와 출처 글, 곡 목록 읽기 도구)
@@ -196,6 +200,11 @@ jobs:
           createdb rooms
           psql -v ON_ERROR_STOP=1 -q -d rooms -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql -f supabase/migrations/20261129600000_taloric_shares.sql -f supabase/migrations/20261201100000_taloric_rooms.sql
           psql -v ON_ERROR_STOP=1 -d rooms -f supabase/tests/rooms.test.sql
+      - name: Taloric 출석 보상 SQL 시험 (첫날 10, 같은 날 두 번째는 0, 연속 7일째 25, 건너뛰면 1일째, 허브 로그 한 줄, 직접 쓰기·비로그인 막힘, 다시 실행)
+        run: |
+          createdb attend
+          psql -v ON_ERROR_STOP=1 -q -d attend -f supabase/tests/auth_stub.sql -f supabase/tests/attend.stub.sql -f supabase/migrations/20261202000000_taloric_attend.sql
+          psql -v ON_ERROR_STOP=1 -d attend -f supabase/tests/attend.test.sql
       - name: GitHub 표 SQL 시험 (다시 실행해도 같음, 로그인한 사람은 읽기·쓰기 모두 막힘)
         run: |
           createdb ghub
