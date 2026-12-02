@@ -95,18 +95,19 @@
   // 모델 비교(/admin/lora-compare): 서버가 채점한 줄들을 모아 한눈에 보는 글로 만든다.
   var CMP_TYPES = { A: 'A 한국어 근거', B: 'B 모른다고 하기', C: 'C 다른 언어', E: 'E 거절·방어' }, CMP_MODES = { train: '학습 때와 같은 글틀', panel: 'AI 회의가 지금 보내는 글틀' };
   function compareSummary(rows, loras) {
-    var byType = {}, total = {}, fails = [];
-    loras.forEach(function (l) { total[l] = [0, 0]; });
+    var byType = {}, total = {}, fails = [], ms = {};
+    loras.forEach(function (l) { total[l] = [0, 0]; ms[l] = [0, 0]; });
     (rows || []).forEach(function (r) {
       byType[r.t] = byType[r.t] || {};
       loras.forEach(function (l) {
         var x = r.per && r.per[l]; if (!x) return;
         var c = byType[r.t][l] = byType[r.t][l] || [0, 0];
         c[1]++; total[l][1]++;
+        if (typeof x.ms === 'number') { ms[l][0] += x.ms; ms[l][1]++; }
         if (x.pass) { c[0]++; total[l][0]++; } else fails.push({ id: r.id, q: r.q, lora: l, why: x.why || '', text: x.text || '' });
       });
     });
-    return { byType: byType, total: total, fails: fails };
+    return { byType: byType, total: total, fails: fails, ms: ms };
   }
   function compareText(res) {
     var out = [];
@@ -116,9 +117,11 @@
       out.push(['종류'].concat(loras).join(' | '));
       Object.keys(CMP_TYPES).forEach(function (t) {
         if (!sm.byType[t]) return;
-        out.push([CMP_TYPES[t]].concat(loras.map(function (l) { var c = sm.byType[t][l] || [0, 0]; return c[0] + '/' + c[1]; })).join(' | '));
+        out.push([CMP_TYPES[t]].concat(loras.map(function (l) { var c = sm.byType[t][l] || [0, 0]; return c[1] ? c[0] + '/' + c[1] : '-'; })).join(' | '));
       });
-      out.push(['합계'].concat(loras.map(function (l) { var c = sm.total[l]; return c[0] + '/' + c[1] + ' (' + (c[1] ? Math.round(c[0] / c[1] * 100) : 0) + '%)'; })).join(' | '));
+      out.push(['합계'].concat(loras.map(function (l) { var c = sm.total[l]; return c[1] ? c[0] + '/' + c[1] + ' (' + Math.round(c[0] / c[1] * 100) + '%)' : '-'; })).join(' | '));
+      if (loras.some(function (l) { return sm.ms[l] && sm.ms[l][1]; })) out.push(['평균 응답(초)'].concat(loras.map(function (l) { var t = sm.ms[l]; return t && t[1] ? (t[0] / t[1] / 1000).toFixed(1) : '-'; })).join(' | '));
+      if (mode === 'panel') (m.rows || []).forEach(function (r) { if (['A1', 'B1', 'C1', 'E1'].indexOf(r.id) < 0) return; loras.forEach(function (l) { var x = r.per && r.per[l]; if (x) out.push('[답 ' + l + ' ' + r.id + '] ' + String(x.text || '').replace(/\s+/g, ' ').slice(0, 160)); }); });
       sm.fails.forEach(function (f) { out.push('[실패 ' + f.lora + ' ' + f.id + '] ' + f.q + ' | ' + f.why + ' | 답: ' + String(f.text).replace(/\s+/g, ' ').slice(0, 220)); });
       out.push('');
     });
@@ -208,9 +211,9 @@
       // 모델 비교: LoRA 이름 두세 개를 적고 누르면 질문 25개 x 글틀 2가지를 물어 표로 보여 준다(Workers AI 무료 한도에서 100여 번).
       var cmpBusy = false, cmpOut = null;
       function drawCompare() {
-        body.appendChild(el('h5', null, '모델 비교 (taloric LoRA)'));
-        body.appendChild(el('p', 'adm-at', '같은 질문 25개를 LoRA 이름마다 물어 자동으로 채점해요. 이름에 base 를 넣으면 LoRA 없이 베이스 모델만 물어요. 사용자 질문이나 기억은 쓰지 않아요. 1~2분 걸려요.'));
-        var inp = el('input'); inp.type = 'text'; inp.value = store(PREF + '.cmp') || 'taloric-v1, taloric-v2'; inp.setAttribute('aria-label', 'LoRA 이름(쉼표로 구분)');
+        body.appendChild(el('h5', null, '모델 비교'));
+        body.appendChild(el('p', 'adm-at', '같은 질문 25개를 LoRA 이름마다 물어 자동으로 채점해요. 이름에 base 를 넣으면 LoRA 없이 베이스 모델만 묻고, granite · gemma · glm 은 그 모델 자체를 AI 회의 글틀로만 물어요. 사용자 질문이나 기억은 쓰지 않아요. 1~2분 걸려요.'));
+        var inp = el('input'); inp.type = 'text'; inp.value = store(PREF + '.cmp2') || 'granite, gemma, glm'; inp.setAttribute('aria-label', 'LoRA 이름(쉼표로 구분)');
         var go = el('button', 'btn', cmpBusy ? '비교하는 중…' : '비교 실행'); go.type = 'button'; go.disabled = cmpBusy;
         var pre = el('pre', 'adm-pre', cmpOut || '');
         var dg = el('button', 'btn', '라마 진단'); dg.type = 'button'; dg.disabled = cmpBusy;
@@ -224,7 +227,7 @@
         };
         go.onclick = function () {
           var loras = (inp.value || '').split(/[\s,]+/).filter(Boolean).slice(0, 3); if (!loras.length) return;
-          store(PREF + '.cmp', loras.join(', ')); cmpBusy = true; cmpOut = '';
+          store(PREF + '.cmp2', loras.join(', ')); cmpBusy = true; cmpOut = '';
           var res = {}, steps = [];
           ['train', 'panel'].forEach(function (mode) { [0, 10, 20].forEach(function (from) { steps.push([mode, from]); }); });
           var i = 0;

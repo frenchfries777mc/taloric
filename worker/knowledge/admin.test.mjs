@@ -123,6 +123,14 @@ r = await call('/search', { e: env }); ok(r.s === 405, '검색 경로는 그대�
   ok(r.s === 200 && r.j.rows.length === 5 && r.j.rows[0].per['taloric-v9'].err === 'limit' && r.j.rows[0].per['taloric-v9'].pass === false && r.j.rows[0].per['taloric-v9'].why.includes('3040') && r.j.rows[0].per['taloric-v9'].why.length < 170, '한 LoRA 가 실패해도 나머지는 돌고, 관리자에게는 오류 문구가 짧게 보인다');
   calls = []; r = await call('/admin/lora-compare', { tok: T, e: { ...aiEnv, TALORIC_LORA: 'taloric-v2' }, method: 'POST', body: { from: 24 } });
   ok(r.j.loras.join() === 'taloric-v2' && r.j.rows.length === 1, 'LoRA 를 안 주면 TALORIC_LORA');
+  // 모델 별명(granite): LoRA 없이 그 모델 자체, AI 회의 글틀로만, 모델이 안 쓴 출처 줄은 채점하지 않는다
+  const gEnv = { ...env, AI: { async run(m, inp) { calls.push({ m, inp }); return m.includes('granite') ? { choices: [{ message: { content: '6시간 뒤에 수확해요.' } }] } : { response: '6시간 뒤에 수확해요.' }; } } };
+  calls = []; r = await call('/admin/lora-compare', { tok: T, e: gEnv, method: 'POST', body: { loras: ['granite', 'taloric-v2', 'constructor'], mode: 'train', from: 0, to: 1 } });
+  ok(r.s === 200 && calls.length === 2 && calls.every((c) => c.m === '@cf/meta/llama-3.2-11b-vision-instruct') && !('granite' in r.j.rows[0].per), '모델 별명은 학습 글틀에서는 안 돌고 AI 도 안 부른다');
+  calls = []; r = await call('/admin/lora-compare', { tok: T, e: gEnv, method: 'POST', body: { loras: ['granite', 'taloric-v2'], mode: 'panel', from: 0, to: 1 } });
+  const gc = calls.find((c) => c.m.includes('granite')), gp = r.j.rows[0].per;
+  ok(calls.length === 2 && gc.m === '@cf/ibm-granite/granite-4.0-h-micro' && !('lora' in gc.inp) && gc.inp.messages[1].content.includes('<sources>'), '별명은 그 모델에 LoRA 없이 AI 회의 글틀로 보낸다');
+  ok(gp.granite.pass === true && typeof gp.granite.ms === 'number' && gp['taloric-v2'].pass === false && gp['taloric-v2'].why.includes('출처'), '별명은 출처 줄 없이도 핵심 값이 있으면 통과, LoRA 는 그대로 출처 줄을 요구');
   // base = LoRA 없이, 진단 경로
   ok(!('lora' in compareInput(A, 'base', 'train')) && !('lora' in compareInput(A, 'base', 'panel')) && compareInput(A, 'taloric-v1', 'train').lora === 'taloric-v1', "'base' 는 lora 를 보내지 않는다");
   const pEnv = { ...env, AI: { async run(m, inp) { calls.push({ m, inp }); if (inp.lora) throw new Error('3043: Internal Server Error'); return { response: '안녕하세요' }; } } };
