@@ -131,6 +131,18 @@ jobs:
           node test/youtube.test.js
           node worker/knowledge/discordconn.test.mjs
           node test/discord.test.js
+          node worker/knowledge/spotifyconn.test.mjs
+          node test/spotify.test.js
+          node worker/knowledge/twitchconn.test.mjs
+          node test/twitch.test.js
+          node worker/knowledge/redditconn.test.mjs
+          node test/reddit.test.js
+          node worker/knowledge/msconn.test.mjs
+          node test/microsoft.test.js
+          node worker/knowledge/slackconn.test.mjs
+          node test/slack.test.js
+          node worker/knowledge/todoistconn.test.mjs
+          node test/todoist.test.js
           node worker/knowledge/weatherconn.test.mjs
           node test/weather.test.js
           node test/translate.test.js

@@ -1,7 +1,7 @@
 // 서비스 연결을 「로그인 → 허용」으로 한다(/connections/oauthstart, oauthfinish, oauthapp, 그리고 서비스가 브라우저를 돌려보내는 GET /connections/callback).
 // 토큰을 얻는 방법만 바꾼다: 얻은 토큰은 기존 틀(connections.js saveConnection → taloric_connections, loadToken)에 그대로 암호문으로 저장되고, 서비스별 파일(notionconn.js …)은 그대로다.
 // 서비스 정의(SERVICES): 로그인 주소, 토큰 받는 주소, 그리고 받은 응답에서 「저장할 토큰」을 뽑는 함수 pick. 새 서비스는 여기 한 줄을 더하면 된다.
-//   notion·dropbox·discord·google = 코드 방식(Taloric 앱의 클라이언트 ID/시크릿 필요), steam = OpenID(앱 등록도 비밀값도 필요 없다).
+//   notion·dropbox·discord·google·spotify·twitch·reddit·microsoft·slack·todoist = 코드 방식(Taloric 앱의 클라이언트 ID/시크릿 필요), steam = OpenID(앱 등록도 비밀값도 필요 없다).
 // 안전: ① state 는 서명되고 15분 뒤 못 쓴다(만든 사람 번호 포함). ② 브라우저가 만든 비밀 값(st)의 해시가 state 에 들어 있어서, 남이 만든 로그인 주소로 내 계정에 연결되는 일을 막는다(GitHub 와 같은 방식).
 //   ③ 받은 토큰은 바로 암호문으로 만들어 돌려보내는 주소 끝(#)에만 실리고, 끝내는 길(oauthfinish)이 로그인한 본인과 st 를 확인한 뒤에야 저장한다. ④ 지우기·고치기 기능은 없다(연결 해제는 기존 remove).
 //   ⑤ 앱 정보(클라이언트 ID/시크릿)는 관리자만 넣을 수 있고 암호문으로 DB(taloric_oauth_apps)에 둔다. Worker 변수 OAUTH_<서비스>_ID, OAUTH_<서비스>_SECRET 가 있으면 그 값이 먼저다.
@@ -13,6 +13,9 @@ const DEFAULT_NEXT = 'https://taloric.frenchfries777.com/connect.html';
 const TIMEOUT = 15000;
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// 리프레시 토큰으로 이어 쓰는 서비스가 저장하는 모양: 앱ID:앱시크릿:리프레시토큰
+const refreshPick = (j, app) => (typeof j.refresh_token === 'string' && j.refresh_token ? app.id + ':' + app.secret + ':' + j.refresh_token : '');
 
 export const SERVICES = {
   notion: {
@@ -39,6 +42,32 @@ export const SERVICES = {
     extra: { access_type: 'offline', prompt: 'consent', scope: ['drive.file', 'documents', 'spreadsheets', 'calendar.events', 'presentations.readonly'].map((x) => 'https://www.googleapis.com/auth/' + x).join(' ') },
     token: 'https://oauth2.googleapis.com/token', auth: 'body', body: 'form',
     pick: (j, app) => (typeof j.refresh_token === 'string' && j.refresh_token ? app.id + ':' + app.secret + ':' + j.refresh_token : '')
+  },
+  spotify: {   // 리프레시 토큰을 「앱ID:앱시크릿:리프레시토큰」 모양으로 저장한다(oaref.js 가 읽는 모양). Spotify 개발 모드 앱은 사용자 관리에 넣은 25명만 쓸 수 있다
+    kind: 'code', authorize: 'https://accounts.spotify.com/authorize', extra: { scope: 'user-read-currently-playing user-read-playback-state user-read-recently-played' },
+    token: 'https://accounts.spotify.com/api/token', auth: 'basic', body: 'form', pick: refreshPick
+  },
+  twitch: {
+    kind: 'code', authorize: 'https://id.twitch.tv/oauth2/authorize', extra: { scope: 'user:read:follows' },
+    token: 'https://id.twitch.tv/oauth2/token', auth: 'body', body: 'form', pick: refreshPick
+  },
+  reddit: {   // duration=permanent 라야 리프레시 토큰이 온다. 토큰 주소는 앱ID:시크릿 Basic 이고 설명이 있는 User-Agent 를 요구한다
+    kind: 'code', authorize: 'https://www.reddit.com/api/v1/authorize', extra: { duration: 'permanent', scope: 'identity mysubreddits read' },
+    token: 'https://www.reddit.com/api/v1/access_token', auth: 'basic', body: 'form', headers: { 'user-agent': 'web:taloric-knowledge:v1 (by /u/taloric-app)' }, pick: refreshPick
+  },
+  microsoft: {   // 개인 계정과 회사·학교 계정 모두(common). offline_access 가 있어야 리프레시 토큰이 온다
+    kind: 'code', authorize: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', extra: { scope: 'offline_access User.Read Calendars.Read Files.Read' },
+    token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token', auth: 'body', body: 'form', pick: refreshPick
+  },
+  slack: {   // 사용자 토큰(user_scope). 응답의 authed_user.access_token 을 저장한다
+    kind: 'code', authorize: 'https://slack.com/oauth/v2/authorize', extra: { user_scope: 'channels:read,groups:read,channels:history,groups:history,users:read' },
+    token: 'https://slack.com/api/oauth.v2.access', auth: 'body', body: 'form',
+    pick: (j) => (j && j.authed_user && typeof j.authed_user.access_token === 'string' ? j.authed_user.access_token : '')
+  },
+  todoist: {   // 만료 없는 토큰. 토큰 요청에는 grant_type 을 보내지 않는다
+    kind: 'code', authorize: 'https://todoist.com/oauth/authorize', extra: { scope: 'data:read_write' },
+    token: 'https://todoist.com/oauth/access_token', auth: 'body', body: 'form', noGrant: true,
+    pick: (j) => (typeof j.access_token === 'string' ? j.access_token : '')
   },
   steam: { kind: 'openid', login: 'https://steamcommunity.com/openid/login' }
 };
@@ -93,13 +122,14 @@ async function post(url, init) {
 }
 async function exchangeOnce(def, app, code, cb) {
   const fields = { grant_type: 'authorization_code', code, redirect_uri: cb };
+  if (def.noGrant) delete fields.grant_type;
   const headers = { accept: 'application/json', ...(def.headers || {}) };
   if (def.auth === 'basic') headers.authorization = 'Basic ' + btoa(app.id + ':' + app.secret); else { fields.client_id = app.id; fields.client_secret = app.secret; }
   let body;
   if (def.body === 'json') { headers['content-type'] = 'application/json'; body = JSON.stringify(fields); } else { headers['content-type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(fields).toString(); }
   const r = await post(def.token, { method: 'POST', headers, body });
   let j = null; try { j = JSON.parse(r.t); } catch (e) { j = null; }
-  if (r.s === 200 && j && typeof j === 'object') return { j };
+  if (r.s === 200 && j && typeof j === 'object' && j.ok !== false) return { j };   // Slack 은 실패도 200 + ok:false 로 준다
   const why = j && typeof j === 'object' && typeof j.error === 'string' ? j.error : r.s === 0 ? 'net_' + (r.n || 'x') : 'http' + r.s;
   return { why };   // 이유는 돌려보내는 주소 끝에 짧게 붙어 화면에 나온다(비밀은 없다: 서비스가 준 오류 이름이나 상태 번호뿐)
 }
