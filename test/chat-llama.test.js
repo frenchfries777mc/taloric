@@ -80,6 +80,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     r.follow = await run('ok', null, { messages: TURNS });
     r.fresh = await run('ok', null, { messages: [TURNS[0], TURNS[1], { role: 'user', text: '주차장은 어디예요?' }] });
     r.first = await run('ok');
+    // 입력창 모델 고르기: 기본 Metis(몸에 model 없음), Fledge 를 고르면 model:'fledge' 와 저장, 다시 Metis 로
+    const MP = window.TaloricModelPick, pick = (id) => { document.querySelector('[data-model="' + id + '"]').click(); };
+    r.pickDefault = { get: MP.get(), name: MP.name(), saved: localStorage.getItem('taloric.chatModel'), title: document.getElementById('modelBtn').title, opts: [...document.querySelectorAll('#modelPanel [data-model]')].map((b) => b.textContent) };
+    document.getElementById('modelBtn').click(); r.pickOpen = !document.getElementById('modelPanel').hidden;
+    pick('fledge'); r.pickClosed = document.getElementById('modelPanel').hidden;
+    r.pickFledge = await run('ok'); r.pickSaved = localStorage.getItem('taloric.chatModel'); r.pickTitle = document.getElementById('modelBtn').title;
+    pick('metis'); r.pickMetis = await run('ok');
     r.hist = await run('limit', null, { messages: [TURNS[0], TURNS[1], { role: 'user', text: '그거 학생은요?' }] });   // 라마가 실패하면 Haiku 가 같은 앞 대화를 받는다
     TaloricAgent._llamaReset();
     const longBot = '가'.repeat(5000), many = [];
@@ -118,6 +125,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.fresh.sbody.q === '주차장은 어디예요?' && o.first.sbody.q === '입장권 얼마예요?', '새 질문의 검색은 그대로');
   ok(o.follow.body.q === '그거 학생은요?' && JSON.stringify(o.follow.body.prev) === JSON.stringify([{ role: 'user', text: '입장권 얼마예요?' }, { role: 'assistant', text: '입장권은 4,000원이에요.' }]), '라마 길에 앞 두 턴을 같이 보낸다: ' + JSON.stringify(o.follow.body));
   ok(!('prev' in o.first.body), '첫 질문에는 prev 가 없다');
+  ok(o.pickDefault.get === 'metis' && o.pickDefault.name === 'Taloric Metis 1.0' && o.pickDefault.saved === null && o.pickDefault.title === 'Taloric Metis 1.0' && o.pickDefault.opts.join() === 'Taloric Metis 1.0,Taloric Fledge 1.0' && !('model' in o.first.body), '기본은 Metis, 몸에 model 없음: ' + JSON.stringify(o.pickDefault));
+  ok(o.pickOpen && o.pickClosed && o.pickFledge.body.model === 'fledge' && o.pickSaved === 'fledge' && o.pickTitle === 'Taloric Fledge 1.0', 'Fledge 를 고르면 model:fledge 를 보내고 저장: ' + JSON.stringify(o.pickFledge.body));
+  ok(!('model' in o.pickMetis.body), 'Metis 로 되돌리면 model 없음');
   const hm = JSON.parse(o.hist.hbody).messages;
   ok(o.hist.calls.join() === 'search,answer,haiku' && hm.length === 3 && hm[0].content.indexOf('입장권 얼마예요?') >= 0 && hm[1].content === '입장권은 4,000원이에요.', 'Haiku 에도 앞 대화가 간다: ' + JSON.stringify(hm.map((m) => m.role)));
   ok(o.trim.length === 9 && o.trim[1] < 1700 && o.trim[3] < 1700 && o.trim[5] > 4000 && o.trim[7] > 4000, '오래된 긴 답은 줄이고 최근 답은 그대로: ' + o.trim);
