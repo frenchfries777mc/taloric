@@ -154,13 +154,15 @@ def find_resume():
     if MODE != "full":
         return None
     import glob
-    cands = [get_last_checkpoint(CKPT)] if os.path.isdir(CKPT) else []
+    cands = [get_last_checkpoint(CKPT)] if os.path.isdir(CKPT) else []   # 체크포인트가 아직 없으면 None 이 들어온다
     cands += glob.glob("/kaggle/input/**/checkpoint-*", recursive=True)
     best, best_step = None, -1
     for c in cands:
+        if not c:
+            continue
         try:
             step = int(os.path.basename(c).rsplit("-", 1)[1])
-        except (ValueError, IndexError, AttributeError):
+        except (ValueError, IndexError, TypeError, AttributeError):
             continue
         if c and os.path.isfile(os.path.join(c, "trainer_state.json")) and step > best_step:
             best, best_step = c, step
