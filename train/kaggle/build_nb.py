@@ -89,12 +89,20 @@ md("""
 `full`은 처음 몇 스텝 뒤부터 "스텝당 몇 초 / 남은 예상 몇 시간"을 계속 알려 준다. 시간 한도 안에 못 끝날 것 같으면 그 줄에 경고가 붙는다. 메모리 부족(OOM)이 나면 `MAX_LEN`을 1536으로 줄인다. loss가 `nan`이면 알려 달라.
 """)
 code("""
-import subprocess, sys
+import os, subprocess, sys
 cmd = ["python", "train.py"] if N_GPU == 1 else ["accelerate", "launch", "--multi_gpu", "--num_processes", str(N_GPU), "--mixed_precision", "fp16", "train.py"]
 p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+lines = []
 for line in p.stdout:
     print(line, end="")
-print("종료 코드", p.wait())
+    lines.append(line)
+code = p.wait()
+print("종료 코드", code)
+ok = code == 0 and (MODE == "bench" or os.path.exists("/kaggle/working/taloric/adapter/adapter_config.json"))
+if not ok:      # 학습이 실패했으면 여기서 멈춘다. 아래 평가·포장은 돌리지 않는다
+    first = next((i for i, l in enumerate(lines) if l.startswith("Traceback")), max(0, len(lines) - 40))
+    raise RuntimeError("학습이 실패했어요(종료 코드 %s). 아래 오류를 알려 주세요.\\n--- 처음 나온 오류 ---\\n%s--- 마지막 20줄 ---\\n%s"
+                       % (code, "".join(lines[first:first + 40]), "".join(lines[-20:])))
 """)
 md("## 평가 (MODE가 smoke나 full일 때)\n평가용 글에서 뽑은 질문에 답하게 해서 자동 채점한다. 답이 있는 질문, 모르는 질문, 숨은 명령 따라 하기를 본다. 학습이 덜 끝났으면(시간 한도) 건너뛴다.")
 code(script("eval.py"))
@@ -102,6 +110,8 @@ code("""
 import os
 if os.path.exists("/kaggle/working/taloric/PARTIAL"):
     print("학습이 아직 안 끝나서 평가는 건너뛰어요(%s스텝). 위 '이어 하기' 순서대로 새 세션에서 이어 하세요." % open("/kaggle/working/taloric/PARTIAL").read())
+elif not os.path.exists("/kaggle/working/taloric/adapter/adapter_config.json"):
+    print("어댑터가 없어서 평가는 건너뛰어요.")
 else:
     get_ipython().system("python eval.py")
 """)
@@ -111,6 +121,8 @@ code("""
 import os
 if os.path.exists("/kaggle/working/taloric/PARTIAL"):
     print("학습이 아직 안 끝나서 포장은 건너뛰어요. 이어서 학습을 끝낸 세션에서 포장돼요.")
+elif not os.path.exists("/kaggle/working/taloric/adapter/adapter_config.json"):
+    print("어댑터가 없어서 포장은 건너뛰어요.")
 else:
     get_ipython().system("python package.py")
 """)
