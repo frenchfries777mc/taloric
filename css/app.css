@@ -206,7 +206,7 @@ button { font: inherit; color: inherit; }
   .pill { flex-wrap: wrap; align-items: center; padding: 6px 8px 6px 16px; border-radius: 24px; }
   .pill textarea { order: 0; flex: 1 0 100%; padding: 8px 0 4px; }
   .pill .icon-btn { order: 1; }
-  .pill .icon-btn.plus { margin-left: -8px; }
+  .pill .icon-btn.model { margin-left: -8px; }
   .pill .send { order: 2; margin-left: auto; }
   /* 폰 윗줄: 막대를 깔아 버튼이 대화 글 위에 겹치지 않게 */
   .main::before { content: ""; position: absolute; z-index: 4; inset: 0 0 auto 0; height: 58px; background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -226,11 +226,12 @@ button { font: inherit; color: inherit; }
 .folder-chip { max-width: 100%; padding: 4px 12px; background: none; border: 1px solid var(--green); border-radius: 14px; color: var(--lime); font-size: .8125rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folder-chip:hover { background: rgba(34, 177, 76, .14); }
 .folder-panel { position: absolute; z-index: 6; left: 50%; bottom: calc(100% - 12px); width: min(520px, calc(100% - 24px)); transform: translateX(-50%); max-height: 60vh; overflow-y: auto; padding: 12px 14px; background: var(--surface); border: 2px solid var(--green); border-radius: 14px; }
-.model-panel { width: min(280px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 6px; }
+.model-panel { left: 0; right: auto; transform: none; width: max-content; min-width: 220px; max-width: calc(100% - 24px); padding: 6px; display: flex; flex-direction: column; gap: 2px; overflow: visible; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .model-panel[hidden] { display: none; }
-.mp-opt { display: flex; align-items: center; min-height: 40px; padding: 0 16px; background: none; border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; }
-.mp-opt:hover { border-color: var(--green); }
-.mp-opt.on { border-color: var(--green); background: rgba(34, 177, 76, .14); }
+.mp-opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 0 10px; background: none; border: 1px solid transparent; border-radius: 10px; color: var(--text); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; white-space: nowrap; }
+.mp-opt:hover, .mp-opt:focus-visible { border-color: var(--green); background: var(--hover); outline: 0; }
+.mp-opt.on::after { content: "✓"; color: var(--lime); font-weight: 600; }
+.pill .icon-btn.model[aria-expanded="true"] { color: var(--lime); background: var(--hover); }
 .fp-head { display: flex; align-items: center; gap: 8px; }
 .fp-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-x { width: 30px; height: 30px; background: none; border: 0; color: var(--muted); font-size: 1.25rem; cursor: pointer; border-radius: 8px; }
