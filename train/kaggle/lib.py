@@ -16,15 +16,34 @@ DATA_BASE = "https://raw.githubusercontent.com/frenchfries777mc/taloric/main/tra
 DATA_SETS = {"round2": "round2/full", "round2_new": "round2/new_only"}   # 2차 자료 전부(12,000줄) / 새 종류만(3,500줄)
 
 
+def _complete_jsonl(path):
+    """파일 끝이 줄바꿈이고 마지막 줄이 온전한 JSON 인지 본다. 받다 만 파일을 걸러내는 용도."""
+    try:
+        size = os.path.getsize(path)
+        if size == 0:
+            return False
+        with open(path, "rb") as f:
+            f.seek(max(0, size - (1 << 16)))
+            tail = f.read()
+        if not tail.endswith(b"\n"):
+            return False
+        json.loads(tail.rstrip(b"\n").rsplit(b"\n", 1)[-1])
+        return True
+    except Exception:
+        return False
+
+
 def fetch_data(name, which):
-    """Taloric 저장소에서 자료(.gz)를 받아 풀어 둔다. 한 번 받으면 같은 세션에서는 다시 받지 않는다."""
+    """Taloric 저장소에서 자료(.gz)를 받아 풀어 둔다. 한 번 받으면 같은 세션에서는 다시 받지 않는다.
+    GPU 가 여러 장이면 프로세스마다 이 함수를 동시에 부르므로, 임시 이름으로 받아 다 받은 뒤 한 번에 바꿔 놓는다
+    (바꾸기 전에는 dst 가 없거나 온전한 파일이라서, 다른 프로세스가 받다 만 파일을 읽는 일이 없다)."""
     import gzip
     import urllib.request
     if which not in DATA_SETS:
         raise ValueError("DATA 는 %s 중 하나여야 해요: %r" % (sorted(DATA_SETS), which))
     base = "/kaggle/working" if os.path.isdir("/kaggle/working") else "."
     dst = os.path.join(base, "data", which, name)
-    if os.path.exists(dst) and os.path.getsize(dst) > 0:
+    if _complete_jsonl(dst):
         return dst
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     url = DATA_BASE + DATA_SETS[which] + "/" + name + ".gz"
@@ -35,8 +54,15 @@ def fetch_data(name, which):
         raise RuntimeError("자료를 받지 못했어요(%s): %r\n→ 노트북 Settings 에서 Internet 이 On 인지 확인해 주세요." % (url, e))
     first = raw.split(b"\n", 1)[0]
     json.loads(first)                                   # 첫 줄이 JSON 이 아니면 여기서 멈춘다
-    with open(dst, "wb") as f:
-        f.write(raw)
+    json.loads(raw.rstrip(b"\n").rsplit(b"\n", 1)[-1])   # 마지막 줄도 JSON 이어야 한다(중간에 잘린 파일 방지)
+    tmp = "%s.%d.part" % (dst, os.getpid())
+    try:
+        with open(tmp, "wb") as f:
+            f.write(raw)
+        os.replace(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     print("자료 받음: %s (%d줄, %.1fMB)" % (name, raw.count(b"\n"), len(raw) / 1e6))
     return dst
 
@@ -62,8 +88,16 @@ def find_file(name, hint="", data=""):
 
 
 def read_jsonl(path):
+    rows = []
     with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError as e:
+                raise RuntimeError("%s 의 %d번째 줄이 깨져 있어요(받다 만 파일일 수 있어요): %s\n→ data 폴더를 지우고 다시 돌려 주세요." % (path, n, e))
+    return rows
 
 
 def render_prompt(tok, msgs):
