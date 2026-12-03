@@ -27,7 +27,7 @@
     function flow(q, c, item, signal) {
       return Ops.ai(prompt(def, q), signal).then(function (t) {
         var o = Ops.jsonOf(t); if (!o || !Object.prototype.hasOwnProperty.call(def.kinds, o.intent)) return null;
-        if (def.account && !item) return { lead: def.name + '를 연결해 주세요.', action: 'connect:' + id };
+        if (def.account && !item) return { lead: Ops.eul(def.name) + ' 연결해 주세요.', action: 'connect:' + id };
         var q2 = String(o.q == null ? '' : o.q).slice(0, 60);
         if (id === 'pokemon' && !q2.trim()) return { lead: '어떤 포켓몬인지 말해 주세요.' };
         return Ops.post(id + 'read', { kind: o.intent, q: q2 }, signal).then(function (r) {

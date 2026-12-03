@@ -20,7 +20,7 @@
     function flow(q, c, item, signal) {
       return Ops.ai(prompt(q, site.name), signal).then(function (t) {
         var o = Ops.jsonOf(t); if (!o || (o.intent !== 'stats' && o.intent !== 'games')) return null;
-        if (!item) return { lead: site.name + '를 연결해 주세요.', action: 'connect:' + id };
+        if (!item) return { lead: Ops.eul(site.name) + ' 연결해 주세요.', action: 'connect:' + id };
         return Ops.post(site.route, { kind: o.intent }, signal).then(function (r) {
           var j = r.j || {};
           if (r.s === 429) return { lead: Ops.LINE.limit };
