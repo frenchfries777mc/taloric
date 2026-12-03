@@ -939,7 +939,7 @@ export function chatPrompt(q, results, prev) {
   const docs = chatDocs(results);
   return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs, prev: chatPrev(prev) }), n: docs.length, docs };
 }
-// ---- Fledge(가벼운 층, Granite 4.0 H Micro): 라마(Metis)가 실패하면 Haiku 보다 먼저 이 모델이 같은 자료와 같은 지시문으로 답한다. 한도 오류(무료 뉴런 소진)는 같은 한도라서 건너뛴다. 화면 스위치도 새 단추도 없다.
+// ---- Fledge(가벼운 층, Granite 4.0 H Micro): 사용자가 입력창의 모델 고르기에서 Fledge 를 골랐을 때만 같은 자료와 같은 지시문으로 답한다. 안 고르면 부르지 않는다.
 export const FLEDGE_NAME = 'Taloric Fledge 1.0', FLEDGE_MODEL = '@cf/ibm-granite/granite-4.0-h-micro';
 const FLEDGE_RULES = [
   '- 숫자와 이름은 [자료]에 적힌 그대로만 써. [자료]에 없는 숫자는 절대 만들거나 계산해서 쓰지 마.',
@@ -1010,22 +1010,19 @@ async function chatApi(req, env) {
   const built = chatPrompt(q, b.results, b.prev);
   let out, used = lora;
   const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
-  // 라마가 끝내 못 답하면 Haiku 로 넘기기 전에 Fledge(가벼운 층)가 같은 자료로 한 번 답한다. 무료 한도 오류는 Fledge 도 같은 한도라서 건너뛴다.
-  const fail = async (code) => {
-    if (code !== 'limit') {
-      try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
-      catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); }
-    }
-    return reply(req, { error: code }, 502);
-  };
+  // 사용자가 Fledge 를 골랐으면 먼저 Fledge 가 답한다. 그 답이 비었거나 숫자가 자료에 없거나 오류면(한도 오류 포함) 아래 Metis(라마) 길로 그대로 이어진다. Fledge 를 안 골랐으면 Fledge 는 부르지 않는다.
+  if (b.model === 'fledge') {
+    try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
+    catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); }
+  }
   try { out = await runLlama(env, CHAT_BASE, input(lora), 25000); }
   catch (e) {
     console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 }));
     // LoRA 어댑터만 오류(3043 같은 내부 오류)일 때는 LoRA 없이 베이스 라마로 한 번 더 시도한다. 한도·시간초과·폐기 오류는 베이스도 같아서 바로 돌려 보낸다. 로그에는 lora 가 'base' 로 남는다.
-    if (lora === 'base' || errCode(e) !== 'fail') return fail(errCode(e));
+    if (lora === 'base' || errCode(e) !== 'fail') return reply(req, { error: errCode(e) }, 502);
     used = 'base';
     try { out = await runLlama(env, CHAT_BASE, input('base'), 25000); }
-    catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return fail(errCode(e2)); }
+    catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e2) }, 502); }
   }
   return new Response(chatStream(out, used, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
