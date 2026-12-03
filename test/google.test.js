@@ -26,13 +26,22 @@ ok(Ops.classify('지메일 메일 요약해 줘').svc === 'google', 'ops 에 서
   const items = [{ id: 'A'.repeat(25), name: '오사카 일정표', modified: '2026-11-22T00:00:00Z', link: '' }];
   const okRead = (b) => ({ s: 200, j: { id: b.id, name: '오사카 일정표', text: '1일차 도톤보리', cut: false } });
   let r = await run({ svc: 'drive', op: 'summarize', q: '오사카 일정표', name: '' }, items, okRead);
-  ok(r.calls.some((c) => c[1].op === 'read') && r.res.card && r.res.card.type === 'gtext' && /요약/.test(r.res.lead), 'name 이 비어도 summarize 는 읽고 요약한다');
+  ok(r.calls.some((c) => c[1].op === 'read') && !r.res.card && /요약/.test(r.res.lead) && /요약 결과/.test(r.res.lead), 'name 이 비어도 summarize 는 읽고 요약한다, 요약 글은 답 글에 들어 있다(카드는 다시 열면 사라진다)');
   r = await run({ svc: 'drive', op: 'search', q: '오사카 일정표' }, items, okRead);
-  ok(!r.calls.some((c) => c[1].op === 'read') && r.res.card.type === 'glist', 'search 는 목록만');
+  ok(!r.calls.some((c) => c[1].op === 'read') && !r.res.card && /오사카 일정표/.test(r.res.lead) && /2026-11-22/.test(r.res.lead), 'search 는 목록만, 파일 이름은 답 글에 들어 있다');
   r = await run({ svc: 'drive', op: 'read', name: '오사카 일정표' }, [{ id: 'B'.repeat(25), name: '사진.png' }, items[0]], (b) => (b.id[0] === 'B' ? { s: 200, j: { error: 'type', name: '사진.png' } } : okRead(b)));
   ok(r.res.card && r.res.card.title === '오사카 일정표', '이름이 맞는 파일을 먼저 읽는다');
   r = await run({ svc: 'drive', op: 'summarize', q: '일정' }, [{ id: 'C'.repeat(25), name: '사진.png' }, { id: 'D'.repeat(25), name: '일정표' }], (b) => (b.id[0] === 'C' ? { s: 200, j: { error: 'type', name: '사진.png' } } : okRead(b)));
-  ok(r.res.card && r.res.card.type === 'gtext', '읽을 수 없는 형식이면 다음 후보로 넘어간다');
+  ok(/일정표/.test(r.res.lead) && /요약 결과/.test(r.res.lead), '읽을 수 없는 형식이면 다음 후보로 넘어간다');
+  // 일정: 개수만이 아니라 시간·제목·장소가 답 글에 들어 있다
+  {
+    const o0 = { ai: Ops.ai, post: Ops.post };
+    Ops.ai = async () => JSON.stringify({ svc: 'calendar', op: 'list' });
+    Ops.post = async () => ({ s: 200, j: { items: [{ title: '오사카 *출발*', start: '2026-12-05T15:00:00+09:00', end: '2026-12-05T16:30:00+09:00', where: '인천공항' }] } });
+    try { const res = await G.flow('내일 일정 알려줘', {}, {}, undefined); ok(!res.card && /일정 1개/.test(res.lead) && /12\/05 15:00~16:30 오사카 출발 · 인천공항/.test(res.lead), '일정 제목·시간·장소를 답 글에 쓴다'); } finally { Ops.ai = o0.ai; Ops.post = o0.post; }
+  }
+  // 이름 뒤 을/를
+  eq(['Steam', 'Slack', 'Notion', 'Kaggle', 'Google', 'DeepL', 'Chess.com', 'GitHub', 'Spotify', 'Supabase', 'Dropbox', '카카오', '네이버'].map(Ops.eul), ['Steam을', 'Slack을', 'Notion을', 'Kaggle을', 'Google을', 'DeepL을', 'Chess.com을', 'GitHub를', 'Spotify를', 'Supabase를', 'Dropbox를', '카카오를', '네이버를'], '을/를');
   // 권한에 없는 일은 안내하지 않고, 메일을 물으면 「권한을 더해 다시 연결」이 아니라 못 한다고 답한다
   G._setAb(null); let cl = G.capLine();
   ok(!/Gmail 메일 검색/.test(cl) && /새 글 파일/.test(cl) && /Calendar/.test(cl) && /못 해요/.test(cl), '연결 상태를 모를 때도 Gmail 읽기를 할 수 있다고 하지 않는다');
