@@ -391,7 +391,7 @@
         if (route === 'beaconcheck') {
           var bcode = String(last.text || ''); if (!BS.extractCode(bcode)) { bcode = ''; for (var bi = opts.messages.length - 2; bi >= 0 && !bcode; bi--) if (opts.messages[bi] && opts.messages[bi].role === 'bot' && BS.extractCode(opts.messages[bi].text)) bcode = String(opts.messages[bi].text); }
           bres = await BS.review(bcode, { ask: bsAsk });
-        } else bres = await BS.generate(String(last.text || ''), found.block, { ask: bsAsk });
+        } else bres = await BS.generate(String(last.text || ''), found.block, { ask: bsAsk, examples: function (q) { return BS.loadExamples().then(function (rows) { return BS.pickExamples(q, rows, 3); }); } });
       } catch (e) { if (ctx.cancelled || (e && e.code === 'stop')) throw agentError('stop'); bres = null; }
       if (ctx.cancelled) throw agentError('stop');
       if (bres && bres.text) {
