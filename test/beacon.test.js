@@ -112,5 +112,21 @@ const bad = (code) => B.check(code).bad;
   ok(/beacon/.test(R.prompt('x', ['beacon', 'beaconcheck'], '')) && R.pick('{"route":"beaconcheck"}', ['beacon', 'beaconcheck']) === 'beaconcheck');
   ok(R.note().indexOf('BeaconScript') > 0);
 
+  // 9. 비슷한 예제(data/beacon-examples.json): 모두 검사기를 통과하고, 부탁과 비슷한 것을 찾아 prompt 에 넣는다(참고만)
+  const EXR = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/beacon-examples.json'), 'utf8'));
+  ok(EXR.length > 400 && EXR.every((r) => r.length === 3 && !B.check(r[2]).bad.length), '예제는 모두 검사 통과');
+  const px = B.pickExamples('BeaconScript로 시간이 지나면 배고파지는 시스템 만들어줘', EXR, 3);
+  ok(px.length >= 1 && px.length <= 3 && px[0][1].indexOf('배고픔') >= 0, '배고픔 예제를 먼저');
+  eq(B.pickExamples('오늘 점심 뭐 먹지', EXR, 3).length, 0);
+  eq(B.pickExamples('x', [], 3).length, 0);
+  const gp = B.genPrompt('배고픔 모드', '서고 글'.repeat(3000), px);
+  ok(gp.indexOf('[비슷한 예제') > 0 && gp.indexOf('```bs') > 0 && gp.length < 30000 && gp.indexOf('[서고에서 찾은 자료]') > gp.indexOf('[비슷한 예제'), '예제가 서고 자료보다 앞');
+  ok(B.genPrompt('x', '', []).indexOf('[비슷한 예제') < 0);
+  let seenP = '', ge = await B.generate('시간이 지나면 배고파지는 시스템', '', { examples: async () => px, ask: async (p) => { seenP = seenP || p; return '소개\n```bs\nmod "G"\non join:\n    say "a"\n```'; } });
+  ok(ge && seenP.indexOf('[비슷한 예제') > 0, '만들 때 예제가 prompt 에 들어감');
+  let ge2 = await B.generate('x', '', { examples: async () => { throw new Error('net'); }, ask: async () => '소개\n```bs\nmod "G"\non join:\n    say "a"\n```' });
+  ok(ge2 && ge2.v.final.indexOf('say') > 0, '예제를 못 받아도 만든다');
+  eq((await B.loadExamples(async () => { throw new Error('off'); })).length, 0);
+
   console.log('beacon: ' + n + '개 통과');
 })().catch((e) => { console.error(e); process.exit(1); });
