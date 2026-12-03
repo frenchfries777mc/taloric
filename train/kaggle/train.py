@@ -88,7 +88,7 @@ bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_
                          bnb_4bit_compute_dtype=torch.float16,
                          llm_int8_skip_modules=["vision_model", "multi_modal_projector"])
 model = MllamaForConditionalGeneration.from_pretrained(
-    cfg["model"], quantization_config=bnb, torch_dtype=torch.float16, device_map={"": RANK})
+    cfg["model"], quantization_config=bnb, torch_dtype=torch.float16, device_map={"": "cuda:%d" % RANK})
 model.config.use_cache = False
 model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 model.enable_input_require_grads()
