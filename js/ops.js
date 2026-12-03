@@ -54,6 +54,15 @@
     try { var o = JSON.parse(t.slice(i, j + 1)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; }
   }
   var LINE = { login: '먼저 로그인해 주세요.', net: '인터넷 연결이 끊겼어요. 다시 해 주세요.', denied: '토큰 권한이 모자라요. 연결 페이지에서 토큰을 다시 만들어 연결해 주세요.', limit: '오늘 한도를 다 썼어요. 내일 다시 해 주세요.', upstream: '서비스가 잠깐 응답하지 않아요. 잠시 뒤에 다시 해 주세요.', fail: '하지 못했어요. 다시 해 주세요.' };
+  // 이름 뒤 「을/를」: 한글은 받침으로, 영어 이름은 우리말로 읽을 때 끝소리로 정한다(Steam→스팀 을, Slack→슬랙 을, GitHub→깃허브 를). 예외만 적는다
+  var EUL_E = /^(kaggle|google)$/i;
+  function eul(name) {
+    var n = String(name || '').trim(), c = n.charAt(n.length - 1), k = c.charCodeAt(0), t;
+    if (k >= 0xAC00 && k <= 0xD7A3) t = (k - 0xAC00) % 28 !== 0;
+    else if (/[0-9]/.test(c)) t = /[013678]/.test(c);
+    else t = /[klmnr]/i.test(c) || EUL_E.test(n);
+    return n + (t ? '을' : '를');
+  }
   function lineFor(e) { return LINE[e && e.code ? e.code : e] || LINE.fail; }
 
   // ---------- 말에서 값 꺼내기 ----------
@@ -85,7 +94,7 @@
       if (r.s === 401) return { lead: LINE.login };
       if (r.s !== 200) return { lead: LINE.fail };
       var item = (r.j.items || []).filter(function (x) { return x.service === c.svc; })[0], mod = extraOf(c.svc);
-      if (!item && !(mod && mod.noConn && mod.noConn(c))) return { lead: NAMES[c.svc] + '를 연결해 주세요.', action: 'connect:' + c.svc };
+      if (!item && !(mod && mod.noConn && mod.noConn(c))) return { lead: eul(NAMES[c.svc]) + ' 연결해 주세요.', action: 'connect:' + c.svc };
       if (mod) return mod.flow(q, c, item || null, signal, messages);
       return c.svc === 'supabase' ? sqlFlow(q, item, signal, messages) : cfFlow(q, c, signal, messages);
     }).catch(function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: lineFor(e) }; });
@@ -342,7 +351,7 @@
     if (!mod || !/^[a-z]+$/.test(String(mod.id || '')) || typeof mod.classify !== 'function' || typeof mod.flow !== 'function') return;
     extras = extras.filter(function (x) { return x.id !== mod.id; }); extras.push(mod); NAMES[mod.id] = String(mod.name || mod.id);
   }
-  var api = { register: register, post: post, ai: ai, el: el, mkBtn: mkBtn, dl: dl, head: head, table: table, record: record, copy: copy, errText: errText, lineFor: lineFor, LINE: LINE, diffBox: diffBox, classify: classify, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
+  var api = { register: register, post: post, ai: ai, el: el, mkBtn: mkBtn, dl: dl, head: head, table: table, record: record, copy: copy, errText: errText, lineFor: lineFor, eul: eul, LINE: LINE, diffBox: diffBox, classify: classify, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
   root.TaloricOps = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
