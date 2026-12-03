@@ -557,6 +557,69 @@
     return /beacon\s?script|비콘\s?스크립트|비콘\s?폴|beaconfall|\.bs\b/i.test(t) || (t.length < 20000 && /\n/.test(t) && looksLikeCode(t) && /^\s*on\s+\S+.*:\s*$/im.test(t));
   }
 
+  // ---- 비슷한 예제 찾기: data/beacon-examples.json (설명 → 모드 코드 409쌍, 검사기를 통과한 것만) ----
+  // 참고 자료로만 쓴다(코드를 짤 때 prompt 에 2~3개 보여 줌). 글자 두 개씩 끊은 조각 + BM25 로 설명과 영어 이름을 견준다.
+  var MINSC = 6, EXAMPLE_URL = 'data/beacon-examples.json', exLoad = null;
+  function exTokens(s) {
+    var t = String(s == null ? '' : s).toLowerCase(), out = [], m, re = /[a-z0-9_]{2,}/g;
+    while ((m = re.exec(t))) out.push(m[0]);
+    t.replace(/[^가-힣]+/g, ' ').split(' ').forEach(function (w) { for (var i = 0; i + 1 < w.length; i++) out.push(w.substr(i, 2)); if (w.length === 1) out.push(w); });
+    return out;
+  }
+  function exIndex(rows) {
+    if (rows._idx) return rows._idx;
+    var df = {}, docs = rows.map(function (r) {
+      var title = (/^mod\s+"([^"]*)"/m.exec(r[2]) || [])[1] || '', tf = {}, toks = exTokens(r[1] + ' ' + title + ' ' + title);
+      toks.forEach(function (k) { tf[k] = (tf[k] || 0) + 1; });
+      Object.keys(tf).forEach(function (k) { df[k] = (df[k] || 0) + 1; });
+      return { tf: tf, len: toks.length };
+    }), avg = docs.reduce(function (a, d) { return a + d.len; }, 0) / Math.max(1, docs.length);
+    var idx = { df: df, docs: docs, avg: avg || 1, n: docs.length };
+    try { Object.defineProperty(rows, '_idx', { value: idx }); } catch (e) { /* 무시 */ }
+    return idx;
+  }
+  // rows: [[주제, 설명, 코드], ...] → 부탁과 가장 비슷한 k개(점수가 너무 낮으면 비움)
+  function pickExamples(req, rows, k) {
+    if (!rows || !rows.length) return [];
+    var idx = exIndex(rows), q = {}, qs = exTokens(String(req).replace(/beacon\s?script|비콘\s?스크립트|비콘\s?폴/ig, ' ').slice(0, 1500));
+    qs.forEach(function (t) { q[t] = 1; });
+    var scored = idx.docs.map(function (d, i) {
+      var sc = 0;
+      Object.keys(q).forEach(function (t) {
+        var f = d.tf[t]; if (!f) return;
+        var n = idx.df[t], idf = Math.log(1 + (idx.n - n + 0.5) / (n + 0.5));
+        sc += idf * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * d.len / idx.avg));
+      });
+      return { i: i, sc: sc };
+    }).filter(function (x) { return x.sc > 0; }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+    if (!scored.length) return [];
+    var top = scored[0].sc, out = [];
+    for (var j = 0; j < scored.length && out.length < (k || 3); j++) {
+      if (scored[j].sc < Math.max(MINSC, top * 0.45)) break;
+      out.push(rows[scored[j].i]);
+    }
+    return out;
+  }
+  // 예제 파일을 한 번만 받아 둔다. 못 받으면 [] (예제 없이 평소대로 만든다)
+  function loadExamples(fetcher) {
+    if (exLoad) return exLoad;
+    var f = fetcher || (root.fetch && root.fetch.bind(root));
+    if (!f) return Promise.resolve([]);
+    exLoad = Promise.resolve().then(function () { return f(EXAMPLE_URL); }).then(function (r) { return r && r.ok ? r.json() : []; })
+      .then(function (a) { return Array.isArray(a) ? a.filter(function (r) { return Array.isArray(r) && typeof r[1] === 'string' && typeof r[2] === 'string'; }) : []; })
+      .catch(function () { exLoad = null; return []; });
+    return exLoad;
+  }
+  function examplesText(list) {
+    var out = [], used = 0;
+    (list || []).forEach(function (r, i) {
+      var code = String(r[2]).replace(/\n{3,}/g, '\n\n'), blk = '예제 ' + (i + 1) + ' (' + String(r[1]).slice(0, 200) + ')\n```bs\n' + code + '\n```';
+      if (out.length && used + blk.length > 9000) return;
+      out.push(blk); used += blk.length;
+    });
+    return out.join('\n\n');
+  }
+
   // ---- 만들 때 쓰는 요약 자료와 글 ----
   var SPEC = [
     'BeaconScript(.bs) 문법 요약. 키워드는 영어, 한 줄에 명령 하나, 들여쓰기 공백 4칸, 주석은 # 으로 시작하는 줄만(줄 끝에 붙이면 오류).',
@@ -570,10 +633,12 @@
     '창: defined window "Shop": 아래에 text "글", button "OK" at bottom right: 와 그 아래 명령. 열기: open window "Shop".'
   ].join('\n');
 
-  function genPrompt(req, docs) {
+  function genPrompt(req, docs, examples) {
+    var ex = examplesText(examples);
     return '비콘폴 모드 언어 BeaconScript(.bs) 코드를 짜 주세요. 아래 문법 요약과 자료에 있는 명령, 이름, 숫자 범위만 쓰고, 없는 명령이나 아이템을 지어내지 마세요. 부탁한 기능이 이 명령들만으로 정확히 되지 않으면 되는 만큼만, 가장 가까운 모양으로 만들어 주세요.\n'
       + '답은 한국어 한 줄 소개(무엇을 하는 모드인지) 다음에 ```bs 코드 블록 하나만 쓰세요. 다른 설명은 쓰지 마세요.\n\n[문법 요약]\n' + SPEC
-      + (docs ? '\n\n[서고에서 찾은 자료]\n' + String(docs).slice(0, 7000) : '')
+      + (ex ? '\n\n[비슷한 예제: 검사를 통과한 코드입니다. 쓰는 명령과 줄 모양만 참고하고, 베끼지 말고 부탁에 맞게 새로 쓰세요]\n' + ex : '')
+      + (docs ? '\n\n[서고에서 찾은 자료]\n' + String(docs).slice(0, ex ? 3500 : 7000) : '')
       + '\n\n[부탁]\n' + String(req).slice(0, 1500);
   }
   function fixPrompt(code, bad) {
@@ -660,7 +725,9 @@
   }
 
   function generate(req, docs, deps) {
-    return Promise.resolve().then(function () { return deps.ask(genPrompt(req, docs)); }).then(function (out) {
+    return Promise.resolve().then(function () { return deps.examples ? deps.examples(req) : []; }).catch(function () { return []; }).then(function (ex) {
+      return deps.ask(genPrompt(req, docs, Array.isArray(ex) ? ex : []));
+    }).then(function (out) {
       var code = extractCode(out); if (!code) return null;
       var intro = String(out).split('```')[0].replace(/\s+/g, ' ').trim().slice(0, 200);
       return verifyCode(code, deps).then(function (v) { return { text: answerText(v, intro), card: cardOf(v, 'make'), v: v }; });
@@ -708,7 +775,7 @@
     return b;
   }
 
-  var api = { check: check, autofix: autofix, changed: changed, extractCode: extractCode, wanted: wanted, looksLikeCode: looksLikeCode, genPrompt: genPrompt, fixPrompt: fixPrompt, verifyCode: verifyCode,
+  var api = { check: check, autofix: autofix, changed: changed, extractCode: extractCode, wanted: wanted, looksLikeCode: looksLikeCode, genPrompt: genPrompt, pickExamples: pickExamples, loadExamples: loadExamples, examplesText: examplesText, fixPrompt: fixPrompt, verifyCode: verifyCode,
     answerText: answerText, generate: generate, review: review, clean: clean, build: build, attach: attach, ko: ko, SPEC: SPEC, _items: Object.keys(ITEM).length };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricBeacon = api;
 })(typeof window !== 'undefined' ? window : globalThis);
