@@ -27,7 +27,14 @@
     for (var i = 0; i < rows.length; i++) { var on = rows[i].getAttribute('data-model') === cur; rows[i].setAttribute('aria-checked', on ? 'true' : 'false'); rows[i].classList.toggle('on', on); }
   }
   function close() { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
-  function open() { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); var on = panel.querySelector('.on'); if (on) on.focus(); }
+  // 단추 바로 위에 붙이고, 화면 옆으로 나가지 않게 한다. 입력창 줄(.pill) 위로 8px 띄운다.
+  function place() {
+    var box = panel.offsetParent || panel.parentNode, pill = btn.parentNode, cb = box.getBoundingClientRect(), bb = btn.getBoundingClientRect(), pb = pill.getBoundingClientRect();
+    var left = bb.left - cb.left - 4, max = cb.width - panel.offsetWidth - 12;
+    panel.style.left = Math.max(12, Math.min(left, max)) + 'px';
+    panel.style.bottom = (cb.bottom - pb.top + 8) + 'px';
+  }
+  function open() { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); place(); var on = panel.querySelector('.on'); if (on) on.focus(); }
   MODELS.forEach(function (m) {
     var b = doc.createElement('button');
     b.type = 'button'; b.className = 'mp-opt'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('data-model', m.id); b.textContent = m.name;
@@ -36,6 +43,15 @@
   });
   btn.addEventListener('click', function () { if (panel.hidden) open(); else close(); });
   doc.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) close(); });
-  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { close(); btn.focus(); } });
+  doc.addEventListener('keydown', function (e) {
+    if (panel.hidden) return;
+    if (e.key === 'Escape') { close(); btn.focus(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      var rows = [].slice.call(panel.querySelectorAll('[data-model]')), i = rows.indexOf(doc.activeElement);
+      i = e.key === 'ArrowDown' ? (i + 1) % rows.length : (i < 0 ? rows.length - 1 : (i + rows.length - 1) % rows.length);
+      rows[i].focus(); e.preventDefault();
+    }
+  });
+  root.addEventListener('resize', function () { if (!panel.hidden) place(); });
   paint();
 })(typeof window !== 'undefined' ? window : this);
