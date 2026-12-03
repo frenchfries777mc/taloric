@@ -154,6 +154,7 @@
       <div class="attach-bar" id="attachBar" aria-label="붙인 사진과 파일" hidden></div>
       <div class="folder-bar" id="folderBar" hidden><button class="folder-chip" id="folderChip" type="button" aria-haspopup="true"></button></div>
       <div class="folder-panel" id="folderPanel" role="dialog" aria-label="폴더 설정" hidden></div>
+      <div class="folder-panel model-panel" id="modelPanel" role="menu" aria-label="모델 고르기" hidden></div>
       <div class="folder-panel mem-panel" id="memPanel" role="dialog" aria-label="내 기억" hidden></div>
       <div class="mem-toast" id="memToast" role="status" hidden></div>
       <div class="pill">
@@ -163,6 +164,9 @@
         <input type="file" id="attachInput" multiple hidden tabindex="-1" aria-hidden="true">
         <button class="icon-btn folder" id="folderBtn" type="button" aria-label="폴더 연결" title="폴더 연결">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </button>
+        <button class="icon-btn model" id="modelBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="모델 고르기" title="모델 고르기">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>
         </button>
         <button class="icon-btn gb" id="gbBtn" type="button" aria-label="게임 곁에 두기" title="게임 곁에 두기" hidden>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2"/></svg>
@@ -301,6 +305,7 @@
 <script src="js/brand.js" defer></script>
 <script src="js/aiguard.js" defer></script>
 <script src="js/router.js" defer></script>
+<script src="js/model-pick.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
 <script src="js/gamebuddy-core.js" defer></script>

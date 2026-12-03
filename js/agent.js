@@ -78,11 +78,18 @@
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
     return true;
   }
+  // 서버에 보낼 몸. 입력창에서 Fledge 를 골랐을 때만 model 을 붙인다(기본 Metis 는 예전과 똑같다).
+  function answerBody(q, slim, prev) {
+    var b = { q: String(q).slice(0, 600), results: slim }, MP = window.TaloricModelPick;
+    if (prev && prev.length) b.prev = prev;
+    if (MP && MP.get() === 'fledge') b.model = 'fledge';
+    return b;
+  }
   function llamaAnswer(q, results, onText, signal, prev) {
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 45000), partial = '';
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
     var slim = results.slice(0, 5).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text }; });
-    return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(prev && prev.length ? { q: String(q).slice(0, 600), results: slim, prev: prev } : { q: String(q).slice(0, 600), results: slim }) })
+    return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(answerBody(q, slim, prev)) })
       .then(function (res) { return readStream(res, function (t) { partial = t; onText(t); }); })
       .then(function (out) { if (!out.text.trim()) throw agentError('empty'); return out; }, function (e) {
         if (partial.trim().length > 60 && !(signal && signal.aborted)) return { text: partial, tools: [], stop: 'end_turn', cost: 0, model: e && e.out && e.out.model };   // 도중에 끊겼어도 이미 나온 답이 충분하면 그대로 쓴다
