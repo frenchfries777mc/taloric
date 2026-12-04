@@ -22,7 +22,7 @@
   var btn = doc.getElementById('modelBtn'), panel = doc.getElementById('modelPanel');
   if (!btn || !panel) return;
   function paint() {
-    var PE = root.TaloricPersona, label = nameOf(cur) + (PE && PE.get() !== 'lunes' ? ' · ' + PE.meta().name : '');
+    var PE = root.TaloricPersona, label = nameOf(cur) + (PE && PE.get() !== 'lunes' ? ' · ' + PE.meta().day : '');
     btn.title = label;
     btn.setAttribute('aria-label', '모델과 말투 고르기: ' + label);
     var rows = panel.querySelectorAll('[data-model]');
@@ -48,9 +48,9 @@
   if (root.TaloricPersona) {
     var hr = doc.createElement('div'); hr.className = 'mp-sep'; hr.setAttribute('role', 'separator'); panel.appendChild(hr);
     root.TaloricPersona.list.forEach(function (p) {
-      var b = doc.createElement('button'), n = doc.createElement('span'), d = doc.createElement('span');
-      b.type = 'button'; b.className = 'mp-opt'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('data-persona', p.id);
-      n.textContent = p.name; d.className = 'mp-day'; d.textContent = p.day; b.appendChild(n); b.appendChild(d);
+      var b = doc.createElement('button');
+      b.type = 'button'; b.className = 'mp-opt'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('data-persona', p.id); b.title = p.name;
+      b.textContent = p.day;   // 팝업에는 요일 이름만 보인다(마우스를 올리면 이름이 뜬다)
       b.addEventListener('click', function () { root.TaloricPersona.set(p.id); paint(); close(); btn.focus(); });
       panel.appendChild(b);
     });
