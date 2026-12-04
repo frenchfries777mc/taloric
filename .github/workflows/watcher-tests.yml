@@ -50,6 +50,10 @@ jobs:
           node test/attend-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
+      - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/i18n.test.js
+          node test/i18n-browser.test.js
       - name: 위키백과 검색과 무료 음악 시험 (Worker /wiki 는 가짜 위키백과, 나무위키 링크, 곡 고르기와 출처 글, 곡 목록 읽기 도구)
         run: |
           node worker/knowledge/wiki.test.mjs

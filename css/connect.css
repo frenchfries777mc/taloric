@@ -5,6 +5,8 @@
 .connpage .row .t > span { font-size: .875rem; }
 .connpage .row .t > span.on { color: var(--lime); }
 .connpage .row .btn { min-width: 6.5em; }
+html[lang="en"] .connpage .row .btn { min-width: 7.5em; }
+html[lang="fr"] .connpage .row .btn, html[lang="es"] .connpage .row .btn { min-width: 9em; }
 .connpage .lnk { color: var(--lime); text-underline-offset: 2px; width: max-content; }
 .connpage .ap-dlg > div { gap: 14px; }
 .connpage .ap-dlg .end .btn { min-width: 6.5em; }
