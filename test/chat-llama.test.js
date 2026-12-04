@@ -87,6 +87,18 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     pick('fledge'); r.pickClosed = document.getElementById('modelPanel').hidden;
     r.pickFledge = await run('ok'); r.pickSaved = localStorage.getItem('taloric.chatModel'); r.pickTitle = document.getElementById('modelBtn').title;
     pick('metis'); r.pickMetis = await run('ok');
+    // 말투(인격): 같은 팝업 아래쪽에서 고른다. 기본(Lunes)이면 몸에 persona 가 없고, 고르면 id 가 간다. Haiku 길에는 말투 블록이 붙는다
+    const PE = window.TaloricPersona; await PE.ready();
+    r.pRows = [...document.querySelectorAll('#modelPanel [data-persona]')].map((b) => b.textContent); r.pBtn = document.getElementById('modelBtn').title; r.pSaved = localStorage.getItem('taloric.persona');
+    r.pDefault = await run('ok');
+    document.querySelector('[data-persona="martes"]').click();
+    r.pMartes = await run('ok'); r.pMartesSaved = localStorage.getItem('taloric.persona'); r.pMartesBtn = document.getElementById('modelBtn').title; r.pMartesOn = document.querySelector('[data-persona="martes"]').getAttribute('aria-checked');
+    r.pHaiku = await run('limit'); TaloricAgent._llamaReset();
+    document.querySelector('[data-persona="domingo"]').click(); r.pDomingo = await run('limit'); TaloricAgent._llamaReset();
+    document.querySelector('[data-persona="jueves"]').click();
+    { const box = document.createElement('div'), sent = []; PE.attachChoices(box, (t) => sent.push(t)); const bs = [...box.querySelectorAll('button')]; r.pChoices = bs.map((b) => b.textContent); PE.attachChoices(box, () => {}); r.pChoicesOnce = box.querySelectorAll('.coach-act').length; bs[0].click(); r.pSent = sent; r.pGone = box.querySelectorAll('button').length; }
+    document.querySelector('[data-persona="martes"]').click(); { const b2 = document.createElement('div'); r.pNoChoices = PE.attachChoices(b2, () => {}) === null; }
+    document.querySelector('[data-persona="lunes"]').click(); r.pBack = await run('limit'); TaloricAgent._llamaReset(); r.pBackSaved = localStorage.getItem('taloric.persona'); r.pBackBtn = document.getElementById('modelBtn').title;
     r.hist = await run('limit', null, { messages: [TURNS[0], TURNS[1], { role: 'user', text: '그거 학생은요?' }] });   // 라마가 실패하면 Haiku 가 같은 앞 대화를 받는다
     TaloricAgent._llamaReset();
     const longBot = '가'.repeat(5000), many = [];
@@ -105,6 +117,14 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.ok.body.q === '입장권 얼마예요?' && o.ok.body.results.length === 1 && o.ok.body.results[0].text.includes('4,000원'), '질문과 검색 자료를 보낸다');
   ok(o.limit.calls.join() === 'search,answer,haiku' && o.limit.text === 'Haiku 답', '한도면 Haiku 가 답한다: ' + JSON.stringify(o.limit));
   ok(o.paused.calls.join() === 'search,haiku', '한도 뒤에는 잠시 라마를 건너뛴다: ' + o.paused.calls);
+  ok(o.pRows.length === 7 && o.pRows[0] === '기본Lunes' && o.pRows[6] === '싸가지 없는 놈Domingo' && o.pSaved === null, '말투 7개가 같은 팝업에 있고 아직 저장 안 됨: ' + o.pRows);
+  ok(o.pDefault.body && o.pDefault.body.persona === undefined && !String(o.pDefault.hbody).includes('[말투'), '기본 말투는 서버 몸이 예전과 같다');
+  ok(o.pMartes.body.persona === 'martes' && o.pMartesSaved === 'martes' && o.pMartesBtn.endsWith('· 농담친구') && o.pMartesOn === 'true', '농담친구를 고르면 id 가 간다: ' + JSON.stringify(o.pMartes.body) + o.pMartesBtn);
+  ok(o.pHaiku.calls.join() === 'search,answer,haiku' && o.pHaiku.hbody.includes('[말투: 농담친구 (Martes)]') && o.pHaiku.hbody.includes('사실, 숫자, 계산, 도구 결과, 출처는'), 'Haiku 로 넘어가도 말투가 붙는다');
+  ok(o.pDomingo.hbody.includes('욕설') && o.pDomingo.hbody.includes('진지한 주제'), 'Domingo 안전 규칙이 Haiku 에도 간다');
+  ok(o.pChoices.join() === '수락한다,거절한다' && o.pChoicesOnce === 1 && o.pSent.join() === '수락한다' && o.pGone === 0 && o.pNoChoices, 'NPC 선택 단추: 두 개, 한 번만, 누르면 그 말이 나가고 사라짐');
+  ok(o.pBack.body === null || o.pBack.hbody.indexOf('[말투') < 0, '기본으로 돌아오면 말투가 안 붙는다');
+  ok(o.pBackSaved === 'lunes' && o.pBackBtn === 'Taloric Metis 1.0', '기본으로 돌아오면 단추 이름에서 말투가 빠진다: ' + o.pBackBtn);
   ok(o.empty.calls.join() === 'search,answer,haiku' && o.empty.text === 'Haiku 답', '빈 답이면 Haiku: ' + o.empty.calls);
   ok(o.cut.calls.join() === 'search,answer' && o.cut.text === '가'.repeat(80), '도중에 끊겨도 충분히 나온 답은 쓴다');
   ok(o.net.calls.join() === 'search,answer,haiku', '연결 실패면 Haiku');

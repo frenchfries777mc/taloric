@@ -83,6 +83,8 @@
     var b = { q: String(q).slice(0, 600), results: slim }, MP = window.TaloricModelPick;
     if (prev && prev.length) b.prev = prev;
     if (MP && MP.get() === 'fledge') b.model = 'fledge';
+    var PE = window.TaloricPersona;
+    if (PE && PE.get() !== 'lunes') b.persona = PE.get();   // 기본(Lunes)이면 예전 몸과 똑같다. 말투 글은 서버가 id 로 만든다
     return b;
   }
   function llamaAnswer(q, results, onText, signal, prev) {
@@ -414,7 +416,10 @@
     if (opts.skill && ui.skillUsed) ui.skillUsed(opts.skill);   // 스킬을 썼다는 걸 답 밑에 보여 주도록 알린다(js/skills.js plan)
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
     var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
-    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block].filter(Boolean).join('\n\n')), final = '';
+    // 말투(인격): 고른 말투가 기본이 아니면 짧은 말투 블록을 붙인다(AI 를 더 부르지 않는다). 브라우저 안 모델과 같이 쓰기 방의 답에는 붙이지 않는다.
+    var PE = window.TaloricPersona, tone = '';
+    if (PE && !local && !opts.room && PE.get() !== 'lunes') { await PE.ready(); tone = PE.current(String(last && last.text || '')); if (ui.persona) ui.persona(PE.get()); }
+    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, tone].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
