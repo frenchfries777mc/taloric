@@ -171,6 +171,46 @@ export async function embed256(env, text, asQuery) {
   return vecOf(r, 256);
 }
 
+// ── 검색 범위 고르기 ──
+// 작은 AI 가 질문을 읽고 어느 자료 묶음을 찾을지 고른다(글자 규칙이 아니다). none = 자료가 필요 없는 말(인사, 잡담, 계산, 글쓰기), site = 이 사이트(게임·도구·사용 안내), code = 코딩 문서, general = 일반 지식(위키백과), all = 모르겠거나 여럿.
+// 확신이 없거나 늦거나 틀린 답이면 all(전체 검색)이라서 예전과 똑같이 동작한다. 질문과 함께 임베딩을 이미 시작해 두므로 기다리는 시간은 둘 중 느린 쪽이다.
+export const SCOPES = ['none', 'site', 'code', 'general', 'all'];
+const SCOPE_CATS = { site: ['wiki', 'game', 'gamesrc', 'site', 'help'], code: ['code'], general: ['wikipedia', 'wikimedia'] };
+const ROUTE_MODEL = '@cf/ibm-granite/granite-4.0-h-micro', ROUTE_MS = 900;
+const ROUTE_SYSTEM = [
+  '질문을 읽고 답하려면 어느 자료 묶음을 찾아야 하는지 한 단어로만 골라.',
+  'none: 자료가 필요 없는 말(인사, 안부, 잡담, 감사, 계산, 번역, 글쓰기·농담 부탁, 이 대화 자체에 대한 말)',
+  'site: Taloric와 이 사이트의 게임·도구·사용 방법·설정에 대한 질문',
+  'code: 프로그래밍, 웹 개발, 코드 문서에 대한 질문',
+  'general: 역사, 과학, 인물, 지리, 문화 같은 일반 지식 질문',
+  'all: 모르겠거나 둘 이상에 걸친 질문',
+  '조금이라도 사실을 찾아야 할 것 같거나 확신이 없으면 all. 한 단어만 쓰고 다른 말은 쓰지 마.'
+].join('\n');
+export const routeModel = (env) => { const v = String((env && env.ROUTE_MODEL) || '').trim(); return MODEL_OK.test(v) ? v : ROUTE_MODEL; };
+export function parseScope(text) {
+  const m = /\b(none|site|code|general|all)\b/i.exec(String(text || ''));
+  return m ? m[1].toLowerCase() : 'all';
+}
+const scopeCache = new Map();   // 같은 질문은 이 인스턴스 안에서 다시 묻지 않는다
+export async function routeScope(env, q) {
+  if (!env || !env.AI || env.ROUTE_MODE === 'off') return 'all';
+  const key = String(q).trim().toLowerCase();
+  if (scopeCache.has(key)) return scopeCache.get(key);
+  let sc = 'all';
+  try {
+    const out = await withTimeout(Promise.resolve(env.AI.run(routeModel(env), { messages: [{ role: 'system', content: ROUTE_SYSTEM }, { role: 'user', content: String(q).slice(0, 200) }], max_tokens: 8, temperature: 0 })), num(env.ROUTE_MS, ROUTE_MS));
+    sc = parseScope(aiText(out));
+    // 사이트·게임 말투면 자료가 필요 없다거나 다른 묶음이라고 해도 전체로 되돌린다(찾지 않아서 틀리는 쪽이 더 나쁘다).
+    if (sc !== 'all' && sc !== 'site' && (helpIntent(q) || gameIntent(q))) sc = 'all';
+    if (scopeCache.size > 500) scopeCache.clear();
+    scopeCache.set(key, sc);
+  } catch (e) { /* 늦거나 실패하면 전체 검색 */ }
+  return sc;
+}
+export function scopeCats(env, scope) {
+  return env && env.SEARCH_SCOPE === 'on' && engineOf(env) === 'gemma256' && SCOPE_CATS[scope] ? SCOPE_CATS[scope] : null;
+}
+
 // Oracle 서고(위키 추가·사이트·법률 등 큰 자료). ORACLE_URL 과 ORACLE_TOKEN 이 둘 다 있고 gemma256 일 때만 함께 찾는다.
 // 늦거나 틀린 답은 버리고 Supabase 결과만 쓴다(Oracle 이 꺼져도 검색은 그대로). 받은 글은 모양을 다시 검사한다.
 const ORACLE_MS = 2500;
@@ -197,20 +237,28 @@ async function oracleMatch(env, vec, count) {
     return cleanOracleRows(await r.json(), count);
   } catch (e) { return []; } finally { clearTimeout(t); }
 }
-async function match(env, vec, count) {
-  const [rows, extra] = await Promise.all([matchDb(env, vec, count), oracleMatch(env, vec, count)]);
+async function match(env, vec, count, scope, tm) {
+  const t0 = Date.now(), stamp = (k) => (rows) => { if (tm) tm[k] = Date.now() - t0; return rows; };
+  const [rows, extra] = await Promise.all([matchDb(env, vec, count, scope).then(stamp('db')), oracleMatch(env, vec, count).then(stamp('oracle'))]);
   return extra.length ? rows.concat(extra).sort((a, b) => b.score - a.score).slice(0, Math.min(count * 2, 100)) : rows;
 }
-async function matchDb(env, vec, count) {
-  const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/' + ENGINES[engineOf(env)].rpc, {
+async function rpcRows(env, rpc, body) {
+  const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/' + rpc, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ query_embedding: '[' + vec.map((x) => Math.round(x * 1e5) / 1e5).join(',') + ']', match_count: count })
+    body: JSON.stringify(body)
   });
   if (!r.ok) throw new Error('db ' + r.status);
   const j = await r.json();
   if (!Array.isArray(j)) throw new Error('db shape');
   return j;
+}
+// 주제로 좁힌 검색(kb_match256s)은 SEARCH_SCOPE=on 일 때만, gemma256 일 때만 쓴다. 함수가 아직 없거나 오류면 전체 검색(kb_match256)으로 그대로 이어진다.
+async function matchDb(env, vec, count, scope) {
+  const body = { query_embedding: '[' + vec.map((x) => Math.round(x * 1e5) / 1e5).join(',') + ']', match_count: count };
+  const cats = scopeCats(env, scope);
+  if (cats) { try { return await rpcRows(env, 'kb_match256s', { ...body, p_categories: cats }); } catch (e) { /* 전체 검색으로 */ } }
+  return rpcRows(env, ENGINES[engineOf(env)].rpc, body);
 }
 
 
@@ -1571,21 +1619,30 @@ export default {
     const k = Math.min(Math.max(parseInt(b.k, 10) || 5, 1), 8);
 
     try {
-      const vec = await embed(env, q);
-      const rows = await match(env, vec, FETCH_ROWS);
+      const T0 = Date.now(), tm = {};
+      const lap = (k) => (v) => { tm[k] = Date.now() - T0; return v; };
+      const live0 = liveNotes(env, q).catch(() => []);   // 패치노트를 묻는 질문이면 사이트의 최신 패치노트를 지금 읽는다(검색과 나란히)
+      // 임베딩과 범위 고르기는 나란히 한다. 기억을 쓰려면 질문 벡터가 필요하니 자료가 필요 없는 말이어도 임베딩은 버리지 않는다.
+      const [vec, scope] = await Promise.all([embed(env, q).then(lap('embed')), routeScope(env, q).then(lap('route'))]);
+      const memP = b.memory === true && req.headers.get('authorization')
+        ? (async () => {   // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
+          try {
+            const uid = await authUser(req, env);
+            return uid ? await recallMemories(env, uid, engineOf(env) === 'gemma256' ? vec : await embed256(env, q, true), num(env.MEM_MIN_SCORE, 0.55)) : null;
+          } catch (e) { return null; /* 기억 없이 답한다 */ }
+        })() : Promise.resolve(null);
       const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
+      const rows = scope === 'none' ? [] : await match(env, vec, FETCH_ROWS, scope, tm);   // 자료가 필요 없는 말이면 찾지 않는다
+      tm.match = Date.now() - T0;
       const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
-      const live = await liveNotes(env, q);   // 패치노트를 묻는 질문이면 사이트의 최신 패치노트를 지금 읽어 맨 앞에 붙인다
-      const results = live.concat(await addRevs(env, picked));
+      const [live, revd, memories] = await Promise.all([live0, addRevs(env, picked), memP]);
+      const results = live.concat(revd);
+      tm.total = Date.now() - T0;
       // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
-      const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, min: Math.round(minScore * 1000) / 1000, model: ENGINES[engineOf(env)].model };
-      // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
-      if (b.memory === true && req.headers.get('authorization')) {
-        try {
-          const uid = await authUser(req, env);
-          if (uid) out.memories = await recallMemories(env, uid, engineOf(env) === 'gemma256' ? vec : await embed256(env, q, true), num(env.MEM_MIN_SCORE, 0.55));
-        } catch (e) { /* 기억 없이 답한다 */ }
-      }
+      // ms: 단계별 걸린 시간(ms). scope: 고른 범위. 질문 글은 남기지 않는다.
+      const out = { results, top: rows.length ? Math.round(rows[0].score * 1000) / 1000 : 0, min: Math.round(minScore * 1000) / 1000, model: ENGINES[engineOf(env)].model, scope, ms: tm };
+      if (memories) out.memories = memories;
+      try { console.log(JSON.stringify({ search: 'ok', scope, ms: tm, rows: rows.length, hits: results.length })); } catch (e) { /* 로그 실패는 무시 */ }
       return reply(req, out);
     } catch (e) {
       return reply(req, { error: 'search' }, 502);
