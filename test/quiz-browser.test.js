@@ -42,8 +42,10 @@ const GEN = [
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
-    const body = route.request().postData() || ''; agents.push(body);
+    const body = route.request().postData() || '';
     const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
+    if (body.indexOf('yes 나 no 한 단어로만') >= 0) return sse('yes');   // 자료를 찾을지 정하는 짧은 판정은 센 대상이 아니다
+    agents.push(body);
     if (/\[퀴즈 문제 만들기\]/.test(body)) return sse('문제예요:\n```json\n' + JSON.stringify(GEN) + '\n```');
     return sse('5번은 서울(한성)이 아니라 중국 상하이가 아니라 중국 상하이가 맞는 답이에요');   // 예전 사고를 흉내 낸 가짜 일반 답
   });

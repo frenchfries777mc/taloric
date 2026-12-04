@@ -33,6 +33,7 @@ const PARTIAL = { status: 'partial', lead: '알 수 없어요. 자료에 한 번
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+    if ((route.request().postData() || '').indexOf('yes 나 no 한 단어로만') >= 0) return route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"yes"}\n\ndata: {"done":true}\n' });   // 자료를 찾을지 정하는 짧은 판정은 센 대상이 아니다
     agents.push(route.request().postData() || '');
     if (/PLAN-PROMPT/.test(route.request().postData() || '')) return route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"{\\"op\\":\\"chance\\"}"}\n\ndata: {"done":true}\n' });
     route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"평소 답이에요."}\n\ndata: {"done":true}\n' });

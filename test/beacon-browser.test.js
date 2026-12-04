@@ -31,6 +31,7 @@ const FIXED = '```bs\nmod "Gun"\n\non click:\n    give 1 bomb\n    add 1 to vari
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     const body = route.request().postData() || '', ev = { status: 200, headers: H, contentType: 'text/event-stream' };
+    if (body.indexOf('yes 나 no 한 단어로만') >= 0) return route.fulfill({ ...ev, body: sse('yes') });   // 자료를 찾을지 정하는 짧은 판정은 센 대상이 아니다
     if (body.indexOf('사용자 말이 아래 기능') >= 0) { routerAsks.push(body); return route.fulfill({ ...ev, body: sse('{"route":"' + routerMode + '"}') }); }
     if (body.indexOf('틀린 줄만 고쳐') >= 0) { fixes.push(body); return route.fulfill({ ...ev, body: sse(FIXED) }); }
     if (body.indexOf('BeaconScript(.bs) 코드를 짜 주세요') >= 0) { gens.push(body); return route.fulfill({ ...ev, body: sse(genMode === 'refuse' ? '죄송합니다. 도와드릴 수 없습니다.' : DRAFT) }); }
