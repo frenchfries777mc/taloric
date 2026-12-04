@@ -194,7 +194,7 @@ export function parseScope(text) {
 }
 const scopeCache = new Map();   // 같은 질문은 이 인스턴스 안에서 다시 묻지 않는다
 export async function routeScope(env, q) {
-  if (!env || !env.AI || env.ROUTE_MODE === 'off') return 'all';
+  if (!env || !env.AI || env.ROUTE_MODE !== 'on') return 'all';   // 자료를 찾을지는 화면에서 하이쿠가 정하니 기본은 꺼 둔다(ROUTE_MODE=on 일 때만 이 작은 AI 가 나란히 고른다)
   const key = String(q).trim().toLowerCase();
   if (scopeCache.has(key)) return scopeCache.get(key);
   let sc = 'all';
