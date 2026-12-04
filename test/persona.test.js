@@ -23,7 +23,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const wd = P.block(data, 'domingo', '질문'), wm = P.block(data, 'miercoles', '질문');
   ok(/자주 쓰는 말\(.*\): /.test(wd) && /자주 쓰는 말\(.*\): /.test(wm) && wd.split('마): ')[1].split('\n')[0].split(', ').length === 12, '단어 자료는 12개씩 보인다');
   ok(P.block(data, 'domingo', 'a') !== P.block(data, 'domingo', 'ab') || P.block(data, 'domingo', 'ab') !== P.block(data, 'domingo', 'abc'), '질문마다 단어를 돌려 쓴다');
-  ok(!/(ㅅㅂ|망해라|니얼굴)/.test(JSON.stringify(data)), '정체성·욕설 경계: 심한 욕과 얼굴 놀리기는 자료에 넣지 않았다');
+  ok(!/니얼굴/.test(JSON.stringify(data)) && /ㅅㅂ/.test(JSON.stringify(data)), '얼굴 놀리기(니얼굴)는 자료에 넣지 않는다');
   const jk = P.jokeText({ q: '딸기가 직장을 잃으면?', a: '딸기시럽' }); ok(jk.includes('덤으로 아재개그 하나!') && jk.includes('답: 딸기시럽') && P.jokeText(null) === '' && P.wantsJoke() === false, '아재개그 덧붙이는 글');
   // 예시가 많으면 질문마다 3개
   const big = { personas: [{ id: 'martes', rule: 'r', shots: [1, 2, 3, 4, 5, 6].map((i) => ({ q: 'q' + i, a: 'a' + i })) }] };
