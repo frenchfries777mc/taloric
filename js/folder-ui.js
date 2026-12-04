@@ -194,7 +194,7 @@
 
   function handle(c) {
     var again = function (q) { return function () { if (App.resend) App.resend(q); }; };   // 연결을 끝낸 뒤 같은 질문을 다시 보내는 함수. 질문은 지금 붙잡아 둔다(이 턴이 끝나면 ...Info 가 비워진다)
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, personaId = "";
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, personaId = "", personaJoke = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
     // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
@@ -264,6 +264,7 @@
             var declined = !!(window.TaloricKnowledge && text.length <= 200 && TaloricKnowledge.declines(text));   // 짧게 "모르겠어요"라고 한 답(근거 보기가 "자료가 부족하다고 답함"으로 알린다)
             if (found && window.TaloricKnowledge && TaloricKnowledge.declines(text)) found = null;   // 모른다고 답했으면 출처 칩을 붙이지 않는다
             if (found && window.TaloricKnowledge) text = TaloricKnowledge.stripSources(text);
+            if (personaJoke && !declined && text.trim() && window.TaloricPersona) text += TaloricPersona.jokeText(personaJoke);   // 농담친구(Martes): 답 끝에 아재개그 하나
             App.renderBot(node.firstChild, text);
             node.firstChild.hidden = !text.trim();
             if (docs) TaloricArtifact.sync(node, P.files, true);
@@ -307,7 +308,7 @@
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; personaId = '';
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; personaId = ''; personaJoke = null;
       },
       calc: function (card) { calcCard = card; },
       coach: function (info) { coachInfo = info; },
@@ -316,7 +317,7 @@
       delegate: function (info) { dgInfo = info; },
       beacon: function (info) { bsInfo = info; },
       quiz: function (z) { quizInfo = z; },
-      persona: function (id) { personaId = id; },
+      persona: function (id, joke) { personaId = id; personaJoke = joke || null; },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },
       skillUsed: function (p) { skillPlan = p; dress(); },

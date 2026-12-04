@@ -25,8 +25,11 @@
     if (!meta || !p) return '';
     var rule = str(p.rule, 600), shots = (Array.isArray(p.shots) ? p.shots : []).map(function (s) { return { q: str(s && s.q, 120), a: str(s && s.a, 400) }; }).filter(function (s) { return s.q && s.a; });
     if (shots.length > 4) { var at = hash(q) % shots.length; shots = [0, 1, 2].map(function (k) { return shots[(at + k) % shots.length]; }); }
+    var words = (Array.isArray(p.words) ? p.words : []).map(function (w) { return str(w, 40); }).filter(Boolean).slice(0, 200);
+    if (words.length > 12) { var wa = hash(q) % words.length; words = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (k) { return words[(wa + k) % words.length]; }); }
     var out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
     if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map(function (s) { return '질문: ' + s.q + '\n답: ' + s.a; }).join('\n') + '\n';
+    if (words.length) out += '자주 쓰는 말(어울리는 것만 골라 자연스럽게 섞고, 전부 쓰지 마): ' + words.join(', ') + '\n';
     return out + TAIL;
   }
   function load() {
@@ -56,6 +59,9 @@
     // 지금 고른 말투 블록(질문 글은 예시 고르기에만 쓴다). 자료를 아직 못 읽었으면 ''.
     current: function (q) { return block(data, cur, q); },
     attachChoices: attachChoices,
+    // 농담친구(Martes)는 평소 답 끝에도 개그 은행(data/jokes.json)의 아재개그 하나를 그대로 덧붙인다(모델이 짓지 않는다). 그 개그를 고를지 여부.
+    wantsJoke: function () { return cur === 'martes'; },
+    jokeText: function (j) { return j && j.q && j.a ? '\n\n덤으로 아재개그 하나!\n' + j.q + '\n답: ' + j.a : ''; },
     choices: function () { return cur === 'jueves' ? ['수락한다', '거절한다'] : []; }
   };
   root.TaloricPersona = api;
