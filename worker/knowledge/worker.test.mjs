@@ -57,7 +57,7 @@ ok(aiCalls.length === 0 && dbCalls.length === 0, '거절된 요청은 AI 도 DB 
 dbRows = [row('wiki/a', 0.8), row('wiki/a@en', 0.79), row('wiki/z', 0.2)];
 const good = await call({ q: '  스틱시움\n하는 법  ', k: 3 }, { ip: '2.2.2.2' });
 ok(good.s === 200 && good.j.results.length === 1 && good.j.results[0].id === 'wiki/a' && good.j.top === 0.8 && good.j.min === 0.45, '정상 검색(기준선 min 도 같이 돌려준다): ' + JSON.stringify(good.j));
-ok(aiCalls.length === 2 && aiCalls[0].model === '@cf/baai/bge-m3' && aiCalls[1].model === '@cf/ibm-granite/granite-4.0-h-micro' && aiCalls[0].input.text[0] === '스틱시움 하는 법', '질문 정리 후 임베딩');
+ok(aiCalls.length === 1 && aiCalls[0].model === '@cf/baai/bge-m3' && aiCalls[0].input.text[0] === '스틱시움 하는 법', '질문 정리 후 임베딩');
 ok(dbCalls[0].url === 'https://db.test/rest/v1/rpc/kb_match' && dbCalls[0].init.headers.apikey === 'sb_secret_TESTKEY', 'kb_match 호출');
 const sent = JSON.parse(dbCalls[0].init.body);
 ok(/^\[[-0-9.,]+\]$/.test(sent.query_embedding) && sent.match_count === 40 && !('p_include_private' in sent), '비공개 글 요청 없음');
@@ -296,7 +296,7 @@ console.log('worker/knowledge: ' + n + ' ok');
   const v256 = Array.from({ length: 256 }, (_, i) => (i % 5) / 10);
   let pick = 'none', delay = 0, calls = [];
   const mk = (extra) => ({
-    ...env, ENGINE: 'gemma256', MIN_SCORE_256: '0.5', RATE_PER_MIN: '500', ...extra,
+    ...env, ENGINE: 'gemma256', MIN_SCORE_256: '0.5', RATE_PER_MIN: '500', ROUTE_MODE: 'on', ...extra,
     AI: { async run(model, input) { calls.push(model); if (model.includes('granite')) { if (delay) await new Promise((r) => setTimeout(r, delay)); if (pick === 'boom') throw new Error('x'); return { response: pick }; } return { data: [{ embedding: v256 }] }; } }
   });
   const n0 = () => dbCalls.filter((c) => /rpc\/kb_match/.test(c.url)).length;
@@ -321,7 +321,7 @@ console.log('worker/knowledge: ' + n + ' ok');
   const late = await call({ q: '신라 건국 시기' }, { e: mk({ ROUTE_MS: '50' }), ip: '7.0.0.5' });
   ok(late.j.scope === 'all' && late.j.results.length === 1, '늦으면 전체 검색: ' + late.j.scope);
   delay = 0;
-  ok(await routeScope({ ...env, ROUTE_MODE: 'off' }, '안녕') === 'all', 'ROUTE_MODE=off');
+  ok(await routeScope({ ...env, ROUTE_MODE: 'off' }, '안녕') === 'all' && await routeScope(mk({ ROUTE_MODE: undefined }), '안녕') === 'all', 'ROUTE_MODE 기본은 꺼짐');
   // 주제 좁히기는 SEARCH_SCOPE=on 일 때만, 함수가 없으면 전체 검색으로 이어진다
   ok(scopeCats(mk(), 'code') === null && JSON.stringify(scopeCats(mk({ SEARCH_SCOPE: 'on' }), 'code')) === '["code"]' && scopeCats(mk({ SEARCH_SCOPE: 'on' }), 'all') === null && scopeCats({ ...env, SEARCH_SCOPE: 'on' }, 'code') === null, '범위 → 분류');
   dbCalls = []; pick = 'code'; dbRows = [row('code/x', 0.9)];
