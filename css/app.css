@@ -355,6 +355,9 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 72px; padding: 0 16px; background: none; border: 1px solid var(--green); border-radius: 10px; font-size: .875rem; cursor: pointer; white-space: nowrap; }
 .btn:hover { background: var(--hover); }
 .row > .btn, .row > a.btn { min-width: 80px; }   /* 설정 줄 오른쪽 단추는 글자가 달라도 같은 너비로 오른쪽 끝에 맞춘다 */
+/* 다른 언어는 단추 글자가 더 길어서 한 줄의 모든 단추가 같은 너비가 되도록 언어마다 너비를 맞춘다(js/i18n.js 가 html lang 을 바꾼다) */
+html[lang="fr"] .row > .btn, html[lang="fr"] .row > a.btn { min-width: 108px; }
+html[lang="ja"] .row > .btn, html[lang="ja"] .row > a.btn { min-width: 92px; }
 a.btn { color: inherit; text-decoration: none; }
 .btn.pri { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
 .btn.pri:hover { background: var(--fill-hover); }
