@@ -23,9 +23,10 @@
     beaconcheck: '사용자가 붙여 넣은(또는 방금 나온) BeaconScript(.bs) 코드를 명령 목록과 맞춰 검수: 틀린 줄을 빨갛게 보여 주고 고친 코드를 줌. 코드를 새로 짜 달라는 말은 아님',
     confirm: '폴더 파일 고치기, 파일·문서 만들기, 페이지 감시 만들기, 목표 만들기, 여러 단계 일처럼 크거나 되돌리기 번거로운 부탁(시작 전에 「이렇게 이해했어요」로 사용자에게 확인을 받음). 그냥 묻는 말이나 설명 부탁은 아님',
     links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기(파일을 받아 주지는 않음)',
-    wiki: '위키백과에서 실시간으로 찾아 요약'
+    wiki: '위키백과에서 실시간으로 찾아 요약',
+    smalltalk: '자료를 찾을 필요가 없는 짧은 말: 부르는 말("야"), 감탄, 웃음, 인사, 한두 글자, 뜻을 알 수 없는 입력. 찾아볼 대상(낱말, 이름, 질문)이 있으면 이게 아니라 chat'
   };
-  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'links', 'wiki'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'links', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -50,6 +51,8 @@
     var LK = w.TaloricLinks;
     if (LK && safe(function () { return LK.khWanted(t) || LK.mapsWanted(t) || (LK.jokboWanted && LK.jokboWanted(t)); })) c.push('links');
     if (WS && safe(function () { return WS.wanted(t); })) c.push('wiki');
+    var short = t.replace(/\s+/g, '');   // 아주 짧은 말은 "찾아볼 게 있는 말"인지 "그냥 부르거나 맞장구친 말"인지 AI 가 정한다(글자 규칙은 후보만 모은다). 질문 낱말·숫자가 있으면 후보가 아니다.
+    if (short.length <= 3 && !/[?？]|뭐|뭔|누구|어디|언제|왜|어떻|어떤|얼마|몇|\d/.test(short)) c.push('smalltalk');
     var SK = w.TaloricSkills, sl = SK && SK.candidates ? (function () { try { return SK.candidates(conv, t); } catch (e) { return []; } })() : [];
     sl.forEach(function (x, i) { var id = 'skill' + (i + 1); dyn[id] = { id: x.id, desc: '내 스킬 「' + oneLine(x.name, 40) + '」을 이 답에 붙이기. 언제 쓰나: ' + oneLine(x.when, 120) }; c.push(id); });
     return c;
@@ -148,7 +151,7 @@
   var api = {
     route: route, recent: recent, skillId: skillId, note: note, candidates: candidates, prompt: prompt, pick: pick, INFO: INFO, ORDER: ORDER,
     _set: function (f) { picker = f || null; memo = { text: null, p: null }; },
-    _legacy: function () { picker = function (c) { for (var i = 0; i < c.length; i++) if (!/^skill/.test(c[i])) return c[i]; return 'chat'; }; memo = { text: null, p: null }; },   // 시험용: 예전처럼 첫 후보로 간다
+    _legacy: function () { picker = function (c) { for (var i = 0; i < c.length; i++) if (!/^skill/.test(c[i]) && c[i] !== 'smalltalk') return c[i]; return 'chat'; }; memo = { text: null, p: null }; },   // 시험용: 예전처럼 첫 후보로 간다
     _forget: function () { memo = { text: null, p: null }; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricRouter = api;
