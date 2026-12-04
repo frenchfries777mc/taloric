@@ -418,7 +418,10 @@
     var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
     // 말투(인격): 고른 말투가 기본이 아니면 짧은 말투 블록을 붙인다(AI 를 더 부르지 않는다). 브라우저 안 모델과 같이 쓰기 방의 답에는 붙이지 않는다.
     var PE = window.TaloricPersona, tone = '';
-    if (PE && !local && !opts.room && PE.get() !== 'lunes') { await PE.ready(); tone = PE.current(String(last && last.text || '')); if (ui.persona) ui.persona(PE.get()); }
+    if (PE && !local && !opts.room && PE.get() !== 'lunes') { await PE.ready(); tone = PE.current(String(last && last.text || ''));
+      var JK = window.TaloricJokes, joke = null;   // 농담친구는 평소 답에도 개그 은행의 아재개그를 덧붙인다(화면이 붙인다)
+      if (PE.wantsJoke() && JK && JK.pick && !(JK.isRequest && JK.isRequest(String(last && last.text || '')))) { try { await JK.load(); joke = JK.pick(false); } catch (e) { joke = null; } }
+      if (ui.persona) ui.persona(PE.get(), joke); }
     var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, tone].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');

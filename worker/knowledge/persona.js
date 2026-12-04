@@ -18,7 +18,10 @@ export function personaBlock(id, q, d = PERSONA_DATA) {
   const rule = str(p.rule, 600);
   let shots = (Array.isArray(p.shots) ? p.shots : []).map((s) => ({ q: str(s && s.q, 120), a: str(s && s.a, 400) })).filter((s) => s.q && s.a);
   if (shots.length > 4) { const at = hash(q) % shots.length; shots = [0, 1, 2].map((k) => shots[(at + k) % shots.length]); }
+  let words = (Array.isArray(p.words) ? p.words : []).map((w) => str(w, 40)).filter(Boolean).slice(0, 200);
+  if (words.length > 12) { const wa = hash(q) % words.length; words = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => words[(wa + k) % words.length]); }
   let out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
   if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map((s) => '질문: ' + s.q + '\n답: ' + s.a).join('\n') + '\n';
+  if (words.length) out += '자주 쓰는 말(어울리는 것만 골라 자연스럽게 섞고, 전부 쓰지 마): ' + words.join(', ') + '\n';
   return out + TAIL;
 }
