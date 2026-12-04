@@ -15,6 +15,10 @@
   function idOk(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return true; return false; }
   function read() { try { return root.localStorage.getItem(KEY); } catch (e) { return null; } }
   var cur = idOk(read()) ? read() : 'lunes';
+  // 질문의 글자로 언어를 알아낸다(AI 를 부르지 않는다): 한글이 있으면 ko, 가나가 있으면 ja, 알파벳이 있으면 en, 그 밖에는 ko.
+  function langOf(q) { q = String(q || ''); if (/[\u1100-\u11FF\u3131-\u318E\uAC00-\uD7A3]/.test(q)) return 'ko'; if (/[\u3040-\u30FF]/.test(q)) return 'ja'; return /[A-Za-z]/.test(q) ? 'en' : 'ko'; }
+  // 단어 칸: 배열이면 ko 칸이고, 객체면 질문 언어 칸(비었으면 ko 칸)을 쓴다.
+  function wordsOf(w, q) { if (Array.isArray(w)) return w; if (!w || typeof w !== 'object') return []; var l = langOf(q); return Array.isArray(w[l]) && w[l].length ? w[l] : (Array.isArray(w.ko) ? w.ko : []); }
   function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function str(v, n) { return typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n) : ''; }
   function hash(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -25,7 +29,7 @@
     if (!meta || !p) return '';
     var rule = str(p.rule, 600), shots = (Array.isArray(p.shots) ? p.shots : []).map(function (s) { return { q: str(s && s.q, 120), a: str(s && s.a, 400) }; }).filter(function (s) { return s.q && s.a; });
     if (shots.length > 4) { var at = hash(q) % shots.length; shots = [0, 1, 2].map(function (k) { return shots[(at + k) % shots.length]; }); }
-    var words = (Array.isArray(p.words) ? p.words : []).map(function (w) { return str(w, 40); }).filter(Boolean).slice(0, 200);
+    var words = wordsOf(p.words, q).map(function (w) { return str(w, 40); }).filter(Boolean).slice(0, 200);
     if (words.length > 12) { var wa = hash(q) % words.length; words = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (k) { return words[(wa + k) % words.length]; }); }
     var out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
     if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map(function (s) { return '질문: ' + s.q + '\n답: ' + s.a; }).join('\n') + '\n';
@@ -54,7 +58,7 @@
     node.appendChild(row); return row;
   }
   var api = {
-    list: LIST, get: function () { return cur; }, set: set, ready: load, block: block,
+    lang: langOf, list: LIST, get: function () { return cur; }, set: set, ready: load, block: block,
     meta: function (id) { return find(LIST, id || cur) || LIST[0]; },
     // 지금 고른 말투 블록(질문 글은 예시 고르기에만 쓴다). 자료를 아직 못 읽었으면 ''.
     current: function (q) { return block(data, cur, q); },

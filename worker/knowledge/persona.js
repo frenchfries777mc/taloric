@@ -7,6 +7,8 @@ const LIST = [
   { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo' }
 ];
 const TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해. 자료로 설명할 때도 이 말투를 끝까지 지키고, 밋밋한 설명체로 돌아가지 마.';
+const langOf = (q) => { q = String(q || ''); if (/[\u1100-\u11FF\u3131-\u318E\uAC00-\uD7A3]/.test(q)) return 'ko'; if (/[\u3040-\u30FF]/.test(q)) return 'ja'; return /[A-Za-z]/.test(q) ? 'en' : 'ko'; };
+const wordsOf = (w, q) => { if (Array.isArray(w)) return w; if (!w || typeof w !== 'object') return []; const l = langOf(q); return Array.isArray(w[l]) && w[l].length ? w[l] : (Array.isArray(w.ko) ? w.ko : []); };
 const find = (list, id) => list.find((x) => x && x.id === id) || null;
 const str = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n) : '');
 const hash = (s) => { let h = 0; s = String(s || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
@@ -18,7 +20,7 @@ export function personaBlock(id, q, d = PERSONA_DATA) {
   const rule = str(p.rule, 600);
   let shots = (Array.isArray(p.shots) ? p.shots : []).map((s) => ({ q: str(s && s.q, 120), a: str(s && s.a, 400) })).filter((s) => s.q && s.a);
   if (shots.length > 4) { const at = hash(q) % shots.length; shots = [0, 1, 2].map((k) => shots[(at + k) % shots.length]); }
-  let words = (Array.isArray(p.words) ? p.words : []).map((w) => str(w, 40)).filter(Boolean).slice(0, 200);
+  let words = wordsOf(p.words, q).map((w) => str(w, 40)).filter(Boolean).slice(0, 200);
   if (words.length > 12) { const wa = hash(q) % words.length; words = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => words[(wa + k) % words.length]); }
   let out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
   if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map((s) => '질문: ' + s.q + '\n답: ' + s.a).join('\n') + '\n';
