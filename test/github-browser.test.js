@@ -49,8 +49,10 @@ const XSS = '<img src=x onerror="window.__xss=1"> 로그인 고치기';
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
-    const body = route.request().postData() || ''; agents.push(body);
+    const body = route.request().postData() || '';
     const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
+    if (body.indexOf('yes 나 no 한 단어로만') >= 0) return sse('yes');   // 자료를 찾을지 정하는 짧은 판정은 센 대상이 아니다
+    agents.push(body);
     if (/GitHub 고치기 1단계/.test(body)) return sse('{"paths":["src/login.js"]}');
     if (/GitHub 고치기 2단계/.test(body)) return sse('{"title":"t","summary":"s","edits":[]}');
     return sse('평소 답이에요.');

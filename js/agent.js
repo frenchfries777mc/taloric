@@ -369,7 +369,7 @@
       else if (!last.quote) q = followQ(q, opts.messages);   // "그거 더 알려 줘" 는 앞 질문을 붙여 찾는다
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
-      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : undefined);
+      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length) }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }

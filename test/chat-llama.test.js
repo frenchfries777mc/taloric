@@ -40,6 +40,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
           if (transMode === 'empty') return Promise.resolve(sse('data: {"done":true}\n'));
           return Promise.resolve(sse('data: {"t":"The ticket is "}\n\ndata: {"t":"4,000 won."}\n\ndata: {"done":true}\n'));
         }
+        if (body.indexOf('yes 나 no 한 단어로만') >= 0) return Promise.resolve(sse('data: {"t":"yes"}\n\ndata: {"done":true}\n'));   // 자료를 찾을지 정하는 짧은 판정(하이쿠 답 줄이 아니다)
         calls.push('haiku'); haikuBody = body; return Promise.resolve(sse('data: {"t":"Haiku 답"}\n\ndata: {"done":true}\n'));
       }
       return realFetch(url, o);
