@@ -25,6 +25,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(P.block(data, 'domingo', 'a') !== P.block(data, 'domingo', 'ab') || P.block(data, 'domingo', 'ab') !== P.block(data, 'domingo', 'abc'), '질문마다 단어를 돌려 쓴다');
   ok(!/니얼굴/.test(JSON.stringify(data)) && /ㅅㅂ/.test(JSON.stringify(data)), '얼굴 놀리기(니얼굴)는 자료에 넣지 않는다');
   const jk = P.jokeText({ q: '딸기가 직장을 잃으면?', a: '딸기시럽' }); ok(jk.includes('덤으로 아재개그 하나!') && jk.includes('답: 딸기시럽') && P.jokeText(null) === '' && P.wantsJoke() === false, '아재개그 덧붙이는 글');
+  // 언어별 단어 칸: 영어·일본어 질문은 그 칸, 비어 있으면 ko 칸. 언어는 글자로만 판정한다
+  ok(P.lang('야') === 'ko' && P.lang('hello') === 'en' && P.lang('こんにちは') === 'ja' && P.lang('안녕 hello') === 'ko' && P.lang('123') === 'ko' && P.lang('') === 'ko', '언어 판정');
+  const ml = { personas: [{ id: 'domingo', rule: 'r', words: { ko: ['한1', '한2'], en: ['en1'], ja: [] } }] };
+  ok(P.block(ml, 'domingo', 'what').includes(': en1') && P.block(ml, 'domingo', '뭐').includes('한1, 한2') && P.block(ml, 'domingo', 'こんにちは').includes('한1, 한2'), '영어 칸, 한국어 칸, 일본어 칸이 비면 한국어 칸');
+  ok(P.block({ personas: [{ id: 'domingo', rule: 'r', words: ['a', 'b'] }] }, 'domingo', 'q').includes('a, b') && !P.block({ personas: [{ id: 'domingo', rule: 'r', words: { en: [], ko: [] } }] }, 'domingo', 'q').includes('자주 쓰는 말'), '예전 배열 모양도 읽고, 칸이 모두 비면 단어 줄이 없다');
+  ok(data.personas.filter((x) => x.words).every((x) => Array.isArray(x.words.ko) && x.words.ko.length > 0 && Array.isArray(x.words.en) && Array.isArray(x.words.ja)), '자료는 ko, en, ja 칸을 가진다');
   // 예시가 많으면 질문마다 3개
   const big = { personas: [{ id: 'martes', rule: 'r', shots: [1, 2, 3, 4, 5, 6].map((i) => ({ q: 'q' + i, a: 'a' + i })) }] };
   ok((P.block(big, 'martes', '가나다').match(/^질문:/gm) || []).length === 3 && P.block(big, 'martes', 'x') === P.block(big, 'martes', 'x'), '예시 6개면 3개를 같은 질문에는 같게 고른다');
