@@ -47,7 +47,7 @@
   --plate-edge: var(--green);
 }
 /* 글자 크기: html 글자 크기를 바꾸면 rem 으로 쓴 글자가 모두 따라온다 */
-:root { --fs: 1; --col: 820px; }   /* 대화·입력창·게임 곁 패널이 같이 쓰는 폭 */
+:root { --fs: 1; --col: 820px; --chat-fs: calc(1rem + 3px); }   /* --chat-fs: 대화 글자(말풍선·입력창)만. 설정의 글자 크기(--fs)를 따라가며 3px 더 크다 */   /* 대화·입력창·게임 곁 패널이 같이 쓰는 폭 */
 :root[data-fs="s"] { --fs: .875; }
 :root[data-fs="l"] { --fs: 1.125; }
 :root[data-fs="xl"] { --fs: 1.3; }
@@ -140,6 +140,7 @@ button { font: inherit; color: inherit; }
 .msg.bot { flex-direction: column; align-items: flex-start; }
 .bubble { max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.md { white-space: normal; }
+.msg > .bubble:not(.approve):not(.intent):not(.rcard):not(.goal-card):not(:empty) { font-size: var(--chat-fs); }
 .bubble.md > :first-child { margin-top: 0; } .bubble.md > :last-child { margin-bottom: 0; }
 .bubble.md p { margin: 0 0 .7em; }
 .bubble.md ul, .bubble.md ol { margin: 0 0 .7em; padding-left: 1.4em; }
@@ -166,7 +167,7 @@ button { font: inherit; color: inherit; }
 .composer { padding: 0 24px 22px; }
 .pill { display: flex; align-items: flex-end; gap: 6px; width: min(var(--col), 100%); margin: 0 auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 30px; background: var(--surface); }
 .pill:focus-within { border-color: var(--lime); }
-.pill textarea { flex: 1; min-width: 0; max-height: 168px; padding: 9px 6px; background: transparent; border: 0; outline: 0; resize: none; color: var(--text); font: inherit; line-height: 1.5; }
+.pill textarea { flex: 1; min-width: 0; max-height: 168px; padding: 6px; background: transparent; border: 0; outline: 0; resize: none; color: var(--text); font: inherit; font-size: var(--chat-fs); line-height: 1.5; }
 .pill textarea::placeholder { color: var(--muted); }
 .pill .icon-btn { color: var(--muted); }
 .pill .icon-btn:hover { color: var(--lime); }
@@ -286,7 +287,7 @@ button { font: inherit; color: inherit; }
 .spr.sm { border-radius: 6px; }
 .spr .q { position: absolute; right: -6%; top: -10%; display: grid; place-items: center; border-radius: 50%; background: var(--fill); color: var(--on-fill); font: 800 1em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 2px solid var(--bg); animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-8%); } }
-.msg.bot.info .bubble { border-style: dashed; color: var(--muted); }
+.msg.bot.info .bubble { border-style: dashed; }
 .msg.bot.err .bubble { border-color: var(--err-border); color: var(--err-text); }
 .ap-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ap-path { overflow-wrap: anywhere; }
