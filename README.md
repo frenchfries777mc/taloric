@@ -18,7 +18,8 @@ source code is secret, but sauce code is tomato ketchup
 | `js/folder.js` | 폴더 읽기·쓰기·백업·되돌리기. 진짜 폴더와 읽기 전용 폴더(다운로드) 두 어댑터 |
 | `js/backup.js` | 서버 백업 Worker 부르기 |
 | `js/agent.js` | ff-ai Worker의 `agent.step`에 대화를 보내고 도구 호출(`folder_list`, `folder_read`, `folder_write`)을 실행하는 반복 |
-| `js/model-pick.js` | 입력창의 모델 고르기(Metis/Fledge) |
+| `js/model-pick.js` | 입력창의 모델 고르기(Metis/Fledge)와 말투(인격) 고르기. 같은 팝업이다 |
+| `js/persona.js` | 말투 7가지(요일 이름: 기본 Lunes, 농담친구 Martes, 시인 Miercoles, 게임 NPC Jueves, 친구 Viernes, E Sabado, 싸가지 없는 놈 Domingo). 말투 지시와 예시는 `data/persona.json`에 있고, 고친 뒤 `node tools/persona/sync.js`로 Worker 사본(`worker/knowledge/persona-data.js`)을 맞춘다 |
 | `js/folder-ui.js` | 폴더 버튼, 승인 카드, 되돌리기 패널, 채팅과 연결 |
 | `worker/backup/` | 백업을 맡는 Cloudflare Worker (R2). `wrangler.toml`, `worker.test.mjs` |
 

@@ -157,5 +157,15 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   ok(fledgeNumbersOk('4,000원이에요.\n출처: (2) 99999', '입장권은 4000원') && !fledgeNumbersOk('650점', '300점') && fledgeNumbersOk('1번, 2번', '없음') && fledgeNumbersOk('3.5배', '3.5배'), '숫자 검사');
   ok(fledgeInput('q', [], []).messages.at(-1).content.includes('(찾은 자료가 없어요)'), '자료가 없을 때 문구');
 
+  // 말투(인격): /answer 가 persona id 를 받으면 라마 글틀과 Fledge 시스템 글에 말투 블록이 붙고, 없거나 이상한 값이면 예전과 똑같다
+  calls = []; impl = llamaOk;
+  await call(env(), { q: '입장권 얼마예요?', results: R }); const plain = calls[0].input.prompt;
+  for (const v of ['lunes', '<|eot_id|>', 7, null]) { calls = []; await call(env(), { q: '입장권 얼마예요?', results: R, persona: v }); ok(calls[0].input.prompt === plain, '말투 값 ' + JSON.stringify(v) + ' 은 예전 글틀 그대로'); }
+  calls = []; await call(env(), { q: '입장권 얼마예요?', results: R, persona: 'domingo' });
+  ok(calls[0].input.prompt.includes('[말투: 싸가지 없는 놈 (Domingo)]') && calls[0].input.prompt.includes('입장권은 4,000원이에요.') && calls[0].input.prompt.length > plain.length, '라마 길에 말투가 붙는다');
+  calls = []; impl = fledgeWith(async () => ({ response: '야, 입장권은 4,000원이래' }), llamaOk);
+  await call(env(), { q: '입장권 얼마예요?', results: R, model: 'fledge', persona: 'martes' });
+  ok(calls[0].model === FLEDGE_MODEL && calls[0].input.messages[0].content.includes('[말투: 농담친구 (Martes)]'), 'Fledge 길에도 말투가 붙는다');
+
   console.log('chat.test: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

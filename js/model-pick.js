@@ -1,4 +1,5 @@
 /* 입력창의 모델 고르기. 채팅 답을 어느 Taloric 모델이 쓸지 사용자가 고른다(Taloric Metis 1.0 / Taloric Fledge 1.0). (TaloricModelPick)
+   같은 팝업 아래쪽에 말투(인격) 7가지도 고른다(js/persona.js). 단추는 늘리지 않는다.
    고른 값은 이 브라우저에 저장하고(다른 환경설정과 같은 방식), 기본은 Metis 다. 글자는 전부 textContent 로만 넣는다. */
 (function (root) {
   'use strict';
@@ -21,10 +22,13 @@
   var btn = doc.getElementById('modelBtn'), panel = doc.getElementById('modelPanel');
   if (!btn || !panel) return;
   function paint() {
-    btn.title = nameOf(cur);
-    btn.setAttribute('aria-label', '모델 고르기: ' + nameOf(cur));
+    var PE = root.TaloricPersona, label = nameOf(cur) + (PE && PE.get() !== 'lunes' ? ' · ' + PE.meta().name : '');
+    btn.title = label;
+    btn.setAttribute('aria-label', '모델과 말투 고르기: ' + label);
     var rows = panel.querySelectorAll('[data-model]');
     for (var i = 0; i < rows.length; i++) { var on = rows[i].getAttribute('data-model') === cur; rows[i].setAttribute('aria-checked', on ? 'true' : 'false'); rows[i].classList.toggle('on', on); }
+    var prs = panel.querySelectorAll('[data-persona]');
+    for (var j = 0; j < prs.length; j++) { var pon = !!PE && prs[j].getAttribute('data-persona') === PE.get(); prs[j].setAttribute('aria-checked', pon ? 'true' : 'false'); prs[j].classList.toggle('on', pon); }
   }
   function close() { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
   // 단추 바로 위에 붙이고, 화면 옆으로 나가지 않게 한다. 입력창 줄(.pill) 위로 8px 띄운다.
@@ -41,13 +45,23 @@
     b.addEventListener('click', function () { set(m.id); close(); btn.focus(); });
     panel.appendChild(b);
   });
+  if (root.TaloricPersona) {
+    var hr = doc.createElement('div'); hr.className = 'mp-sep'; hr.setAttribute('role', 'separator'); panel.appendChild(hr);
+    root.TaloricPersona.list.forEach(function (p) {
+      var b = doc.createElement('button'), n = doc.createElement('span'), d = doc.createElement('span');
+      b.type = 'button'; b.className = 'mp-opt'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('data-persona', p.id);
+      n.textContent = p.name; d.className = 'mp-day'; d.textContent = p.day; b.appendChild(n); b.appendChild(d);
+      b.addEventListener('click', function () { root.TaloricPersona.set(p.id); paint(); close(); btn.focus(); });
+      panel.appendChild(b);
+    });
+  }
   btn.addEventListener('click', function () { if (panel.hidden) open(); else close(); });
   doc.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) close(); });
   doc.addEventListener('keydown', function (e) {
     if (panel.hidden) return;
     if (e.key === 'Escape') { close(); btn.focus(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      var rows = [].slice.call(panel.querySelectorAll('[data-model]')), i = rows.indexOf(doc.activeElement);
+      var rows = [].slice.call(panel.querySelectorAll('[data-model], [data-persona]')), i = rows.indexOf(doc.activeElement);
       i = e.key === 'ArrowDown' ? (i + 1) % rows.length : (i < 0 ? rows.length - 1 : (i + rows.length - 1) % rows.length);
       rows[i].focus(); e.preventDefault();
     }

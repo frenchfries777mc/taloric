@@ -1,0 +1,64 @@
+/* 채팅 말투(인격). 요일 이름으로 7가지: 기본(Lunes) 농담친구(Martes) 시인(Miercoles) 게임 NPC(Jueves) 친구(Viernes) E(Sabado) 싸가지 없는 놈(Domingo). (TaloricPersona)
+   말투만 바꾼다. 사실, 숫자, 계산, 도구 결과, 출처는 그대로다. AI 를 더 부르지 않고, 지시문 끝에 짧은 말투 블록(지시 + 말투 예시)만 붙인다.
+   말투 지시와 예시는 data/persona.json 에 있다(사장님이 채우는 자료). 고른 값은 이 브라우저에 저장한다(모델 고르기와 같은 방식). 기본은 Lunes 이고, 기본일 때는 아무것도 붙이지 않아 예전과 똑같다.
+   서버(라마 길)에는 id 만 보내고, 글은 Worker 가 자기 사본(worker/knowledge/persona-data.js)에서 만든다. 블록 만드는 규칙은 worker/knowledge/persona.js 와 같아야 한다(test/persona.test.js 가 비교). */
+(function (root) {
+  'use strict';
+  var KEY = 'taloric.persona';
+  var LIST = [
+    { id: 'lunes', name: '기본', day: 'Lunes' }, { id: 'martes', name: '농담친구', day: 'Martes' }, { id: 'miercoles', name: '시인', day: 'Miercoles' },
+    { id: 'jueves', name: '게임 NPC', day: 'Jueves' }, { id: 'viernes', name: '친구', day: 'Viernes' }, { id: 'sabado', name: 'E', day: 'Sabado' },
+    { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo' }
+  ];
+  var TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해.';
+  var data = null, loading = null;
+  function idOk(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return true; return false; }
+  function read() { try { return root.localStorage.getItem(KEY); } catch (e) { return null; } }
+  var cur = idOk(read()) ? read() : 'lunes';
+  function find(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function str(v, n) { return typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n) : ''; }
+  function hash(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  // 말투 블록. 기본(lunes)이나 모르는 id 면 ''. 예시가 4개를 넘으면 질문 글로 정한 자리부터 3개를 쓴다.
+  function block(d, id, q) {
+    if (id === 'lunes') return '';
+    var meta = find(LIST, id), p = d && Array.isArray(d.personas) ? find(d.personas, id) : null;
+    if (!meta || !p) return '';
+    var rule = str(p.rule, 600), shots = (Array.isArray(p.shots) ? p.shots : []).map(function (s) { return { q: str(s && s.q, 120), a: str(s && s.a, 400) }; }).filter(function (s) { return s.q && s.a; });
+    if (shots.length > 4) { var at = hash(q) % shots.length; shots = [0, 1, 2].map(function (k) { return shots[(at + k) % shots.length]; }); }
+    var out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
+    if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map(function (s) { return '질문: ' + s.q + '\n답: ' + s.a; }).join('\n') + '\n';
+    return out + TAIL;
+  }
+  function load() {
+    if (data) return Promise.resolve(data);
+    if (loading) return loading;
+    if (!root.fetch) { data = { personas: [] }; return Promise.resolve(data); }
+    loading = root.fetch('data/persona.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http')); })
+      .then(function (d) { data = d && Array.isArray(d.personas) ? d : { personas: [] }; return data; }, function () { data = { personas: [] }; return data; });
+    return loading;
+  }
+  function set(id) { cur = idOk(id) ? id : 'lunes'; try { root.localStorage.setItem(KEY, cur); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ } if (root.document && root.dispatchEvent) root.dispatchEvent(new root.CustomEvent('taloric:persona')); }
+  // 게임 NPC(Jueves)의 답 밑에 '수락한다' '거절한다' 단추를 붙인다. 누르면 그 글이 내 말로 나가고 단추는 사라진다. 다른 말투에서는 아무것도 하지 않는다.
+  function attachChoices(node, send) {
+    var ch = api.choices(), doc = root.document;
+    if (!doc || !node || !ch.length || node.querySelector(':scope > .coach-act')) return null;
+    var row = doc.createElement('div'); row.className = 'coach-act';
+    ch.forEach(function (t) {
+      var b = doc.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t;
+      b.addEventListener('click', function () { row.remove(); send(t); });
+      row.appendChild(b);
+    });
+    node.appendChild(row); return row;
+  }
+  var api = {
+    list: LIST, get: function () { return cur; }, set: set, ready: load, block: block,
+    meta: function (id) { return find(LIST, id || cur) || LIST[0]; },
+    // 지금 고른 말투 블록(질문 글은 예시 고르기에만 쓴다). 자료를 아직 못 읽었으면 ''.
+    current: function (q) { return block(data, cur, q); },
+    attachChoices: attachChoices,
+    choices: function () { return cur === 'jueves' ? ['수락한다', '거절한다'] : []; }
+  };
+  root.TaloricPersona = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root.document) load();
+})(typeof window !== 'undefined' ? window : globalThis);

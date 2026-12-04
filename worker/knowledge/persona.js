@@ -1,0 +1,24 @@
+// 채팅 말투(인격) 블록. 화면(js/persona.js)이 보낸 id 로 Worker 가 자기 사본(persona-data.js)에서 글을 만든다. 화면이 보낸 글은 쓰지 않는다.
+// 블록 만드는 규칙은 js/persona.js 의 block() 과 같아야 한다(test/persona.test.js 가 비교). 기본(lunes)은 ''(아무것도 붙이지 않는다).
+import { PERSONA_DATA } from './persona-data.js';
+const LIST = [
+  { id: 'lunes', name: '기본', day: 'Lunes' }, { id: 'martes', name: '농담친구', day: 'Martes' }, { id: 'miercoles', name: '시인', day: 'Miercoles' },
+  { id: 'jueves', name: '게임 NPC', day: 'Jueves' }, { id: 'viernes', name: '친구', day: 'Viernes' }, { id: 'sabado', name: 'E', day: 'Sabado' },
+  { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo' }
+];
+const TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해.';
+const find = (list, id) => list.find((x) => x && x.id === id) || null;
+const str = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n) : '');
+const hash = (s) => { let h = 0; s = String(s || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+export const personaId = (v) => (typeof v === 'string' && LIST.some((p) => p.id === v) ? v : 'lunes');
+export function personaBlock(id, q, d = PERSONA_DATA) {
+  if (id === 'lunes') return '';
+  const meta = find(LIST, id), p = d && Array.isArray(d.personas) ? find(d.personas, id) : null;
+  if (!meta || !p) return '';
+  const rule = str(p.rule, 600);
+  let shots = (Array.isArray(p.shots) ? p.shots : []).map((s) => ({ q: str(s && s.q, 120), a: str(s && s.a, 400) })).filter((s) => s.q && s.a);
+  if (shots.length > 4) { const at = hash(q) % shots.length; shots = [0, 1, 2].map((k) => shots[(at + k) % shots.length]); }
+  let out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
+  if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map((s) => '질문: ' + s.q + '\n답: ' + s.a).join('\n') + '\n';
+  return out + TAIL;
+}
