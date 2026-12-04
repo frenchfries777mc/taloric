@@ -10,7 +10,7 @@
     { id: 'jueves', name: '게임 NPC', day: 'Jueves' }, { id: 'viernes', name: '친구', day: 'Viernes' }, { id: 'sabado', name: 'E', day: 'Sabado' },
     { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo' }
   ];
-  var TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해.';
+  var TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해. 자료로 설명할 때도 이 말투를 끝까지 지키고, 밋밋한 설명체로 돌아가지 마.';
   var data = null, loading = null;
   function idOk(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return true; return false; }
   function read() { try { return root.localStorage.getItem(KEY); } catch (e) { return null; } }
@@ -29,7 +29,7 @@
     if (words.length > 12) { var wa = hash(q) % words.length; words = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (k) { return words[(wa + k) % words.length]; }); }
     var out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
     if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map(function (s) { return '질문: ' + s.q + '\n답: ' + s.a; }).join('\n') + '\n';
-    if (words.length) out += '자주 쓰는 말(어울리는 것만 골라 자연스럽게 섞고, 전부 쓰지 마): ' + words.join(', ') + '\n';
+    if (words.length) out += '자주 쓰는 말(답마다 이 중 2~3개를 꼭 자연스럽게 섞어 써. 전부 쓰지는 마): ' + words.join(', ') + '\n';
     return out + TAIL;
   }
   function load() {
