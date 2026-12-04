@@ -155,6 +155,7 @@ jobs:
           node test/google.test.js
           node test/hf.test.js
           node test/aikey.test.js
+          node test/pwa.test.js
           node test/connections-page.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
