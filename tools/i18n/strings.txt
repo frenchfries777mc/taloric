@@ -1,0 +1,284 @@
+# 한국어‖English‖Español‖日本語‖Français  ({0} 은 끼워 넣는 글, '|btn' 은 단추 안에서만 쓰는 번역)
+Taloric — 나를 기억하고 일을 끝내 주는 AI‖Taloric — the AI that remembers you and gets things done‖Taloric — la IA que te recuerda y hace el trabajo‖Taloric — あなたを覚えて、仕事を片づけてくれるAI‖Taloric — l’IA qui se souvient de vous et fait le travail
+사이드바‖Sidebar‖Barra lateral‖サイドバー‖Barre latérale
+사이드바 접기‖Collapse sidebar‖Contraer barra lateral‖サイドバーを閉じる‖Réduire la barre latérale
+사이드바 펼치기‖Expand sidebar‖Expandir barra lateral‖サイドバーを開く‖Développer la barre latérale
+사이드바 열기‖Open sidebar‖Abrir barra lateral‖サイドバーを開く‖Ouvrir la barre latérale
+메뉴‖Menu‖Menú‖メニュー‖Menu
+새 대화‖New chat‖Nuevo chat‖新しいチャット‖Nouveau chat
+프로젝트‖Projects‖Proyectos‖プロジェクト‖Projets
+스킬‖Skills‖Habilidades‖スキル‖Compétences
+AI 회의‖AI meeting‖Reunión de IA‖AI会議‖Réunion IA
+감시와 알림‖Watch & alerts‖Alertas‖監視と通知‖Veille et alertes
+지난 대화‖Past chats‖Conversaciones anteriores‖過去のチャット‖Conversations passées
+로그인‖Log in‖Iniciar sesión‖ログイン‖Se connecter
+로그인|btn‖Log in‖Entrar‖ログイン‖Connexion
+로그아웃‖Log out‖Cerrar sesión‖ログアウト‖Se déconnecter
+내 계정 설정‖My account settings‖Ajustes de mi cuenta‖アカウント設定‖Réglages du compte
+{0} 계정 설정‖{0} account settings‖Ajustes de la cuenta de {0}‖{0}のアカウント設定‖Réglages du compte {0}
+설정‖Settings‖Ajustes‖設定‖Réglages
+대화‖Chat‖Conversación‖チャット‖Conversation
+Taloric 캐릭터‖Taloric character‖Personaje de Taloric‖Taloricのキャラクター‖Personnage Taloric
+여기에 놓으면 질문에 붙어요‖Drop here to attach to your question‖Suelta aquí para adjuntarlo a tu pregunta‖ここにドロップすると質問に添付されます‖Déposez ici pour l’ajouter à votre question
+닫기‖Close‖Cerrar‖閉じる‖Fermer
+페이지 주소와 "이럴 때 알려줘"를 적어 두면, Taloric이 며칠이고 대신 지켜보다가 조건에 맞는 변화만 알려 드려요. 읽기만 하고, 로그인이 필요한 페이지는 못 읽어요.‖Enter a page address and "tell me when…", and Taloric will keep watching for days and only alert you to changes that match. It only reads, and can't read pages that need a login.‖Escribe la dirección de una página y "avísame cuando…", y Taloric la vigilará durante días y solo te avisará de los cambios que coincidan. Solo lee y no puede leer páginas que piden inicio de sesión.‖ページのアドレスと「こんなときに知らせて」を書いておくと、Taloricが何日でも代わりに見守り、条件に合う変化だけをお知らせします。読むだけで、ログインが必要なページは読めません。‖Indiquez l’adresse d’une page et « prévenez-moi quand… » : Taloric la surveille pendant des jours et ne vous signale que les changements correspondants. Il se contente de lire et ne peut pas lire les pages qui demandent une connexion.
+새 감시‖New watch‖Nueva vigilancia‖新しい監視‖Nouvelle surveillance
+페이지 주소‖Page address‖Dirección de la página‖ページのアドレス‖Adresse de la page
+언제 알려 드릴까요?‖When should I let you know?‖¿Cuándo quieres que te avise?‖いつお知らせしますか？‖Quand dois-je vous prévenir ?
+예: 가격이 5만 원 아래로 내려가면 알려줘‖e.g. Tell me if the price drops below $40‖Ej.: avísame si el precio baja de 40 €‖例：価格が5,000円を下回ったら教えて‖Ex. : prévenez-moi si le prix passe sous 40 €
+감시 시작‖Start watching‖Empezar a vigilar‖監視を開始‖Lancer la surveillance
+알림함‖Inbox‖Bandeja de avisos‖通知ボックス‖Boîte d’alertes
+모두 읽음‖Mark all read‖Marcar todo como leído‖すべて既読‖Tout marquer comme lu
+내 감시‖My watches‖Mis vigilancias‖自分の監視‖Mes surveillances
+Taloric이 먼저 말 걸기‖Let Taloric speak first‖Que Taloric hable primero‖Taloricから先に話しかける‖Laisser Taloric parler en premier
+켜면 중요한 알림이 있을 때 사이트를 열면 Taloric이 대화로 먼저 알려 줘요. 하루에 한 번까지만이고, 기본은 꺼져 있어요.‖When on, if there's an important alert, Taloric tells you first in chat when you open the site. At most once a day, and it's off by default.‖Si lo activas, cuando haya un aviso importante, Taloric te lo dirá primero en el chat al abrir el sitio. Como máximo una vez al día; viene desactivado.‖オンにすると、大事な通知があるとき、サイトを開くとTaloricがチャットで先に知らせます。1日1回までで、初期設定はオフです。‖Activé, Taloric vous signale d’abord dans le chat, à l’ouverture du site, toute alerte importante. Une fois par jour au maximum ; désactivé par défaut.
+붙인 사진과 파일‖Attached photos and files‖Fotos y archivos adjuntos‖添付した写真とファイル‖Photos et fichiers joints
+폴더 설정‖Folder settings‖Ajustes de carpeta‖フォルダ設定‖Réglages du dossier
+모델 고르기‖Choose model‖Elegir modelo‖モデルを選ぶ‖Choisir le modèle
+모델과 말투 고르기: {0}‖Choose model and tone: {0}‖Elegir modelo y tono: {0}‖モデルと話し方を選ぶ：{0}‖Choisir le modèle et le ton : {0}
+내 기억‖My memory‖Mi memoria‖私の記憶‖Ma mémoire
+사진이나 파일 추가‖Add photo or file‖Añadir foto o archivo‖写真やファイルを追加‖Ajouter une photo ou un fichier
+폴더 연결‖Connect folder‖Conectar carpeta‖フォルダを接続‖Connecter un dossier
+게임 곁에 두기‖Keep beside your game‖Tenerlo junto al juego‖ゲームのそばに置く‖Garder à côté du jeu
+메시지‖Message‖Mensaje‖メッセージ‖Message
+메시지를 입력하세요‖Type a message‖Escribe un mensaje‖メッセージを入力‖Saisissez un message
+보내기‖Send‖Enviar‖送信‖Envoyer
+설정 닫기‖Close settings‖Cerrar ajustes‖設定を閉じる‖Fermer les réglages
+설정 항목‖Settings sections‖Secciones de ajustes‖設定項目‖Sections des réglages
+화면‖Display‖Pantalla‖画面‖Affichage
+언어‖Language‖Idioma‖言語‖Langue
+테마‖Theme‖Tema‖テーマ‖Thème
+어둡게‖Dark‖Oscuro‖ダーク‖Sombre
+밝게‖Light‖Claro‖ライト‖Clair
+기기 설정 따라‖Match device‖Según el dispositivo‖端末に合わせる‖Selon l’appareil
+글자 크기‖Text size‖Tamaño del texto‖文字サイズ‖Taille du texte
+작게‖Small‖Pequeño‖小‖Petit
+보통‖Medium‖Normal‖標準‖Moyen
+크게‖Large‖Grande‖大‖Grand
+아주 크게‖Extra large‖Muy grande‖特大‖Très grand
+계정‖Account‖Cuenta‖アカウント‖Compte
+계정과 대화‖Account & chats‖Cuenta y chats‖アカウントとチャット‖Compte et conversations
+Frenchfries777 연동‖Linked to Frenchfries777‖Vinculado con Frenchfries777‖Frenchfries777と連携中‖Lié à Frenchfries777
+해제‖Disconnect‖Desconectar‖解除‖Déconnecter
+로그인하면 다른 기기에서도 이어서 쓸 수 있어요.‖Log in to pick up where you left off on other devices.‖Inicia sesión para continuar en otros dispositivos.‖ログインすると、他の端末でも続きから使えます。‖Connectez-vous pour reprendre sur vos autres appareils.
+로그인됨‖Logged in‖Sesión iniciada‖ログイン中‖Connecté
+로그인한 계정‖Signed-in account‖Cuenta con sesión iniciada‖ログイン中のアカウント‖Compte connecté
+Frenchfries777 계정‖Frenchfries777 account‖Cuenta de Frenchfries777‖Frenchfries777アカウント‖Compte Frenchfries777
+로그아웃하지 못했어요. 잠시 뒤에 다시 해 주세요.‖Couldn't log out. Please try again in a moment.‖No se pudo cerrar la sesión. Inténtalo de nuevo en un momento.‖ログアウトできませんでした。少し待ってからもう一度お試しください。‖Impossible de se déconnecter. Réessayez dans un instant.
+API 키‖API key‖Clave de API‖APIキー‖Clé API
+내 앱에서 Taloric 쓰기‖Use Taloric in your own app‖Usa Taloric en tu propia app‖自分のアプリでTaloricを使う‖Utiliser Taloric dans votre appli
+열기‖Open‖Abrir‖開く‖Ouvrir
+연결‖Connections‖Conexiones‖連携‖Connexions
+연결|btn‖Connect‖Conectar‖接続‖Connecter
+GitHub, AI 키‖GitHub, AI keys‖GitHub, claves de IA‖GitHub、AIキー‖GitHub, clés IA
+지난 대화 모두 지우기‖Delete all past chats‖Borrar todas las conversaciones‖過去のチャットをすべて削除‖Supprimer toutes les conversations
+저장된 대화가 사라져요. 되돌릴 수 없어요.‖Saved chats will be gone. This can't be undone.‖Las conversaciones guardadas desaparecerán. No se puede deshacer.‖保存したチャットが消えます。元に戻せません。‖Les conversations enregistrées disparaîtront. Action irréversible.
+지우기‖Delete‖Borrar‖削除‖Supprimer
+지우기|btn‖Delete‖Borrar‖削除‖Effacer
+정말 지울까요?‖Really delete?‖¿Seguro que quieres borrarlo?‖本当に削除しますか？‖Vraiment supprimer ?
+삭제?‖Delete?‖¿Borrar?‖削除？‖Supprimer ?
+대화 삭제: {0}‖Delete chat: {0}‖Borrar conversación: {0}‖チャットを削除：{0}‖Supprimer la conversation : {0}
+공유 중‖Shared‖Compartido‖共有中‖Partagé
+오늘‖Today‖Hoy‖今日‖Aujourd’hui
+어제‖Yesterday‖Ayer‖昨日‖Hier
+이전‖Earlier‖Anteriores‖それ以前‖Plus ancien
+아직 지난 대화가 없어요.‖No past chats yet.‖Aún no hay conversaciones anteriores.‖過去のチャットはまだありません。‖Aucune conversation pour l’instant.
+대화 기억‖Chat memory‖Memoria del chat‖チャットの記憶‖Mémoire des conversations
+켜고 끄기, 기억한 내용 보기·고치기·지우기‖Turn on or off; view, edit or delete what it remembers‖Activar o desactivar; ver, editar o borrar lo que recuerda‖オン/オフの切り替え、記憶した内容の確認・編集・削除‖Activer ou désactiver ; voir, modifier ou supprimer ce qui est retenu
+답변 평가‖Answer ratings‖Valoración de respuestas‖回答の評価‖Évaluation des réponses
+로그인하면 답 아래에 👍/👎가 보여요. 평가를 남기면‖Log in and 👍/👎 appear under each answer. When you leave a rating,‖Al iniciar sesión verás 👍/👎 bajo cada respuesta. Cuando dejas una valoración,‖ログインすると、回答の下に👍/👎が表示されます。評価を残すと、‖Une fois connecté, 👍/👎 apparaissent sous chaque réponse. Lorsque vous notez,
+평가, 그 질문 한 줄(최대 300자), AI가 읽은 자료 번호와 점수‖the rating, that question as one line (up to 300 characters), and the numbers and scores of the sources the AI read‖la valoración, esa pregunta en una línea (máx. 300 caracteres) y los números y puntuaciones de las fuentes que leyó la IA‖評価、その質問の1行（最大300文字）、AIが読んだ資料の番号とスコア‖la note, cette question sur une ligne (300 caractères maximum), ainsi que les numéros et scores des sources lues par l’IA
+가 내 계정으로 서버에 저장돼요. 연락처, 긴 번호, 비밀번호가 보이는 질문은 빼고 저장해요.‖are saved to the server under your account. Questions that show contact details, long numbers or passwords are left out.‖se guardan en el servidor con tu cuenta. Las preguntas con datos de contacto, números largos o contraseñas no se guardan.‖があなたのアカウントでサーバーに保存されます。連絡先、長い番号、パスワードが含まれる質問は保存しません。‖sont enregistrés sur le serveur avec votre compte. Les questions contenant des coordonnées, de longs numéros ou des mots de passe sont exclues.
+대화 전체와 답 내용은 보내지 않아요.‖The full chat and the answer text are never sent.‖No se envía la conversación completa ni el texto de la respuesta.‖チャット全体と回答の内容は送りません。‖La conversation entière et le texte des réponses ne sont jamais envoyés.
+답을 더 낫게 만드는 데만 쓰고 다른 사람에게 보이지 않아요. 언제든 끄거나 지울 수 있어요.‖It's used only to make answers better and is never shown to anyone else. You can turn it off or delete it any time.‖Solo se usa para mejorar las respuestas y no lo ve nadie más. Puedes desactivarlo o borrarlo cuando quieras.‖回答をよくするためだけに使い、他の人には見えません。いつでもオフにしたり削除したりできます。‖Ces données servent uniquement à améliorer les réponses et ne sont visibles par personne d’autre. Vous pouvez les désactiver ou les supprimer à tout moment.
+평가 보내기‖Send ratings‖Enviar valoraciones‖評価を送る‖Envoyer les évaluations
+내가 남긴 평가 지우기‖Delete my ratings‖Borrar mis valoraciones‖自分の評価を削除‖Supprimer mes évaluations
+내가 남긴 평가 {0}개‖My ratings: {0}‖Mis valoraciones: {0}‖自分の評価：{0}件‖Mes évaluations : {0}
+도움이 됐어요‖Helpful‖Me ha servido‖役に立った‖Utile
+도움이 안 됐어요‖Not helpful‖No me ha servido‖役に立たなかった‖Pas utile
+기록했어요‖Saved‖Guardado‖記録しました‖Enregistré
+보내는 중…‖Sending…‖Enviando…‖送信中…‖Envoi…
+저장하지 못했어요.‖Couldn't save.‖No se pudo guardar.‖保存できませんでした。‖Échec de l’enregistrement.
+취소하는 중…‖Cancelling…‖Cancelando…‖取り消し中…‖Annulation…
+취소했어요‖Cancelled‖Cancelado‖取り消しました‖Annulé
+취소하지 못했어요.‖Couldn't cancel.‖No se pudo cancelar.‖取り消せませんでした。‖Impossible d’annuler.
+켜져 있어요. 답 아래에 👍/👎가 보여요.‖On. 👍/👎 appear under each answer.‖Activado. Verás 👍/👎 bajo cada respuesta.‖オンです。回答の下に👍/👎が表示されます。‖Activé. 👍/👎 apparaissent sous chaque réponse.
+꺼져 있어요. 답 아래에 평가 단추가 나오지 않고, 아무것도 보내지 않아요.‖Off. No rating buttons appear under answers and nothing is sent.‖Desactivado. No aparecen botones de valoración y no se envía nada.‖オフです。回答の下に評価ボタンは出ず、何も送りません。‖Désactivé. Aucun bouton d’évaluation n’apparaît et rien n’est envoyé.
+로그인하면 평가 단추를 쓸 수 있어요.‖Log in to use the rating buttons.‖Inicia sesión para usar los botones de valoración.‖ログインすると評価ボタンを使えます。‖Connectez-vous pour utiliser les boutons d’évaluation.
+서버에 저장하지 못했어요. 이 브라우저에서만 바뀌었어요.‖Couldn't save to the server. Changed in this browser only.‖No se pudo guardar en el servidor. Solo cambió en este navegador.‖サーバーに保存できませんでした。このブラウザーだけで変わりました。‖Échec de l’enregistrement sur le serveur. Modifié uniquement dans ce navigateur.
+모두 지웠어요.‖All deleted.‖Todo borrado.‖すべて削除しました。‖Tout a été supprimé.
+지우지 못했어요.‖Couldn't delete.‖No se pudo borrar.‖削除できませんでした。‖Impossible de supprimer.
+평가 서버가 꺼져 있어요.‖The rating server is off.‖El servidor de valoraciones está apagado.‖評価サーバーが停止しています。‖Le serveur d’évaluation est désactivé.
+서버에 연결하지 못했어요.‖Couldn't reach the server.‖No se pudo conectar con el servidor.‖サーバーに接続できませんでした。‖Connexion au serveur impossible.
+오늘 남길 수 있는 평가를 다 썼어요.‖You've used all of today's ratings.‖Has usado todas las valoraciones de hoy.‖今日残せる評価を使い切りました。‖Vous avez utilisé toutes les évaluations du jour.
+평가를 저장하지 못했어요.‖Couldn't save the rating.‖No se pudo guardar la valoración.‖評価を保存できませんでした。‖Impossible d’enregistrer l’évaluation.
+평가 보내기가 꺼져 있어요. 설정 > 답변 평가에서 켤 수 있어요.‖Sending ratings is off. Turn it on in Settings > Answer ratings.‖El envío de valoraciones está desactivado. Actívalo en Ajustes > Valoración de respuestas.‖評価の送信がオフです。設定 > 回答の評価でオンにできます。‖L’envoi des évaluations est désactivé. Activez-le dans Réglages > Évaluation des réponses.
+답변 평가(로그인하면 쓸 수 있어요)‖Answer rating (log in to use)‖Valoración de respuesta (inicia sesión para usarla)‖回答の評価（ログインすると使えます）‖Évaluation de la réponse (connexion requise)
+평가는 로그인하면 남길 수 있어요.‖Log in to leave a rating.‖Inicia sesión para dejar una valoración.‖評価はログインすると残せます。‖Connectez-vous pour laisser une évaluation.
+{0} (로그인하면 쓸 수 있어요)‖{0} (log in to use)‖{0} (inicia sesión para usarlo)‖{0}（ログインすると使えます）‖{0} (connexion requise)
+로그인하면 쓸 수 있어요.‖Log in to use this.‖Inicia sesión para usarlo.‖ログインすると使えます。‖Connectez-vous pour l’utiliser.
+프로젝트는 로그인하면 쓸 수 있어요.‖Log in to use Projects.‖Inicia sesión para usar Proyectos.‖プロジェクトはログインすると使えます。‖Connectez-vous pour utiliser les Projets.
+AI 회의는 로그인하면 쓸 수 있어요.‖Log in to use AI meetings.‖Inicia sesión para usar las reuniones de IA.‖AI会議はログインすると使えます。‖Connectez-vous pour utiliser les réunions IA.
+감시와 알림은 로그인하면 쓸 수 있어요.‖Log in to use Watch & alerts.‖Inicia sesión para usar Alertas.‖監視と通知はログインすると使えます。‖Connectez-vous pour utiliser la surveillance et les alertes.
+연결은 로그인하면 쓸 수 있어요.‖Log in to use Connections.‖Inicia sesión para usar Conexiones.‖連携はログインすると使えます。‖Connectez-vous pour utiliser les connexions.
+로그인 창 닫기‖Close login window‖Cerrar ventana de inicio de sesión‖ログイン画面を閉じる‖Fermer la fenêtre de connexion
+새 탭에서 로그인하는 중이에요‖Logging in in a new tab‖Iniciando sesión en una pestaña nueva‖新しいタブでログイン中です‖Connexion en cours dans un nouvel onglet
+로그인이 끝나면 이 창이 자동으로 닫혀요. 탭이 안 열렸으면 아래 버튼을 눌러 주세요.‖This window closes by itself when you're done. If the tab didn't open, press the button below.‖Esta ventana se cerrará sola al terminar. Si la pestaña no se abrió, pulsa el botón de abajo.‖ログインが終わるとこのウィンドウは自動で閉じます。タブが開かなかった場合は、下のボタンを押してください。‖Cette fenêtre se ferme toute seule une fois la connexion terminée. Si l’onglet ne s’est pas ouvert, appuyez sur le bouton ci-dessous.
+새 탭 다시 열기‖Reopen the tab‖Volver a abrir la pestaña‖タブをもう一度開く‖Rouvrir l’onglet
+새 탭을 열지 못했어요. 브라우저의 팝업 차단을 풀어 주세요.‖Couldn't open a new tab. Please allow pop-ups in your browser.‖No se pudo abrir una pestaña nueva. Permite las ventanas emergentes en tu navegador.‖新しいタブを開けませんでした。ブラウザーのポップアップブロックを解除してください。‖Impossible d’ouvrir un nouvel onglet. Autorisez les pop-ups dans votre navigateur.
+취소‖Cancel‖Cancelar‖キャンセル‖Annuler
+아이디와 비밀번호를 입력해 로그인해요.‖Enter your ID and password to log in.‖Escribe tu usuario y contraseña para iniciar sesión.‖IDとパスワードを入力してログインします。‖Saisissez votre identifiant et votre mot de passe pour vous connecter.
+아이디‖ID‖Usuario‖ID‖Identifiant
+비밀번호‖Password‖Contraseña‖パスワード‖Mot de passe
+뒤로‖Back‖Atrás‖戻る‖Retour
+계정 만들기‖Create an account‖Crear una cuenta‖アカウントを作成‖Créer un compte
+확인하는 중이에요…‖Checking…‖Comprobando…‖確認中です…‖Vérification…
+로그인하지 못했어요.‖Couldn't log in.‖No se pudo iniciar sesión.‖ログインできませんでした。‖Échec de la connexion.
+Google로 계속하기‖Continue with Google‖Continuar con Google‖Googleで続ける‖Continuer avec Google
+로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.‖Couldn't start logging in. Please try again in a moment.‖No se pudo iniciar el inicio de sesión. Inténtalo de nuevo en un momento.‖ログインを開始できませんでした。少し待ってからもう一度お試しください。‖Impossible de lancer la connexion. Réessayez dans un instant.
+Frenchfries777 계정으로 계속하기‖Continue with a Frenchfries777 account‖Continuar con una cuenta de Frenchfries777‖Frenchfries777アカウントで続ける‖Continuer avec un compte Frenchfries777
+나중에 할게요‖Maybe later‖Quizás más tarde‖あとにする‖Plus tard
+로그인 기능을 불러오지 못했어요.‖Couldn't load login.‖No se pudo cargar el inicio de sesión.‖ログイン機能を読み込めませんでした。‖Impossible de charger la connexion.
+아이디나 비밀번호가 맞지 않아요.‖The ID or password is wrong.‖El usuario o la contraseña no son correctos.‖IDまたはパスワードが違います。‖Identifiant ou mot de passe incorrect.
+요청이 너무 많아요. 잠시 뒤에 다시 해 주세요.‖Too many requests. Please try again in a moment.‖Demasiadas solicitudes. Inténtalo de nuevo en un momento.‖リクエストが多すぎます。少し待ってからもう一度お試しください。‖Trop de requêtes. Réessayez dans un instant.
+로그인하지 못했어요. 연결을 확인하고 다시 해 주세요.‖Couldn't log in. Check your connection and try again.‖No se pudo iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.‖ログインできませんでした。接続を確認してもう一度お試しください。‖Échec de la connexion. Vérifiez votre connexion et réessayez.
+내 오늘 몫‖My share for today‖Mi parte de hoy‖今日の自分の分‖Ma part du jour
+오늘 남은 양‖Left for today‖Lo que queda hoy‖今日の残り‖Reste pour aujourd’hui
+오늘 제한 없음‖No limit today‖Sin límite hoy‖今日は制限なし‖Sans limite aujourd’hui
+오늘 {0}% 남음‖{0}% left today‖{0}% restante hoy‖今日あと{0}%‖{0} % restants aujourd’hui
+근거 충분‖Well sourced‖Bien respaldado‖根拠は十分‖Bien sourcé
+일부 추측‖Partly a guess‖En parte suposición‖一部は推測‖En partie supposé
+모름‖Don't know‖No lo sé‖わからない‖Je ne sais pas
+표정: {0}‖Face: {0}‖Expresión: {0}‖表情：{0}‖Expression : {0}
+기본‖Default‖Predeterminado‖デフォルト‖Par défaut
+농담친구‖Joker friend‖Amigo bromista‖冗談好きの友だち‖Ami blagueur
+시인‖Poet‖Poeta‖詩人‖Poète
+게임 NPC‖Game NPC‖NPC de juego‖ゲームのNPC‖PNJ de jeu
+친구‖Friend‖Amigo‖友だち‖Ami
+싸가지 없는 놈‖Rude guy‖Borde‖失礼なやつ‖Malpoli
+글자 파일이 아닌 것 같아요‖This doesn't look like a text file‖Parece que no es un archivo de texto‖テキストファイルではないようです‖Ce n’est pas un fichier texte
+글자 모양을 알 수 없어요‖Can't tell the text encoding‖No se puede reconocer la codificación del texto‖文字コードを判別できません‖Encodage du texte non reconnu
+내용이 비어 있어요‖It's empty‖Está vacío‖内容が空です‖Le contenu est vide
+앞부분만‖First part only‖Solo el principio‖冒頭のみ‖Début seulement
+{0} 빼기‖Remove {0}‖Quitar {0}‖{0}を外す‖Retirer {0}
+붙여넣은 사진 {0}‖Pasted photo {0}‖Foto pegada {0}‖貼り付けた写真 {0}‖Photo collée {0}
+불러오는 중…‖Loading…‖Cargando…‖読み込み中…‖Chargement…
+파일을 읽지 못했어요‖Couldn't read the file‖No se pudo leer el archivo‖ファイルを読み込めませんでした‖Impossible de lire le fichier
+이 사진은 열 수 없어요‖Can't open this photo‖No se puede abrir esta foto‖この写真は開けません‖Impossible d’ouvrir cette photo
+사진이 너무 커요 (25MB 이하)‖The photo is too big (25 MB or less)‖La foto es demasiado grande (máx. 25 MB)‖写真が大きすぎます（25MB以下）‖La photo est trop grande (25 Mo maximum)
+이 브라우저에서는 사진을 줄일 수 없어요‖This browser can't shrink photos‖Este navegador no puede reducir fotos‖このブラウザーでは写真を縮小できません‖Ce navigateur ne peut pas réduire les photos
+사진을 충분히 줄이지 못했어요‖Couldn't shrink the photo enough‖No se pudo reducir lo suficiente la foto‖写真を十分に縮小できませんでした‖Impossible de réduire assez la photo
+1MB가 넘는 파일은 못 읽어요‖Files over 1 MB can't be read‖No se pueden leer archivos de más de 1 MB‖1MBを超えるファイルは読めません‖Les fichiers de plus de 1 Mo ne peuvent pas être lus
+사진이나 글자 파일만 붙일 수 있어요 (PDF, 문서, 압축 파일은 아직 안 돼요)‖Only photos and text files can be attached (no PDFs, documents or archives yet)‖Solo se pueden adjuntar fotos y archivos de texto (aún no PDF, documentos ni archivos comprimidos)‖添付できるのは写真とテキストファイルだけです（PDF、文書、圧縮ファイルはまだ対応していません）‖Seuls les photos et les fichiers texte peuvent être joints (pas encore les PDF, documents ou archives)
+한 번에 {0}개까지만 붙일 수 있어요‖You can attach up to {0} at a time‖Solo puedes adjuntar hasta {0} a la vez‖一度に添付できるのは{0}個までです‖Vous pouvez en joindre {0} au maximum à la fois
+사진은 {0}장까지만 붙일 수 있어요‖You can attach up to {0} photos‖Solo puedes adjuntar hasta {0} fotos‖写真は{0}枚まで添付できます‖Vous pouvez joindre {0} photos au maximum
+글자 파일은 {0}개까지만 붙일 수 있어요‖You can attach up to {0} text files‖Solo puedes adjuntar hasta {0} archivos de texto‖テキストファイルは{0}個まで添付できます‖Vous pouvez joindre {0} fichiers texte au maximum
+글자 파일은 전부 합쳐 {0}자까지만 붙일 수 있어요‖Text files can total up to {0} characters‖Los archivos de texto pueden sumar hasta {0} caracteres‖テキストファイルは合計{0}文字まで添付できます‖Les fichiers texte peuvent totaliser {0} caractères au maximum
+붙이지 못했어요‖Couldn't attach it‖No se pudo adjuntar‖添付できませんでした‖Impossible de joindre
+생각하는 중…‖Thinking…‖Pensando…‖考え中…‖Réflexion en cours…
+위키에서 찾는 중…‖Searching the wiki…‖Buscando en la wiki…‖Wikiで探し中…‖Recherche dans le wiki…
+답변을 찾는 중‖Finding an answer‖Buscando una respuesta‖回答を探しています‖Recherche d’une réponse
+하나하나 찾아보는 중...‖Looking through them one by one...‖Mirando una por una...‖ひとつずつ探しています...‖Je regarde un par un...
+많은 문서의 수에 불만을 가지는 중...‖Complaining about how many documents there are...‖Quejándome de la cantidad de documentos...‖文書の多さに文句を言っています...‖Je me plains du nombre de documents...
+검색하는 중...‖Searching...‖Buscando...‖検索中...‖Recherche...
+던전의 보스를 격파하는 중...‖Defeating the dungeon boss...‖Derrotando al jefe de la mazmorra...‖ダンジョンのボスを倒しています...‖Je terrasse le boss du donjon...
+죽고 리스폰하는 중...‖Dying and respawning...‖Muriendo y reapareciendo...‖死んでリスポーン中...‖Je meurs et je réapparais...
+한 판만 하고 답변할 계획을 짜는 중...‖Planning to answer after just one more match...‖Planeando responder tras una partida más...‖あと1戦だけやってから答える計画を立てています...‖Je prévois de répondre après une dernière partie...
+재료 찾는 중...‖Gathering materials...‖Buscando materiales...‖素材を探しています...‖Je cherche des matériaux...
+망치로 두들기는 중...‖Hammering away...‖Dando martillazos...‖ハンマーで叩いています...‖Je tape au marteau...
+훌륭한 대화수단을 찾는 중...‖Looking for a great way to talk...‖Buscando un buen modo de conversar...‖すてきな会話手段を探しています...‖Je cherche un excellent moyen de dialoguer...
+미적분 하는 중...‖Doing calculus...‖Haciendo cálculo...‖微積分をしています...‖Je fais du calcul différentiel...
+21번 서술형 문제 답안 쓰는 중...‖Writing the answer to essay question 21...‖Escribiendo la respuesta de la pregunta de desarrollo 21...‖21番の記述問題の答案を書いています...‖Je rédige la réponse à la question 21...
+기말고사 벼락치기 중...‖Cramming for finals...‖Empollando para los exámenes finales...‖期末試験の一夜漬け中...‖Je bachote pour les examens...
+백과사전 읽는 중...‖Reading the encyclopedia...‖Leyendo la enciclopedia...‖百科事典を読んでいます...‖Je lis l’encyclopédie...
+100가지의 과일이 죽기 직전에 대해 생각하는 중...‖Thinking about 100 fruits just before they spoil...‖Pensando en 100 frutas justo antes de estropearse...‖100種類の果物が傷む直前について考えています...‖Je pense à 100 fruits juste avant qu’ils pourrissent...
+아인슈타인 따라하는 중...‖Imitating Einstein...‖Imitando a Einstein...‖アインシュタインのまねをしています...‖J’imite Einstein...
+메모리 파일 뒤지는 중...‖Digging through memory files...‖Rebuscando en los archivos de memoria...‖メモリファイルを漁っています...‖Je fouille les fichiers de mémoire...
+기억을 되살리는 중...‖Jogging my memory...‖Reavivando la memoria...‖記憶をよみがえらせています...‖Je ravive mes souvenirs...
+흑역사 떠올리다 그만두는 중...‖Remembering something embarrassing and stopping...‖Recordando algo vergonzoso y dejándolo...‖黒歴史を思い出してやめています...‖Je repense à un truc gênant et j’arrête...
+한숨 자는 중...‖Taking a nap...‖Echando una siesta...‖ひと眠り中...‖Je fais une sieste...
+늦잠 자는 중...‖Sleeping in...‖Durmiendo hasta tarde...‖寝坊中...‖Je fais la grasse matinée...
+귀차니즘에 시달리는 중...‖Struggling with laziness...‖Luchando contra la pereza...‖面倒くさがり中...‖Je lutte contre la flemme...
+꽓의 발음 이해하는 중...‖Figuring out how to pronounce 꽓...‖Intentando pronunciar 꽓...‖「꽓」の発音を理解中...‖J’essaie de prononcer 꽓...
+세종대왕을 찬양하는 중...‖Praising King Sejong...‖Alabando al rey Sejong...‖世宗大王をたたえています...‖Je loue le roi Sejong...
+가나다 배우는 중...‖Learning the Korean alphabet...‖Aprendiendo el alfabeto coreano...‖ハングルを勉強しています...‖J’apprends l’alphabet coréen...
+아재개그 생각하다 웃는 중...‖Laughing at my own dad joke...‖Riéndome de mi propio chiste malo...‖親父ギャグを考えて笑っています...‖Je ris de ma propre blague de papa...
+심리역사학적으로 인류의 미래를 예측하는 중...‖Predicting humanity's future with psychohistory...‖Prediciendo el futuro de la humanidad con psicohistoria...‖心理歴史学で人類の未来を予測しています...‖Je prédis l’avenir de l’humanité par la psychohistoire...
+오늘 점심 생각하는 중...‖Thinking about today's lunch...‖Pensando en qué comer hoy...‖今日のお昼を考えています...‖Je pense au déjeuner du jour...
+Taloric 연결‖Taloric Connections‖Conexiones de Taloric‖Taloric 連携‖Connexions Taloric
+토큰 만들기 ↗‖Create a token ↗‖Crear un token ↗‖トークンを作成 ↗‖Créer un jeton ↗
+키‖Key‖Clave‖キー‖Clé
+모델‖Model‖Modelo‖モデル‖Modèle
+로그인으로 연결‖Connect by logging in‖Conectar iniciando sesión‖ログインで連携‖Connexion par identification
+계정 이름으로 연결‖Connect with an account name‖Conectar con un nombre de cuenta‖アカウント名で連携‖Connexion par nom de compte
+토큰·키 붙여넣기‖Paste a token or key‖Pegar un token o una clave‖トークン・キーを貼り付け‖Coller un jeton ou une clé
+연결됨‖Connected‖Conectado‖接続済み‖Connecté
+연결 안 됨‖Not connected‖No conectado‖未接続‖Non connecté
+연결됨 · {0}‖Connected · {0}‖Conectado · {0}‖接続済み · {0}‖Connecté · {0}
+앱을 아직 만들지 않았어요‖The app hasn't been created yet‖La app aún no se ha creado‖アプリはまだ作成されていません‖L’application n’a pas encore été créée
+{0} 키‖{0} key‖Clave de {0}‖{0}キー‖Clé {0}
+{0} 키 연결‖Connect {0} key‖Conectar clave de {0}‖{0}キーを接続‖Connecter la clé {0}
+{0} 연결‖Connect {0}‖Conectar {0}‖{0}を接続‖Connecter {0}
+{0} 앱 정보‖{0} app details‖Datos de la app de {0}‖{0}アプリの情報‖Infos de l’appli {0}
+새 탭을 열지 못했어요. 팝업을 허용해 주세요.‖Couldn't open a new tab. Please allow pop-ups.‖No se pudo abrir una pestaña nueva. Permite las ventanas emergentes.‖新しいタブを開けませんでした。ポップアップを許可してください。‖Impossible d’ouvrir un nouvel onglet. Autorisez les pop-ups.
+키가 맞지 않아요.‖That key isn't valid.‖La clave no es correcta.‖キーが正しくありません。‖Cette clé n’est pas valide.
+모델 이름을 확인해 주세요.‖Please check the model name.‖Revisa el nombre del modelo.‖モデル名を確認してください。‖Vérifiez le nom du modèle.
+인터넷 연결이 끊겼어요.‖Your internet connection dropped.‖Se perdió la conexión a internet.‖インターネット接続が切れました。‖La connexion internet a été coupée.
+이 브라우저에 키를 저장하지 못했어요.‖Couldn't store the key in this browser.‖No se pudo guardar la clave en este navegador.‖このブラウザーにキーを保存できませんでした。‖Impossible d’enregistrer la clé dans ce navigateur.
+연결하지 못했어요. 토큰을 확인해 주세요.‖Couldn't connect. Please check the token.‖No se pudo conectar. Revisa el token.‖接続できませんでした。トークンを確認してください。‖Connexion impossible. Vérifiez le jeton.
+토큰 모양이 맞지 않아요.‖The token format isn't right.‖El formato del token no es correcto.‖トークンの形式が正しくありません。‖Le format du jeton n’est pas correct.
+먼저 로그인해 주세요.‖Please log in first.‖Inicia sesión primero.‖先にログインしてください。‖Connectez-vous d’abord.
+연결하지 못했어요. 잠시 뒤에 다시 해 주세요.‖Couldn't connect. Please try again in a moment.‖No se pudo conectar. Inténtalo de nuevo en un momento.‖接続できませんでした。少し待ってからもう一度お試しください。‖Connexion impossible. Réessayez dans un instant.
+해제하지 못했어요.‖Couldn't disconnect.‖No se pudo desconectar.‖解除できませんでした。‖Impossible de déconnecter.
+아직 연결을 준비하지 못했어요.‖This connection isn't ready yet.‖Esta conexión aún no está lista.‖この連携はまだ準備できていません。‖Cette connexion n’est pas encore prête.
+이 브라우저에서는 연결할 수 없어요.‖Can't connect from this browser.‖No se puede conectar desde este navegador.‖このブラウザーでは接続できません。‖Connexion impossible depuis ce navigateur.
+연결을 취소했어요.‖Connection cancelled.‖Conexión cancelada.‖接続をキャンセルしました。‖Connexion annulée.
+연결하지 못했어요. 다시 해 주세요.‖Couldn't connect. Please try again.‖No se pudo conectar. Inténtalo de nuevo.‖接続できませんでした。もう一度お試しください。‖Connexion impossible. Veuillez réessayer.
+연결하지 못했어요. 다시 해 주세요. ({0})‖Couldn't connect. Please try again. ({0})‖No se pudo conectar. Inténtalo de nuevo. ({0})‖接続できませんでした。もう一度お試しください。（{0}）‖Connexion impossible. Veuillez réessayer. ({0})
+허용은 됐지만 계정을 확인하지 못했어요. 서비스 앱의 권한 설정을 확인해 주세요.‖Access was allowed, but we couldn't verify the account. Please check the permission settings in the service's app.‖Se permitió el acceso, pero no se pudo verificar la cuenta. Revisa los permisos en la app del servicio.‖許可はされましたが、アカウントを確認できませんでした。サービス側アプリの権限設定を確認してください。‖L’accès a été autorisé, mais le compte n’a pas pu être vérifié. Vérifiez les autorisations dans l’application du service.
+서비스가 요청이 몰렸다고 막았어요. 1분쯤 뒤에 다시 해 주세요.‖The service blocked us because of too many requests. Please try again in about a minute.‖El servicio nos bloqueó por exceso de solicitudes. Inténtalo de nuevo en un minuto.‖サービス側にリクエストが集中して制限されました。1分ほど待ってからもう一度お試しください。‖Le service nous a bloqués pour excès de requêtes. Réessayez dans une minute environ.
+시간이 지났어요. 다시 연결해 주세요.‖That took too long. Please connect again.‖Ha pasado demasiado tiempo. Vuelve a conectar.‖時間切れです。もう一度接続してください。‖Le délai est dépassé. Reconnectez-vous.
+Taloric에 로그인해 주세요.‖Please log in to Taloric.‖Inicia sesión en Taloric.‖Taloricにログインしてください。‖Connectez-vous à Taloric.
+클라이언트 ID‖Client ID‖ID de cliente‖クライアントID‖ID client
+클라이언트 시크릿‖Client secret‖Secreto de cliente‖クライアントシークレット‖Secret client
+시크릿을 붙여 넣어 주세요.‖Please paste the secret.‖Pega el secreto.‖シークレットを貼り付けてください。‖Collez le secret.
+관리자만 할 수 있어요.‖Admins only.‖Solo para administradores.‖管理者のみ可能です。‖Réservé aux administrateurs.
+저장하지 못했어요. 값을 확인해 주세요.‖Couldn't save. Please check the values.‖No se pudo guardar. Revisa los valores.‖保存できませんでした。値を確認してください。‖Échec de l’enregistrement. Vérifiez les valeurs.
+ID를 붙여 넣어 주세요.‖Please paste the ID.‖Pega el ID.‖IDを貼り付けてください。‖Collez l’identifiant.
+키를 붙여 넣어 주세요.‖Please paste the key.‖Pega la clave.‖キーを貼り付けてください。‖Collez la clé.
+모델 이름을 적어 주세요.‖Please enter the model name.‖Escribe el nombre del modelo.‖モデル名を入力してください。‖Saisissez le nom du modèle.
+그래도 연결‖Connect anyway‖Conectar de todos modos‖それでも接続‖Connecter quand même
+토큰‖Token‖Token‖トークン‖Jeton
+이 토큰은 {0} 권한이에요.‖This token has {0} permissions.‖Este token tiene permisos de {0}.‖このトークンは{0}の権限です。‖Ce jeton a des autorisations de {0}.
+넓은 범위‖broad‖amplio alcance‖広い範囲‖large portée
+클라이언트ID:클라이언트시크릿:리프레시토큰 (콜론으로 이어서)‖clientID:clientSecret:refreshToken (joined by colons)‖IDcliente:secretocliente:tokenDeActualización (unidos con dos puntos)‖クライアントID:クライアントシークレット:リフレッシュトークン（コロンでつなぐ）‖IDclient:secretclient:jetonDActualisation (reliés par des deux-points)
+DeepL API 인증 키‖DeepL API authentication key‖Clave de autenticación de la API de DeepL‖DeepL APIの認証キー‖Clé d’authentification de l’API DeepL
+클라이언트ID:시크릿 (콜론으로 이어서)‖clientID:secret (joined by a colon)‖IDcliente:secreto (unidos con dos puntos)‖クライアントID:シークレット（コロンでつなぐ）‖IDclient:secret (reliés par deux-points)
+Steam ID 17자리 또는 프로필 주소 (키가 있으면 API키:Steam ID)‖17-digit Steam ID or profile URL (with a key: APIkey:SteamID)‖Steam ID de 17 dígitos o dirección del perfil (con clave: claveAPI:SteamID)‖17桁のSteam IDまたはプロフィールのURL（キーがある場合は APIキー:Steam ID）‖Steam ID à 17 chiffres ou adresse du profil (avec une clé : cléAPI:SteamID)
+YouTube Data API 키 (없어도 자막 요약은 돼요)‖YouTube Data API key (captions summaries work without it)‖Clave de la API de datos de YouTube (el resumen de subtítulos funciona sin ella)‖YouTube Data APIキー（なくても字幕の要約はできます）‖Clé de l’API YouTube Data (le résumé des sous-titres fonctionne sans)
+웹훅 주소 (채널 설정 > 연동 > 웹후크)‖Webhook URL (channel settings > Integrations > Webhooks)‖Dirección del webhook (ajustes del canal > Integraciones > Webhooks)‖WebhookのURL（チャンネル設定 > 連携サービス > ウェブフック）‖Adresse du webhook (réglages du salon > Intégrations > Webhooks)
+액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)‖Access token (or appKey:appSecret:refreshToken)‖Token de acceso (o appKey:appSecret:refreshToken)‖アクセストークン（またはappKey:appSecret:refreshToken）‖Jeton d’accès (ou appKey:appSecret:refreshToken)
+사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)‖username:key (the username and key from kaggle.json, joined by a colon)‖usuario:clave (el username y la key de kaggle.json, unidos con dos puntos)‖ユーザー名:キー（kaggle.jsonのusernameとkeyをコロンでつなぐ）‖nomUtilisateur:clé (le username et la key de kaggle.json, reliés par deux-points)
+solved.ac 아이디‖solved.ac ID‖ID de solved.ac‖solved.acのID‖Identifiant solved.ac
+Codeforces 핸들‖Codeforces handle‖Handle de Codeforces‖Codeforcesのハンドル‖Pseudo Codeforces
+AniList 사용자 이름‖AniList username‖Nombre de usuario de AniList‖AniListのユーザー名‖Nom d’utilisateur AniList
+Steam 친구 코드 또는 Steam64 번호 (숫자)‖Steam friend code or Steam64 number (digits)‖Código de amigo de Steam o número Steam64 (dígitos)‖Steamフレンドコードまたは Steam64 番号（数字）‖Code ami Steam ou numéro Steam64 (chiffres)
+Speedrun.com 이름‖Speedrun.com name‖Nombre en Speedrun.com‖Speedrun.comの名前‖Nom Speedrun.com
+Dev.to 사용자 이름‖Dev.to username‖Nombre de usuario de Dev.to‖Dev.toのユーザー名‖Nom d’utilisateur Dev.to
+이름@서버 (예: name@lemmy.world)‖name@server (e.g. name@lemmy.world)‖nombre@servidor (ej.: name@lemmy.world)‖名前@サーバー（例：name@lemmy.world）‖nom@serveur (ex. : name@lemmy.world)
+Chess.com 아이디‖Chess.com ID‖ID de Chess.com‖Chess.comのID‖Identifiant Chess.com
+Lichess 아이디‖Lichess ID‖ID de Lichess‖LichessのID‖Identifiant Lichess
+Bluesky 핸들 (예: name.bsky.social)‖Bluesky handle (e.g. name.bsky.social)‖Handle de Bluesky (ej.: name.bsky.social)‖Blueskyのハンドル（例：name.bsky.social）‖Pseudo Bluesky (ex. : name.bsky.social)
+이름@서버 (예: name@mastodon.social)‖name@server (e.g. name@mastodon.social)‖nombre@servidor (ej.: name@mastodon.social)‖名前@サーバー（例：name@mastodon.social）‖nom@serveur (ex. : name@mastodon.social)
+관리자‖Admin‖Administrador‖管理者‖Admin
+답변‖Answers‖Respuestas‖回答‖Réponses
+도구‖Tools‖Herramientas‖ツール‖Outils
+기억·활동‖Memory‖Memoria‖記憶・履歴‖Mémoire
+감시·알림‖Alerts‖Avisos‖監視・通知‖Alertes
+기타‖Other‖Otros‖その他‖Autres
+기억‖Memory‖Memoria‖記憶‖Mémoire
+답변 방식‖Answer mode‖Modo de respuesta‖回答方式‖Mode de réponse
+목표‖Goals‖Objetivos‖目標‖Objectifs
+내 활동‖My activity‖Mi actividad‖自分のアクティビティ‖Mon activité
+활동 기록‖Activity log‖Registro de actividad‖アクティビティ履歴‖Journal d’activité
+사이트 소식‖Site news‖Novedades del sitio‖サイトのお知らせ‖Actualités du site
