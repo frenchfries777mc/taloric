@@ -108,7 +108,7 @@ const bad = (code) => B.check(code).bad;
   ok(R.candidates('Beaconscript로 총 모드 하나 짜줘', null).indexOf('beacon') >= 0 && R.candidates('Beaconscript로 총 모드 하나 짜줘', null).indexOf('beaconcheck') >= 0);
   eq(R.candidates('오늘 점심 뭐 먹지', null).join(), '');
   ok(R.candidates('방금 코드 맞는지 확인해 줘', { messages: [{ role: 'bot', text: '```bs\nmod "A"\non join:\n    say "x"\n```' }, { role: 'user', text: '방금 코드 맞는지 확인해 줘' }] }).indexOf('beaconcheck') >= 0);
-  eq(R.candidates('고마워', { messages: [{ role: 'bot', text: '```bs\nmod "A"\non join:\n    say "x"\n```' }] }).join(), '');
+  eq(R.candidates('고마워', { messages: [{ role: 'bot', text: '```bs\nmod "A"\non join:\n    say "x"\n```' }] }).join(), 'smalltalk');   // 짧은 인사는 smalltalk 후보뿐(beacon 후보는 없다)
   ok(/beacon/.test(R.prompt('x', ['beacon', 'beaconcheck'], '')) && R.pick('{"route":"beaconcheck"}', ['beacon', 'beaconcheck']) === 'beaconcheck');
   ok(R.note().indexOf('BeaconScript') > 0);
 

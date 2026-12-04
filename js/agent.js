@@ -71,6 +71,7 @@
   function llamaWanted(o) {
     var c = cfg.chatLlama, K = window.TaloricKnowledge, CT = window.TaloricChiptune, last = o.last;
     if (!c || !c.enabled || !llamaUrl() || transport !== realTransport || Date.now() < llamaPause) return false;
+    var PE = window.TaloricPersona; if (PE && PE.get() !== 'lunes') return false;   // 말투를 고른 답은 Haiku 가 쓴다: 작은 모델(라마, Fledge)은 말투 지시를 무시하고 자료 설명만 늘어놓는다(Domingo 시험)
     if (o.local || o.skill || o.pj || F.connected() || !K || !K.enabled() || !last) return false;
     if ((last.files && last.files.length) || last.quote) return false;
     var f = o.found;
@@ -361,7 +362,8 @@
     }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && R('calc') && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
-    if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim()) {
+    // 부르는 말, 감탄, 한두 글자 같은 "찾아볼 게 없는 말"(하이쿠가 smalltalk 로 고른 것)은 자료 검색을 건너뛰고 고른 말투로 짧게 답한다(js/router.js).
+    if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim() && route !== 'smalltalk') {
       if (ui.wait) ui.wait();
       var q = String(last.text);
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
