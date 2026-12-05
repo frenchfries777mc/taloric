@@ -53,5 +53,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(K.fledgeInput('입장권?', mar.docs, [], mar.tone).messages[0].content.includes('[말투: 농담친구'), 'Fledge 에도 말투가 붙는다');
   // 숫자 검사는 말투와 상관없이 그대로
   ok(K.fledgeNumbersOk('야, 입장권은 4,000원이래!!\n출처: x', '입장권은 4,000원이에요.') && !K.fledgeNumbersOk('입장권은 5,000원이다네', '입장권은 4,000원이에요.'), '숫자 검사는 그대로');
+  // 빈 화면 문구: 말투마다 3개, 고른 말투 것 중 하나, 문구 없는 말투는 기본 것, 자료 없으면 ''
+  for (const id of ['lunes', 'miercoles', 'jueves', 'domingo', 'sabado']) ok(data.personas.find((x) => x.id === id).hello.length === 3, id + ' 문구 3개');
+  const lun = data.personas.find((x) => x.id === 'lunes').hello, dom3 = data.personas.find((x) => x.id === 'domingo').hello;
+  for (let i = 0; i < 30; i++) ok(dom3.includes(P.hello('domingo', data)) && lun.includes(P.hello('martes', data)) && lun.includes(P.hello('viernes', data)) && lun.includes(P.hello('nope', data)), '문구는 말투 것 중 하나');
+  ok(P.hello('domingo', { personas: [] }) === '' && new Set(Array.from({ length: 60 }, () => P.hello('sabado', data))).size > 1, '자료 없으면 빈 글, 열 때마다 달라진다');
   console.log('persona.test.js ok ' + n);
 })().catch((e) => { console.error(e); process.exit(1); });
