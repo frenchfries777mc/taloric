@@ -355,7 +355,9 @@
   // 빈 화면 캐릭터 밑 한 줄: 고른 말투(인격)의 문구 중 무작위 하나. 대화가 시작되면 빈 화면째 숨겨진다.
   function paintHello() {
     var el = $('emptyHello'), P = window.TaloricPersona;
-    if (el && P) el.textContent = P.hello();
+    if (!el || !P) return;
+    el.textContent = P.hello();
+    el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise');   // 열 때와 바뀔 때마다 아래에서 위로 올라온다
   }
   if (window.TaloricPersona) {
     window.addEventListener('taloric:persona', function () { if (!empty.hidden) paintHello(); });
