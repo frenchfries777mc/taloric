@@ -30,7 +30,7 @@ const lines = (id) => data.personas.find((p) => p.id === id).hello;
   for (const id of ['miercoles', 'jueves', 'domingo', 'sabado', 'martes']) {
     await page.evaluate((i) => TaloricPersona.set(i), id);
     const t = await say();
-    ok((lines(id) || lines('lunes')).includes(t), id + ' 문구: ' + t);
+    ok(lines(id).includes(t), id + ' 문구: ' + t);
   }
   await page.evaluate(() => { document.getElementById('empty').hidden = true; });
   ok(await page.$eval('#emptyHello', (e) => e.offsetParent === null), '대화가 시작되면 안 보임');
