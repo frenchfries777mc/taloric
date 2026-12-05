@@ -19,7 +19,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(/다네/.test(P.block(data, 'jueves', 'q')) && /수락한다/.test(P.block(data, 'jueves', 'q')), 'NPC 블록');
   const dom = P.block(data, 'domingo', 'q');
   ok(/욕설/.test(dom) && /혐오/.test(dom) && /자해/.test(dom) && /진지한 주제/.test(dom), 'Domingo 안전 규칙이 블록에 있다');
-  ok(P.block(data, 'martes', 'q').includes('줴줴이야'), '사장님 예시 문장이 그대로 들어간다');
+  ok(P.block(data, 'martes', 'q').includes('줴줴이~'), '사장님 예시 문장이 그대로 들어간다');
   const wd = P.block(data, 'domingo', '질문'), wm = P.block(data, 'miercoles', '질문');
   ok(/2~3개를 꼭/.test(wd) && /2~3개를 꼭/.test(wm) && wd.split('쓰지는 마): ')[1].split('\n')[0].split(', ').length === 12, '단어 자료는 12개씩 보인다');
   ok(P.block(data, 'domingo', 'a') !== P.block(data, 'domingo', 'ab') || P.block(data, 'domingo', 'ab') !== P.block(data, 'domingo', 'abc'), '질문마다 단어를 돌려 쓴다');
@@ -53,10 +53,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(K.fledgeInput('입장권?', mar.docs, [], mar.tone).messages[0].content.includes('[말투: 농담친구'), 'Fledge 에도 말투가 붙는다');
   // 숫자 검사는 말투와 상관없이 그대로
   ok(K.fledgeNumbersOk('야, 입장권은 4,000원이래!!\n출처: x', '입장권은 4,000원이에요.') && !K.fledgeNumbersOk('입장권은 5,000원이다네', '입장권은 4,000원이에요.'), '숫자 검사는 그대로');
-  // 빈 화면 문구: 말투마다 3개, 고른 말투 것 중 하나, 문구 없는 말투는 기본 것, 자료 없으면 ''
-  for (const id of ['lunes', 'miercoles', 'jueves', 'domingo', 'sabado']) ok(data.personas.find((x) => x.id === id).hello.length === 3, id + ' 문구 3개');
+  // 빈 화면 문구: 말투마다 3개, 고른 말투 것 중 하나, 없는 말투 id 는 기본 것, 자료 없으면 ''
+  for (const id of ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'domingo', 'sabado']) ok(data.personas.find((x) => x.id === id).hello.length === 3, id + ' 문구 3개');
   const lun = data.personas.find((x) => x.id === 'lunes').hello, dom3 = data.personas.find((x) => x.id === 'domingo').hello;
-  for (let i = 0; i < 30; i++) ok(dom3.includes(P.hello('domingo', data)) && lun.includes(P.hello('martes', data)) && lun.includes(P.hello('viernes', data)) && lun.includes(P.hello('nope', data)), '문구는 말투 것 중 하나');
+  for (let i = 0; i < 30; i++) ok(dom3.includes(P.hello('domingo', data)) && data.personas.find((x) => x.id === 'martes').hello.includes(P.hello('martes', data)) && data.personas.find((x) => x.id === 'viernes').hello.includes(P.hello('viernes', data)) && lun.includes(P.hello('nope', data)), '문구는 말투 것 중 하나');
   ok(P.hello('domingo', { personas: [] }) === '' && new Set(Array.from({ length: 60 }, () => P.hello('sabado', data))).size > 1, '자료 없으면 빈 글, 열 때마다 달라진다');
   console.log('persona.test.js ok ' + n);
 })().catch((e) => { console.error(e); process.exit(1); });
