@@ -352,6 +352,15 @@
   function renderBot(b, t) { if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
 
+  // 빈 화면 캐릭터 밑 한 줄: 고른 말투(인격)의 문구 중 무작위 하나. 대화가 시작되면 빈 화면째 숨겨진다.
+  function paintHello() {
+    var el = $('emptyHello'), P = window.TaloricPersona;
+    if (el && P) el.textContent = P.hello();
+  }
+  if (window.TaloricPersona) {
+    window.addEventListener('taloric:persona', function () { if (!empty.hidden) paintHello(); });
+    TaloricPersona.ready().then(function () { if (!empty.hidden) paintHello(); });
+  }
   function showThread() {
     if (window.TaloricProjectsUI) TaloricProjectsUI.sync();   // 프로젝트 머리띠와 입력창 칩
     if (window.TaloricMeeting) TaloricMeeting.sync();   // AI 회의 머리띠와 입력창 칩
@@ -363,6 +372,7 @@
     var c = activeId && find(activeId);
     if (!c || !c.messages.length) {
       empty.hidden = false;
+      paintHello();
       thread.hidden = true;
       return;
     }
