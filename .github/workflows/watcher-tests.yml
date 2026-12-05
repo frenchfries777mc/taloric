@@ -145,6 +145,8 @@ jobs:
           node test/slack.test.js
           node worker/knowledge/todoistconn.test.mjs
           node test/todoist.test.js
+          node worker/knowledge/modrinthconn.test.mjs
+          node test/modrinth.test.js
           node worker/knowledge/nameconn.test.mjs
           node test/chess.test.js
           node test/social.test.js
