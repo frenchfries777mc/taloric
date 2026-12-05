@@ -282,3 +282,18 @@ Bluesky 핸들 (예: name.bsky.social)‖Bluesky handle (e.g. name.bsky.social)�
 내 활동‖My activity‖Mi actividad‖自分のアクティビティ‖Mon activité
 활동 기록‖Activity log‖Registro de actividad‖アクティビティ履歴‖Journal d’activité
 사이트 소식‖Site news‖Novedades del sitio‖サイトのお知らせ‖Actualités du site
+환영합니다!‖Welcome!‖¡Bienvenido!‖ようこそ！‖Bienvenue !
+저는 Taloric이에요!‖I'm Taloric!‖¡Soy Taloric!‖Taloricです！‖Je suis Taloric !
+Taloric에 오신 걸 환영합니다!‖Welcome to Taloric!‖¡Bienvenido a Taloric!‖Taloricへようこそ！‖Bienvenue sur Taloric !
+흩날리는 바람의 속삭임을 남겨주세요‖Leave me a whisper of the drifting wind‖Déjame un susurro del viento que vuela‖舞い散る風のささやきを聞かせてください‖Laissez-moi un murmure du vent qui danse
+겨울의 나무도 언젠가는 꽃을 피우리...‖Even the winter tree will bloom someday...‖Hasta el árbol del invierno florecerá algún día...‖冬の木もいつかは花を咲かせるだろう...‖Même l'arbre d'hiver fleurira un jour...
+밤하늘의 미리내처럼 아름다운 대화를 나눠요‖Let's share a conversation as beautiful as the Milky Way‖Tengamos una conversación tan hermosa como la Vía Láctea‖夜空の天の川のように美しい会話をしましょう‖Échangeons une conversation aussi belle que la Voie lactée
+오늘은 어떤 퀘스트를 받을까요?‖Which quest will you take today?‖¿Qué misión aceptarás hoy?‖今日はどんなクエストを受けますか？‖Quelle quête accepterez-vous aujourd'hui ?
+Lv.100 용은 잡고 오셨나요?‖Did you slay the Lv.100 dragon?‖¿Ya mataste al dragón de nivel 100?‖Lv.100のドラゴンは倒してきましたか？‖Avez-vous terrassé le dragon niv. 100 ?
+일어나세요 용사여‖Rise, hero‖Levántate, héroe‖目覚めよ、勇者よ‖Réveillez-vous, héros
+아 좀 꺼져 나 바빠‖Ugh, go away, I'm busy‖Ugh, lárgate, estoy ocupado‖あっち行け、忙しいんだ‖Dégage, je suis occupé
+그러시던가 말던가‖Whatever you say‖Como quieras‖好きにすれば‖Comme tu veux
+오늘은 또 무슨 뻘짓을 할까요‖What nonsense will we get up to today?‖¿Qué tonterías haremos hoy?‖今日はまたどんなバカをやらかすんだ‖Quelle bêtise va-t-on faire aujourd'hui ?
+어서 대화를 나눠주세요!‖Come on, let's chat!‖¡Vamos, charlemos!‖さあ、お話ししましょう！‖Allez, discutons !
+야호! 신난다!‖Yay! So excited!‖¡Yupi! ¡Qué emoción!‖やったー！わくわく！‖Youpi ! Trop content !
+안녕하세요!‖Hello!‖¡Hola!‖こんにちは！‖Bonjour !

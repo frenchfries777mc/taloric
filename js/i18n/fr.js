@@ -282,5 +282,20 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "목표": "Objectifs",
   "내 활동": "Mon activité",
   "활동 기록": "Journal d’activité",
-  "사이트 소식": "Actualités du site"
+  "사이트 소식": "Actualités du site",
+  "환영합니다!": "Bienvenue !",
+  "저는 Taloric이에요!": "Je suis Taloric !",
+  "Taloric에 오신 걸 환영합니다!": "Bienvenue sur Taloric !",
+  "흩날리는 바람의 속삭임을 남겨주세요": "Laissez-moi un murmure du vent qui danse",
+  "겨울의 나무도 언젠가는 꽃을 피우리...": "Même l'arbre d'hiver fleurira un jour...",
+  "밤하늘의 미리내처럼 아름다운 대화를 나눠요": "Échangeons une conversation aussi belle que la Voie lactée",
+  "오늘은 어떤 퀘스트를 받을까요?": "Quelle quête accepterez-vous aujourd'hui ?",
+  "Lv.100 용은 잡고 오셨나요?": "Avez-vous terrassé le dragon niv. 100 ?",
+  "일어나세요 용사여": "Réveillez-vous, héros",
+  "아 좀 꺼져 나 바빠": "Dégage, je suis occupé",
+  "그러시던가 말던가": "Comme tu veux",
+  "오늘은 또 무슨 뻘짓을 할까요": "Quelle bêtise va-t-on faire aujourd'hui ?",
+  "어서 대화를 나눠주세요!": "Allez, discutons !",
+  "야호! 신난다!": "Youpi ! Trop content !",
+  "안녕하세요!": "Bonjour !"
 });
