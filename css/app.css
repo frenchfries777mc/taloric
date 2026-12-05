@@ -141,6 +141,7 @@ button { font: inherit; color: inherit; }
 .bubble { max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.md { white-space: normal; }
 .msg > .bubble:not(.approve):not(.intent):not(.rcard):not(.goal-card):not(:empty) { font-size: var(--chat-fs); }
+.msg.bot > .bubble:not(.approve):not(.intent):not(.rcard):not(.goal-card):not(:empty) { font-size: calc(var(--chat-fs) - 1px); }   /* 답변 글자만 1px 작게. 내 말풍선·입력창은 그대로 */
 .bubble.md > :first-child { margin-top: 0; } .bubble.md > :last-child { margin-bottom: 0; }
 .bubble.md p { margin: 0 0 .7em; }
 .bubble.md ul, .bubble.md ol { margin: 0 0 .7em; padding-left: 1.4em; }
