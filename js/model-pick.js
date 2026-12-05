@@ -50,7 +50,8 @@
     root.TaloricPersona.list.forEach(function (p) {
       var b = doc.createElement('button');
       b.type = 'button'; b.className = 'mp-opt'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('data-persona', p.id); b.title = p.name;
-      b.textContent = p.day;   // 팝업에는 요일 이름만 보인다(마우스를 올리면 이름이 뜬다)
+      b.textContent = p.day;   // 팝업에는 요일 이름과 그 오른쪽 짧은 설명이 보인다(마우스를 올리면 이름이 뜬다)
+      if (p.desc) { var d = doc.createElement('span'); d.className = 'mp-desc'; d.textContent = p.desc; b.appendChild(d); }
       b.addEventListener('click', function () { root.TaloricPersona.set(p.id); paint(); close(); btn.focus(); });
       panel.appendChild(b);
     });

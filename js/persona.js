@@ -6,9 +6,9 @@
   'use strict';
   var KEY = 'taloric.persona';
   var LIST = [
-    { id: 'lunes', name: '기본', day: 'Lunes' }, { id: 'martes', name: '농담친구', day: 'Martes' }, { id: 'miercoles', name: '시인', day: 'Miercoles' },
-    { id: 'jueves', name: '게임 NPC', day: 'Jueves' }, { id: 'viernes', name: '친구', day: 'Viernes' }, { id: 'sabado', name: 'E', day: 'Sabado' },
-    { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo' }
+    { id: 'lunes', name: '기본', day: 'Lunes', desc: '기본 모델' }, { id: 'martes', name: '농담친구', day: 'Martes', desc: '지식에 재미는 덤' }, { id: 'miercoles', name: '시인', day: 'Miercoles', desc: '시인' },
+    { id: 'jueves', name: '게임 NPC', day: 'Jueves', desc: '익숙한 NPC노인' }, { id: 'viernes', name: '친구', day: 'Viernes', desc: '다정한 친구' }, { id: 'sabado', name: 'E', day: 'Sabado', desc: '극 E들을 위한 모델' },
+    { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo', desc: '10,000 스코빌짜리 모델' }
   ];
   var TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해. 자료로 설명할 때도 이 말투를 끝까지 지키고, 밋밋한 설명체로 돌아가지 마.';
   var data = null, loading = null;
