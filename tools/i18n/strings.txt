@@ -156,6 +156,12 @@ Frenchfries777 계정으로 계속하기‖Continue with a Frenchfries777 accoun
 게임 NPC‖Game NPC‖NPC de juego‖ゲームのNPC‖PNJ de jeu
 친구‖Friend‖Amigo‖友だち‖Ami
 싸가지 없는 놈‖Rude guy‖Borde‖失礼なやつ‖Malpoli
+기본 모델‖Default model‖Modelo predeterminado‖標準モデル‖Modèle par défaut
+지식에 재미는 덤‖Knowledge, with fun on the side‖Conocimiento, con diversión de regalo‖知識に楽しさはおまけ‖Du savoir, et du fun en prime
+다정한 친구‖A warm friend‖Un amigo cariñoso‖優しい友だち‖Un ami chaleureux
+익숙한 NPC노인‖The familiar old NPC‖El típico anciano NPC‖お馴染みのNPCの老人‖Le vieux PNJ qu’on connaît bien
+극 E들을 위한 모델‖A model for super-Es‖Un modelo para los súper E‖超Eな人のためのモデル‖Un modèle pour les super E
+10,000 스코빌짜리 모델‖A 10,000 Scoville model‖Un modelo de 10 000 Scoville‖10,000スコヴィルのモデル‖Un modèle à 10 000 Scoville
 글자 파일이 아닌 것 같아요‖This doesn't look like a text file‖Parece que no es un archivo de texto‖テキストファイルではないようです‖Ce n’est pas un fichier texte
 글자 모양을 알 수 없어요‖Can't tell the text encoding‖No se puede reconocer la codificación del texto‖文字コードを判別できません‖Encodage du texte non reconnu
 내용이 비어 있어요‖It's empty‖Está vacío‖内容が空です‖Le contenu est vide
