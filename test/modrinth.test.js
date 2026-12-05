@@ -1,0 +1,30 @@
+'use strict';
+// 실행: node test/modrinth.test.js   (바깥에 접속하지 않는다) Modrinth 말 알아보기(js/modrinth.js)
+const assert = require('assert');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
+require('../js/ops.js'); const M = require('../js/modrinth.js'), Ops = globalThis.TaloricOps;
+ok(M.classify('모드린스 내 프로젝트') && M.classify('my Modrinth collections') && M.classify('오늘 날씨') === null && M.classify('') === null, 'Modrinth 가 나오면 후보');
+ok(Ops.classify('모드린스 컬렉션').svc === 'modrinth', 'ops 에 등록돼 있다');
+(async () => {
+  let reply = '', posted = [];
+  Ops.ai = async () => reply;
+  Ops.post = async (p, b) => { posted.push([p, b]); return { s: 200, j: b.kind === 'collections' ? { status: 'collections', items: [{ name: '내 모음', count: 3 }] } : { status: 'projects', items: [{ title: '모드', downloads: 1234, followers: 5 }], totalDownloads: 1234 } }; };
+  const run = (q, item) => M.flow(q, M.classify(q), item === undefined ? {} : item);
+  reply = '{"intent":"projects"}'; let r = await run('모드린스 내 프로젝트');
+  eq([r.card.type, r.card.items[0].title, posted[0], /1,234/.test(r.lead)], ['mrproj', '모드', ['modrinthread', { kind: 'projects' }], true], '프로젝트 카드');
+  reply = '{"intent":"collections"}'; r = await run('모드린스 컬렉션'); eq([r.card.type, r.card.items.length], ['mrcol', 1], '컬렉션');
+  reply = '{"intent":"none"}'; eq(await run('모드린스가 뭐야'), null, '질문은 평소 채팅으로');
+  reply = '깨진 글'; eq(await run('모드린스 뭐'), null, '깨진 답은 평소 채팅으로');
+  reply = '{"intent":"projects"}'; eq((await run('모드린스 프로젝트', null)).action, 'connect:modrinth', '연결 안 됐으면 연결 안내');
+  Ops.post = async () => ({ s: 200, j: { error: 'expired' } }); ok(/14일/.test((await run('모드린스 프로젝트')).lead), '기간 끝남');
+  Ops.post = async () => ({ s: 200, j: { error: 'unlinked' } }); ok(/연결이 풀려/.test((await run('모드린스 프로젝트')).lead), '연결 풀림');
+  Ops.post = async () => ({ s: 429, j: {} }); eq((await run('모드린스 프로젝트')).lead, Ops.LINE.limit, '한도');
+  reply = '{"intent":"edit","project":"모드","summary":"새 설명","title":"","body":""}';
+  Ops.post = async (p, b) => { posted.push([p, b]); return { s: 200, j: { status: 'plan', plan_id: 'p1', hash: 'h', op: 'edit', heading: '프로젝트 고치기: 모드', rows: [['한 줄 설명', 'a → 새 설명']] } }; };
+  r = await run('모드린스 모드 설명을 새 설명으로 고쳐 줘'); const last = posted[posted.length - 1];
+  eq([last[0], last[1].op, last[1].project, last[1].summary, r.card.type, posted.some((x) => x[0] === 'modrinthrun')], ['modrinthplan', 'edit', '모드', '새 설명', 'mrplan', false], '고치기는 계획 카드까지만(바로 하지 않는다)');
+  Ops.post = async () => ({ s: 200, j: { status: 'blocked', why: '못 찾았어요' } }); ok(/못 찾았어요/.test((await run('모드린스 모드 설명 고쳐 줘')).lead), '못 하는 경우 이유');
+  reply = '{"intent":"create","title":"My Mod","summary":"설명","type":"mod"}'; Ops.post = async (p, b) => ({ s: 200, j: { status: 'plan', plan_id: 'p2', hash: 'h', op: 'create', heading: '새 프로젝트 만들기', rows: [] } }); eq((await run('모드린스에 My Mod 새 프로젝트 만들어 줘')).card.op, 'create', '만들기 카드');
+  eq(M.num(1234567), '1,234,567', '숫자 표시');
+  console.log('modrinth.test: ' + n + ' ok');
+})().catch((e) => { console.error(e); process.exit(1); });
