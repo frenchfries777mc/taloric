@@ -1,7 +1,7 @@
 // 서비스 연결을 「로그인 → 허용」으로 한다(/connections/oauthstart, oauthfinish, oauthapp, 그리고 서비스가 브라우저를 돌려보내는 GET /connections/callback).
 // 토큰을 얻는 방법만 바꾼다: 얻은 토큰은 기존 틀(connections.js saveConnection → taloric_connections, loadToken)에 그대로 암호문으로 저장되고, 서비스별 파일(notionconn.js …)은 그대로다.
 // 서비스 정의(SERVICES): 로그인 주소, 토큰 받는 주소, 그리고 받은 응답에서 「저장할 토큰」을 뽑는 함수 pick. 새 서비스는 여기 한 줄을 더하면 된다.
-//   notion·dropbox·discord·google·spotify·slack·todoist·modrinth = 코드 방식(Taloric 앱의 클라이언트 ID/시크릿 필요), steam = OpenID(앱 등록도 비밀값도 필요 없다).
+//   notion·dropbox·discord·google·spotify·slack·todoist = 코드 방식(Taloric 앱의 클라이언트 ID/시크릿 필요), steam = OpenID(앱 등록도 비밀값도 필요 없다).
 // 안전: ① state 는 서명되고 15분 뒤 못 쓴다(만든 사람 번호 포함). ② 브라우저가 만든 비밀 값(st)의 해시가 state 에 들어 있어서, 남이 만든 로그인 주소로 내 계정에 연결되는 일을 막는다(GitHub 와 같은 방식).
 //   ③ 받은 토큰은 바로 암호문으로 만들어 돌려보내는 주소 끝(#)에만 실리고, 끝내는 길(oauthfinish)이 로그인한 본인과 st 를 확인한 뒤에야 저장한다. ④ 지우기·고치기 기능은 없다(연결 해제는 기존 remove).
 //   ⑤ 앱 정보(클라이언트 ID/시크릿)는 관리자만 넣을 수 있고 암호문으로 DB(taloric_oauth_apps)에 둔다. Worker 변수 OAUTH_<서비스>_ID, OAUTH_<서비스>_SECRET 가 있으면 그 값이 먼저다.
@@ -55,11 +55,6 @@ export const SERVICES = {
   todoist: {   // 만료 없는 토큰. 토큰 요청에는 grant_type 을 보내지 않는다
     kind: 'code', authorize: 'https://todoist.com/oauth/authorize', extra: { scope: 'data:read_write' },
     token: 'https://todoist.com/oauth/access_token', auth: 'body', body: 'form', noGrant: true,
-    pick: (j) => (typeof j.access_token === 'string' ? j.access_token : '')
-  },
-  modrinth: {   // 읽기(사용자·프로젝트·버전·컬렉션)와 쓰기(프로젝트 만들기·고치기, 버전 고치기. 삭제 권한은 받지 않는다). 토큰 요청에서 앱 시크릿은 Authorization 헤더에 「그대로」(Basic·Bearer 글자 없이) 넣고 client_id 는 본문에 넣는다. 토큰은 14일 뒤 끝나고 리프레시 토큰이 없다(다시 연결)
-    kind: 'code', authorize: 'https://modrinth.com/auth/authorize', extra: { scope: 'USER_READ PROJECT_READ PROJECT_CREATE PROJECT_WRITE VERSION_READ VERSION_WRITE COLLECTION_READ' },
-    token: 'https://api.modrinth.com/_internal/oauth/token', auth: 'raw', body: 'form',
     pick: (j) => (typeof j.access_token === 'string' ? j.access_token : '')
   },
   steam: { kind: 'openid', login: 'https://steamcommunity.com/openid/login' }
@@ -117,9 +112,7 @@ async function exchangeOnce(def, app, code, cb) {
   const fields = { grant_type: 'authorization_code', code, redirect_uri: cb };
   if (def.noGrant) delete fields.grant_type;
   const headers = { accept: 'application/json', ...(def.headers || {}) };
-  if (def.auth === 'basic') headers.authorization = 'Basic ' + btoa(app.id + ':' + app.secret);
-  else if (def.auth === 'raw') { headers.authorization = app.secret; fields.client_id = app.id; }   // Modrinth: 시크릿만 그대로
-  else { fields.client_id = app.id; fields.client_secret = app.secret; }
+  if (def.auth === 'basic') headers.authorization = 'Basic ' + btoa(app.id + ':' + app.secret); else { fields.client_id = app.id; fields.client_secret = app.secret; }
   let body;
   if (def.body === 'json') { headers['content-type'] = 'application/json'; body = JSON.stringify(fields); } else { headers['content-type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(fields).toString(); }
   const r = await post(def.token, { method: 'POST', headers, body });
