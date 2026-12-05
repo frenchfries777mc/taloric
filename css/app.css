@@ -466,6 +466,12 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .ev-sq { color: var(--text); }
 .ev-unsent { margin: 4px 0 0 2.2em; color: var(--warn); }
 .ev-note { margin: 10px 0 0; color: var(--muted); }
+.ev-s { border-bottom: 1px dotted var(--green); cursor: help; }
+.ev-s.on, .ev-s:focus-visible { background: rgba(34, 177, 76, .16); outline: 0; }
+.ev-pop { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 3px; width: min(360px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--green); border-radius: 10px; background: var(--surface); color: var(--text); font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; pointer-events: none; overflow-wrap: anywhere; }
+.ev-pop b { color: var(--lime); font-weight: 700; }
+.ev-pop-meta { color: var(--muted); }
+.ev-pop-q { padding-left: 8px; border-left: 3px solid rgba(34, 177, 76, .7); color: var(--muted); }
 
 /* 관리자 대시보드 (js/admin.js) */
 .adm { margin-top: 4px; }
