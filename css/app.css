@@ -134,7 +134,9 @@ button { font: inherit; color: inherit; }
 .empty .spr.big { box-sizing: border-box; display: block; width: min(46vmin, 336px); padding: 8px; outline-width: 2px; border-radius: 12%; }
 .empty .spr.big svg { width: 100%; height: auto; }
 .empty .spr.big > img { display: block; width: 100%; height: auto; image-rendering: pixelated; }   /* 자바스크립트가 그림을 바꾸기 전 잠깐만 보인다 */
-.empty-hello { margin: 16px 0 0; min-height: 1.4em; max-width: min(var(--col), 100%); text-align: center; font-size: 24px; font-weight: 600; line-height: 1.4; color: #fff; overflow-wrap: anywhere; word-break: keep-all; text-wrap: balance; }
+/* 첫 화면 문구용 픽셀체 Galmuri11 Bold (SIL OFL 1.1, assets/fonts/GALMURI-OFL.md). 한글 전체가 들어 있다. 일본어 한자·가나는 없어서 아래 기본 글꼴로 넘어간다. 파일을 바꿀 때는 이름의 번호도 같이 바꾼다. */
+@font-face { font-family: "Galmuri11"; src: url("../assets/fonts/Galmuri11-Bold-2.40.3.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+.empty-hello { margin: 16px 0 0; min-height: 1.4em; max-width: min(var(--col), 100%); text-align: center; font-family: "Galmuri11", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 24px; font-weight: 700; line-height: 1.4; color: #fff; overflow-wrap: anywhere; word-break: keep-all; text-wrap: balance; }
 :root[data-theme="light"] .empty-hello { color: var(--text); }
 .empty-hello.rise { animation: hello-rise .6s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes hello-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
