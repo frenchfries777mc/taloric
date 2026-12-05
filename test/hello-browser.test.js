@@ -39,6 +39,11 @@ const lines = (id) => data.personas.find((p) => p.id === id).hello;
   await page.waitForFunction(() => document.getElementById('emptyHello').textContent);
   const en = await say();
   ok(!/[가-힣]/.test(en), '영어 화면 문구: ' + en);
+  // 픽셀체: 문구는 Galmuri11 로 그려지고(파일이 실제로 불러와짐), 크기는 그대로, 폰트에 없는 글자는 기본 글꼴로 넘어가게 목록이 이어진다
+  const f = await page.$eval('#emptyHello', (e) => { const s = getComputedStyle(e); return { fam: s.fontFamily, size: s.fontSize }; });
+  ok(/^"?Galmuri11"?,/.test(f.fam) && /sans-serif/.test(f.fam) && f.size === '24px', '문구 글꼴: ' + f.fam + ' ' + f.size);
+  ok(await page.evaluate(() => document.fonts.load('700 24px Galmuri11', '밤하늘 Taloric').then((l) => l.length > 0 && document.fonts.check('700 24px Galmuri11', '밤하늘'))), '픽셀체 파일이 불러와진다');
+  ok(fs.statSync(path.join(ROOT, 'assets', 'fonts', 'GALMURI-OFL.md')).size > 1000, '글꼴 라이선스 파일');
   ok(errors.length === 0, errors.join('\n'));
   await browser.close(); srv.close();
   console.log('hello-browser.test.js ok ' + n);
