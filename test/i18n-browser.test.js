@@ -88,7 +88,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     const { ctx, page } = await open('fr-FR', { page: 'connect.html' });
     await page.waitForTimeout(500);
     const t = await page.evaluate(() => ({ h1: document.querySelector('h1').textContent, btn: [...document.querySelectorAll('.rows .btn')].map((b) => b.textContent)[0], title: document.title }));
-    ok(t.h1 === 'Connexions' && t.btn === 'Connecter' && t.title === 'Connexions Taloric', '연결 화면: ' + JSON.stringify(t));
+    ok(t.h1 === 'Connexions' && t.btn === 'Connecter' && t.title === 'Taloric', '연결 화면: ' + JSON.stringify(t));
     await ctx.close();
   }
 

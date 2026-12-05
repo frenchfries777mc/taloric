@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn.jsdelivr.net; img-src 'none'; style-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Taloric 계산 샌드박스 (파이썬)</title>
+<title>Taloric</title>
 <!-- sandbox/js.html 과 같은 격리 문서(불투명 출처, 작업자). 다른 점: Pyodide(파이썬)를 cdn.jsdelivr.net 에서 받아야 해서 그 주소 하나만 CSP 에 열었다.
      이 문서는 파이썬을 쓸 때만 열리고, JS 샌드박스는 계속 네트워크가 0 이다. Pyodide 를 다 불러온 다음에는 작업자 안의 fetch 같은 이름을 지운다.
      표준 라이브러리만 쓴다(numpy 같은 꾸러미는 받지 않는다). -->
