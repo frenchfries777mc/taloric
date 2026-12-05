@@ -297,5 +297,11 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "오늘은 또 무슨 뻘짓을 할까요": "What nonsense will we get up to today?",
   "어서 대화를 나눠주세요!": "Come on, let's chat!",
   "야호! 신난다!": "Yay! So excited!",
-  "안녕하세요!": "Hello!"
+  "안녕하세요!": "Hello!",
+  "피아노를 던지면 어떻게 피아노?": "If you throw a piano, how does it go... piano?",
+  "옛말에 하나 틀린 거 많다": "Old sayings are wrong more often than not",
+  "뛰는 인간 위에 나는 Taloric": "Above every runner flies Taloric",
+  "오늘은 어떤 걸 해볼까요?": "What shall we do today?",
+  "오늘도 함께해봐요": "Let's spend today together",
+  "또 찾아오셨네요": "You came back again"
 });

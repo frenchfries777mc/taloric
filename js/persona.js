@@ -66,7 +66,7 @@
     // 농담친구(Martes)는 평소 답 끝에도 개그 은행(data/jokes.json)의 아재개그 하나를 그대로 덧붙인다(모델이 짓지 않는다). 그 개그를 고를지 여부.
     wantsJoke: function () { return cur === 'martes'; },
     jokeText: function (j) { return j && j.q && j.a ? '\n\n덤으로 아재개그 하나!\n' + j.q + '\n답: ' + j.a : ''; },
-    // 빈 화면 캐릭터 밑 한 줄: 고른 말투의 hello 중 무작위 하나. 그 말투에 hello 가 없으면(농담친구, 친구) 기본 것을 쓴다. 자료를 못 읽었으면 ''.
+    // 빈 화면 캐릭터 밑 한 줄: 고른 말투의 hello 중 무작위 하나. 그 말투에 hello 가 없으면 기본 것을 쓴다. 자료를 못 읽었으면 ''.
     hello: function (id, src) {   // src: 시험용으로 자료를 직접 넘길 때
       var d = (src || data) && Array.isArray((src || data).personas) ? (src || data).personas : [], p = find(d, id || cur), h = p && Array.isArray(p.hello) && p.hello.length ? p.hello : (find(d, 'lunes') || {}).hello;
       if (!Array.isArray(h) || !h.length) return '';
