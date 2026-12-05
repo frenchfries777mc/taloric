@@ -242,6 +242,7 @@ button { font: inherit; color: inherit; }
 .mp-opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 0 10px; background: none; border: 1px solid transparent; border-radius: 10px; color: var(--text); font: inherit; font-size: .875rem; text-align: left; cursor: pointer; white-space: nowrap; }
 .mp-opt:hover, .mp-opt:focus-visible { border-color: var(--green); background: var(--hover); outline: 0; }
 .mp-opt.on::after { content: "✓"; color: var(--lime); font-weight: 600; }
+.mp-opt .mp-desc { flex: 1 1 auto; min-width: 0; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .75rem; }
 .mp-opt[data-persona]::after { content: "✓"; font-weight: 600; margin-left: 8px; visibility: hidden; }
 .mp-opt[data-persona].on::after { visibility: visible; }
 .pill .icon-btn.model[aria-expanded="true"] { color: var(--lime); background: var(--hover); }
