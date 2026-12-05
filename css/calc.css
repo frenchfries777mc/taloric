@@ -33,6 +33,7 @@
 
 /* 내 기록 코치(js/coach.js): 답 아래 단추 한 개와 연동 결과 알림 */
 .coach-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.npc-choices { margin-top: 8px; }
 .coach-act .coach-wait { color: var(--muted); font-size: .8125rem; }
 .coach-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(92vw, 420px); padding: 10px 14px; background: var(--surface); border: 1px solid var(--green); border-radius: 12px; font-size: .875rem; z-index: 60; }
 

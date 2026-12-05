@@ -98,8 +98,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     r.pJoke = await run('ok');
     document.querySelector('[data-persona="domingo"]').click(); r.pDomingo = await run('limit'); TaloricAgent._llamaReset();
     document.querySelector('[data-persona="jueves"]').click();
-    { const box = document.createElement('div'), sent = []; PE.attachChoices(box, (t) => sent.push(t)); const bs = [...box.querySelectorAll('button')]; r.pChoices = bs.map((b) => b.textContent); PE.attachChoices(box, () => {}); r.pChoicesOnce = box.querySelectorAll('.coach-act').length; bs[0].click(); r.pSent = sent; r.pGone = box.querySelectorAll('button').length; }
-    document.querySelector('[data-persona="martes"]').click(); { const b2 = document.createElement('div'); r.pNoChoices = PE.attachChoices(b2, () => {}) === null; }
+    { const box = document.createElement('div'); PE.attachChoices(box); r.pChoices = [...box.querySelectorAll('.npc-choices > div')].map((d) => d.textContent); PE.attachChoices(box); r.pChoicesOnce = box.querySelectorAll('.npc-choices').length; r.pBtn = box.querySelectorAll('button, a, [onclick]').length; }
+    document.querySelector('[data-persona="martes"]').click(); { const b2 = document.createElement('div'); r.pNoChoices = PE.attachChoices(b2) === null; }
     // 짧은 부름("야")은 하이쿠가 smalltalk 로 고르면 자료 검색 없이 고른 말투로만 답한다. 찾아볼 말로 고르면 평소처럼 검색한다.
     document.querySelector('[data-persona="domingo"]').click();
     TaloricRouter._set((c, t) => c.includes('smalltalk') ? 'smalltalk' : 'chat'); r.pSmall = await run('ok', { role: 'user', text: '야' }); r.pSmallCands = TaloricRouter.candidates('야', null).includes('smalltalk') && !TaloricRouter.candidates('야크가 뭐야', null).includes('smalltalk') && !TaloricRouter.candidates('입장권 얼마예요?', null).includes('smalltalk') && !TaloricRouter.candidates('', null).includes('smalltalk');
@@ -130,7 +130,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.pHaiku.calls.join() === 'search,haiku' && o.pHaiku.hbody.includes('[말투: 농담친구 (Martes)]') && o.pHaiku.hbody.includes('사실, 숫자, 계산, 도구 결과, 출처는'), '말투를 고르면 Haiku 에도 말투가 붙는다');
   ok(/^martes:j\d+$/.test(o.pJoke.pers[0]) && o.pDefault.pers.length === 0 && o.pDomingo.pers[0] === 'domingo:', '농담친구는 개그 은행에서 하나를 골라 화면에 알리고, 기본은 알리지 않고, 다른 말투는 개그가 없다: ' + [o.pJoke.pers, o.pDefault.pers, o.pDomingo.pers]);
   ok(o.pDomingo.hbody.includes('욕설') && o.pDomingo.hbody.includes('진지한 주제'), 'Domingo 안전 규칙이 Haiku 에도 간다');
-  ok(o.pChoices.join() === '수락한다,거절한다' && o.pChoicesOnce === 1 && o.pSent.join() === '수락한다' && o.pGone === 0 && o.pNoChoices, 'NPC 선택 단추: 두 개, 한 번만, 누르면 그 말이 나가고 사라짐');
+  ok(o.pChoices.join() === '-> 수락한다,-> 거절한다' && o.pChoicesOnce === 1 && o.pBtn === 0 && o.pNoChoices, 'NPC 선택: 글자 두 줄, 한 번만, 단추 아님');
   ok(o.pSmall.calls.join() === 'haiku' && o.pSmall.hbody.includes('[말투: 싸가지 없는 놈') && o.pSmallCands && o.pAsk.calls.join() === 'search,haiku', '짧은 부름은 검색 없이 말투로만 답하고, 찾아볼 말이면 검색한다: ' + [o.pSmall.calls, o.pAsk.calls, o.pSmallCands]);
   ok(o.pBack.body === null || o.pBack.hbody.indexOf('[말투') < 0, '기본으로 돌아오면 말투가 안 붙는다');
   ok(o.pBackSaved === 'lunes' && o.pBackBtn === 'Taloric Metis 1.0', '기본으로 돌아오면 단추 이름에서 말투가 빠진다: ' + o.pBackBtn);

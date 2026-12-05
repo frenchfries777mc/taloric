@@ -45,17 +45,13 @@
     return loading;
   }
   function set(id) { cur = idOk(id) ? id : 'lunes'; try { root.localStorage.setItem(KEY, cur); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ } if (root.document && root.dispatchEvent) root.dispatchEvent(new root.CustomEvent('taloric:persona')); }
-  // 게임 NPC(Jueves)의 답 밑에 '수락한다' '거절한다' 단추를 붙인다. 누르면 그 글이 내 말로 나가고 단추는 사라진다. 다른 말투에서는 아무것도 하지 않는다.
-  function attachChoices(node, send) {
+  // 게임 NPC(Jueves)의 답 밑에 "-> 수락한다" "-> 거절한다" 두 줄을 글자로만 붙인다. 단추가 아니라서 눌러도 아무 일도 없다. 다른 말투에서는 아무것도 하지 않는다.
+  function attachChoices(node) {
     var ch = api.choices(), doc = root.document;
-    if (!doc || !node || !ch.length || node.querySelector(':scope > .coach-act')) return null;
-    var row = doc.createElement('div'); row.className = 'coach-act';
-    ch.forEach(function (t) {
-      var b = doc.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t;
-      b.addEventListener('click', function () { row.remove(); send(t); });
-      row.appendChild(b);
-    });
-    node.appendChild(row); return row;
+    if (!doc || !node || !ch.length || node.querySelector(':scope > .npc-choices')) return null;
+    var box = doc.createElement('div'); box.className = 'npc-choices';
+    ch.forEach(function (t) { var l = doc.createElement('div'); l.textContent = '-> ' + t; box.appendChild(l); });
+    node.appendChild(box); return box;
   }
   var api = {
     lang: langOf, list: LIST, get: function () { return cur; }, set: set, ready: load, block: block,
