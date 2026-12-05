@@ -46,6 +46,8 @@
     'ffsite.admin':      { risk: 'low',       approve: 'own', undo: false, days: 0,  title: 'FF777 관리자 일' },   // 빨강 카드가 승인이다
     'huggingface.create': { risk: 'files',  approve: 'own', undo: false, days: 0,  title: 'Hugging Face 저장소 만들기' },   // 확인 카드의 「만들기」가 승인이다
     'todoist.add': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Todoist 에 할 일 추가' },   // 확인 카드의 「추가」가 승인이다
+    'modrinth.create': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Modrinth 새 프로젝트 만들기' },   // 확인 카드의 「만들기」가 승인이다(임시 저장 초안)
+    'modrinth.edit': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Modrinth 프로젝트·버전 고치기' },   // 확인 카드의 「고치기」가 승인이다
     'discord.send': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Discord 에 글 보내기' },   // 확인 카드의 「보내기」가 승인이다(멘션 알림은 막는다)
     'google.docappend': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 문서에 글 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다(앞 글은 그대로)
     'google.sheetappend': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 시트에 행 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다(덮어쓰지 않는다)
