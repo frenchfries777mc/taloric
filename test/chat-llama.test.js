@@ -113,7 +113,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     many.push({ role: 'user', text: '마지막' });
     r.trim = TaloricAgent._history(many, 'CTX').map((m) => String(m.content).length);
     document.querySelector('[data-persona="domingo"]').click();
-    r.pHist = TaloricAgent._history([{ role: 'user', text: '질문1' }, { role: 'bot', text: '줴줴이~ 답이야\n\n덤으로 아재개그 하나!\n딸기가 직장을 잃으면?\n답: 딸기시럽', pe: 'martes' }, { role: 'user', text: '질문2' }, { role: 'bot', text: '야 돌머리야', pe: 'domingo' }, { role: 'user', text: '질문3' }], 'CTX').map((m) => String(m.content));
+    r.pHist = TaloricAgent._history([{ role: 'user', text: '질문1' }, { role: 'bot', text: '줴줴이야~ 답이야\n\n덤으로 아재개그 하나!\n딸기가 직장을 잃으면?\n답: 딸기시럽', pe: 'martes' }, { role: 'user', text: '질문2' }, { role: 'bot', text: '야 돌머리야', pe: 'domingo' }, { role: 'user', text: '질문3' }], 'CTX').map((m) => String(m.content));
     document.querySelector('[data-persona="lunes"]').click();
     r.prevT = TaloricAgent._prevTurns([{ role: 'bot', text: '인사' }, { role: 'user', text: 'u1' }, { role: 'bot', text: 'b1' }, { role: 'user', text: 'u2' }, { role: 'bot', text: 'b2' }, { role: 'user', text: '지금' }]);
     const six = []; for (let i = 0; i < 8; i++) { six.push({ role: 'user', text: 'U' + i }); six.push({ role: 'bot', text: 'B' + i + '나'.repeat(500) }); } six.push({ role: 'user', text: '지금' });
