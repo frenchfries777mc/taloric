@@ -217,7 +217,7 @@
       wait: function () {
         if (!node) {
           node = App.addBubble('bot', ''); node.classList.add('typing'); dress();
-          if (!searchDone && window.TaloricKnowledge && TaloricKnowledge.enabled()) node.setAttribute('data-phase', 'search');   // 자료를 찾는 동안 캐릭터가 돋보기를 든다
+          if (!searchDone && window.TaloricKnowledge && TaloricKnowledge.enabled()) node.setAttribute('data-phase', 'search');   // 자료를 찾는 동안 캐릭터 입이 움직인다
           // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 재미있는 문구를 돌리고(js/status-phrases.js), 아니면 '생각하는 중…'
           if (window.TaloricStatus && window.TaloricKnowledge && TaloricKnowledge.enabled()) {
             if (!searchDone && window.TaloricMemory && TaloricMemory.want && TaloricMemory.want()) mem = true;   // 검색 전에는 기억을 읽는 중일 수 있다
