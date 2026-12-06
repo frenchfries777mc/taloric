@@ -16,9 +16,12 @@ const WANT = {
   memory: ['메모리 파일 뒤지는 중...', '기억을 되살리는 중...', '흑역사 떠올리다 그만두는 중...'],
   slow: ['한숨 자는 중...', '늦잠 자는 중...', '귀차니즘에 시달리는 중...'],
   'korean-dictionary': ['꽓의 발음 이해하는 중...', '세종대왕을 찬양하는 중...', '가나다 배우는 중...'],
+  code: ['명령어 실행 중...', 'console.log("명령어 실행 중...")', '함수 구성 중...'],
+  minecraft: ['엔드 업데이트 기다리는 중...', '물 낙법 시도하는 중...', '엔더 드래곤 잡는 중...'],
+  site: ['사이트 들어가보는 중...', '사이트 검색 중...'],
   random: ['아재개그 생각하다 웃는 중...', '심리역사학적으로 인류의 미래를 예측하는 중...', '오늘 점심 생각하는 중...']
 };
-ok(JSON.stringify(S.PHRASES) === JSON.stringify(WANT), '문구가 주인이 쓴 글과 같다(9개 종류 x 3개)');
+ok(JSON.stringify(S.PHRASES) === JSON.stringify(WANT), '문구가 주인이 쓴 글과 같다(12개 종류)');
 
 // 1등 자료의 종류
 const R = (o) => Object.assign({ title: 't', url: 'https://frenchfries777.com/wiki/#a', category: '위키', id: 'wiki/a', score: 0.9 }, o);
@@ -34,6 +37,11 @@ ok(cat([R({ category: '표준국어대사전' })]) === 'korean-dictionary' && ca
 ok(cat([R({ url: 'https://evil.example/?korean.go.kr' })]) === 'wiki', '주소 가운데 들어간 글자는 속지 않는다');
 ok(cat([R({ category: '게임', id: 'game/x', score: 0.8 }), R({ url: 'https://ko.wikipedia.org/wiki/a', score: 0.95 })]) === 'wikipedia', '점수가 가장 높은 결과를 본다');
 ok(cat([R({ category: '게임', id: 'game/x', score: undefined }), R({ url: 'https://ko.wikipedia.org/wiki/a', score: undefined })]) === 'game', '점수가 없으면 첫 결과');
+
+ok(cat([R({ category: 'code', id: 'code/own/python/a' })]) === 'code' && cat([R({ category: 'code', id: 'code/mdn/x', url: 'https://developer.mozilla.org/ko/docs/a' })]) === 'code', '코딩 자료');
+ok(cat([R({ category: 'facts', id: 'facts/games-minecraft-2/마인크래프트-광석' })]) === 'minecraft' && cat([R({ category: 'facts', id: 'facts/games-minecraft/a' })]) === 'minecraft', '마인크래프트 자료는 글 번호로');
+ok(cat([R({ category: 'facts', id: 'facts/youtube/a' })]) === 'wiki', '다른 facts 는 그대로 위키');
+ok(cat([R({ category: 'site', id: 'site/community', url: 'https://frenchfries777.com/community/' })]) === 'site' && cat([R({ category: 'site', id: 'tools/claude-key/guide' })]) === 'site', '사이트 소개');
 
 // 고르는 규칙 (가짜 난수)
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
