@@ -39,7 +39,7 @@ jobs:
       - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
         run: node test/match-review.test.js
       - name: 사용 안내(docs/help) 시험 (글 나누기, 아직 없는 기능 표시, 새로 고침 넣기)
-        run: node test/helpdocs.test.js && node test/oracle.test.js && node test/wikiextra.test.js
+        run: node test/helpdocs.test.js && node test/factdocs.test.js && node test/oracle.test.js && node test/wikiextra.test.js
       - name: 게임 그림 답변 시험 (게임 정하기, 이름 찾는 규칙, 그림 표와 파일 점검, 화면은 Playwright 가 있을 때만)
         run: |
           node test/art.test.js
