@@ -1,6 +1,6 @@
 // 실행: node worker/knowledge/chat.test.mjs   (채팅 답 /answer: taloric 라마가 쓰고 SSE 로 흘려 보낸다. Workers AI 는 가짜)
 import assert from 'node:assert';
-import w, { stripMarkup, fledgeNumbersOk, fledgeInput, FLEDGE_NAME, FLEDGE_MODEL, chatLora, chatPrompt, chatPrev, trainRawPrompt, CHAT_BASE, CHAT_LORA_DEFAULT, runLlama, errMsg } from './worker.js';
+import w, { stripMarkup, fledgeNumbersOk, fledgeInput, FLEDGE_NAME, FLEDGE_MODEL, chatLora, chatPrompt, chatPrev, trainRawPrompt, CHAT_BASE, CHAT_LORA_DEFAULT, runLlama, errMsg, resetLoraDown, stripStrayCjk, LORA_TRY_MS } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 let calls = [], impl;
@@ -9,7 +9,7 @@ const sse = (parts) => new ReadableStream({ start(c) { parts.forEach((p) => c.en
 const env = (extra) => ({ AI: { async run(model, input) { calls.push({ model, input }); return impl(model, input); } }, SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', ...(extra || {}) });
 const O = 'https://frenchfries777.com';
 let ipn = 0;
-const call = (e, body, o) => w.fetch(new Request('https://k.test/answer', { method: (o && o.method) || 'POST', headers: { origin: O, 'content-type': 'application/json', 'cf-connecting-ip': (o && o.ip) || '9.9.9.' + (++ipn) }, body: (o && o.method === 'GET') ? undefined : JSON.stringify(body) }), e, {});
+const call = (e, body, o) => (!(o && o.keepDown) && resetLoraDown(), w.fetch(new Request('https://k.test/answer', { method: (o && o.method) || 'POST', headers: { origin: O, 'content-type': 'application/json', 'cf-connecting-ip': (o && o.ip) || '9.9.9.' + (++ipn) }, body: (o && o.method === 'GET') ? undefined : JSON.stringify(body) }), e, {}));
 const frames = async (res) => (await res.text()).split('\n\n').filter(Boolean).map((l) => JSON.parse(l.replace(/^data: /, '')));
 const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777.com/wiki/#a', category: '게임', text: '입장권은 4,000원이에요.' }];
 
@@ -68,6 +68,21 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   calls = []; impl = async (m, inp) => { if (inp.lora) throw new Error('3043: Internal Server Error'); return sse(['data: {"response":"베이스 답"}\n\n']); };
   fr = await frames(await call(env(), { q: '질문', results: R }));
   ok(calls.length === 2 && calls[0].input.lora === 'taloric-v2' && !('lora' in calls[1].input) && fr[0].model === 'base' && fr.some((f) => f.t === '베이스 답') && fr[fr.length - 1].done, 'LoRA 3043 이면 베이스로 다시: ' + JSON.stringify(fr));
+  // 한 번 거절된 LoRA 는 다음 질문에서 건너뛰고 바로 베이스로 간다(기다리지 않는다)
+  calls = []; impl = async (m, inp) => { if (inp.lora) throw new Error('3030: Lora not compatible with model.'); return sse(['data: {"response":"가"}\n\n']); };
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(calls.length === 2 && fr[0].model === 'base', '첫 질문: LoRA 실패 뒤 베이스');
+  calls = []; fr = await frames(await call(env(), { q: '질문', results: R }, { keepDown: true }));
+  ok(calls.length === 1 && !('lora' in calls[0].input) && fr[0].model === 'base', '다음 질문: LoRA 를 부르지 않고 바로 베이스: ' + calls.length);
+  // LoRA 시도가 짧은 시간 안에 안 끝나면 베이스로 넘어간다
+  calls = []; let slow = 0; impl = async (m, inp) => { if (inp.lora) { slow++; return new Promise(() => {}); } return sse(['data: {"response":"빠른 답"}\n\n']); };
+  { const t0 = Date.now(); fr = await frames(await call(env(), { q: '질문', results: R })); ok(slow === 1 && fr.some((f) => f.t === '빠른 답') && Date.now() - t0 < LORA_TRY_MS + 3000, 'LoRA 가 멈추면 ' + LORA_TRY_MS + 'ms 안에 베이스'); }
+  // 한국어 답에 섞인 한자·일본어 글자
+  ok(stripStrayCjk('골렘이新增된 것', '1.21.11에 뭐가 추가됐어?', '구리 골렘') === '골렘이된 것', '한국어 질문이면 한자를 지운다');
+  ok(stripStrayCjk('漢字는 한자예요', '漢字가 뭐야?', '') === '漢字는 한자예요' && stripStrayCjk('漢字', '질문', '漢字 자료') === '漢字' && stripStrayCjk('新增', 'what is new', '') === '新增', '질문이나 자료에 있거나 한국어 질문이 아니면 그대로');
+  calls = []; impl = async () => sse(['data: {"response":"골렘이新"}\n\n', 'data: {"response":"增된 것"}\n\n']);
+  fr = await frames(await call(env({ CHAT_MODEL: 'base' }), { q: '구리 골렘이 뭐야?', results: R }));
+  ok(fr.filter((f) => f.t).map((f) => f.t).join('') === '골렘이된 것', '스트림에서도 지운다');
   calls = []; impl = async () => { throw new Error('4006: allocation neurons'); };
   res = await call(env(), { q: '질문', results: R });
   ok(res.status === 502 && calls.length === 1, '한도 오류는 다시 부르지 않는다');
