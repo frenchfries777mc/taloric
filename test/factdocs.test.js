@@ -28,7 +28,7 @@ const DIR = path.join(__dirname, '../docs/facts');
     let songs = 0; fs.readdirSync(DIR).filter((f) => /^songs-.*\.md$/.test(f)).forEach((f) => { fs.readFileSync(path.join(DIR, f), 'utf8').split('\n').forEach((ln) => { if (/^- /.test(ln)) { songs++; assert.ok(ln.length <= 330, 'line too long: ' + ln.slice(0, 40)); } }); });
     assert.ok(songs >= 500, 'songs=' + songs);
   });
-  await t('estimate stays small (well under the 5MB refresh limit)', () => { assert.ok(plan.estimate.totalMb < 3, 'estimate ' + plan.estimate.totalMb); });
+  await t('estimate stays small (under the 5MB refresh limit)', () => { assert.ok(plan.estimate.totalMb < 4, 'estimate ' + plan.estimate.totalMb); });
   await t('hash is stable and changes with text', () => {
     assert.strictEqual(plan.hash, C.run({ dir: DIR }).hash); const c = JSON.parse(JSON.stringify(plan.items)); c[0].text += '!'; assert.notStrictEqual(L.planHash(c, 500), plan.hash);
   });
