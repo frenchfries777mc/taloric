@@ -176,7 +176,7 @@ export async function embed256(env, text, asQuery) {
 // 작은 AI 가 질문을 읽고 어느 자료 묶음을 찾을지 고른다(글자 규칙이 아니다). none = 자료가 필요 없는 말(인사, 잡담, 계산, 글쓰기), site = 이 사이트(게임·도구·사용 안내), code = 코딩 문서, general = 일반 지식(위키백과), all = 모르겠거나 여럿.
 // 확신이 없거나 늦거나 틀린 답이면 all(전체 검색)이라서 예전과 똑같이 동작한다. 질문과 함께 임베딩을 이미 시작해 두므로 기다리는 시간은 둘 중 느린 쪽이다.
 export const SCOPES = ['none', 'site', 'code', 'general', 'all'];
-const SCOPE_CATS = { site: ['wiki', 'game', 'gamesrc', 'site', 'help'], code: ['code'], general: ['wikipedia', 'wikimedia'] };
+const SCOPE_CATS = { site: ['wiki', 'game', 'gamesrc', 'site', 'help'], code: ['code'], general: ['wikipedia', 'wikimedia', 'facts'] };
 const ROUTE_MODEL = '@cf/ibm-granite/granite-4.0-h-micro', ROUTE_MS = 900;
 const ROUTE_SYSTEM = [
   '질문을 읽고 답하려면 어느 자료 묶음을 찾아야 하는지 한 단어로만 골라.',

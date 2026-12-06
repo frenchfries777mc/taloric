@@ -1,0 +1,51 @@
+name: factdocs-sync
+
+# 사실 자료(docs/facts/*.md: 유튜브 채널, 유명한 노래, 음악 기초)를 서고(facts 분류)에 맞춘다. 자료 파일이 main 에 머지되는 순간(push)에 반영하고, 손으로도 돌릴 수 있다.
+# 바뀐 글만 다시 임베딩하고, 파일에서 사라진 글은 지운다(절반 넘게 지우게 되면 멈춘다). 크기 안전장치는 gamedocs-daily 와 같다(이번에 늘어나는 양 5MB 초과 또는 DB 85% 에서 멈춤).
+# 공략 반영(gamedocs-daily, 15:47 UTC)과 겹치지 않게 같은 순서 줄(concurrency)을 쓴다.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/facts/**'
+      - 'knowledge/factdocs/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '시험 실행: 계획과 크기만 보고 DB는 안 바꾼다'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gamedocs-ingest
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/factdocs.test.js && node test/knowledge.test.js
+      - name: 계획 만들기
+        run: node knowledge/factdocs/collect.js --dir docs/facts --out plan --allow-empty
+      - name: 넣기
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          IN_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [ ! -f plan/plan.json ]; then echo "사실 자료 계획이 없어요. 서고는 그대로예요."; exit 0; fi
+          hash=$(node -e "console.log(JSON.parse(require('fs').readFileSync('plan/plan.json','utf8')).hash)")
+          args=(--plan plan/plan.json --approve "$hash" --refresh)
+          if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
+          node knowledge/factdocs/ingest.js "${args[@]}"
