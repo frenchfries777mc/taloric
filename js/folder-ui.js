@@ -296,6 +296,7 @@
               if (dgInfo.card && window.TaloricDelegate) TaloricDelegate.attach(node, dgInfo.card);
               if (dgInfo.action && window.TaloricDelegate) TaloricDelegate.attachAction(node, dgInfo.action, again(dgInfo.q));
             }
+            if (personaId && saved && App.setPersona) App.setPersona(saved, personaId);
             if (personaId && saved && window.TaloricPersona) TaloricPersona.attachChoices(node);   // 게임 NPC(Jueves): 답 밑에 "-> 수락한다" "-> 거절한다" 글자 두 줄(누를 수 없다)
             if (bsInfo && bsInfo.card && window.TaloricBeacon) TaloricBeacon.attach(node, bsInfo.card);   // BeaconScript 검수: 틀린 줄을 빨갛게 보여 주는 카드(고친 코드는 답 글에 들어 있어 카드는 저장하지 않는다)
             if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장

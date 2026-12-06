@@ -236,11 +236,14 @@
 
   // 화면에 저장된 대화(role user/bot) → 서버로 보낼 메시지. 역할이 번갈아 가도록 합치고 user 로 시작한다.
   // 붙인 사진과 파일은 방금 보낸 말에만 실어 보내고(m.att, 이 탭의 메모리에만 있다), 지난 말에는 파일 이름만 남긴다.
+  function curPersona() { var PE = window.TaloricPersona; return PE ? PE.get() : 'lunes'; }
   function history(list, ctxLine, extra) {
     var out = [], A = window.TaloricAttach, recent = list.slice(-HISTORY), last = recent[recent.length - 1];
     var lastSnd = null; recent.forEach(function (m) { if (m.role === 'bot' && m.snd && m.snd.length) lastSnd = m; });
     recent.forEach(function (m, idx) {
       var role = m.role === 'bot' ? 'assistant' : 'user', text = clip(m.text, idx >= recent.length - NEAR ? MSG_CHARS : FAR_CHARS), content = text;
+      // 지금 고른 말투와 다른 말투로 한 지난 답(농담친구의 아재개그 덤 포함)은 말투가 이어지지 않게 개그를 떼고 짧게 줄인다
+      if (m.role === 'bot' && (m.pe || 'lunes') !== curPersona()) { var cut = String(m.text || '').split('\n\n덤으로 아재개그 하나!')[0].replace(/\s+/g, ' ').trim(); text = content = '(다른 말투로 한 답, 내용만 참고) ' + cut.slice(0, 160); }
       if (m.files && m.files.length) {
         if (m === last && m.att && m.att.length && A && A.blocks) content = A.blocks(text, m.att);
         else content = (text ? text + '\n\n' : '') + '[붙였던 파일: ' + m.files.map(function (f) { return f.name; }).join(', ') + ']';

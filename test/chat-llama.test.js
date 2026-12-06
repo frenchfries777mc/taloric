@@ -112,6 +112,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     for (let i = 0; i < 4; i++) { many.push({ role: 'user', text: '질문' + i }); many.push({ role: 'bot', text: longBot }); }
     many.push({ role: 'user', text: '마지막' });
     r.trim = TaloricAgent._history(many, 'CTX').map((m) => String(m.content).length);
+    document.querySelector('[data-persona="domingo"]').click();
+    r.pHist = TaloricAgent._history([{ role: 'user', text: '질문1' }, { role: 'bot', text: '줴줴이~ 답이야\n\n덤으로 아재개그 하나!\n딸기가 직장을 잃으면?\n답: 딸기시럽', pe: 'martes' }, { role: 'user', text: '질문2' }, { role: 'bot', text: '야 돌머리야', pe: 'domingo' }, { role: 'user', text: '질문3' }], 'CTX').map((m) => String(m.content));
+    document.querySelector('[data-persona="lunes"]').click();
     r.prevT = TaloricAgent._prevTurns([{ role: 'bot', text: '인사' }, { role: 'user', text: 'u1' }, { role: 'bot', text: 'b1' }, { role: 'user', text: 'u2' }, { role: 'bot', text: 'b2' }, { role: 'user', text: '지금' }]);
     const six = []; for (let i = 0; i < 8; i++) { six.push({ role: 'user', text: 'U' + i }); six.push({ role: 'bot', text: 'B' + i + '나'.repeat(500) }); } six.push({ role: 'user', text: '지금' });
     r.prev6 = TaloricAgent._prevTurns(six).map((m) => m.role[0] + m.text.length);
@@ -122,6 +125,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   });
   const o = out;
   ok(o.ok.calls.join() === 'search,answer' && o.ok.text === '입장권은 4,000원이에요.', '라마가 답하고 Haiku 는 부르지 않는다: ' + JSON.stringify(o.ok));
+  ok(o.pHist[1].includes('다른 말투') && o.pHist[1].includes('답이야') && !o.pHist[1].includes('아재개그') && !o.pHist[1].includes('딸기시럽') && o.pHist[3] === '야 돌머리야', '다른 말투로 한 지난 답은 개그를 떼고 줄여서 보낸다, 같은 말투 답은 그대로: ' + JSON.stringify(o.pHist));
   ok(o.ok.model === null && o.limit.model === null, '화면에 답한 AI 표시용 값을 남기지 않는다');
   ok(o.ok.body.q === '입장권 얼마예요?' && o.ok.body.results.length === 1 && o.ok.body.results[0].text.includes('4,000원'), '질문과 검색 자료를 보낸다');
   ok(o.limit.calls.join() === 'search,answer,haiku' && o.limit.text === 'Haiku 답', '한도면 Haiku 가 답한다: ' + JSON.stringify(o.limit));
