@@ -1015,6 +1015,9 @@ async function fledgeAnswer(env, q, built, prev) {
   return { response: text };
 }
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
+// 한국어 질문에 라마가 한자·중국어·일본어 글자를 섞어 내보내는 일(예: "골렘이新增된")을 막는다. 질문과 자료에 그런 글자가 없을 때만 지우고, 있으면(한자 설명 같은 질문) 그대로 둔다.
+const CJK_ANY = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/, CJK_ALL = new RegExp(CJK_ANY.source, 'g');
+export const stripStrayCjk = (text, q, basis) => (/[\uac00-\ud7a3]/.test(q) && !CJK_ANY.test(String(q) + String(basis || '')) ? String(text).replace(CJK_ALL, '') : String(text));
 function chatStream(out, lora, info) {
   const enc = new TextEncoder(), dec = new TextDecoder(), frame = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
   // 숫자만 있는 조각(라마가 "3", "326", "55" 처럼 숫자를 끊어 내보낸 것)은 Workers AI 가 글이 아니라 JSON 숫자({"response":3})로 보내 오니, 숫자도 글자로 바꿔 받는다. 이걸 거르면 답에서 숫자가 모두 사라진다.
@@ -1026,6 +1029,7 @@ function chatStream(out, lora, info) {
       const log = (r, code, msg) => { try { console.log(JSON.stringify({ chat: r, lora, code, msg, docs: info && info.docs, chars: sent, ms: info ? Date.now() - info.t0 : 0 })); } catch (e) { /* 로그 실패는 무시 */ } };   // 질문 글은 남기지 않는다
       const push = (t) => {
         t = String(t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '');
+        if (info && info.q) t = stripStrayCjk(t, info.q, info.basis);
         if (sent + t.length > CHAT_OUT_MAX) t = t.slice(0, CHAT_OUT_MAX - sent);
         if (!t) return; sent += t.length; ctl.enqueue(frame({ t }));
       };
@@ -1045,8 +1049,26 @@ function chatStream(out, lora, info) {
   });
 }
 const chatHits = new Map();
+// LoRA 가 계속 거절되는데(3030 "Lora not compatible", 3043) 질문마다 먼저 LoRA 를 불러 보면, 실패가 돌아올 때까지(최대 23초) 기다린 뒤에야 베이스가 답한다(로그 12/06: LoRA 실패 0.3~23초 + 베이스 4~5초).
+// 그래서 LoRA 시도는 짧게(LORA_TRY_MS) 자르고, 한 번 실패한 LoRA 는 이 Worker 안에서 LORA_DOWN_MS 동안 건너뛰고 바로 베이스로 간다. 시간이 지나면 다시 한 번 시도하니 LoRA 가 고쳐지면 저절로 돌아온다.
+export const LORA_TRY_MS = 6000, LORA_DOWN_MS = 30 * 60 * 1000;
+const loraDown = new Map();
+export const resetLoraDown = () => loraDown.clear();
+// 스트림이 아닌 한 번짜리 호출(/v1): LoRA 는 짧게 시도하고, 거절되거나 늦으면 베이스로 다시 묻는다(chatApi 와 같은 규칙).
+async function rawLlama(env, prompt) {
+  let lora = (await chatLoraNow(env)) || CHAT_LORA_DEFAULT;
+  if ((loraDown.get(lora) || 0) > Date.now()) lora = 'base';
+  const input = (l) => ({ raw: true, prompt, max_tokens: CHAT_TOKENS, ...(l === 'base' ? {} : { lora: l }) });
+  try { return await runLlama(env, CHAT_BASE, input(lora), lora === 'base' ? 25000 : LORA_TRY_MS); }
+  catch (e) {
+    const c = errCode(e);
+    if (lora === 'base' || (c !== 'fail' && c !== 'timeout')) throw e;
+    loraDown.set(lora, Date.now() + LORA_DOWN_MS);
+    return runLlama(env, CHAT_BASE, input('base'), 25000);
+  }
+}
 async function chatApi(req, env) {
-  const lora = await chatLoraNow(env);
+  let lora = await chatLoraNow(env);
   if (!lora) return reply(req, { error: 'off' }, 404);
   const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
   const recent = (chatHits.get(ip) || []).filter((t) => now - t < 60000);
@@ -1058,22 +1080,25 @@ async function chatApi(req, env) {
   if (!q || q.length > CHAT_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
   const built = chatPrompt(q, b.results, b.prev, b.persona);
   let out, used = lora;
+  if (lora !== 'base' && (loraDown.get(lora) || 0) > Date.now()) { used = lora = 'base'; }   // 얼마 전에 거절된 LoRA 는 건너뛴다
   const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
   // 사용자가 Fledge 를 골랐으면 먼저 Fledge 가 답한다. 그 답이 비었거나 숫자가 자료에 없거나 오류면(한도 오류 포함) 아래 Metis(라마) 길로 그대로 이어진다. Fledge 를 안 골랐으면 Fledge 는 부르지 않는다.
   if (b.model === 'fledge') {
     try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
     catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); }
   }
-  try { out = await runLlama(env, CHAT_BASE, input(lora), 25000); }
+  try { out = await runLlama(env, CHAT_BASE, input(lora), lora === 'base' ? 25000 : LORA_TRY_MS); }
   catch (e) {
     console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 }));
-    // LoRA 어댑터만 오류(3043 같은 내부 오류)일 때는 LoRA 없이 베이스 라마로 한 번 더 시도한다. 한도·시간초과·폐기 오류는 베이스도 같아서 바로 돌려 보낸다. 로그에는 lora 가 'base' 로 남는다.
-    if (lora === 'base' || errCode(e) !== 'fail') return reply(req, { error: errCode(e) }, 502);
+    // LoRA 어댑터만 오류(3043 같은 내부 오류)이거나 LoRA 시도가 짧은 시간 안에 안 끝나면 LoRA 없이 베이스 라마로 한 번 더 시도한다. 한도·폐기 오류는 베이스도 같아서 바로 돌려 보낸다. 로그에는 lora 가 'base' 로 남는다.
+    const lc = errCode(e);
+    if (lora === 'base' || (lc !== 'fail' && lc !== 'timeout')) return reply(req, { error: lc }, 502);
+    loraDown.set(lora, Date.now() + LORA_DOWN_MS); if (loraDown.size > 50) loraDown.clear();
     used = 'base';
     try { out = await runLlama(env, CHAT_BASE, input('base'), 25000); }
     catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e2) }, 502); }
   }
-  return new Response(chatStream(out, used, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+  return new Response(chatStream(out, used, { docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
 // ---------------------------------------------------------------------------------------------
 // 모델 비교(관리자 전용, /admin/lora-compare): 같은 질문 세트를 LoRA 여러 개에게 물어 자동 채점한다. 사용자 질문이나 기억은 쓰지 않는다.
@@ -1380,8 +1405,8 @@ async function v1Api(req, env, ctx, parts) {
   if (!results.length) return apiReply({ answer: '서고에서 관련 자료를 찾지 못했어요.', sources: [], usage: info(use.r) }, 200, heads(use.r));
   let text;
   try {
-    const out = await runLlama(env, CHAT_BASE, { raw: true, prompt: chatPrompt(q, results).prompt, lora: (await chatLoraNow(env)) || CHAT_LORA_DEFAULT, max_tokens: CHAT_TOKENS }, 25000);
-    text = aiText(out).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '').trim().slice(0, CHAT_OUT_MAX);
+    const out = await rawLlama(env, chatPrompt(q, results).prompt);
+    text = stripStrayCjk(aiText(out), q, results.map((r) => r.title + r.heading + r.text).join('\n')).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '').trim().slice(0, CHAT_OUT_MAX);
   } catch (e) { return apiReply({ error: 'busy' }, 503); }
   if (!text) return apiReply({ error: 'busy' }, 503);
   let after = use.r;
