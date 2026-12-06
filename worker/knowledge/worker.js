@@ -944,7 +944,7 @@ async function panelApi(req, env, ctx) {
 // 라마가 실패하거나(무료 한도 포함) 빈 글이면 화면이 같은 질문을 Haiku 에게 다시 맡긴다. 이 길은 로그인이 필요 없고 질문과 공개 자료 조각만 받는다(기억, 파일, 사진은 오지 않는다).
 // ---------------------------------------------------------------------------------------------
 export const CHAT_BASE = '@cf/meta/llama-3.2-11b-vision-instruct', CHAT_LORA_DEFAULT = 'taloric-v2';
-const CHAT_PREV_N = 4, CHAT_PREV_USER = 200, CHAT_PREV_BOT = 400;   // 앞 대화: 최근 4개 말까지(화면이 두 턴을 보낸다), 사용자 말 200자·AI 답 400자
+const CHAT_PREV_N = 12, CHAT_PREV_USER = 200, CHAT_PREV_BOT = 400;   // 앞 대화: 최근 12개 말까지(화면이 여섯 턴을 보낸다), 사용자 말 200자·AI 답 400자
 const CHAT_TOKENS = 500, CHAT_Q_MAX = 600, CHAT_DOCS = 5, CHAT_PROMPT_MAX = 7000, CHAT_OUT_MAX = 2400, CHAT_BODY_MAX = 40000;
 export const chatLora = (env) => {
   const v = String((env && env.CHAT_MODEL) || '').trim();

@@ -8,7 +8,7 @@
   var cfg = window.TALORIC_CONFIG || {};
   var MSG_CHARS = 4000, HISTORY = 12, RESULT_CHARS = 11500;
   var NEAR = 4, FAR_CHARS = 1500;   // 직전 4개 말은 길이 그대로(최대 MSG_CHARS), 그보다 앞의 긴 말은 FAR_CHARS 까지만 보낸다(요청 크기와 돈을 줄인다)
-  var PREV_USER = 200, PREV_BOT = 400, PREV_N = 4;   // 라마 길에 붙이는 앞 대화: 최근 4개 말(두 턴), 사용자 말 200자·AI 답 400자까지
+  var PREV_USER = 200, PREV_BOT = 400, PREV_N = 12, PREV_NEAR = 4, PREV_FAR_BOT = 240;   // 라마 길에 붙이는 앞 대화: 최근 12개 말(여섯 턴). 사용자 말 200자, AI 답은 직전 두 턴은 400자·그 앞은 240자까지(요청 크기를 줄인다)
   var COST_CAP = 0.03;   // 질문 하나가 쓸 수 있는 돈(달러). 서버가 스트림 끝에 알려 주는 비용(q.cost)을 더해서 넘으면 멈춘다. 사용자 편의용이고 진짜 한도는 ff-ai 의 사람별 몫이다.
 
   var ERRORS = {
@@ -218,7 +218,7 @@
     for (var i = list.length - 2; i >= 0 && out.length < PREV_N; i--) {
       var m = list[i], t = String(m && m.text || '').replace(/\s+/g, ' ').trim();
       if (!t) continue;
-      out.unshift({ role: m.role === 'bot' ? 'assistant' : 'user', text: t.slice(0, m.role === 'bot' ? PREV_BOT : PREV_USER) });
+      out.unshift({ role: m.role === 'bot' ? 'assistant' : 'user', text: t.slice(0, m.role === 'bot' ? (out.length < PREV_NEAR ? PREV_BOT : PREV_FAR_BOT) : PREV_USER) });
     }
     while (out.length && out[0].role !== 'user') out.shift();
     while (out.length && out[out.length - 1].role !== 'assistant') out.pop();
