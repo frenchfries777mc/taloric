@@ -24,9 +24,10 @@
     confirm: '폴더 파일 고치기, 파일·문서 만들기, 페이지 감시 만들기, 목표 만들기, 여러 단계 일처럼 크거나 되돌리기 번거로운 부탁(시작 전에 「이렇게 이해했어요」로 사용자에게 확인을 받음). 그냥 묻는 말이나 설명 부탁은 아님',
     links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기(파일을 받아 주지는 않음)',
     wiki: '위키백과에서 실시간으로 찾아 요약',
+    wordchain: '끝말잇기 게임: 끝말잇기를 하자는 말, 또는 앞 대화에서 끝말잇기가 진행 중일 때 낱말 하나를 내는 말(끝말잇기 중이면 낱말 하나짜리 말은 거의 이것). 낱말의 뜻이나 사실을 묻는 말은 아님',
     smalltalk: '자료를 찾을 필요가 없는 짧은 말: 부르는 말("야"), 감탄, 웃음, 인사, 한두 글자, 뜻을 알 수 없는 입력. 찾아볼 대상(낱말, 이름, 질문)이 있으면 이게 아니라 chat'
   };
-  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'links', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'links', 'wordchain', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -51,6 +52,8 @@
     var LK = w.TaloricLinks;
     if (LK && safe(function () { return LK.khWanted(t) || LK.mapsWanted(t) || (LK.jokboWanted && LK.jokboWanted(t)); })) c.push('links');
     if (WS && safe(function () { return WS.wanted(t); })) c.push('wiki');
+    var WC = w.TaloricWordChain;
+    if (WC && safe(function () { return WC.wanted(t, conv && conv.messages); })) c.push('wordchain');
     var short = t.replace(/\s+/g, '');   // 아주 짧은 말은 "찾아볼 게 있는 말"인지 "그냥 부르거나 맞장구친 말"인지 AI 가 정한다(글자 규칙은 후보만 모은다). 질문 낱말·숫자가 있으면 후보가 아니다.
     if (short.length <= 3 && !/[?？]|뭐|뭔|누구|어디|언제|왜|어떻|어떤|얼마|몇|\d/.test(short)) c.push('smalltalk');
     var SK = w.TaloricSkills, sl = SK && SK.candidates ? (function () { try { return SK.candidates(conv, t); } catch (e) { return []; } })() : [];
@@ -137,7 +140,7 @@
     o = o || {};
     var t = String(text == null ? '' : text), mode = o.mode || 'new';
     if (mode !== 'new' && memo.text === t && memo.p && Date.now() - memo.at < MEMO_MS) { var hit = memo.p; if (mode === 'take') memo = { text: null, p: null }; return hit; }
-    var cands = candidates(t, o.conv);
+    var cands = candidates(t, o.conv || (Array.isArray(messages) ? { messages: messages } : undefined));
     if (!cands.length) { var none = Promise.resolve('chat'); memo = { text: t, p: none, at: Date.now() }; return none; }
     var ids = {}; Object.keys(dyn).forEach(function (k) { ids[k] = dyn[k].id; });
     var p = ask(t, cands, recent(messages), signal).then(function (r) { lastIds = ids; return r; });

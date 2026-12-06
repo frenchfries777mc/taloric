@@ -121,6 +121,18 @@
       onText(out.text); return out;
     });
   }
+  // 끝말잇기 한 수: 답을 다 받아 규칙(이을 글자, 이미 나온 낱말, 한 글자)을 코드로 보고, 어기면 한 번만 고쳐 쓰게 한다. 도구 호출은 쓰지 않는다.
+  function wordchainFirst(list) {
+    return function (messages, onText, signal) {
+      var WC = window.TaloricWordChain, none = function () {};
+      return transport(messages, none, signal).then(function (res) {
+        var bad = res.tools && res.tools.length ? '도구를 쓰지 말고 낱말 하나만 쓰세요.' : (res.text ? WC.verify(res.text, list) : '낱말을 **굵게** 한 개 쓰세요.');
+        if (!bad) return res;
+        var again = messages.concat([{ role: 'assistant', content: res.text || '(빈 답)' }, { role: 'user', content: '[끝말잇기 점검] ' + bad }]);
+        return transport(again, none, signal).then(function (r2) { r2.cost = (r2.cost || 0) + (res.cost || 0); return r2; });
+      }).then(function (res) { res.tools = []; onText(res.text); return res; });
+    };
+  }
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
   function llamaFirst(q, results, prev) {
     return function (messages, onText, signal) {
@@ -366,7 +378,7 @@
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && R('calc') && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
     // 부르는 말, 감탄, 한두 글자 같은 "찾아볼 게 없는 말"(하이쿠가 smalltalk 로 고른 것)은 자료 검색을 건너뛰고 고른 말투로 짧게 답한다(js/router.js).
-    if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim() && route !== 'smalltalk') {
+    if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim() && route !== 'smalltalk' && route !== 'wordchain') {
       if (ui.wait) ui.wait();
       var q = String(last.text);
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
@@ -422,17 +434,18 @@
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
     var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
     // 말투(인격): 고른 말투가 기본이 아니면 짧은 말투 블록을 붙인다(AI 를 더 부르지 않는다). 브라우저 안 모델과 같이 쓰기 방의 답에는 붙이지 않는다.
+    var wordchain = route === 'wordchain' && !!window.TaloricWordChain;   // 끝말잇기 중이면 자료 검색도 라마도 거치지 않고, 규칙을 붙인 게임 한 수로 답한다(js/wordchain.js)
     var PE = window.TaloricPersona, tone = '';
     if (PE && !local && !opts.room && PE.get() !== 'lunes') { await PE.ready(); tone = PE.current(String(last && last.text || ''));
       var JK = window.TaloricJokes, joke = null;   // 농담친구는 평소 답에도 개그 은행의 아재개그를 덧붙인다(화면이 붙인다)
-      if (PE.wantsJoke() && JK && JK.pick && !(JK.isRequest && JK.isRequest(String(last && last.text || '')))) { try { await JK.load(); joke = JK.pick(false); } catch (e) { joke = null; } }
+      if (PE.wantsJoke() && route !== 'wordchain' && JK && JK.pick && !(JK.isRequest && JK.isRequest(String(last && last.text || '')))) { try { await JK.load(); joke = JK.pick(false); } catch (e) { joke = null; } }
       if (ui.persona) ui.persona(PE.get(), joke); }
-    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, tone].filter(Boolean).join('\n\n')), final = '';
+    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, tone, wordchain ? window.TaloricWordChain.block(opts.messages) : ''].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
       var useLlama = step === 0 && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found });
-      var res = await (local ? LM.transport : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
       var blocks = [];
