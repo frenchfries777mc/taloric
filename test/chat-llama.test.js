@@ -18,7 +18,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const out = await page.evaluate(async () => {
     const calls = [], log = {};
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
-    let haikuBody = '', searchBody = null, searchEmpty = false, answerMode = 'ok', answerBody = null, transMode = 'ok', tbody = '';
+    let haikuBody = '', searchBody = null, searchEmpty = false, answerMode = 'ok', answerBody = null, transMode = 'ok', tbody = '', rbody = '', repMode = 'ok';
     const sse = (s) => new Response(s, { status: 200 });
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
@@ -27,6 +27,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       if (url === 'https://k.test/answer') {
         calls.push('answer'); answerBody = JSON.parse(o.body);
         if (answerMode === 'ok') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"입장권은 "}\n\ndata: {"t":"4,000원이에요."}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
+        if (answerMode === 'stray') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"골렘이된 것으로 보여요."}\n\ndata: {"stray":["新增"]}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
         if (answerMode === 'limit') return Promise.resolve(new Response(JSON.stringify({ error: 'limit' }), { status: 502 }));
         if (answerMode === 'empty') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"err":"empty"}\n\n'));
         if (answerMode === 'cut') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"' + '가'.repeat(80) + '"}\n\ndata: {"err":"limit"}\n\n'));
@@ -34,6 +35,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       }
       if (url === window.TALORIC_CONFIG.agentUrl) {
         const body = String(o && o.body || '');
+        if (body.indexOf('[교정 전용]') >= 0) {
+          calls.push('repair'); rbody = body;
+          if (repMode === 'fail') return Promise.resolve(new Response(JSON.stringify({ error: 'api' }), { status: 500 }));
+          if (repMode === 'han') return Promise.resolve(sse('data: {"t":"골렘이新增된 것"}\n\ndata: {"done":true}\n'));
+          return Promise.resolve(sse('data: {"t":"골렘이 추가된 것으로 보여요."}\n\ndata: {"done":true}\n'));
+        }
         if (body.indexOf('[번역 전용]') >= 0) {
           calls.push('translate'); tbody = body;
           if (transMode === 'fail') return Promise.resolve(new Response(JSON.stringify({ error: 'api' }), { status: 500 }));
@@ -54,6 +61,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     };
     const r = {};
     r.ok = await run('ok');
+    r.stray = await run('stray'); r.strayBody = rbody; TaloricAgent._llamaReset();
+    repMode = 'fail'; r.strayFail = await run('stray'); TaloricAgent._llamaReset();
+    repMode = 'han'; r.strayHan = await run('stray'); TaloricAgent._llamaReset(); repMode = 'ok';
     r.limit = await run('limit');          // 한도 → Haiku, 그리고 잠시 라마를 건너뜀
     r.paused = await run('ok');
     TaloricAgent._llamaReset();
@@ -124,6 +134,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     return r;
   });
   const o = out;
+  ok(o.stray.calls.join() === 'search,answer,repair' && o.stray.text === '골렘이 추가된 것으로 보여요.' && o.strayBody.indexOf('新增') >= 0 && o.strayBody.indexOf('골렘이된 것으로') >= 0, '한자를 지운 답은 Haiku 가 그 자리를 채운다: ' + JSON.stringify(o.stray));
+  ok(o.strayFail.text === '골렘이된 것으로 보여요.' && o.strayHan.text === '골렘이된 것으로 보여요.', '교정이 실패하거나 한자가 또 나오면 서버가 지운 답 그대로');
   ok(o.ok.calls.join() === 'search,answer' && o.ok.text === '입장권은 4,000원이에요.', '라마가 답하고 Haiku 는 부르지 않는다: ' + JSON.stringify(o.ok));
   ok(o.pHist[1].includes('다른 말투') && o.pHist[1].includes('답이야') && !o.pHist[1].includes('아재개그') && !o.pHist[1].includes('딸기시럽') && o.pHist[3] === '야 돌머리야', '다른 말투로 한 지난 답은 개그를 떼고 줄여서 보낸다, 같은 말투 답은 그대로: ' + JSON.stringify(o.pHist));
   ok(o.ok.model === null && o.limit.model === null, '화면에 답한 AI 표시용 값을 남기지 않는다');

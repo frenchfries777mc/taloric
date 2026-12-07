@@ -1017,6 +1017,7 @@ async function fledgeAnswer(env, q, built, prev) {
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
 // 한국어 질문에 라마가 한자·중국어·일본어 글자를 섞어 내보내는 일(예: "골렘이新增된")을 막는다. 질문과 자료에 그런 글자가 없을 때만 지우고, 있으면(한자 설명 같은 질문) 그대로 둔다.
 const CJK_ANY = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/, CJK_ALL = new RegExp(CJK_ANY.source, 'g');
+export const strayCjk = (text, q, basis) => (/[\uac00-\ud7a3]/.test(q) && !CJK_ANY.test(String(q) + String(basis || '')) ? (String(text).match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+/g) || []) : []);
 export const stripStrayCjk = (text, q, basis) => (/[\uac00-\ud7a3]/.test(q) && !CJK_ANY.test(String(q) + String(basis || '')) ? String(text).replace(CJK_ALL, '') : String(text));
 function chatStream(out, lora, info) {
   const enc = new TextEncoder(), dec = new TextDecoder(), frame = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
@@ -1025,11 +1026,11 @@ function chatStream(out, lora, info) {
   const piece = (j) => (j && txt(j.response)) || (j && j.choices && j.choices[0] && (txt(j.choices[0].delta && j.choices[0].delta.content) || txt(j.choices[0].message && j.choices[0].message.content))) || '';
   return new ReadableStream({
     async start(ctl) {
-      let sent = 0;
+      let sent = 0; const stray = [];   // 지운 한자·일본어 글자 덩어리(화면이 이 자리를 AI 로 다듬는다)
       const log = (r, code, msg) => { try { console.log(JSON.stringify({ chat: r, lora, code, msg, docs: info && info.docs, chars: sent, ms: info ? Date.now() - info.t0 : 0 })); } catch (e) { /* 로그 실패는 무시 */ } };   // 질문 글은 남기지 않는다
       const push = (t) => {
         t = String(t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '');
-        if (info && info.q) t = stripStrayCjk(t, info.q, info.basis);
+        if (info && info.q) { const bad = strayCjk(t, info.q, info.basis); if (bad.length) { bad.forEach((b) => { if (stray.length < 5) stray.push(b.slice(0, 20)); }); t = stripStrayCjk(t, info.q, info.basis); } }
         if (sent + t.length > CHAT_OUT_MAX) t = t.slice(0, CHAT_OUT_MAX - sent);
         if (!t) return; sent += t.length; ctl.enqueue(frame({ t }));
       };
@@ -1041,6 +1042,7 @@ function chatStream(out, lora, info) {
           for (;;) { const r = await rd.read(); if (r.done) break; buf += dec.decode(r.value, { stream: true }); const ls = buf.split('\n'); buf = ls.pop(); ls.forEach(line); }
           if (buf) line(buf);
         } else push(aiText(out));
+        if (sent && stray.length) ctl.enqueue(frame({ stray }));
         ctl.enqueue(frame(sent ? { done: true, stop: 'end_turn', q: { cost: 0 } } : { err: 'empty' }));
         log(sent ? 'ok' : 'empty');
       } catch (e) { ctl.enqueue(frame({ err: errCode(e) })); log('cut', errCode(e), errMsg(e)); }
