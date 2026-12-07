@@ -59,6 +59,7 @@
             if (m.role === 'bot' && typeof m.goalId === 'string' && GOAL_ID.test(m.goalId)) o.goalId = m.goalId;
             // 답 평가(👍/👎): 답 번호와 누른 표. 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && typeof m.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(m.id) && m.fb && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(m.fb); if (fb) { o.id = m.id; o.fb = fb; } }
+            if (m.role === 'bot' && typeof m.st === 'string' && /^[0-9a-f-]{36}$/i.test(m.st)) o.st = m.st;   // 내 별자리에 단 별 번호(js/stars.js)
             if (m.role === 'bot' && window.TaloricSkills) { var sk = TaloricSkills.cleanSummary(m.skills); if (sk) o.skills = sk; }   // 이 답에 쓴 스킬 표시
             if (m.role === 'bot' && window.TaloricQuiz) { var kq = TaloricQuiz.clean(m.quiz); if (kq) o.quiz = kq; }   // 복습 퀴즈 정답표(js/quiz.js): 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && window.TaloricCalc) { var kc = TaloricCalc.clean(m.calc); if (kc) o.calc = kc; }   // 계산 카드(js/calc.js): 불러올 때 다시 걸러낸다
