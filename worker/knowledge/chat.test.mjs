@@ -83,6 +83,9 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   calls = []; impl = async () => sse(['data: {"response":"골렘이新"}\n\n', 'data: {"response":"增된 것"}\n\n']);
   fr = await frames(await call(env({ CHAT_MODEL: 'base' }), { q: '구리 골렘이 뭐야?', results: R }));
   ok(fr.filter((f) => f.t).map((f) => f.t).join('') === '골렘이된 것', '스트림에서도 지운다');
+  ok(fr.some((f) => Array.isArray(f.stray) && f.stray.join('') === '新增') && fr[fr.length - 1].done === true, '지운 글자를 stray 로 알린다: ' + JSON.stringify(fr));
+  impl = async () => sse(['data: {"response":"평범한 답"}\n\n']); fr = await frames(await call(env({ CHAT_MODEL: 'base' }), { q: '구리 골렘이 뭐야?', results: R }));
+  ok(!fr.some((f) => 'stray' in f), '지운 게 없으면 stray 없음');
   calls = []; impl = async () => { throw new Error('4006: allocation neurons'); };
   res = await call(env(), { q: '질문', results: R });
   ok(res.status === 502 && calls.length === 1, '한도 오류는 다시 부르지 않는다');
