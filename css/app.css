@@ -576,12 +576,16 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .panel-warn { margin: 0; }
 
 /* 답 평가 👍/👎 (js/feedback.js): 근거 보기와 같은 작은 터미널 느낌 */
-.fb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: min(640px, 100%); margin-top: 6px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.fb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; width: min(640px, 100%); margin-top: 6px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .fb[hidden], .fb-why[hidden] { display: none; }
 .fb-btn, .fb-chip { background: none; border: 1px solid var(--green); color: var(--muted); font: inherit; cursor: pointer; }
 .fb-btn:hover:not(:disabled), .fb-chip:hover:not(:disabled) { color: inherit; background: rgba(34, 177, 76, .16); }
 .fb-btn.on, .fb-chip.on { color: var(--lime); border-color: var(--lime); background: rgba(34, 177, 76, .16); }
 .fb-ico { display: block; width: 16px; height: 16px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+/* 👍/👎 단추: 테두리와 바탕 없이 아이콘만. 누른 것은 색으로만 보인다 */
+.fb-btn, .fb-btn:hover:not(:disabled), .fb-btn.on { background: none; border-color: transparent; }
+.fb-btn:hover:not(:disabled) { color: var(--lime); }
+.fb-btn:hover:not(:disabled) .fb-ico { filter: brightness(1.4); }
 .fb-btn:disabled, .fb-chip:disabled { cursor: default; opacity: .6; }
 .fb-btn:focus-visible, .fb-chip:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .fb-note { min-width: 5em; }
@@ -621,7 +625,8 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
   min-width: var(--ctl-w); min-height: var(--ctl-h); padding: 0 8px; border-radius: 8px;
   font-size: .75rem; line-height: 1.2; text-align: center; white-space: nowrap;
 }
-.fb-btn, .fc-btn, .rc-btn { min-width: var(--ctl-s); }
+.fc-btn, .rc-btn { min-width: var(--ctl-s); }
+.fb-btn { min-width: 32px; min-height: 32px; padding: 0 6px; }   /* 아이콘만이라 칸을 좁히되, 누르기 좋은 크기는 지킨다 */
 .fb-chip, .ev-btn, .ev-conf { overflow: hidden; text-overflow: ellipsis; }
 .ev-row > .ev-btn, .panel-btn { min-width: calc(var(--ctl-w) * 2 + 6px); }
 .ev-conf { cursor: default; }
