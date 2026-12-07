@@ -158,6 +158,7 @@
     up.onclick = function () { toggle(1); }; dn.onclick = function () { toggle(-1); };
     box.appendChild(up); box.appendChild(dn); box.appendChild(note); box.appendChild(why);
     paint();
+    if (root.TaloricStars) root.TaloricStars.attach(box, msg, ctx);   // 내 별자리 단추(js/stars.js): 👍/👎 옆, 아이콘만
     node.appendChild(box);
     return box;
   }
