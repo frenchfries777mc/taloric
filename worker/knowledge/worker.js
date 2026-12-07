@@ -75,6 +75,25 @@ const GAME_NAMES = {
   vowkeep: /vow\s?keep|보우\s?킵/i, isleport: /isle\s?port|아일\s?포트/i, dummyparty: /dummy\s?party|더미\s?파티/i,
   gatecrash: /gate\s?crash|게이트\s?크래시/i, beaconfall: /beacon\s?fall|비콘\s?폴/i
 };
+// 이 사이트의 나머지 자체 게임(위에 없는 것). 한글 이름만 쓴 질문도 알아듣게 하려고 CALC_GAMES 와 검색 확장이 함께 쓴다.
+const EXTRA_GAME_NAMES = {
+  boxtown: /box\s?town|박스\s?타운/i, lodestar: /lode\s?star|로드\s?스타/i, kitchendefense: /kitchen\s?defen[cs]e|주방\s?사수대/i, seumarena: /seum\s?arena|스움\s?아레나/i,
+  ironline: /iron\s?line|아이언\s?라인/i, beaconscript: /beacon\s?script|비콘\s?스크립트/i
+};
+// 자료는 영어 이름으로 적혀 있어서 "비콘폴 봄"처럼 한글 이름만 쓰면 임베딩이 자료와 멀어져 기준선 아래로 떨어진다. 질문에 한글 이름만 있으면 영어 이름을 덧붙여 찾는다(의도 판단이 아니라 이름 표).
+const GAME_EN = {
+  stickseum: 'Stickseum', crownenvoy: 'Crown Envoy', tumblecrown: 'Tumblecrown', vowkeep: 'Vowkeep', isleport: 'Isleport', dummyparty: 'Dummy Party', gatecrash: 'Gatecrash', beaconfall: 'Beaconfall',
+  boxtown: 'Boxtown', lodestar: 'Lodestar', kitchendefense: 'Kitchen Defense', seumarena: 'Seumarena', ironline: 'Ironline', beaconscript: 'BeaconScript'
+};
+export function withGameNames(q) {
+  const s = String(q || ''), all = { ...GAME_NAMES, ...EXTRA_GAME_NAMES }, add = [];
+  Object.keys(all).forEach((k) => {
+    if (!all[k].test(s) || !/[가-힣]/.test((all[k].exec(s) || [''])[0])) return;   // 한글 이름으로 말한 것만
+    const en = GAME_EN[k], flat = (x) => x.toLowerCase().replace(/\s+/g, '');
+    if (en && flat(s).indexOf(flat(en)) < 0) add.push(en);
+  });
+  return add.length ? s + ' ' + add.join(' ') : s;
+}
 const GAME_WORDS = /공략|전략|팁|조작|규칙|룰|모드|캐릭터|직업|보스|스킬|무기|게임|how to play|strateg|\btips?\b|controls?\b|\brules?\b|\bboss|characters?\b|\bclass(?:es)?\b|\bweapons?\b/i;
 const START_WORDS = /시작|처음|입문|설치|가입|로그인|getting started|get started|how to start|install|sign ?up|log ?in/i;
 const META_PAGE = /^(getting-started|release-dates|patch-history|v\d[\d-]*)$/;
@@ -158,8 +177,8 @@ function vecOf(r, dim) {
   return v;
 }
 
-export async function embed(env, q) {
-  const e = ENGINES[engineOf(env)];
+export async function embed(env, q0) {
+  const e = ENGINES[engineOf(env)], q = withGameNames(q0);
   const r = e.rpc === 'kb_match256'
     ? await env.AI.run(e.model, { input: 'task: search result | query: ' + q, dimensions: e.dim })
     : await env.AI.run(e.model, { text: [q] });
@@ -1293,7 +1312,7 @@ async function compareRun(env, from, to, loras, mode) {
 // 응답: { status: ok | partial | none, lead(결과 문장), card(계산 카드: 단계, 근거 표, 출처) }. 한국어·영어 질문만 다룬다. CALC_MODE=off 로 끈다. 로그인 필요 없음, 질문 글은 남기지 않는다.
 // ---------------------------------------------------------------------------------------------
 const CALC_Q_MAX = 300, CALC_MODEL_DEFAULT = '@cf/google/gemma-4-26b-a4b-it';
-const CALC_GAMES = { ...GAME_NAMES, boxtown: /box\s?town|박스\s?타운/i, lodestar: /lode\s?star|로드\s?스타/i, kitchendefense: /kitchen\s?defen[cs]e|주방\s?사수대/i, seumarena: /seum\s?arena|스움\s?아레나/i, ironline: /iron\s?line|아이언\s?라인/i, beaconscript: /beacon\s?script|비콘\s?스크립트/i };
+const CALC_GAMES = { ...GAME_NAMES, ...EXTRA_GAME_NAMES };
 const CALC_SYSTEM = 'You plan a calculation. Reply with one JSON object only. Never write the numeric answer yourself.';
 const calcHits = new Map();
 async function calcTables(env, q) {
