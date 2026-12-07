@@ -1,7 +1,7 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
 import { liveIntent, parseNotes, keywords, pickNotes, liveNotes } from './live.js';
-import w, { originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat, cleanOracleRows } from './worker.js';
+import w, { withGameNames, originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat, cleanOracleRows } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -53,11 +53,15 @@ ok((await call({ q: 'x'.repeat(301) })).s === 413, '300자 초과');
 ok((await call({ q: 'a' }, { e: { ...env, SUPABASE_SERVICE_KEY: '' } })).s === 503, '설정 없음');
 ok(aiCalls.length === 0 && dbCalls.length === 0, '거절된 요청은 AI 도 DB 도 안 부른다');
 
+// 한글 게임 이름만 쓴 질문은 영어 이름을 덧붙여 찾는다(자료가 영어 이름이라서)
+ok(withGameNames('비콘폴 봄') === '비콘폴 봄 Beaconfall' && withGameNames('Beaconfall게임의 봄') === 'Beaconfall게임의 봄' && withGameNames('beacon fall 봄') === 'beacon fall 봄', '비콘폴 → Beaconfall, 영어로 이미 말했으면 그대로');
+ok(withGameNames('박스타운 상점') === '박스타운 상점 Boxtown' && withGameNames('아일포트와 스움아레나 비교') === '아일포트와 스움아레나 비교 Isleport Seumarena' && withGameNames('비콘스크립트 문법') === '비콘스크립트 문법 BeaconScript', '다른 자체 게임도 같음(비콘스크립트는 비콘폴로 안 섞임)');
+ok(withGameNames('오늘 날씨') === '오늘 날씨' && withGameNames('') === '' && withGameNames(null) === '', '게임 이름이 없으면 그대로');
 // 정상 검색
 dbRows = [row('wiki/a', 0.8), row('wiki/a@en', 0.79), row('wiki/z', 0.2)];
 const good = await call({ q: '  스틱시움\n하는 법  ', k: 3 }, { ip: '2.2.2.2' });
 ok(good.s === 200 && good.j.results.length === 1 && good.j.results[0].id === 'wiki/a' && good.j.top === 0.8 && good.j.min === 0.45, '정상 검색(기준선 min 도 같이 돌려준다): ' + JSON.stringify(good.j));
-ok(aiCalls.length === 1 && aiCalls[0].model === '@cf/baai/bge-m3' && aiCalls[0].input.text[0] === '스틱시움 하는 법', '질문 정리 후 임베딩');
+ok(aiCalls.length === 1 && aiCalls[0].model === '@cf/baai/bge-m3' && aiCalls[0].input.text[0] === '스틱시움 하는 법 Stickseum', '질문 정리 후 임베딩(한글 게임 이름이면 영어 이름을 덧붙임)');
 ok(dbCalls[0].url === 'https://db.test/rest/v1/rpc/kb_match' && dbCalls[0].init.headers.apikey === 'sb_secret_TESTKEY', 'kb_match 호출');
 const sent = JSON.parse(dbCalls[0].init.body);
 ok(/^\[[-0-9.,]+\]$/.test(sent.query_embedding) && sent.match_count === 40 && !('p_include_private' in sent), '비공개 글 요청 없음');
@@ -83,7 +87,7 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   const g = await call({ q: '스틱시움' }, { e: e2, ip: '4.4.4.4' });
   ok(g.s === 200 && g.j.results.length === 1 && g.j.results[0].id === 'wiki/a', 'gemma256: MIN_SCORE_256 0.8 로 걸러짐: ' + JSON.stringify(g.j));
   ok(g.j.model === '@cf/google/embeddinggemma-2', '응답에 모델 이름');
-  ok(aiCalls[0].model === '@cf/google/embeddinggemma-2' && aiCalls[0].input.dimensions === 256 && aiCalls[0].input.input === 'task: search result | query: 스틱시움', '질문 앞에 검색용 접두어, 256차원');
+  ok(aiCalls[0].model === '@cf/google/embeddinggemma-2' && aiCalls[0].input.dimensions === 256 && aiCalls[0].input.input === 'task: search result | query: 스틱시움 Stickseum', '질문 앞에 검색용 접두어, 256차원');
   ok(dbCalls[0].url === 'https://db.test/rest/v1/rpc/kb_match256' && JSON.parse(dbCalls[0].init.body).query_embedding.split(',').length === 256, 'kb_match256 호출, 256개 숫자');
   aiOut = { data: [vec] }; ok((await call({ q: '가' }, { e: e2, ip: '4.4.4.5' })).s === 502, '1024짜리 벡터가 오면 거절');
   aiOut = { data: [v256] }; ok((await call({ q: '가' }, { e: e2, ip: '4.4.4.6' })).s === 200, '배열 모양 응답도 받는다');

@@ -4,6 +4,7 @@
    - 게임은 근거 보기의 자료 id·주소로 정한다. 답에 쓴 자료의 게임이 하나일 때만 그 게임의 이름을 쓴다. 두 게임 이상이면 겹치는 이름은 건너뛴다. 게임 자료를 안 쓴 답에는 안 붙인다.
    - 항목에 p(게임 화면 사진)가 있으면 같은 그림 칸에 지도 그림과 나란히 둔다(좁으면 위아래).
    - 중심 대상: 답에서 가장 많이 나온 이름. 서로 다른 이름이 4개 이상 나오는 답(목록·비교)이나, 한 번만 나왔고 첫 문단 밖인 이름, 가장 많이 나온 이름이 둘 이상인 답도 그림을 안 보인다. 한 답에 한 장.
+   - 한 글자 이름도 항목에 w:1 이 있으면(계절 "봄" 처럼 "봄에" 같은 말이 흔한 것) 보통 조사를 모두 허용한다.
    - 앞뒤가 한글이면 이름으로 안 센다("기사단"에는 "기사"가 안 잡힘). 뒤에는 조사만 허용한다. 코드, 링크, 단추 안과 근거 보기 영역은 건너뛴다.
    순수 함수(gamesOf, termsFor, plan, focus)는 Node 에서도 돌아간다(test/art.test.js). */
 (function (root) {
@@ -12,7 +13,7 @@
   var MAX = 6, DISTINCT_MAX = 3, BASE = 'assets/art/';
   var HAN = /[가-힣]/;
   // 이름 바로 뒤에 올 수 있는 조사(최대 두 개 이어서). 한 글자 이름은 "에" 같은 장소 조사는 빼서 "칸에"(빈 칸)를 거른다.
-  var JOSA = '은|는|이|가|을|를|의|과|와|도|만|에게|에서|으로|로|이나|이랑|랑|에는|에도|에만|까지|부터|보다|처럼|이며|이고|이라|이다|입니다|예요|이에요';
+  var JOSA = '은|는|이|가|을|를|의|과|와|도|만|에|엔|에게|에서|으로|로|이나|이랑|랑|에는|에도|에만|까지|부터|보다|처럼|이며|이고|이라|이다|입니다|예요|이에요';
   var JOSA_ONE = '은|는|이|가|을|를|의|과|와|도|만';
   var TAIL = new RegExp('^(?:(?:' + JOSA + ')(?:' + JOSA + ')?)?(?![가-힣])');
   var TAIL_ONE = new RegExp('^(?:(?:' + JOSA_ONE + ')(?![가-힣]))?(?![가-힣])');
@@ -57,7 +58,7 @@
     var cand = [], done = {};
     terms.forEach(function (k) {
       if (done[k.e.f]) return;
-      var one = k.t.length === 1, tail = one ? TAIL_ONE : TAIL;
+      var tail = k.t.length === 1 && !k.e.w ? TAIL_ONE : TAIL;
       for (var i = 0; i < texts.length; i++) {
         var s = String(texts[i]), at = s.indexOf(k.t);
         while (at >= 0) {
@@ -77,7 +78,7 @@
   function focus(texts, terms) {
     var taken = texts.map(function () { return []; }), by = {};
     terms.forEach(function (k) {
-      var tail = k.t.length === 1 ? TAIL_ONE : TAIL;
+      var tail = k.t.length === 1 && !k.e.w ? TAIL_ONE : TAIL;
       texts.forEach(function (raw, i) {
         var s = String(raw), at = s.indexOf(k.t);
         while (at >= 0) {

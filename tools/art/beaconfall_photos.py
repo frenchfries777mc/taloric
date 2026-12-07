@@ -48,6 +48,7 @@ for src, slug, name, alias in NEW:
     if e is None:
         e = {'n': name}; bf.append(e)
     e['f'] = f; e['a'] = alias; e['s'] = 1
+    if len(name) == 1: e['w'] = 1   # 한 글자 이름(봄)은 "봄에" 같은 조사도 허용
 with open(IDX, 'w', encoding='utf-8') as fh:
     json.dump(d, fh, ensure_ascii=False, separators=(',', ':'))
 print('ok', len(ISLAND) + len(NEW))
