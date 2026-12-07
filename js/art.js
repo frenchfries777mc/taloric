@@ -2,6 +2,7 @@
    그 대상을 처음 말한 문단 바로 아래에 큰 그림 한 장(모서리 둥근 그림 + 작은 캡션)을 보여 준다.
    - 이름과 그림은 assets/art/index.json 표에 있는 것만 쓴다(AI 가 고르지 않는다, AI 호출 없음). 표는 처음 필요할 때 한 번만 받는다.
    - 게임은 근거 보기의 자료 id·주소로 정한다. 답에 쓴 자료의 게임이 하나일 때만 그 게임의 이름을 쓴다. 두 게임 이상이면 겹치는 이름은 건너뛴다. 게임 자료를 안 쓴 답에는 안 붙인다.
+   - 항목에 p(게임 화면 사진)가 있으면 같은 그림 칸에 지도 그림과 나란히 둔다(좁으면 위아래).
    - 중심 대상: 답에서 가장 많이 나온 이름. 서로 다른 이름이 4개 이상 나오는 답(목록·비교)이나, 한 번만 나왔고 첫 문단 밖인 이름, 가장 많이 나온 이름이 둘 이상인 답도 그림을 안 보인다. 한 답에 한 장.
    - 앞뒤가 한글이면 이름으로 안 센다("기사단"에는 "기사"가 안 잡힘). 뒤에는 조사만 허용한다. 코드, 링크, 단추 안과 근거 보기 영역은 건너뛴다.
    순수 함수(gamesOf, termsFor, plan, focus)는 Node 에서도 돌아간다(test/art.test.js). */
@@ -132,7 +133,11 @@
     var fg = el('figure', 'art-fig ' + kind), im = el('img'), cap = el('figcaption');
     im.src = src; im.alt = h.e.n; im.loading = 'lazy'; im.decoding = 'async';
     cap.textContent = h.e.n + (GAME[h.g] ? ' · ' + GAME[h.g] : '');
-    fg.appendChild(im); fg.appendChild(cap);
+    fg.appendChild(im);
+    // 지도 그림 옆에 게임 화면 사진이 있으면(예: 섬) 한 장면 안에 나란히 둔다
+    var ph = h.e.p && safeFile(h.e.p);
+    if (ph) { var im2 = el('img'); im2.src = ph; im2.alt = h.e.n + ' 게임 화면'; im2.loading = 'lazy'; im2.decoding = 'async'; fg.appendChild(im2); fg.className += ' pair'; }
+    fg.appendChild(cap);
     return fg;
   }
 
