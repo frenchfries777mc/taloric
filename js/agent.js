@@ -152,6 +152,22 @@
       return out;
     });
   }
+  // 그때 기준으로 답하기: 답이 나오는 동안은 보여 주되 시점보다 뒤의 연도가 보이면 거기서 멈추고, 다 받은 뒤 코드로 점검해 어기면 한 번 고쳐 쓰게 한다(그래도 남으면 그 문장을 뺀다). 도구 호출은 쓰지 않는다.
+  function asofFirst(a) {
+    return function (messages, onText, signal) {
+      var AO = window.TaloricAsOf, none = function () {}, hold = false;
+      return transport(messages, function (t) { if (!hold && AO.late(t, a)) hold = true; if (!hold) onText(t); }, signal).then(function (res) {
+        var bad = res.tools && res.tools.length ? '도구를 쓰지 말고 지금 가진 자료로 답하세요.' : (res.text ? AO.verify(res.text, a) : '');
+        if (!bad) { if (hold) onText(res.text); return res; }
+        var again = messages.concat([{ role: 'assistant', content: res.text || '(빈 답)' }, { role: 'user', content: '[시점 점검] ' + bad }]);
+        return transport(again, none, signal).then(function (r2) {
+          r2.cost = (r2.cost || 0) + (res.cost || 0);
+          if (AO.verify(r2.text, a)) r2.text = AO.strip(r2.text, a) || '그 시점까지 확인되는 내용은 찾지 못했어요.';
+          return r2;
+        });
+      }).then(function (res) { res.tools = []; onText(res.text); return res; });
+    };
+  }
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
   function llamaFirst(q, results, prev) {
     return function (messages, onText, signal) {
@@ -350,6 +366,16 @@
     var RT = window.TaloricRouter, route = null;
     if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { if (ui.wait) ui.wait(); route = await RT.route(String(last.text || ''), opts.messages, opts.signal, { mode: 'take' }); if (ctx.cancelled) throw agentError('stop'); }
     var R = function (id) { return !RT || route === id; };
+    // 그때 기준으로 답하기: 하이쿠가 asof 로 골랐으면 어느 시점인지도 하이쿠가 읽는다. 읽을 수 없으면 null 이라 평소 답과 같다(js/asof.js).
+    var AO = window.TaloricAsOf, asof = null;
+    if (AO && route === 'asof' && !local && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) {
+      if (ui.wait) ui.wait();
+      try {
+        var aoOut = await Promise.race([aux(AO.readPrompt(String(last.text || ''), RT && RT.recent ? RT.recent(opts.messages) : ''), opts.signal, 2000), new Promise(function (res) { setTimeout(function () { res(''); }, 6000); })]);
+        asof = AO.parse(aoOut, String(last.text || ''));
+      } catch (e) { if (ctx.cancelled || (e && e.code === 'stop')) throw agentError('stop'); asof = null; }
+      if (ctx.cancelled) throw agentError('stop');
+    }
     // 내 기록 코치: "실버까지 몇 판 남았어?" 같은 질문은 연동한 내 Stickseum 기록으로 코드가 계산한다(js/coach.js). AI 도 지식 검색도 거치지 않는다.
     var CO = window.TaloricCoach;
     if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('coach') && CO.wants(String(last.text || ''))) {
@@ -399,10 +425,10 @@
     // 부르는 말, 감탄, 한두 글자 같은 "찾아볼 게 없는 말"(하이쿠가 smalltalk 로 고른 것)은 자료 검색을 건너뛰고 고른 말투로 짧게 답한다(js/router.js).
     if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim() && route !== 'smalltalk' && route !== 'wordchain') {
       if (ui.wait) ui.wait();
-      var q = String(last.text);
+      var q = asof ? asof.question : String(last.text);   // 그때 기준이면 시점 표현을 뺀 질문으로 찾는다
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
       if (local) q = await rewriteQuery(q, opts.messages, opts.signal);   // 질문 풀이는 서버 AI(Haiku)가 한다
-      else if (!last.quote) q = followQ(q, opts.messages);   // "그거 더 알려 줘" 는 앞 질문을 붙여 찾는다
+      else if (!last.quote && !asof) q = followQ(q, opts.messages);   // "그거 더 알려 줘" 는 앞 질문을 붙여 찾는다
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
       found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length) }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
@@ -459,12 +485,12 @@
       var JK = window.TaloricJokes, joke = null;   // 농담친구는 평소 답에도 개그 은행의 아재개그를 덧붙인다(화면이 붙인다)
       if (PE.wantsJoke() && route !== 'wordchain' && JK && JK.pick && !(JK.isRequest && JK.isRequest(String(last && last.text || '')))) { try { await JK.load(); joke = JK.pick(false); } catch (e) { joke = null; } }
       if (ui.persona) ui.persona(PE.get(), joke); }
-    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, tone, wordchain ? window.TaloricWordChain.block(opts.messages) : ''].filter(Boolean).join('\n\n')), final = '';
+    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, tone, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n')), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
-      var useLlama = step === 0 && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found });
-      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found });
+      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
       var blocks = [];
