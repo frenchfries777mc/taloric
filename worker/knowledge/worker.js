@@ -464,6 +464,76 @@ async function feedbackApi(req, env, parts) {
   return reply(req, { error: 'not found' }, 404);
 }
 
+// ---- 내 별자리 (/stars) ----
+// 답 아래 별 단추: 질문의 주제(브라우저의 Haiku 가 뽑은 이름과 묶음)를 별 하나로 저장한다. 가까운 별이 이미 있으면(임베딩 0.82 이상) 같은 별로 보고 질문 횟수만 늘린다.
+// 별은 한 사람 200개까지, 하루 60번까지 달 수 있다. 질문 한 줄은 연락처·번호·비밀 값이 보이면 저장하지 않는다. 읽기·지우기는 자기 별만(로그인 토큰으로 확인).
+const STAR_GROUPS = ['게임', '코딩', '음악', '역사', '과학', '수학', '언어', '생활', '기타'], STAR_MAX = 200, STAR_PER_DAY = 60, STAR_SAME = 0.82, STAR_COLS = 'id,topic,grp,cnt,questions,last_at,created_at';
+export function cleanTopic(raw) {
+  const t = cleanQuestion(raw);
+  if (!t) return null;
+  const u = [...t.replace(/[<>"'`\\]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, 40).join('').trim();
+  return u || null;
+}
+export const cleanGroup = (g) => (typeof g === 'string' && STAR_GROUPS.includes(g.trim()) ? g.trim() : '기타');
+const starItem = (r) => ({ id: r.id, topic: r.topic, group: r.grp, count: r.cnt, questions: Array.isArray(r.questions) ? r.questions.filter((q) => typeof q === 'string').slice(0, 3) : [], last: r.last_at, created: r.created_at });
+async function starsApi(req, env, parts) {
+  const uid = await authUser(req, env);
+  if (!uid) return reply(req, { error: 'auth' }, 401);
+  const m = req.method, sub = parts[1] || '';
+  if (parts.length === 1 && m === 'GET') {
+    const rows = await rest(env, 'kb_stars?user_id=eq.' + uid + '&select=' + STAR_COLS + '&order=last_at.desc&limit=' + STAR_MAX);
+    let edges = [];
+    if ((rows || []).length > 1) {
+      const e = await rest(env, 'rpc/kb_star_edges', { method: 'POST', body: { p_user: uid } });
+      const seen = new Set();
+      edges = (Array.isArray(e) ? e : []).map((x) => (x.a < x.b ? [x.a, x.b, unit(x.score)] : [x.b, x.a, unit(x.score)])).filter((x) => { const k = x[0] + x[1]; if (seen.has(k)) return false; seen.add(k); return true; });
+    }
+    return reply(req, { stars: (rows || []).map(starItem), edges });
+  }
+  if (parts.length === 1 && m === 'POST') {
+    const { b, err } = await readBody(req); if (err) return reply(req, { error: 'bad' }, err);
+    if (!env.AI) return reply(req, { error: 'off' }, 503);
+    const topic = cleanTopic(b && b.topic);
+    if (!topic) return reply(req, { error: 'bad' }, 400);
+    const grp = cleanGroup(b.group), q = cleanQuestion(b.question), question = q ? [...q].slice(0, 80).join('') : null;
+    const day = await rest(env, 'kb_stars?user_id=eq.' + uid + '&last_at=gte.' + encodeURIComponent(new Date(Date.now() - 86400000).toISOString()) + '&select=id&limit=' + (STAR_PER_DAY + 1));
+    if ((day || []).length >= STAR_PER_DAY) return reply(req, { error: 'day', message: '오늘 달 수 있는 별을 다 썼어요.' }, 429);
+    const vec = await embed256(env, topic, false);
+    const near = await rest(env, 'rpc/kb_star_near', { method: 'POST', body: { p_user: uid, query_embedding: vecText(vec), p_match: 5 } });
+    const list = Array.isArray(near) ? near : [], top = list[0];
+    if (top && top.score >= STAR_SAME) {   // 같은 주제: 별은 그대로, 횟수와 질문만 는다
+      const cur = await rest(env, 'kb_stars?id=eq.' + top.id + '&user_id=eq.' + uid + '&select=' + STAR_COLS);
+      if (cur && cur[0]) {
+        const qs = (Array.isArray(cur[0].questions) ? cur[0].questions : []).filter((x) => x !== question);
+        if (question) qs.push(question);
+        const up = await rest(env, 'kb_stars?id=eq.' + top.id + '&user_id=eq.' + uid + '&select=' + STAR_COLS, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: { cnt: Math.min(9999, cur[0].cnt + 1), questions: qs.slice(-3), last_at: new Date().toISOString() } });
+        return reply(req, { star: starItem(up[0]), created: false, near: list.filter((x) => x.id !== top.id).slice(0, 4).map((x) => ({ id: x.id, topic: x.topic, group: x.grp, count: x.cnt, score: unit(x.score) })) });
+      }
+    }
+    const total = await rest(env, 'kb_stars?user_id=eq.' + uid + '&select=id&limit=' + (STAR_MAX + 1));
+    if ((total || []).length >= STAR_MAX) return reply(req, { error: 'full', message: '별이 가득 찼어요. 별자리에서 안 쓰는 별을 지워 주세요.' }, 409);
+    const made = await rest(env, 'kb_stars?select=' + STAR_COLS, { method: 'POST', headers: { prefer: 'return=representation' }, body: { user_id: uid, topic, grp, questions: question ? [question] : [], embedding256: vecText(vec) } });
+    return reply(req, { star: starItem(made[0]), created: true, near: list.slice(0, 4).map((x) => ({ id: x.id, topic: x.topic, group: x.grp, count: x.cnt, score: unit(x.score) })) }, 201);
+  }
+  if (parts.length === 3 && UUID.test(sub) && parts[2] === 'undo' && m === 'POST') {   // 방금 단 별을 되돌린다: 횟수를 하나 줄이고, 1이면 별을 지운다
+    const cur = await rest(env, 'kb_stars?id=eq.' + sub + '&user_id=eq.' + uid + '&select=' + STAR_COLS);
+    if (!cur || !cur[0]) return reply(req, { ok: true, gone: true });
+    if (cur[0].cnt <= 1) { await rest(env, 'kb_stars?id=eq.' + sub + '&user_id=eq.' + uid, { method: 'DELETE', headers: { prefer: 'return=minimal' } }); return reply(req, { ok: true, gone: true }); }
+    const qs = (Array.isArray(cur[0].questions) ? cur[0].questions : []).slice(0, -1);
+    await rest(env, 'kb_stars?id=eq.' + sub + '&user_id=eq.' + uid, { method: 'PATCH', headers: { prefer: 'return=minimal' }, body: { cnt: cur[0].cnt - 1, questions: qs } });
+    return reply(req, { ok: true, gone: false });
+  }
+  if (parts.length === 2 && UUID.test(sub) && m === 'DELETE') {   // 별 하나 지우기
+    await rest(env, 'kb_stars?id=eq.' + sub + '&user_id=eq.' + uid, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+    return reply(req, { ok: true });
+  }
+  if (parts.length === 1 && m === 'DELETE') {   // 내 별 전부 지우기
+    await rest(env, 'kb_stars?user_id=eq.' + uid, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+    return reply(req, { ok: true });
+  }
+  return reply(req, { error: 'not found' }, 404);
+}
+
 // ---- 관리자 대시보드 (읽기 전용) ----
 export const adminIds = (env) => String((env && env.ADMIN_USER_IDS) || '').split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter((x) => UUID.test(x));
 const MB_ = 1048576;
@@ -1586,6 +1656,7 @@ export default {
     const isAdmin = parts[0] === 'admin';
     const isPanel = parts.length === 1 && parts[0] === 'panel';
     const isFeedback = parts[0] === 'feedback';
+    const isStars = parts[0] === 'stars';
     const isChat = parts.length === 1 && parts[0] === 'answer';
     const isCalc = parts.length === 1 && parts[0] === 'calc';
     const isKeys = parts[0] === 'apikeys';
@@ -1594,9 +1665,9 @@ export default {
     const isGithub = parts[0] === 'github';
     const isConn = parts[0] === 'connections';
     const isWiki = parts.length === 1 && parts[0] === 'wiki';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
-    if (!isMemory && !isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
@@ -1638,6 +1709,9 @@ export default {
     }
     if (isFeedback) {
       try { return await feedbackApi(req, env, parts); } catch (e) { return reply(req, { error: 'feedback' }, 502); }
+    }
+    if (isStars) {
+      try { return await starsApi(req, env, parts); } catch (e) { return reply(req, { error: 'stars' }, 502); }
     }
 
     if (parseInt(req.headers.get('content-length') || '0', 10) > 4000) return reply(req, { error: 'big' }, 413);
