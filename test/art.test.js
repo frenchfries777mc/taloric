@@ -75,14 +75,24 @@ Object.keys(idx.g).forEach((g) => idx.g[g].forEach((e) => {
   ok(fs.existsSync(path.join(root, e.f)), '파일이 있음: ' + e.f);
   const st = fs.statSync(path.join(root, e.f)); files++; bytes += st.size;
   ok(st.size < (e.s ? 80000 : 16000), '파일이 너무 큼: ' + e.f + ' ' + st.size);
+  if (e.p) { ok(/^[a-z0-9]+\/[a-z]+\/[a-z0-9-]+\.webp$/.test(e.p) && e.p.split('/')[0] === g && fs.existsSync(path.join(root, e.p)), '사진 파일 규칙·있음: ' + e.p); const sp = fs.statSync(path.join(root, e.p)); files++; bytes += sp.size; ok(sp.size < 80000, '사진이 너무 큼: ' + e.p); }
   ok(!names[g + '/' + e.n] && !names[g + '/' + e.f], '같은 게임에 같은 이름·파일 없음: ' + e.n); names[g + '/' + e.n] = names[g + '/' + e.f] = 1;
-  if (e.n.replace(/ /g, '').length < 2) ok(e.n === '칸' || e.n === '펠', '한 글자 이름은 칸·펠만: ' + e.n);
+  if (e.n.replace(/ /g, '').length < 2) ok(e.n === '칸' || e.n === '펠' || e.n === '봄', '한 글자 이름은 칸·펠·봄만: ' + e.n);
   (e.a || []).forEach((a) => ok(typeof a === 'string' && a.length >= 2, '별칭 모양'));
 }));
-ok(files >= 500 && bytes < 4 * 1024 * 1024, '그림 ' + files + '장, ' + Math.round(bytes / 1024) + 'KB: 저장소가 부풀지 않게 4MB 아래');
+ok(files >= 500 && bytes < 5 * 1024 * 1024, '그림 ' + files + '장, ' + Math.round(bytes / 1024) + 'KB: 저장소가 부풀지 않게 5MB 아래');
 ok(idx.g.seumarena.length === 21 && idx.g.stickseum.length === 40 && idx.g.tumblecrown.length === 19, '캐릭터·직업 수');
 ok(idx.g.stickseum.some((e) => e.f === 'stickseum/characters/khan.webp' && e.n === '칸') && idx.g.seumarena.some((e) => e.f === 'seumarena/characters/samurai.webp'), '필요 목록의 id 로 맞춤');
 ok(idx.g.boxtown.length === 9 && idx.g.boxtown.every((e) => e.s && /^boxtown\/scenes\//.test(e.f)), '박스타운 장소 9장(장면)');
+const bfs = idx.g.beaconfall.filter((e) => e.s && /photos\//.test(e.f + (e.p || '')));
+ok(bfs.length === 15 && idx.g.beaconfall.filter((e) => e.p).length === 10, '비콘폴 사진 15장: 섬·딥 보이드 10장은 지도 옆, 계절 4와 하늘 요새는 단독');
+const tbb = A.termsFor(idx, ['beaconfall']), FB = (t) => A.focus([t], tbb);
+ok(FB('하늘 요새는 하늘 수호자가 지키는 곳이에요.').e.f === 'beaconfall/photos/sky-fortress.webp', '하늘 요새 사진');
+ok(FB('겨울에는 눈이 내려요. 겨울 동안 작물이 안 자라요.').e.f === 'beaconfall/photos/season-winter.webp', '겨울 사진');
+ok(FB('봄철에는 꽃이 펴요.').e.f === 'beaconfall/photos/season-spring.webp', '봄철 별칭 사진');
+ok(FB('봄에 씨앗을 심어요.') === null, '한 글자 봄은 "봄에"로는 안 잡음');
+ok(FB('봄, 여름, 가을, 겨울이 있어요.') === null, '계절 4개 나열은 그림 없음');
+ok(FB('시작섬에서 출발해요. 시작섬은 평화로워요.').e.p === 'beaconfall/photos/sijagseom.webp', '섬은 지도와 사진을 함께');
 const tbx = A.termsFor(idx, ['boxtown']);
 ok(A.focus(['서쪽 농장에서 밀을 길러요. 농장은 마을 서쪽에 있어요.'], tbx).e.f === 'boxtown/scenes/farm.webp', '박스타운: 농장 별칭도 중심 대상');
 ok(A.focus(['중심가와 항구 마을과 교도소와 투기장을 돌아요.'], tbx) === null, '박스타운: 장소 4개 이상 나열이면 그림 없음');

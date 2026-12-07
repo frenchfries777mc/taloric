@@ -40,9 +40,10 @@ const SHOTS = process.env.SHOTS;
       const d = mk('칸, 기사, 사무라이, 로빈 후드는 모두 스틱시움 캐릭터예요.', ['wiki/stickseum/a']);
       const e = mk('로빈 후드와 방패병은 한 게임에만 나와요. 사무라이와 기사는 두 게임에 모두 나와요.', ['wiki/stickseum/a', 'gamesrc/seumarena/b']);
       const f = mk('시작섬은 비콘폴의 첫 섬이에요.\n\n시작섬에는 나무와 돌이 있어요. 시작섬에서 시작해요.', ['gamesrc/beaconfall/islands']);
+      const g = mk('하늘 요새는 하늘 수호자가 지키는 곳이에요.\n\n하늘 요새 안쪽은 넓어요.', ['gamesrc/beaconfall/sky']);
       await new Promise((r) => setTimeout(r, 900));
-      const info = (m) => Array.from(m.querySelectorAll(':scope > .bubble figure.art-fig')).map((x) => ({ cap: x.querySelector('figcaption').textContent, prev: x.previousElementSibling && x.previousElementSibling.nodeName, cls: x.className, w: x.querySelector('img').naturalWidth, r: x.querySelector('img').getBoundingClientRect().width }));
-      return { a: info(a), b: info(b), c: info(c), d: info(d), e: info(e), f: info(f), small: document.querySelectorAll('button.art').length, text: a.querySelector('.bubble').textContent.indexOf('칸은 독침대롱') >= 0 };
+      const info = (m) => Array.from(m.querySelectorAll(':scope > .bubble figure.art-fig')).map((x) => ({ cap: x.querySelector('figcaption').textContent, prev: x.previousElementSibling && x.previousElementSibling.nodeName, cls: x.className, w: x.querySelector('img').naturalWidth, r: x.querySelector('img').getBoundingClientRect().width, imgs: x.querySelectorAll('img').length }));
+      return { a: info(a), b: info(b), c: info(c), d: info(d), e: info(e), f: info(f), g: info(g), small: document.querySelectorAll('button.art').length, text: a.querySelector('.bubble').textContent.indexOf('칸은 독침대롱') >= 0 };
     });
     if (name === 'dark') {
       ok(res.a.length === 1 && res.a[0].cap === '칸 · 스틱시움' && res.a[0].prev === 'P' && res.a[0].w > 0 && res.a[0].r >= 150, '스틱시움 답: 칸 큰 그림 한 장, 첫 문단 아래: ' + JSON.stringify(res.a));
@@ -51,6 +52,8 @@ const SHOTS = process.env.SHOTS;
       ok(res.d.length === 0, '대상이 4개 이상이면 안 붙음');
       ok(res.e.length === 0, '비슷하게 나온 대상이 둘이면 안 붙음: ' + JSON.stringify(res.e));
       ok(res.f.length === 1 && res.f[0].cls.indexOf('scene') >= 0 && res.f[0].cap === '시작섬 · 비콘폴' && res.f[0].r > 200, '섬 풍경은 큰 가로 그림: ' + JSON.stringify(res.f));
+      ok(res.f[0].imgs === 2 && res.f[0].cls.indexOf('pair') >= 0, '섬은 지도와 사진 두 장: ' + JSON.stringify(res.f));
+      ok(res.g.length === 1 && res.g[0].cap === '하늘 요새 · 비콘폴' && res.g[0].imgs === 1 && res.g[0].w > 0, '하늘 요새 사진 한 장: ' + JSON.stringify(res.g));
       ok(res.small === 0 && res.text, '이름 앞 작은 그림은 없고 글자는 그대로');
     }
     if (SHOTS) { await page.evaluate(() => { Array.from(document.body.children).forEach((c) => { if (!c.classList.contains('msg')) c.style.display = 'none'; }); document.body.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg') || ''; document.querySelectorAll('.msg').forEach((m, i) => { if (i === 2 || i === 3 || i === 4) m.style.display = 'none'; }); }); }
