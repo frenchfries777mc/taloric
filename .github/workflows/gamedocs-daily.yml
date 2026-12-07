@@ -18,6 +18,9 @@ on:
         description: '시험 실행: 계획과 크기만 보고 DB는 안 바꾼다'
         type: boolean
         default: true
+      replace_game:
+        description: '한 게임의 옛 글을 새 글로 교체(사장님이 승인한 게임 이름 하나만, 예: seumarena). 비워 두면 평소처럼 지우지 않는다'
+        default: ''
 
 permissions:
   contents: read
@@ -62,9 +65,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           IN_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          REPLACE_GAME: ${{ github.event_name == 'workflow_dispatch' && inputs.replace_game || '' }}
         run: |
           if [ ! -f plan/plan.json ]; then echo "계획이 없어요(공략 파일이 아직 없음). 서고는 그대로예요."; exit 0; fi
           hash=$(node -e "console.log(JSON.parse(require('fs').readFileSync('plan/plan.json','utf8')).hash)")
           args=(--plan plan/plan.json --approve "$hash" --refresh --keep-mass-gone)
           if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
+          if [[ "$REPLACE_GAME" =~ ^[a-z0-9]+$ ]]; then args+=(--allow-mass-gone "gamesrc/$REPLACE_GAME/"); fi
           node knowledge/gamedocs/ingest.js "${args[@]}"
