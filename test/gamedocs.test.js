@@ -91,6 +91,15 @@ const mkDeps = (o) => { const up = []; return { up, deps: { existing: new Set(),
     const sd = await I.ingest(q, d.deps, { approve: q.hash, refresh: true, keepMassGone: true });
     assert.ok(!sd.aborted, sd.aborted); assert.strictEqual(rm.length, 0); assert.strictEqual(sd.removed, 0); assert.ok(sd.keptScopes && sd.keptScopes.length === 1 && sd.total === 1 && sd.skippedExisting === 0);
   });
+  await t('daily: allowMassGone replaces old docs of only the approved game', async () => {
+    const p = await plan(); const q = { ...p, items: p.items.filter((x) => x.source === 'stickseum') }; q.hash = L.planHash(q.items, 500);
+    const big = new Map(); for (let i = 0; i < 10; i++) big.set('gamesrc/stickseum/old' + i, 'x');
+    const rm = []; const d = mkDeps({ hashes: big, remove: async (ids) => rm.push(...ids) });
+    await I.ingest(q, d.deps, { approve: q.hash, refresh: true, keepMassGone: true, allowMassGone: 'gamesrc/other/' }); assert.strictEqual(rm.length, 0);
+    const e = mkDeps({ hashes: new Map(big), remove: async (ids) => rm.push(...ids) });
+    const se = await I.ingest(q, e.deps, { approve: q.hash, refresh: true, allowMassGone: 'gamesrc/stickseum/' });
+    assert.ok(!se.aborted, se.aborted); assert.ok(rm.length === 10 && rm.every((id) => id.startsWith('gamesrc/stickseum/old')));
+  });
   await t('daily guide names: game found from file name; unknown names ignored; no folder is fine', async () => {
     assert.strictEqual(L.metaFor('/x/seumarena-guide.md').game, 'seumarena'); assert.strictEqual(L.metaFor('/g/guides/Crown-Envoy.md').game, 'crownenvoy'); assert.strictEqual(L.metaFor('/g/guides/stickseum.md').game, 'stickseum');
     assert.strictEqual(L.metaFor('/g/guides/notes.md'), null); assert.strictEqual(L.metaFor('/g/guides/stickseum.json'), null); assert.strictEqual(L.metaFor('/a/combat-guide.md').game, 'isleport');
