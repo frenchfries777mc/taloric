@@ -10,7 +10,7 @@
     { id: 'jueves', name: '게임 NPC', day: 'Jueves', desc: '익숙한 NPC노인' }, { id: 'viernes', name: '친구', day: 'Viernes', desc: '다정한 친구' }, { id: 'sabado', name: 'E', day: 'Sabado', desc: '극 E들을 위한 모델' },
     { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo', desc: '10,000 스코빌짜리 모델' }
   ];
-  var TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해. 자료로 설명할 때도 이 말투를 끝까지 지키고, 밋밋한 설명체로 돌아가지 마.';
+  var TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해. [자료]는 질문이 직접 묻는 내용에만 쓰고, 질문과 상관없는 자료는 끼워 넣거나 소개하듯 늘어놓지 마. 자료를 쓸 때도 이 말투를 끝까지 지키고, 밋밋한 설명체로 돌아가지 마.';
   var data = null, loading = null;
   function idOk(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return true; return false; }
   function read() { try { return root.localStorage.getItem(KEY); } catch (e) { return null; } }
@@ -27,7 +27,7 @@
     if (id === 'lunes') return '';
     var meta = find(LIST, id), p = d && Array.isArray(d.personas) ? find(d.personas, id) : null;
     if (!meta || !p) return '';
-    var rule = str(p.rule, 600), shots = (Array.isArray(p.shots) ? p.shots : []).map(function (s) { return { q: str(s && s.q, 120), a: str(s && s.a, 400) }; }).filter(function (s) { return s.q && s.a; });
+    var rule = str(p.rule, 1000), shots = (Array.isArray(p.shots) ? p.shots : []).map(function (s) { return { q: str(s && s.q, 120), a: str(s && s.a, 400) }; }).filter(function (s) { return s.q && s.a; });
     if (shots.length > 4) { var at = hash(q) % shots.length; shots = [0, 1, 2].map(function (k) { return shots[(at + k) % shots.length]; }); }
     var words = wordsOf(p.words, q).map(function (w) { return str(w, 40); }).filter(Boolean).slice(0, 200);
     if (words.length > 12) { var wa = hash(q) % words.length; words = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (k) { return words[(wa + k) % words.length]; }); }
