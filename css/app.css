@@ -637,3 +637,12 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
   .msg.bot:not(:hover):not(:focus-within) .evidence:not(:has(.ev-btn[aria-expanded="true"])) { opacity: 0; }
   .fb, .evidence { transition: opacity .12s; }
 }
+
+/* 서고 자동완성(js/suggest.js): 입력창 위에 뜨는 제목 목록 */
+.sug-panel { position: absolute; z-index: 6; left: 50%; bottom: calc(100% - 4px); width: min(var(--col), calc(100% - 16px)); transform: translateX(-50%); padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.sug-panel[hidden] { display: none; }
+.sug-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: .9375rem; }
+.sug-row.on, .sug-row:hover { background: rgba(34, 177, 76, .14); }
+.sug-main { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.sug-sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted, #8a93a0); font-size: .8125rem; }
+.sug-sub::before { content: '› '; }
