@@ -21,6 +21,7 @@
     calc: '게임 표 값으로 확률, 평균 횟수, 비용 합계 계산',
     beacon: 'BeaconScript(.bs, 비콘폴 모드 언어) 코드를 새로 짜 달라는 부탁. 만든 코드를 명령 목록으로 검사해 틀린 줄을 고치고 통과한 줄 수를 알려 줌',
     beaconcheck: '사용자가 붙여 넣은(또는 방금 나온) BeaconScript(.bs) 코드를 명령 목록과 맞춰 검수: 틀린 줄을 빨갛게 보여 주고 고친 코드를 줌. 코드를 새로 짜 달라는 말은 아님',
+    codereview: '코드 리뷰: 사용자가 붙여 넣은(또는 폴더에서 이름을 말한 파일 하나의) 코드를 줄마다 살펴 문제를 지적하고, 지적마다 MDN·React 문서 문장을 근거로 붙임. 코드를 새로 짜 달라는 말, 코드 뜻만 설명해 달라는 말, 오류 메시지 해결, BeaconScript(.bs) 검수는 아님',
     confirm: '폴더 파일 고치기, 파일·문서 만들기, 페이지 감시 만들기, 목표 만들기, 여러 단계 일처럼 크거나 되돌리기 번거로운 부탁(시작 전에 「이렇게 이해했어요」로 사용자에게 확인을 받음). 그냥 묻는 말이나 설명 부탁은 아님',
     links: 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기(파일을 받아 주지는 않음)',
     wiki: '위키백과에서 실시간으로 찾아 요약',
@@ -28,7 +29,7 @@
     asof: '시점을 정해 "그때 기준으로, 그때까지 알려진 것만으로" 답해 달라는 말(예: 2015년 기준으로, 패치 전 상태로, 개편 전 제도로). 그냥 과거 사실을 묻는 말, 언제였는지 묻는 말, "이 기준으로 추천해 줘" 같은 말은 아님',
     smalltalk: '자료를 찾을 필요가 없는 짧은 말: 부르는 말("야"), 감탄, 웃음, 인사, 한두 글자, 뜻을 알 수 없는 입력. 찾아볼 대상(낱말, 이름, 질문)이 있으면 이게 아니라 chat'
   };
-  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'links', 'wordchain', 'asof', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'codereview', 'links', 'wordchain', 'asof', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -50,6 +51,8 @@
     if (CA && safe(function () { return CA.enabled() && CA.wanted(t); })) c.push('calc');
     var BS = w.TaloricBeacon;
     if (BS && safe(function () { return BS.wanted(t) || (/검수|검사|맞는지|맞나|틀린|오류|에러|고쳐|확인해|check|fix|review|valid/i.test(t) && BS.extractCode(prevBot(conv))); })) { c.push('beacon'); c.push('beaconcheck'); }
+    var CR = w.TaloricCodeReview;
+    if (CR && safe(function () { return CR.wanted(t, conv && conv.messages, !!(w.TaloricFolder && w.TaloricFolder.connected && w.TaloricFolder.connected())); })) c.push('codereview');
     var LK = w.TaloricLinks;
     if (LK && safe(function () { return LK.khWanted(t) || LK.mapsWanted(t) || (LK.jokboWanted && LK.jokboWanted(t)); })) c.push('links');
     if (WS && safe(function () { return WS.wanted(t); })) c.push('wiki');

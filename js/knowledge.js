@@ -98,6 +98,7 @@
     // 기억을 켠 로그인 사용자면 로그인 토큰을 같이 보낸다(서버가 사용자를 확인하고, 기억이 꺼져 있으면 아무것도 붙이지 않는다)
     var M = root.TaloricMemory, A = root.TaloricAuth, body = { q: String(q).trim().slice(0, 300), k: 5 }, withMem = !!(M && M.want && M.want()) && !(o && o.memory === false);
     if (withMem) body.memory = true;
+    if (o && o.scope === 'code') body.scope = 'code';   // 코드 리뷰: 코딩 문서 묶음에서만 찾는다(Worker 가 SEARCH_SCOPE 를 켰을 때 좁혀지고, 아니면 전체 검색)
     var go = function (tok) {
       var h = { 'content-type': 'application/json' };
       if (tok) h.authorization = 'Bearer ' + tok; else delete body.memory;
