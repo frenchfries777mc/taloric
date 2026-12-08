@@ -226,7 +226,7 @@
       b.hidden = !text;
       TaloricArtifact.sync(m, msg.docs, true);
     }
-    if (role === 'bot' && msg && msg.calc && window.TaloricCalc) TaloricCalc.attach(m, msg.calc);   // 저장된 계산 카드
+    if (role === 'bot' && msg && (msg.calc || msg.calcMem) && window.TaloricCalc) TaloricCalc.attach(m, msg.calc || msg.calcMem);   // 저장된 계산 카드
     if (role === 'bot' && msg && msg.snd && msg.snd.length && window.TaloricSoundUI) {   // 저장된 소리 카드
       b.hidden = !text;
       TaloricSoundUI.sync(m, msg.snd.map(function (d) { return { doc: d, done: true }; }), true, { onChange: function (i, d) { setSnd(msg, i, d); } });
@@ -540,7 +540,7 @@
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
     var go = function () {
       var useSkill = !!(window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(text)) && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 하이쿠가 질문에 맞다고 고르면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
-      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
+      if (window.TaloricFolderUI && (att.length || (window.TaloricCsv && TaloricCsv.has(c)) || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
     };
     // 어느 기능으로 갈지는 하이쿠가 고른다(js/router.js). 글자 규칙은 후보만 모은다: 브라우저 동작("다크 모드로 바꿔 줘", "답 파일로 내려받아 줘"), 큰 부탁 확인("이렇게 이해했어요" 카드), 내 스킬 자동 붙이기, 그 밖의 기능들.
@@ -869,7 +869,7 @@
     setCoach: function (msg, on) { if (msg && on) { msg.co = 1; save(); } },   // 코치 카드가 붙은 답에 표시(기억·회의·공유·동기화에서 뺀다)
     resend: function (t) { if (busyNow || !t) return false; input.value = String(t).slice(0, MAX_TEXT); send(); return true; },   // 연동·켜기를 마친 뒤 같은 질문을 다시 보낸다
     setQuiz: function (msg, z) { var k = window.TaloricQuiz && TaloricQuiz.clean(z); if (msg && k) { msg.quiz = k; save(); } },   // 복습 퀴즈 정답표를 저장된 답에 붙인다
-    setCalc: function (msg, card) { var k = window.TaloricCalc && TaloricCalc.clean(card); if (msg && k) { msg.calc = k; save(); } },   // 계산 카드를 저장된 답에 붙인다
+    setCalc: function (msg, card) { var k = window.TaloricCalc && TaloricCalc.clean(card); if (!msg || !k) return; if (k.priv) { Object.defineProperty(msg, 'calcMem', { value: k, writable: true, enumerable: false }); return; } msg.calc = k; save(); },   // 계산 카드를 저장된 답에 붙인다
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
     // 프로젝트 화면이 쓰는 창구: 대화 목록(내용 없이), 열린 대화, 대화 열기, 프로젝트 페이지에서 새 대화 자리 만들기

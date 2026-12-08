@@ -18,6 +18,7 @@
     ff777: 'FF777 사이트(채팅, 친구, 게시물, 설정, 코인 계산, 내 코인 최적 사용(뭐가 이득인지), 오늘 할 일·출석·퀘스트, 코인 내역, 내 앱 심사, 지금 접속자·랭킹)를 내 계정으로 보거나 하기',
     delegate: '내 요청을 Claude, GPT, Gemini 같은 다른 AI 에게 보낼 프롬프트로 다듬어 대신 보내기',
     ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간 보기와 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약·질문 답하기, 내 Discord 채널로 글 보내기, Spotify 지금 듣는 곡, Slack 채널 대화 요약, Todoist 할 일 보기·추가, Chess.com·Lichess 내 레이팅·최근 판, Bluesky·Mastodon 내 최근 글 보기와 반응 정리, Hacker News 첫 화면 보기·요약, solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy 내 기록 보기, Lobsters 인기 글, 포켓몬 약점, 오늘 날씨·미세먼지 알려 주기, DeepL·Papago 로 글 번역하기, 내 Google 의 Drive 새 글 파일 만들기, Docs·Sheets 읽기와 덧붙이기, Calendar 일정 보기·추가, Slides 읽기·요약(메일 질문도 여기로 보내면 지금 못 한다고 짧게 답함)',
+    mytable: '사용자가 앞에서 붙인 CSV/TSV 표 파일의 숫자를 계산: 합계, 평균, 개수, 가장 큰 항목, 월별·분류별 합계 같은 질문. 표와 상관없는 질문이나 그냥 대화는 아님',
     calc: '게임 표 값으로 확률, 평균 횟수, 비용 합계 계산',
     beacon: 'BeaconScript(.bs, 비콘폴 모드 언어) 코드를 새로 짜 달라는 부탁. 만든 코드를 명령 목록으로 검사해 틀린 줄을 고치고 통과한 줄 수를 알려 줌',
     beaconcheck: '사용자가 붙여 넣은(또는 방금 나온) BeaconScript(.bs) 코드를 명령 목록과 맞춰 검수: 틀린 줄을 빨갛게 보여 주고 고친 코드를 줌. 코드를 새로 짜 달라는 말은 아님',
@@ -28,7 +29,7 @@
     asof: '시점을 정해 "그때 기준으로, 그때까지 알려진 것만으로" 답해 달라는 말(예: 2015년 기준으로, 패치 전 상태로, 개편 전 제도로). 그냥 과거 사실을 묻는 말, 언제였는지 묻는 말, "이 기준으로 추천해 줘" 같은 말은 아님',
     smalltalk: '자료를 찾을 필요가 없는 짧은 말: 부르는 말("야"), 감탄, 웃음, 인사, 한두 글자, 뜻을 알 수 없는 입력. 찾아볼 대상(낱말, 이름, 질문)이 있으면 이게 아니라 chat'
   };
-  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'calc', 'beacon', 'beaconcheck', 'links', 'wordchain', 'asof', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'mytable', 'calc', 'beacon', 'beaconcheck', 'links', 'wordchain', 'asof', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -48,6 +49,8 @@
     if (FX && safe(function () { return FX.wants(t); })) c.push('ff777');
     if (DG && safe(function () { return DG.wants(t); })) c.push('delegate');
     if (CA && safe(function () { return CA.enabled() && CA.wanted(t); })) c.push('calc');
+    var CV = w.TaloricCsv;
+    if (CV && safe(function () { return CV.has(conv); })) c.push('mytable');   // 이 대화에 붙인 표가 있을 때만 후보(계산인지는 하이쿠가 정한다)
     var BS = w.TaloricBeacon;
     if (BS && safe(function () { return BS.wanted(t) || (/검수|검사|맞는지|맞나|틀린|오류|에러|고쳐|확인해|check|fix|review|valid/i.test(t) && BS.extractCode(prevBot(conv))); })) { c.push('beacon'); c.push('beaconcheck'); }
     var LK = w.TaloricLinks;
@@ -102,7 +105,7 @@
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
   var CAP = [['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산, 내 코인 최적 사용, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자·랭킹'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
     ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간으로 게임 추천·코칭, YouTube 영상 링크의 자막으로 요약과 질문 답하기(자막 없으면 없다고 함), 내 Discord 채널로 글 보내기(확인 카드), Spotify 지금 듣는 곡·최근 곡, Slack 채널 대화 요약, Todoist 할 일 보기와 추가(확인 카드), Chess.com·Lichess 내 레이팅과 최근 판, Bluesky·Mastodon 내 공개 글 보기와 반응 정리, Hacker News 첫 화면 보기와 요약(연결 없이), solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy 내 기록 보기(계정 이름으로 연결), Lobsters 인기 글과 포켓몬 약점(연결 없이), 오늘 날씨·미세먼지(연결 없이), DeepL·Papago 번역(키 연결)'], ['google', ''], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
-    ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['beacon', 'BeaconScript(.bs) 모드 코드 짜기(명령 목록으로 검사해 틀린 줄을 고치고 통과 줄 수를 알려 줌), 붙여 넣은 코드 검수(틀린 줄 빨간 표시와 고친 코드)'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
+    ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['mytable', '붙인 CSV 파일의 합계·평균·월별 합계 계산(숫자는 이 브라우저에서 코드가 계산)'], ['beacon', 'BeaconScript(.bs) 모드 코드 짜기(명령 목록으로 검사해 틀린 줄을 고치고 통과 줄 수를 알려 줌), 붙여 넣은 코드 검수(틀린 줄 빨간 표시와 고친 코드)'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
   function note() {
     var lines = CAP.map(function (c) {
       var st = '';
