@@ -1,10 +1,12 @@
 /* 내 별자리 (TaloricStars): 답 아래 👍/👎 옆의 별 단추. 누르면 그 질문의 주제가 별 하나로 저장되고(비슷한 주제는 같은 별이 되어 횟수만 는다),
    답 아래에 작은 별자리 카드가 붙는다. 카드의 지도를 누르면 내 별 전체가 창으로 열린다(탭은 따로 없다).
    주제 이름과 묶음은 브라우저의 Haiku 가 한 번 뽑는다(JSON). 별 위치는 저장하지 않고 묶음과 만든 순서로 계산한다(layout, 같은 별은 늘 같은 자리).
+   흐린 별(다음 별): 큰 창을 열 때 Haiku 가 내 별들의 이웃 주제를 고르고(별이 3개 이상, 별이 바뀐 뒤 처음 열 때만 한 번), 서고에서 실제로 찾아지는 것만 남겨 점선으로 이은 흐린 별 3개 이내로 띄운다. 이 브라우저에만 저장하고 서버로는 보내지 않는다.
    서버(taloric-knowledge Worker 의 /stars)가 저장한다: 주제 이름, 묶음, 횟수, 마지막 시각, 질문 한 줄 3개(연락처·번호·비밀 값은 서버가 뺀다). 본인만 읽는다.
    화면에 넣는 글은 전부 textContent 로만 넣는다. 순수 함수(parseTopic, topicPrompt, layout, ago, edgesOf)는 Node 에서도 돈다(test/stars.test.js). */
 (function (root) {
   'use strict';
+  var GHOST_KEY = 'taloric.stars.ghost.v1', GHOST_MAX = 3, GHOST_ASK = 5;
   var GROUPS = ['게임', '코딩', '음악', '역사', '과학', '수학', '언어', '생활', '기타'], TIMEOUT = 10000;
   // 묶음마다 정해진 자리(가로세로 비율). 별이 늘어도 묶음은 제자리에 있다.
   var SLOTS_WIDE = [[.2, .32], [.64, .26], [.5, .5], [.25, .78], [.76, .7], [.1, .6], [.88, .4], [.45, .14], [.6, .88]];
@@ -81,6 +83,65 @@
     return (Array.isArray(list) ? list : []).filter(function (e) { return Array.isArray(e) && ids[e[0]] && ids[e[1]]; }).map(function (e) { return [e[0], e[1]]; });
   }
 
+
+  // ---- 흐린 별(다음 별) 순수 함수 ----
+  function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, '').toLowerCase(); }
+  function sameTopic(a, b) { var x = norm(a), y = norm(b); if (!x || !y) return false; return x === y || (Math.min(x.length, y.length) >= 3 && Math.min(x.length, y.length) / Math.max(x.length, y.length) >= .75 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0)); }   // 거의 같은 이름만 같은 주제("레드스톤" 과 "레드스톤 클럭" 은 이웃)
+  // 별 모음의 지문: 별이 늘거나 횟수가 바뀌면 달라진다(이때만 흐린 별을 새로 뽑는다)
+  function sigOf(stars) { return (stars || []).map(function (s) { return String(s.id).slice(0, 8) + ':' + s.count; }).sort().join(','); }
+  function ghostPrompt(stars, no) {
+    var list = (stars || []).slice().sort(function (a, b) { return String(b.last || '').localeCompare(String(a.last || '')); }).slice(0, 14);
+    var p = '사용자가 지금까지 물어 본 주제(별)가 아래에 있어요. 이 주제들과 이어지지만 아직 안 물어 본 이웃 주제 ' + GHOST_ASK + '개를 골라 JSON 배열 한 줄로만 쓰세요.\n' +
+      '[{"from":"아래 별 이름 그대로","topic":"2~14자 명사구","group":"' + GROUPS.join('|') + ' 중 하나"}]\n' +
+      '규칙: 이미 있는 별과 같은 뜻은 빼고, 위키나 교과서에 실제로 있는 개념만, 질문 문장이 아니라 이름으로, 별마다 다른 방향으로.\n\n별: ' +
+      list.map(function (s) { return clip(s.topic, 20) + '(' + s.group + ')'; }).join(', ');
+    var skip = (no || []).slice(-12);
+    if (skip.length) p += '\n이미 뺀 주제(다시 고르지 마세요): ' + skip.map(function (t) { return clip(t, 20); }).join(', ');
+    var G = root.TaloricGuard;
+    return G && G.wrap ? G.wrap(p) : p;
+  }
+  // Haiku 의 답에서 흐린 별 후보를 꺼낸다. 이미 있는 별·뺀 주제와 같은 것, 잘못된 모양은 버린다. 반환: [{id, topic, group, from(별 번호)}]
+  function parseGhosts(text, stars, no) {
+    var m = /\[[\s\S]*\]/.exec(String(text == null ? '' : text)); if (!m) return [];
+    var arr; try { arr = JSON.parse(m[0]); } catch (e) { return []; }
+    if (!Array.isArray(arr) || !stars || !stars.length) return [];
+    var out = [];
+    arr.forEach(function (o) {
+      if (!o || typeof o.topic !== 'string') return;
+      var topic = clip(o.topic.replace(/[<>"'`\\]+/g, ' '), 14); if (!topic) return;
+      if (stars.some(function (s) { return sameTopic(s.topic, topic); }) || (no || []).some(function (t) { return sameTopic(t, topic); }) || out.some(function (g) { return sameTopic(g.topic, topic); })) return;
+      var group = GROUPS.indexOf(o.group) >= 0 ? o.group : '기타', from = null, f = typeof o.from === 'string' ? o.from : '';
+      stars.forEach(function (s) { if (!from && f && sameTopic(s.topic, f)) from = s; });
+      if (!from) stars.forEach(function (s) { if (!from && s.group === group) from = s; });
+      if (!from) from = stars[0];
+      out.push({ id: 'gh-' + hash(topic), topic: topic, group: group, from: from.id });
+    });
+    return out.slice(0, 8);
+  }
+  // 저장된 흐린 별 중 지금도 보여 줄 것: 길잡이 별이 남아 있고, 그 사이 진짜 별이 되지 않은 것
+  function keepGhosts(items, stars) {
+    var ids = {}; (stars || []).forEach(function (s) { ids[s.id] = 1; });
+    return (Array.isArray(items) ? items : []).filter(function (g) {
+      return g && typeof g.topic === 'string' && typeof g.id === 'string' && ids[g.from] && !stars.some(function (s) { return sameTopic(s.topic, g.topic); });
+    }).map(function (g) { return { id: g.id, topic: clip(g.topic, 14), group: GROUPS.indexOf(g.group) >= 0 ? g.group : '기타', from: g.from }; }).slice(0, GHOST_MAX);
+  }
+  // 흐린 별 자리: 길잡이 별 곁에서 별마다 정해진 방향으로 비어 있는 곳을 찾는다
+  function placeGhosts(ghosts, pos, W, H) {
+    var taken = Object.keys(pos).map(function (k) { return pos[k]; }), out = {}, d = Math.max(54, Math.min(W, H) * .17);
+    (ghosts || []).forEach(function (g) {
+      var a0 = pos[g.from]; if (!a0) return;
+      var best = null;
+      for (var k = 0; k < 12 && !best; k++) {
+        var ang = (hash(g.topic) % 360) * Math.PI / 180 + k * 0.9, rr = d * (1 + Math.floor(k / 6) * .5);
+        var x = Math.max(24, Math.min(W - 24, a0[0] + Math.cos(ang) * rr)), y = Math.max(64, Math.min(H - 30, a0[1] + Math.sin(ang) * rr));
+        if (taken.every(function (t) { return Math.abs(t[0] - x) > 34 || Math.abs(t[1] - y) > 34; })) best = [Math.round(x), Math.round(y)];
+      }
+      if (!best) best = [Math.round(Math.max(24, Math.min(W - 24, a0[0] + d))), Math.round(Math.max(64, Math.min(H - 30, a0[1] + d * .6)))];
+      out[g.id] = best; taken.push(best);
+    });
+    return out;
+  }
+
   // ---- 서버 ----
   function api(method, path, body) {
     var A = root.TaloricAuth, base = cfgUrl();
@@ -105,6 +166,40 @@
     return A.complete(topicPrompt(question, answer)).then(function (text) { return parseTopic(text) || fallback; }, function () { return fallback; });
   }
 
+
+  // ---- 흐린 별 저장(이 브라우저만)과 만들기 ----
+  function readGhost() {
+    try { var j = JSON.parse(root.localStorage.getItem(GHOST_KEY) || 'null'); if (j && typeof j === 'object') return { sig: String(j.sig || ''), items: Array.isArray(j.items) ? j.items : [], no: Array.isArray(j.no) ? j.no.filter(function (t) { return typeof t === 'string'; }).slice(-30) : [] }; } catch (e) { /* 저장소 없음 */ }
+    return { sig: '', items: [], no: [] };
+  }
+  function writeGhost(c) { try { root.localStorage.setItem(GHOST_KEY, JSON.stringify({ sig: c.sig, items: c.items, no: (c.no || []).slice(-30) })); } catch (e) { /* 가득 찼거나 막힘: 이번만 */ } }
+  // 서고에서 실제로 찾아지는 주제만 남긴다(검색 모듈이 없으면 거르지 않는다)
+  function grounded(g) {
+    var K = root.TaloricKnowledge;
+    if (!K || !K.search) return Promise.resolve(true);
+    return K.search(g.topic).then(function (r) { return !r.failed && r.results.length > 0; }, function () { return false; });
+  }
+  function makeGhosts(stars, no) {
+    var A = root.TaloricAgent;
+    if (!A || !A.complete || stars.length < 3) return Promise.resolve(null);
+    return A.complete(ghostPrompt(stars, no)).then(function (text) {
+      var cand = parseGhosts(text, stars, no);
+      return Promise.all(cand.map(grounded)).then(function (okList) { return keepGhosts(cand.filter(function (g, i) { return okList[i]; }), stars); });
+    }, function () { return null; });
+  }
+  // 질문 속에 흐린 별 이름이 들어 있으면 그 별을 켠다(이름과 묶음을 그대로 쓰고 Haiku 는 부르지 않는다)
+  function ghostFor(question) {
+    var q = norm(question), c = readGhost(), hit = null;
+    c.items.forEach(function (g) { if (!hit && g && typeof g.topic === 'string' && q.indexOf(norm(g.topic)) >= 0) hit = g; });
+    return hit;
+  }
+  function dropGhost(id, remember) {
+    var c = readGhost(), gone = c.items.filter(function (g) { return g && g.id === id; })[0];
+    c.items = c.items.filter(function (g) { return !g || g.id !== id; });
+    if (remember && gone && typeof gone.topic === 'string') c.no.push(gone.topic);
+    writeGhost(c);
+  }
+
   // ---- 그림 ----
   function starIcon() {
     var s = svg('svg', { viewBox: '0 0 7 7', 'class': 'cs-ico', 'aria-hidden': 'true', focusable: 'false' });
@@ -114,8 +209,8 @@
   function starDot(x, y, size, cls) {
     var d = el('span', 'cs-st ' + (cls || '')); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.width = d.style.height = size + 'px'; d.appendChild(starIcon()); return d;
   }
-  function lines(pts, pairs, hi) {
-    var s = svg('svg', { 'class': 'cs-ed', 'aria-hidden': 'true' });
+  function lines(pts, pairs, hi, cls) {
+    var s = svg('svg', { 'class': 'cs-ed' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
     pairs.forEach(function (p) {
       var a = pts[p[0]], b = pts[p[1]]; if (!a || !b) return;
       s.appendChild(svg('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], 'class': p[0] === hi || p[1] === hi ? 'on' : '' }));
@@ -136,12 +231,12 @@
     m.appendChild(starDot(64, 52, Math.round(sizeOf(res.star.count) * 1.15), 'hi new'));
     return m;
   }
-  function miniCard(res, onClose) {
+  function miniCard(res, onClose, lit) {
     var c = el('div', 'cs-mini'), tx = el('div', 'cs-tx'), x = el('button', 'cs-x', '×');
     var map = miniMap(res);
     map.onclick = function () { openSky({ focus: res.star.id }); };
     tx.appendChild(el('b', '', res.star.topic));
-    tx.appendChild(el('span', '', '질문 ' + res.star.count + '번 · ' + res.star.group));
+    tx.appendChild(el('span', '', (lit ? '흐린 별이 켜졌어요 · ' : '') + '질문 ' + res.star.count + '번 · ' + res.star.group));
     x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.onclick = onClose;
     c.appendChild(map); c.appendChild(tx); c.appendChild(x);
     return c;
@@ -161,11 +256,13 @@
       var q = ctx.question ? clip(ctx.question(msg), 300) : '';
       if (!q) { say('질문을 찾지 못했어요'); return; }
       busy = true; btn.disabled = true; say('별 다는 중…');
-      pickTopic(q, msg.text).then(function (t) { return api('POST', '/stars', { topic: t.topic, group: t.group, question: q }); }).then(function (r) {
+      var gh = ghostFor(q);
+      (gh ? Promise.resolve({ topic: gh.topic, group: GROUPS.indexOf(gh.group) >= 0 ? gh.group : '기타' }) : pickTopic(q, msg.text)).then(function (t) { return api('POST', '/stars', { topic: t.topic, group: t.group, question: q }); }).then(function (r) {
         var star = cleanStar(r && r.star); if (!star) throw new Error('별을 달지 못했어요.');
         msg.st = star.id; if (ctx.save) ctx.save();
         busy = false; btn.disabled = false; paint(); say('별을 달았어요');
-        drop(); card = miniCard({ star: star, near: (r.near || []).map(cleanStar2) }, drop);
+        drop(); if (gh) dropGhost(gh.id, false);
+        card = miniCard({ star: star, near: (r.near || []).map(cleanStar2) }, drop, !!gh);
         if (box.parentNode) box.parentNode.insertBefore(card, box.nextSibling);
       }, function (e) { busy = false; btn.disabled = false; paint(); say((e && e.message) || '별을 달지 못했어요.'); });
     }
@@ -201,13 +298,17 @@
     doc().body.appendChild(scrim);
     win = { scrim: scrim, back: doc().activeElement };
     doc().addEventListener('keydown', onKey, true); x.focus();
-    var stars = [], edges = [], sel = opt.focus || null;
+    var stars = [], edges = [], ghosts = [], sel = opt.focus || null;
     function draw() {
       sky.textContent = '';
-      var open = !!sel && stars.some(function (s) { return s.id === sel; }), FW = sky.clientWidth || 800, FH = sky.clientHeight || 520, phone = FW < 560;
+      var open = !!sel && (stars.some(function (s) { return s.id === sel; }) || ghosts.some(function (g) { return g.id === sel; })), FW = sky.clientWidth || 800, FH = sky.clientHeight || 520, phone = FW < 560;
       var W = open && !phone ? FW - 360 : FW, H = open && phone ? FH - 300 : FH;
       var L = layout(stars, W, H), pairs = edgesOf(edges, stars);
+      var GP = placeGhosts(ghosts, L.pos, W, H), gpts = {}, gpairs = [];
+      Object.keys(L.pos).forEach(function (k) { gpts[k] = L.pos[k]; });
+      ghosts.forEach(function (g) { if (GP[g.id]) { gpts[g.id] = GP[g.id]; gpairs.push([g.from, g.id]); } });
       sky.appendChild(lines(L.pos, pairs, sel));
+      if (gpairs.length) sky.appendChild(lines(gpts, gpairs, sel, 'gh'));
       L.groups.forEach(function (g) { var n = el('div', 'cs-cn', g.name); n.style.left = g.x + 'px'; n.style.top = g.y + 'px'; sky.appendChild(n); });
       stars.forEach(function (s) {
         var p = L.pos[s.id]; if (!p) return;
@@ -217,10 +318,18 @@
         b.onclick = function () { sel = s.id; draw(); };
         sky.appendChild(b);
       });
+      ghosts.forEach(function (g) {
+        var p = GP[g.id]; if (!p) return;
+        var b = el('button', 'cs-star ghost' + (g.id === sel ? ' sel' : ''));
+        b.type = 'button'; b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; b.style.width = b.style.height = '16px';
+        b.setAttribute('aria-label', '흐린 별 ' + g.topic); b.appendChild(starIcon()); b.appendChild(el('span', 'cs-lb', g.topic));
+        b.onclick = function () { sel = g.id; draw(); };
+        sky.appendChild(b);
+      });
       var groupsUsed = L.groups.length;
       sum.textContent = stars.length ? '별 ' + stars.length + '개 · 별자리 ' + groupsUsed + '개' : '';
       card.hidden = !open;
-      if (open) fill(stars.filter(function (s) { return s.id === sel; })[0]);
+      if (open) { var cur = stars.filter(function (s) { return s.id === sel; })[0]; if (cur) fill(cur); else fillGhost(ghosts.filter(function (g) { return g.id === sel; })[0]); }
     }
     function fill(s) {
       card.textContent = '';
@@ -238,8 +347,27 @@
       card.appendChild(el('h2', '', s.topic)); card.appendChild(el('p', 'cs-meta', '질문 ' + s.count + '번 · 마지막 ' + ago(s.last)));
       card.appendChild(ul); card.appendChild(go); card.appendChild(del); card.appendChild(cx);
     }
+    function fillGhost(g) {
+      card.textContent = '';
+      var cx = el('button', 'cs-x', '×'), del = el('button', 'cs-del', ''), go = el('button', 'btn pri', '이 주제로 묻기'), from = stars.filter(function (s) { return s.id === g.from; })[0];
+      cx.type = 'button'; cx.setAttribute('aria-label', '닫기'); cx.onclick = function () { sel = null; draw(); };
+      del.type = 'button'; del.setAttribute('aria-label', '이 별 빼기'); del.title = '이 별 빼기'; del.appendChild(trashIcon());
+      del.onclick = function () { dropGhost(g.id, true); ghosts = ghosts.filter(function (y) { return y.id !== g.id; }); sel = null; draw(); };
+      go.type = 'button'; go.onclick = function () { ask(g.topic); };
+      card.appendChild(el('h2', '', g.topic)); card.appendChild(el('p', 'cs-meta', '아직 안 가 본 곳' + (from ? ' · ' + from.topic + ' 곁' : '')));
+      card.appendChild(go); card.appendChild(del); card.appendChild(cx);
+    }
+    function loadGhosts() {
+      var c = readGhost(); ghosts = keepGhosts(c.items, stars);
+      if (c.sig === sigOf(stars) || stars.length < 3) return;
+      makeGhosts(stars, c.no).then(function (items) {
+        if (!items) return;
+        var c2 = readGhost(); writeGhost({ sig: sigOf(stars), items: items, no: c2.no });
+        if (win && win.scrim === scrim) { ghosts = keepGhosts(items, stars); draw(); }
+      });
+    }
     api('GET', '/stars').then(function (r) {
-      stars = (r.stars || []).map(cleanStar).filter(Boolean); edges = r.edges || []; draw();
+      stars = (r.stars || []).map(cleanStar).filter(Boolean); edges = r.edges || []; loadGhosts(); draw();
     }, function () { sky.textContent = ''; });
     root.addEventListener('resize', function rs() { if (!win) { root.removeEventListener('resize', rs); return; } draw(); });
   }
@@ -248,6 +376,6 @@
     s.appendChild(svg('path', { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3' })); return s;
   }
 
-  var apiOut = { attach: attach, open: openSky, topicPrompt: topicPrompt, parseTopic: parseTopic, layout: layout, ago: ago, sizeOf: sizeOf, cleanStar: cleanStar, edgesOf: edgesOf, GROUPS: GROUPS };
+  var apiOut = { ghostPrompt: ghostPrompt, parseGhosts: parseGhosts, keepGhosts: keepGhosts, placeGhosts: placeGhosts, sigOf: sigOf, sameTopic: sameTopic, attach: attach, open: openSky, topicPrompt: topicPrompt, parseTopic: parseTopic, layout: layout, ago: ago, sizeOf: sizeOf, cleanStar: cleanStar, edgesOf: edgesOf, GROUPS: GROUPS };
   if (typeof module !== 'undefined' && module.exports) module.exports = apiOut; else root.TaloricStars = apiOut;
 })(typeof window !== 'undefined' ? window : globalThis);

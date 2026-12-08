@@ -24,6 +24,14 @@
 .cs-st .cs-ico, .cs-star .cs-ico { width: 100%; height: 100%; }
 .cs-st.new::before { content: ""; position: absolute; inset: -6px; border: 1px solid var(--lime); border-radius: 50%; opacity: .6; animation: cs-ping 2.4s ease-out infinite; }
 @keyframes cs-ping { 0% { transform: scale(.7); opacity: .8; } 100% { transform: scale(1.6); opacity: 0; } }
+/* 흐린 별(다음 별): 점선으로 이어진, 아직 안 가 본 곳 */
+.cs-ed.gh line { stroke-dasharray: 2 6; stroke-width: 1.5; opacity: .75; }
+.cs-star.ghost { color: var(--cs-old); }
+.cs-star.ghost .cs-ico { opacity: .38; animation: cs-dim 3.2s ease-in-out infinite; }
+.cs-star.ghost .cs-lb { opacity: .9; color: var(--muted); }
+.cs-star.ghost:hover .cs-ico, .cs-star.ghost.sel .cs-ico { opacity: .9; animation: none; }
+.cs-star.ghost:hover .cs-lb, .cs-star.ghost.sel .cs-lb { opacity: 1; color: var(--text); }
+@keyframes cs-dim { 0%, 100% { opacity: .28; } 50% { opacity: .5; } }
 /* 큰 창: 다른 창들과 같은 초록 테두리 */
 .cs-scrim { position: fixed; z-index: 400; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--overlay); }
 .cs-win { position: relative; width: min(920px, 100%); height: min(600px, 100%); overflow: hidden; background-color: var(--surface); background-image: linear-gradient(var(--cs-grid) 1px, transparent 1px), linear-gradient(90deg, var(--cs-grid) 1px, transparent 1px); background-size: 48px 48px; background-position: 24px 24px; border: 2px solid var(--green); border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
@@ -53,4 +61,4 @@
   .cs-win { width: 100%; height: 100%; border-width: 0; border-radius: 0; }
   .cs-card { left: 0; right: 0; bottom: 0; width: auto; max-height: 300px; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding: 16px 16px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .cs-st.new::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cs-st.new::before, .cs-star.ghost .cs-ico { animation: none; } }
