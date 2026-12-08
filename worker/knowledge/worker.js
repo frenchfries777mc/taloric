@@ -17,6 +17,7 @@ import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, c
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
+import { suggestApi } from './suggest.js';   // 서고 자동완성(입력창에서 제목 찾기)
 import { personaBlock, personaId } from './persona.js';   // 채팅 말투(인격) 블록: 화면이 id 만 보내고 글은 여기서 만든다
 import { connectionsApi } from './connections.js';
 import './sqlconn.js';   // Supabase SQL 연결(서비스와 길을 connections.js 에 등록한다)
@@ -50,6 +51,7 @@ const DEFAULT_ORIGINS = ['https://frenchfries777.com', 'https://www.frenchfries7
 const MAX_Q = 300, FETCH_ROWS = 40, PER_DOC = 2, TEXT_MAX = 700, LANG_TIE = 0.03;
 
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : d; };
+const sugHits = new Map();   // 자동완성 전용 센 표
 const hits = new Map();   // 주소 → 최근 요청 시각들 (이 Worker 인스턴스 안에서만 센다)
 
 export function originOk(origin, env) {
@@ -1684,10 +1686,17 @@ export default {
     const isGithub = parts[0] === 'github';
     const isConn = parts[0] === 'connections';
     const isWiki = parts.length === 1 && parts[0] === 'wiki';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    const isSuggest = parts.length === 1 && parts[0] === 'suggest';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
+    if (isSuggest) {   // 자동완성은 치는 동안 자주 부르니 따로 센다(AI 를 안 쓰고 제목만 찾는다)
+      const sip = req.headers.get('cf-connecting-ip') || 'x', t = Date.now(), seen = (sugHits.get(sip) || []).filter((x) => t - x < 60000);
+      if (seen.length >= num(env.SUGGEST_PER_MIN, 90)) return reply(req, { items: [] }, 429);
+      seen.push(t); sugHits.set(sip, seen); if (sugHits.size > 2000) sugHits.clear();
+      try { return await suggestApi(req, env, { reply, rest: (e, path, init) => rest(e, path, init) }); } catch (e) { return reply(req, { items: [] }); }
+    }
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
@@ -1744,7 +1753,7 @@ export default {
       const lap = (k) => (v) => { tm[k] = Date.now() - T0; return v; };
       const live0 = liveNotes(env, q).catch(() => []);   // 패치노트를 묻는 질문이면 사이트의 최신 패치노트를 지금 읽는다(검색과 나란히)
       // 임베딩과 범위 고르기는 나란히 한다. 기억을 쓰려면 질문 벡터가 필요하니 자료가 필요 없는 말이어도 임베딩은 버리지 않는다.
-      const [vec, scope] = await Promise.all([embed(env, q).then(lap('embed')), routeScope(env, q).then(lap('route'))]);
+      const [vec, scope] = await Promise.all([embed(env, q).then(lap('embed')), (b.scope === 'code' ? Promise.resolve('code') : routeScope(env, q)).then(lap('route'))]);
       const memP = b.memory === true && req.headers.get('authorization')
         ? (async () => {   // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
           try {

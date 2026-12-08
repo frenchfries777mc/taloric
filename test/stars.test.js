@@ -96,5 +96,37 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
   ok(calls.length === 0 && note.textContent === '질문을 찾지 못했어요', '질문이 없으면 아무것도 보내지 않는다');
   // 로그인 안 했으면 붙이지 않는다
   signed = false; ok(S.attach(makeBox().box, { id: 'ans-3333', fb: {} }, ctx) === null, '로그인 전에는 단추 없음'); signed = true;
+
+  // ---- 흐린 별(다음 별) ----
+  const sg = [{ id: id1, topic: '삼국 통일', group: '역사', count: 3, last: '2026-12-07' }, { id: id2, topic: '파이썬 반복문', group: '코딩', count: 2, last: '2026-12-06' }, { id: id3, topic: '레드스톤', group: '게임', count: 1, last: '2026-12-05' }];
+  const gp = S.ghostPrompt(sg, ['임진왜란']);
+  ok(gp.includes('삼국 통일(역사)') && gp.includes('JSON') && gp.includes('임진왜란') && gp.includes('이미 뺀'), '흐린 별 묻는 글: 내 별과 뺀 주제');
+  ok(S.sigOf(sg) === S.sigOf(sg.slice().reverse()) && S.sigOf(sg) !== S.sigOf(sg.map((s) => Object.assign({}, s, { count: s.count + 1 }))), '지문: 순서와 상관없고 횟수가 바뀌면 달라진다');
+  const raw = '```json\n[{"from":"삼국 통일","topic":"신라의 율령","group":"역사"},{"from":"파이썬 반복문","topic":"파이썬 반복문 문법","group":"코딩"},{"from":"없는 별","topic":"리스트 컴프리헨션","group":"코딩"},{"from":"삼국 통일","topic":"임진왜란","group":"역사"},{"topic":5},{"from":"x","topic":"<b>","group":"?"}]\n```';
+  const pg = S.parseGhosts(raw, sg, ['임진왜란']);
+  ok(pg.map((g) => g.topic).join() === '신라의 율령,리스트 컴프리헨션,b', '이미 있는 별(포함 포함)과 뺀 주제, 이상한 줄은 버린다: ' + pg.map((g) => g.topic));
+  ok(pg[0].from === id1 && pg[1].from === id2 && pg[2].group === '기타', '길잡이 별: 이름이 맞으면 그 별, 아니면 같은 묶음의 별');
+  ok(S.parseGhosts('모르겠어요', sg, []).length === 0 && S.parseGhosts('[깨짐', sg, []).length === 0 && S.parseGhosts(raw, [], []).length === 0, '모양이 이상하면 빈 목록');
+  const kg = S.keepGhosts([pg[0], pg[1], { id: 'gh-1', topic: '삼국통일', group: '역사', from: id1 }, { id: 'gh-2', topic: '떠난 별', group: '역사', from: 'zz' }, null, { topic: 5 }], sg);
+  ok(kg.length === 2 && kg.every((g) => g.id !== 'gh-1') && kg[0].topic === '신라의 율령', '진짜 별이 된 것·길잡이가 없는 것은 뺀다');
+  const pos = { [id1]: [200, 200], [id2]: [600, 300] };
+  const pl = S.placeGhosts(kg, pos, 900, 560), pl2 = S.placeGhosts(kg, pos, 900, 560);
+  ok(JSON.stringify(pl) === JSON.stringify(pl2) && kg.every((g) => pl[g.id] && pl[g.id][0] >= 0 && pl[g.id][0] <= 900 && pl[g.id][1] >= 0 && pl[g.id][1] <= 560), '흐린 별 자리는 늘 같고 하늘 안');
+  ok(kg.every((g) => Object.values(pos).every((p) => Math.abs(p[0] - pl[g.id][0]) > 34 || Math.abs(p[1] - pl[g.id][1]) > 34)), '진짜 별과 겹치지 않는다');
+
+  // 흐린 별을 물어서 달면: 이름과 묶음을 그대로 쓰고 Haiku 는 부르지 않으며, 저장된 흐린 별은 사라진다
+  const store = {}; globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  store['taloric.stars.ghost.v1'] = JSON.stringify({ sig: 'x', items: [{ id: 'gh-77', topic: '신라의 율령', group: '역사', from: id1 }, { id: 'gh-88', topic: '발해', group: '역사', from: id1 }], no: [] });
+  calls = []; agent = async () => { throw new Error('부르면 안 돼요'); };
+  server = (url, init) => ({ status: 201, body: { star: Object.assign({}, star, { topic: '신라의 율령', group: '역사' }), created: true, near: [] } });
+  ({ parent, box, note } = makeBox());
+  const bg = S.attach(box, { id: 'ans-7777', text: '율령은 법이에요', fb: {} }, { question: () => '신라의 율령 에 대해 더 알려줘', save() {} });
+  bg.onclick(); await settle();
+  const gb = JSON.parse(calls.find((c) => c.url && /\/stars$/.test(c.url)).init.body);
+  ok(!calls.some((c) => c.ai) && gb.topic === '신라의 율령' && gb.group === '역사', '흐린 별 이름 그대로, AI 호출 없음');
+  const left = JSON.parse(store['taloric.stars.ghost.v1']).items;
+  ok(left.length === 1 && left[0].topic === '발해', '켜진 흐린 별만 저장에서 빠진다');
+  ok(parent.findAll('cs-mini')[0].textContent.includes('흐린 별이 켜졌어요'), '작은 카드에 켜졌다고 보인다');
+  delete globalThis.localStorage;
   console.log('stars client: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
