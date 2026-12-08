@@ -284,7 +284,7 @@
   // 화면에 저장된 대화(role user/bot) → 서버로 보낼 메시지. 역할이 번갈아 가도록 합치고 user 로 시작한다.
   // 붙인 사진과 파일은 방금 보낸 말에만 실어 보내고(m.att, 이 탭의 메모리에만 있다), 지난 말에는 파일 이름만 남긴다.
   function curPersona() { var PE = window.TaloricPersona; return PE ? PE.get() : 'lunes'; }
-  function history(list, ctxLine, extra) {
+  function history(list, ctxLine, extra, tail) {
     var out = [], A = window.TaloricAttach, recent = list.slice(-HISTORY), last = recent[recent.length - 1];
     var lastSnd = null; recent.forEach(function (m) { if (m.role === 'bot' && m.snd && m.snd.length) lastSnd = m; });
     recent.forEach(function (m, idx) {
@@ -307,6 +307,8 @@
     if (!out.length || out[out.length - 1].role !== 'user') throw new Error('보낼 메시지가 없어요');
     var lastMsg = out[out.length - 1], head = extra ? ctxLine + '\n\n' + extra : ctxLine;
     lastMsg.content = typeof lastMsg.content === 'string' ? head + '\n\n' + lastMsg.content : [{ type: 'text', text: head }].concat(lastMsg.content);
+    // tail(말투 블록): 긴 질문(수학 문제 등) 앞에 두면 답을 쓸 때쯤 말투가 흐려져 해요체로 돌아가니, 질문 뒤 맨 끝에 한 번 더 붙인다
+    if (tail) lastMsg.content = typeof lastMsg.content === 'string' ? lastMsg.content + '\n\n' + tail : lastMsg.content.concat([{ type: 'text', text: tail }]);
     return out;
   }
 
@@ -485,7 +487,7 @@
       var JK = window.TaloricJokes, joke = null;   // 농담친구는 평소 답에도 개그 은행의 아재개그를 덧붙인다(화면이 붙인다)
       if (PE.wantsJoke() && route !== 'wordchain' && JK && JK.pick && !(JK.isRequest && JK.isRequest(String(last && last.text || '')))) { try { await JK.load(); joke = JK.pick(false); } catch (e) { joke = null; } }
       if (ui.persona) ui.persona(PE.get(), joke); }
-    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, tone, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n')), final = '';
+    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
@@ -511,7 +513,7 @@
         if (n >= 3) throw agentError('loop');
         results.push(n === 2 ? resultBlock(tu.id, '같은 도구를 같은 입력으로 이미 불렀어요. 앞의 결과를 쓰거나 다른 방법으로 해 보세요.', true) : await exec(tu, ctx));
       }
-      msgs.push({ role: 'user', content: results });
+      msgs.push({ role: 'user', content: tone ? results.concat([{ type: 'text', text: tone }]) : results });   // 도구(계산 코드 등) 결과 뒤에 쓰는 최종 답에서도 말투가 이어지도록 결과 끝에 말투를 다시 붙인다
     }
     throw agentError('steps');
   }
