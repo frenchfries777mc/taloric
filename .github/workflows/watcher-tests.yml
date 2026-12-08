@@ -57,6 +57,8 @@ jobs:
       - name: 위키백과 검색과 무료 음악 시험 (Worker /wiki 는 가짜 위키백과, 나무위키 링크, 곡 고르기와 출처 글, 곡 목록 읽기 도구)
         run: |
           node worker/knowledge/wiki.test.mjs
+          node worker/knowledge/suggest.test.mjs
+          node test/suggest.test.js
           node test/music.test.js
           node test/links.test.js
           node test/music-browser.test.js
