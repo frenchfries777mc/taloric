@@ -98,3 +98,9 @@
 .mk-ch.down { color: #4f8cf0; }
 .mk-s { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; opacity: .85; }
 .mk-note { margin: 0; }
+
+.st-prog { display: flex; align-items: center; gap: 12px; }
+.st-ring { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 700 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: radial-gradient(closest-side, var(--surface) 76%, transparent 78% 100%), conic-gradient(var(--lime) var(--p, 0%), var(--fill, rgba(128, 128, 128, .25)) 0); }
+.st-ach { counter-reset: st; }
+.st-ach li { counter-increment: st; display: block; }
+.st-ach li::before { content: counter(st) ". "; color: var(--muted); font-size: .75rem; }
