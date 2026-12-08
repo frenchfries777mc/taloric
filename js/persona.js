@@ -33,7 +33,7 @@
     if (words.length > 12) { var wa = hash(q) % words.length; words = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (k) { return words[(wa + k) % words.length]; }); }
     var out = '[말투: ' + meta.name + ' (' + meta.day + ')] 기본 해요체 대신 이 말투로 답해.\n' + (rule ? rule + '\n' : '');
     if (shots.length) out += '말투 예시(말투만 따라 하고 내용은 따라 하지 마):\n' + shots.map(function (s) { return '질문: ' + s.q + '\n답: ' + s.a; }).join('\n') + '\n';
-    if (words.length) out += '자주 쓰는 말(답마다 이 중 2~3개를 꼭 자연스럽게 섞어 써. 전부 쓰지는 마): ' + words.join(', ') + '\n';
+    if (words.length) out += '자주 쓰는 말(이 중 지금 말에 딱 맞는 것만 한두 개 섞어 써. 안 맞으면 하나도 안 써도 돼. 억지로 끼워 넣지 마): ' + words.join(', ') + '\n';
     return out + TAIL;
   }
   function load() {
