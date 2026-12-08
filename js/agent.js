@@ -368,6 +368,16 @@
     var RT = window.TaloricRouter, route = null;
     if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { if (ui.wait) ui.wait(); route = await RT.route(String(last.text || ''), opts.messages, opts.signal, { mode: 'take' }); if (ctx.cancelled) throw agentError('stop'); }
     var R = function (id) { return !RT || route === id; };
+    // 내 파일로 계산하기: 붙인 CSV/TSV 표의 합계·평균·월별 합계 같은 질문은 이 브라우저 안에서 코드로 계산한다(js/csvcalc.js). AI 는 어느 열을 어떤 조건으로 계산할지 계획만 JSON 으로 주고 숫자는 만들지 못한다.
+    // 방금 붙인 표면 바로 계획을 받아 보고(계산 질문이 아니면 AI 가 none 이라고 해서 평소 답으로 간다), 앞서 붙인 표는 하이쿠가 mytable 로 골랐을 때만 쓴다.
+    var CV = window.TaloricCsv, cvTabs = CV && ui.calc && last && last.role !== 'bot' && !last.quote && !opts.skill && !pj && !local ? CV.find(opts.messages) : null;
+    if (cvTabs && (cvTabs.fresh || (RT && route === 'mytable'))) {
+      if (ui.wait) ui.wait();
+      var cvr = null;
+      try { cvr = await CV.answer({ tables: cvTabs.tables, question: String(last.text || ''), ask: function (p) { return complete(p, opts.signal); } }); } catch (e) { cvr = null; }
+      if (ctx.cancelled) throw agentError('stop');
+      if (cvr && cvr.card) { ui.stream(cvr.lead); ui.calc(cvr.card); ui.endBubble(); return { text: cvr.lead, steps: 1 }; }
+    }
     // 그때 기준으로 답하기: 하이쿠가 asof 로 골랐으면 어느 시점인지도 하이쿠가 읽는다. 읽을 수 없으면 null 이라 평소 답과 같다(js/asof.js).
     var AO = window.TaloricAsOf, asof = null;
     if (AO && route === 'asof' && !local && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) {

@@ -172,7 +172,9 @@
       if (d.err) throw new Error(d.err);
       var room = Math.min(LIMITS.textChars, LIMITS.textTotal - textUsed());
       if (room <= 0) throw new Error('글자 파일은 전부 합쳐 ' + LIMITS.textTotal.toLocaleString('ko-KR') + '자까지만 붙일 수 있어요');
-      return { kind: 'text', name: name, text: d.text.slice(0, room), chars: d.text.length, cut: d.text.length > room };
+      var it = { kind: 'text', name: name, text: d.text.slice(0, room), chars: d.text.length, cut: d.text.length > room };
+      if (/^(csv|tsv)$/.test(extOf(name))) it.full = d.text;   // 표 계산(js/csvcalc.js)은 전체를 이 탭 안에서만 읽는다. AI 에게는 위 text(앞부분)만 가고, 저장도 안 한다
+      return it;
     });
   }
 

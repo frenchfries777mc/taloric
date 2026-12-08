@@ -107,6 +107,10 @@ jobs:
           node test/tables.test.js
           node worker/knowledge/calc.test.mjs
           node test/calc-browser.test.js
+      - name: 내 파일로 계산 시험 (CSV 읽기, 계획 검사, 분수 계산, 카드 모양, AI 에게 가는 글의 범위, 이어 묻기, 저장 안 함; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/csvcalc.test.js
+          node test/csvcalc-browser.test.js
       - name: BeaconScript 검사 시험 (자료 예제 통과, 틀린 줄 찾기와 자동 고침, 만들고 검증, 코드 검수 카드; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node test/beacon.test.js
