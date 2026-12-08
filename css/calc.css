@@ -80,6 +80,13 @@
 .bs-row.bad { background: rgba(217, 103, 79, .16); border-left-color: var(--err-border); }
 .bs-row.bad .bs-t { color: var(--err); text-decoration: underline wavy var(--err-border); text-underline-offset: 3px; }
 .bs-why { margin: 0 0 2px 3em; padding: 0 10px 2px 3px; border-left: 3px solid var(--err-border); background: rgba(217, 103, 79, .16); color: var(--err); font-size: .75rem; }
+/* 코드 리뷰 카드(js/codereview.js): 지적한 줄은 붉게, 줄 밑에 문제와 서고 문서 문장(근거), 근거를 못 찾은 지적은 흐리게 */
+.cr-why { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; color: inherit; padding: 4px 10px 6px 8px; display: grid; gap: 3px; }
+.cr-prob { color: var(--err); font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+.cr-src { display: grid; gap: 1px; padding-left: 8px; border-left: 2px solid var(--lime); font-size: .75rem; line-height: 1.5; }
+.cr-quote { color: var(--text, inherit); overflow-wrap: anywhere; }
+.cr-link { color: var(--lime); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.cr-none { color: var(--muted); font-size: .75rem; }
 /* 경제 시세 카드(js/market.js): 이름은 왼쪽, 값은 오른쪽, 기준 시각과 출처는 아래 작은 줄 */
 .mk-list { gap: 10px; }
 .mk-row { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; align-items: baseline; }
@@ -91,3 +98,9 @@
 .mk-ch.down { color: #4f8cf0; }
 .mk-s { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; opacity: .85; }
 .mk-note { margin: 0; }
+
+.st-prog { display: flex; align-items: center; gap: 12px; }
+.st-ring { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 700 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: radial-gradient(closest-side, var(--surface) 76%, transparent 78% 100%), conic-gradient(var(--lime) var(--p, 0%), var(--fill, rgba(128, 128, 128, .25)) 0); }
+.st-ach { counter-reset: st; }
+.st-ach li { counter-increment: st; display: block; }
+.st-ach li::before { content: counter(st) ". "; color: var(--muted); font-size: .75rem; }

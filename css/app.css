@@ -162,6 +162,22 @@ button { font: inherit; color: inherit; }
 .bubble.md blockquote { margin: 0 0 .7em; padding: 2px 0 2px 12px; border-left: 3px solid rgba(34, 177, 76, .7); color: var(--muted); }
 .bubble.md a { color: var(--lime); }
 .bubble.md hr { border: 0; border-top: 1px solid rgba(34, 177, 76, .5); margin: .8em 0; }
+/* 답변 속 표: 숫자 열은 칸 안에 가는 막대, 머리글을 누르면 정렬 (js/markdown.js) */
+.bubble.md .md-tbl { margin: 0 0 .7em; overflow-x: auto; border: 1px solid rgba(34, 177, 76, .5); border-radius: 10px; }
+.bubble.md .md-tbl table { width: 100%; border-collapse: collapse; font-size: .92em; }
+.bubble.md .md-tbl th, .bubble.md .md-tbl td { padding: 6px 10px; text-align: left; border-bottom: 1px solid rgba(127, 163, 139, .25); vertical-align: middle; }
+.bubble.md .md-tbl tbody tr:last-child td { border-bottom: 0; }
+.bubble.md .md-tbl th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.bubble.md .md-tbl th.sortable { cursor: pointer; user-select: none; }
+.bubble.md .md-tbl th.sortable:hover { color: var(--lime); }
+.bubble.md .md-tbl th[aria-sort="ascending"]::after { content: " ▲"; font-size: .75em; color: var(--lime); }
+.bubble.md .md-tbl th[aria-sort="descending"]::after { content: " ▼"; font-size: .75em; color: var(--lime); }
+.bubble.md .md-tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+.bubble.md .md-tbl .ctr { text-align: center; }
+.bubble.md .md-tbl td:has(.md-bar) { position: relative; min-width: 5.5em; }
+.bubble.md .md-tbl .md-bar { position: absolute; left: 0; top: 18%; bottom: 18%; background: rgba(181, 230, 29, .18); border-radius: 0 4px 4px 0; pointer-events: none; }
+.bubble.md .md-tbl .md-bar.top { background: rgba(181, 230, 29, .38); }
+.bubble.md .md-tbl .md-bt { position: relative; }
 .msg.user .bubble { background: var(--user-bg); border: 1px solid color-mix(in srgb, var(--lime) 45%, transparent); }
 .msg.bot .bubble { border: 1px solid color-mix(in srgb, var(--green) 38%, transparent); background: color-mix(in srgb, var(--green) 7%, transparent); }
 /* 답을 기다리는 동안: 말풍선 없이 상태줄만(- \ | / 가 돈다). 글이 오기 시작하면 말풍선이 나오고 끝에 블록 커서가 깜빡인다 */
@@ -637,3 +653,12 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
   .msg.bot:not(:hover):not(:focus-within) .evidence:not(:has(.ev-btn[aria-expanded="true"])) { opacity: 0; }
   .fb, .evidence { transition: opacity .12s; }
 }
+
+/* 서고 자동완성(js/suggest.js): 입력창 위에 뜨는 제목 목록 */
+.sug-panel { position: absolute; z-index: 6; left: 50%; bottom: calc(100% - 4px); width: min(var(--col), calc(100% - 16px)); transform: translateX(-50%); padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.sug-panel[hidden] { display: none; }
+.sug-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: .9375rem; }
+.sug-row.on, .sug-row:hover { background: rgba(34, 177, 76, .14); }
+.sug-main { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.sug-sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted, #8a93a0); font-size: .8125rem; }
+.sug-sub::before { content: '› '; }
