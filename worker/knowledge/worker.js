@@ -1744,7 +1744,7 @@ export default {
       const lap = (k) => (v) => { tm[k] = Date.now() - T0; return v; };
       const live0 = liveNotes(env, q).catch(() => []);   // 패치노트를 묻는 질문이면 사이트의 최신 패치노트를 지금 읽는다(검색과 나란히)
       // 임베딩과 범위 고르기는 나란히 한다. 기억을 쓰려면 질문 벡터가 필요하니 자료가 필요 없는 말이어도 임베딩은 버리지 않는다.
-      const [vec, scope] = await Promise.all([embed(env, q).then(lap('embed')), routeScope(env, q).then(lap('route'))]);
+      const [vec, scope] = await Promise.all([embed(env, q).then(lap('embed')), (b.scope === 'code' ? Promise.resolve('code') : routeScope(env, q)).then(lap('route'))]);
       const memP = b.memory === true && req.headers.get('authorization')
         ? (async () => {   // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
           try {

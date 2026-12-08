@@ -332,6 +332,11 @@ console.log('worker/knowledge: ' + n + ' ok');
   const sc = await call({ q: 'useEffect 의존성 배열이 뭐야' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.6' });
   const urls = dbCalls.map((c) => c.url.split('/rpc/')[1]);
   ok(sc.j.scope === 'code' && urls[0] === 'kb_match256s' && JSON.parse(dbCalls[0].init.body).p_categories[0] === 'code', '좁힌 검색 함수 호출: ' + urls);
+  // 코드 리뷰: 화면이 scope:'code' 를 보내면 범위 고르는 AI 를 부르지 않고 코딩 묶음으로 찾는다(다른 값은 무시)
+  dbCalls = []; calls = []; pick = 'site'; dbRows = [row('code/y', 0.9)];
+  const cr = await call({ q: 'fetch response ok status', scope: 'code' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.7' });
+  ok(cr.j.scope === 'code' && !calls.some((m) => m.includes('granite')) && JSON.parse(dbCalls[0].init.body).p_categories[0] === 'code', '요청이 scope code 를 주면 AI 범위 고르기 없이 코딩 묶음');
+  ok((await call({ q: 'fetch response ok status', scope: 'site' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.8' })).j.scope === 'site', 'code 아닌 값은 평소대로 AI 가 고른다');
   const real = globalThis.fetch;
   globalThis.fetch = async (url, init) => { dbCalls.push({ url: String(url), init }); return String(url).includes('kb_match256s') ? new Response('nope', { status: 404 }) : new Response(JSON.stringify(dbRows), { status: 200 }); };
   dbCalls = []; pick = 'code';
