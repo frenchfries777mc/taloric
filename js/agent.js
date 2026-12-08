@@ -424,8 +424,32 @@
     }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && R('calc') && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
+    // 근거 달린 코드 리뷰: 붙여 넣은 코드(또는 연결한 폴더에서 이름을 말한 파일 하나)를 줄마다 살피고, 지적마다 서고 문서의 문장을 근거로 붙인다(js/codereview.js). 하이쿠가 고른 경우에만, 코드는 저장하지 않는다.
+    var CR = window.TaloricCodeReview;
+    if (CR && RT && K && K.enabled() && ui.codereview && route === 'codereview' && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !local) {
+      var crCode = CR.codeFrom(String(last.text || '')), crErr = '';
+      if (!crCode && F.connected()) {
+        var crPath = CR.pathIn(String(last.text || ''));
+        if (crPath) { try { var crf = await F.read(crPath); crCode = crf.text; } catch (e) { crErr = e && e.message ? e.message : ''; } }
+      }
+      if (!crCode && !crErr) crCode = CR.priorCode(opts.messages);
+      if (ctx.cancelled) throw agentError('stop');
+      var crRes = null;
+      if (crErr) { crRes = { text: crErr }; }
+      else if (crCode) {
+        try {
+          if (ui.wait) ui.wait();
+          crRes = await CR.review(crCode, {
+            ask: function (p) { return realTransport([{ role: 'user', content: window.TaloricGuard ? TaloricGuard.wrap(p) : p }], function () {}, opts.signal).then(function (r) { ctx.cost += (r && r.cost) || 0; return window.TaloricGuard ? TaloricGuard.clean(r.text, r.stop) : String((r && r.text) || ''); }); },
+            search: function (q) { return K.search(q, opts.signal, { scope: 'code', memory: false }).then(function (r) { return r.results || []; }); }
+          });
+        } catch (e) { if (ctx.cancelled || (e && e.code === 'stop')) throw agentError('stop'); crRes = null; }
+      }
+      if (ctx.cancelled) throw agentError('stop');
+      if (crRes && crRes.text) { ui.stream(crRes.text); if (crRes.card) ui.codereview({ card: crRes.card }); ui.endBubble(); return { text: crRes.text, steps: 1 }; }
+    }
     // 부르는 말, 감탄, 한두 글자 같은 "찾아볼 게 없는 말"(하이쿠가 smalltalk 로 고른 것)은 자료 검색을 건너뛰고 고른 말투로 짧게 답한다(js/router.js).
-    if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim() && route !== 'smalltalk' && route !== 'wordchain') {
+    if (K && K.enabled() && !(pj && !pj.wiki) && last && last.role !== 'bot' && String(last.text || '').trim() && route !== 'smalltalk' && route !== 'wordchain' && route !== 'codereview') {
       if (ui.wait) ui.wait();
       var q = asof ? asof.question : String(last.text);   // 그때 기준이면 시점 표현을 뺀 질문으로 찾는다
       if (last.quote && window.TaloricAsk) q = TaloricAsk.searchQuery(q, last.quote);   // 사이트에서 고른 글이 있으면 그 글도 검색에 쓴다
