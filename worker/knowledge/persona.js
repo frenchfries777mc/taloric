@@ -6,7 +6,7 @@ const LIST = [
   { id: 'jueves', name: '게임 NPC', day: 'Jueves' }, { id: 'viernes', name: '친구', day: 'Viernes' }, { id: 'sabado', name: 'E', day: 'Sabado' },
   { id: 'domingo', name: '싸가지 없는 놈', day: 'Domingo' }
 ];
-const TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해. 자료로 설명할 때도 이 말투를 끝까지 지키고, 밋밋한 설명체로 돌아가지 마.';
+const TAIL = '지킬 것: 사실, 숫자, 계산, 도구 결과, 출처는 말투와 상관없이 [자료]와 똑같이 쓰고 바꾸지 마. 말투 때문에 답이 길어지지 않게 해. [자료]는 질문이 직접 묻는 내용에만 쓰고, 질문과 상관없는 자료는 끼워 넣거나 소개하듯 늘어놓지 마. 자료를 쓸 때도 이 말투를 끝까지 지키고, 밋밋한 설명체로 돌아가지 마.';
 const langOf = (q) => { q = String(q || ''); if (/[\u1100-\u11FF\u3131-\u318E\uAC00-\uD7A3]/.test(q)) return 'ko'; if (/[\u3040-\u30FF]/.test(q)) return 'ja'; return /[A-Za-z]/.test(q) ? 'en' : 'ko'; };
 const wordsOf = (w, q) => { if (Array.isArray(w)) return w; if (!w || typeof w !== 'object') return []; const l = langOf(q); return Array.isArray(w[l]) && w[l].length ? w[l] : (Array.isArray(w.ko) ? w.ko : []); };
 const find = (list, id) => list.find((x) => x && x.id === id) || null;
@@ -17,7 +17,7 @@ export function personaBlock(id, q, d = PERSONA_DATA) {
   if (id === 'lunes') return '';
   const meta = find(LIST, id), p = d && Array.isArray(d.personas) ? find(d.personas, id) : null;
   if (!meta || !p) return '';
-  const rule = str(p.rule, 600);
+  const rule = str(p.rule, 1000);
   let shots = (Array.isArray(p.shots) ? p.shots : []).map((s) => ({ q: str(s && s.q, 120), a: str(s && s.a, 400) })).filter((s) => s.q && s.a);
   if (shots.length > 4) { const at = hash(q) % shots.length; shots = [0, 1, 2].map((k) => shots[(at + k) % shots.length]); }
   let words = wordsOf(p.words, q).map((w) => str(w, 40)).filter(Boolean).slice(0, 200);
