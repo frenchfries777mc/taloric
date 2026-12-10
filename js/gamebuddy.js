@@ -201,12 +201,22 @@
   }
 
   // ---------- 서버에 묻기 ----------
+  // 게임이 직접 보낸 이번 판 기록(내 활동을 켜 둔 사람만). 없으면 null.
+  function liveInfo() {
+    var L = root.TaloricLive;
+    if (!L || !L.fetchView) return Promise.resolve(null);
+    return L.fetchView().then(function (g) {
+      if (!g || !g.g) return null;
+      return { game: g.g, state: L.stateText(g), ev: g.events.slice(-14).map(function (e) { return L.mmss(e.sec) + ' ' + e.text + (e.data.length ? ' (' + e.data.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ')' : ''); }) };
+    }, function () { return null; });
+  }
   function post(frame, manual) {
     var ctl = new root.AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
     S.abort = ctl;
     var body = { frame: frame, mode: manual ? 'ask' : 'auto', game: S.game || '', recent: S.log.slice(-3).map(function (x) { return x.say; }) };
     if (!S.game && S.idTries >= 3) body.id = 0;
-    return (A().token ? A().token() : Promise.resolve('')).then(function (t) {
+    return Promise.all([A().token ? A().token() : Promise.resolve(''), liveInfo()]).then(function (r) {
+      var t = r[0]; if (r[1]) body.live = r[1];
       if (!t) { var e0 = new Error('login'); e0.code = 'login'; throw e0; }
       return root.fetch(base() + '/gamebuddy', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify(body) });
     }).then(function (res) {
@@ -288,9 +298,27 @@
     ui.askBtn = button('지금 한 번 봐줘', 'pri', function () { ask(true); });
     ui.modeBtn = button('곁에서 훈수', '', function () { S.mode = S.mode === 'auto' ? 'ask' : 'auto'; S.idle = false; renderStatus(); });
     acts.appendChild(ui.askBtn); acts.appendChild(ui.modeBtn); p.appendChild(acts);
+    ui.acts = acts; liveBtn();
     var cnt = el('div', 'gb-cnt'); ui.cnt = el('span'); ui.meter = el('span', 'gb-meter'); ui.meter.appendChild(el('i'));
     cnt.appendChild(ui.cnt); cnt.appendChild(ui.meter); p.appendChild(cnt);
     renderStatus(); renderBubble(); renderLog();
+  }
+  // 게임이 보내는 판 정보를 받으려면 「내 활동」이 켜져 있어야 한다. 꺼져 있으면 여기서 한 번에 켠다(켜진 뒤에는 단추가 사라진다).
+  function liveBtn() {
+    var T = root.TaloricActivity, sp = S;
+    if (!T || !T.state || !T.setEnabled || !sp || !ui.acts) return;
+    var show = function () {
+      if (S !== sp || ui.lvBtn || T.state().enabled) return;
+      ui.lvBtn = button('판 정보 받기', '', function () {
+        ui.lvBtn.disabled = true;
+        T.setEnabled(true).then(function () {
+          if (ui.lvBtn && ui.lvBtn.parentNode) ui.lvBtn.parentNode.removeChild(ui.lvBtn); ui.lvBtn = null;
+          if (S === sp) say('이제 게임이 보내는 판 정보를 받아요. 열어 둔 게임 탭은 새로고침하면 바로 연결돼요.', 'happy', false);
+        }, function () { if (ui.lvBtn) ui.lvBtn.disabled = false; if (S === sp) say('지금은 켜지 못했어요. 조금 뒤에 다시 눌러 주세요.', 'shy', false); });
+      });
+      ui.acts.appendChild(ui.lvBtn);
+    };
+    if (T.state().loaded) show(); else if (T.load) T.load().then(show, function () { /* 못 읽으면 단추를 두지 않는다 */ });
   }
   function tickClock(now) { if (ui.live && S && S.st) { var t = ui.live.querySelector('.gb-time'); if (t) t.textContent = C.mmss(now - S.st.startedAt); } }
   function renderStatus() {

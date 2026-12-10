@@ -131,7 +131,14 @@
       if (data && Date.now() - at < 5000) return Promise.resolve(block(data));
       return rpc().then(function (j) { data = clean(j); at = Date.now(); return block(data); }, function () { return ''; });
     }
-    api.fetchBlock = fetchBlock; api.refresh = start;
+    // 지금 하는 판(게임 곁 훈수가 쓴다). 꺼져 있거나 하는 중인 판이 없으면 null. 5초 안에 읽은 값이 있으면 그대로 쓴다.
+    function fetchView() {
+      var pick = function (c) { var g = view(c); return g && g.live ? g : null; };
+      if (!want()) return Promise.resolve(null);
+      if (data && Date.now() - at < 5000) return Promise.resolve(pick(data));
+      return rpc().then(function (j) { data = clean(j); at = Date.now(); return pick(data); }, function () { return null; });
+    }
+    api.fetchBlock = fetchBlock; api.fetchView = fetchView; api.refresh = start;
     function init() {
       var Au = root.TaloricAuth;
       if (Au && Au.onChange) Au.onChange(function () { closed = {}; start(); });
