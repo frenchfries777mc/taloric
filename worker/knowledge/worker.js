@@ -14,7 +14,7 @@
 // 이 파일은 calc.js, github.js, wiki.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 파일을 함께).
 import { liveNotes } from './live.js';
 import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute } from './calc.js';
-import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
+import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, cleanLive, liveBlock, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
 import { suggestApi } from './suggest.js';   // 서고 자동완성(입력창에서 제목 찾기)
@@ -1629,15 +1629,16 @@ async function gbApi(req, env) {
   const used = hit.user_n;
 
   const t0 = Date.now();
-  let game = gameKey(b.game);
+  const live = cleanLive(b.live);   // 게임이 직접 보낸 이번 판 기록(내 활동을 켠 사람만 화면이 보낸다)
+  let game = gameKey(b.game) || (live ? live.game : '');
   const vision = (messages, tokens, ms) => runLlama(env, CHAT_BASE, { messages, image: frame, max_tokens: tokens }, ms);
   // 게임을 아직 모르면 한 번 알아본다(화면은 몇 번 못 알아보면 id:0 을 보내 건너뛴다). 못 알아보면 규칙을 단정하지 않는 말만 한다.
   if (!game && b.id !== 0) {
     try { game = parseId(aiText(await vision([{ role: 'user', content: ID_PROMPT }], 8, 12000))); } catch (e) { game = ''; }
   }
   const lib = game ? await gbLibrary(env, game) : '';
-  const allow = allowedNums(lib);
-  const user = tipUser({ lib, game, mode, recent: cleanRecent(b.recent) });
+  const allow = allowedNums(lib + '\n' + (live ? liveBlock(live) : ''));
+  const user = tipUser({ lib, game, mode, live: live && live.game === game ? live : null, recent: cleanRecent(b.recent) });
   let text;
   try { text = aiText(await vision([{ role: 'system', content: TIP_SYSTEM }, { role: 'user', content: user }], GB_TIP_TOKENS, 20000)); }
   catch (e) {
@@ -1645,7 +1646,7 @@ async function gbApi(req, env) {
     return reply(req, { status: 'plan', system: TIP_SYSTEM, text: user, allow, game, mode, used });   // 화면이 Haiku 에게 같은 프롬프트로 묻는다
   }
   const out = decide(parseTip(text), allow, mode);
-  console.log(JSON.stringify({ gb: out.status, why: out.why || '', game, conf: out.conf || '', ms: Date.now() - t0 }));   // 말과 장면은 남기지 않는다
+  console.log(JSON.stringify({ gb: out.status, why: out.why || '', game, live: live && live.game === game ? 1 : 0, conf: out.conf || '', ms: Date.now() - t0 }));   // 말과 장면은 남기지 않는다
   return reply(req, { ...out, game, used });
 }
 // ---------------------------------------------------------------------------------------------
