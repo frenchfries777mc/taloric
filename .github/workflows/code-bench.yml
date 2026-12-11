@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       conds:
-        description: '돌릴 조건(쉼표로): A, A2, C'
+        description: '돌릴 조건(쉼표로): A, A2, C, C2, C3'
         required: false
         default: 'A,A2,C'
 
