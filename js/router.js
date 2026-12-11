@@ -13,6 +13,7 @@
     browser: '이 사이트 화면을 조작: 다크 모드·글자 크기 바꾸기, 설정·기억 창 열기, 답이나 대화를 파일로 내려받기·복사·공유, 새 대화, 링크 열기, 스크롤',
     coach: '내 게임 기록 코치: 내 기록으로 등급까지 몇 판 남았는지, 캐릭터 비교 같은 계산',
     github: '내 GitHub 저장소 일: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고치기',
+    webact: '내 크롬에서 허용한 사이트의 탭을 직접 눌러 보고 입력해 달라는 부탁(확장 프로그램이 연결돼 있을 때만 후보): 사이트 이름이나 주소가 나오고 "들어가서 ~ 해 줘, 눌러 줘, 검색해서 담아 줘, 입력해 줘, 신청해 줘" 처럼 화면에서 직접 일을 시키는 말. 그냥 사이트 정보를 묻는 말, 링크만 열어 달라는 말, 이 사이트(Taloric) 화면 조작은 아님',
     namu: '나무위키 링크 열어 주기',
     music: 'Incompetech(Kevin MacLeod) 무료 배경 음악 곡 찾기·추천(링크와 출처 글을 보여 줌, 음원 파일을 받아 주지는 않음)',
     ff777: 'FF777 사이트(채팅, 친구, 게시물, 설정, 코인 계산, 내 코인 최적 사용(뭐가 이득인지), 오늘 할 일·출석·퀘스트, 코인 내역, 내 앱 심사, 지금 접속자·랭킹)를 내 계정으로 보거나 하기',
@@ -30,7 +31,7 @@
     asof: '시점을 정해 "그때 기준으로, 그때까지 알려진 것만으로" 답해 달라는 말(예: 2015년 기준으로, 패치 전 상태로, 개편 전 제도로). 그냥 과거 사실을 묻는 말, 언제였는지 묻는 말, "이 기준으로 추천해 줘" 같은 말은 아님',
     smalltalk: '자료를 찾을 필요가 없는 짧은 말: 부르는 말("야"), 감탄, 웃음, 인사, 한두 글자, 뜻을 알 수 없는 입력. 찾아볼 대상(낱말, 이름, 질문)이 있으면 이게 아니라 chat'
   };
-  var ORDER = ['browser', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'mytable', 'calc', 'beacon', 'beaconcheck', 'codereview', 'links', 'wordchain', 'asof', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'webact', 'confirm', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'mytable', 'calc', 'beacon', 'beaconcheck', 'codereview', 'links', 'wordchain', 'asof', 'wiki', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -42,6 +43,8 @@
     if (B && safe(function () { return B.enabled() && B.parse(t); })) c.push('browser');
     var GU = w.TaloricGoalsUI, IN = w.TaloricIntent;
     if ((GU && safe(function () { return GU.detect(t); })) || (IN && safe(function () { return IN.enabled() && IN.check(t, { folder: !!(w.TaloricFolderUI && w.TaloricFolderUI.active && w.TaloricFolderUI.active()), watch: true, prev: prevUser(conv) }); }))) c.push('confirm');
+    var WA = w.TaloricBrowse;
+    if (WA && safe(function () { return WA.wanted(t); })) c.push('webact');
     if (CO && safe(function () { return CO.wants(t); })) c.push('coach');
     if (OP && safe(function () { return OP.wants(t); })) c.push('ops');
     if (GH && safe(function () { return GH.wants(t, !!(w.TaloricFolder && w.TaloricFolder.connected && w.TaloricFolder.connected())); })) c.push('github');
@@ -106,7 +109,7 @@
 
   // 채팅 AI(마지막에 답하는 모델)에게 붙이는 "이 사이트가 해 주는 일" 목록. AI 가 도구로 직접 쓰는 것이 아니라 사이트가 말을 알아보고 해 준다.
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
-  var CAP = [['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산, 내 코인 최적 사용, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자·랭킹'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
+  var CAP = [['webact', '내 크롬에서 허용한 사이트의 탭을 직접 눌러 보고 입력해 주기(Taloric 손 확장, 승인 뒤 한 단계씩)'], ['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산, 내 코인 최적 사용, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자·랭킹'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
     ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간으로 게임 추천·코칭, 내가 못 딴 도전과제 쉬운 순 로드맵, YouTube 영상 링크의 자막으로 요약과 질문 답하기(자막 없으면 없다고 함), 내 Discord 채널로 글 보내기(확인 카드), Spotify 지금 듣는 곡·최근 곡, Slack 채널 대화 요약, Todoist 할 일 보기와 추가(확인 카드), Chess.com·Lichess 내 레이팅과 최근 판, Bluesky·Mastodon 내 공개 글 보기와 반응 정리, Hacker News 첫 화면 보기와 요약(연결 없이), solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy 내 기록 보기(계정 이름으로 연결), Lobsters 인기 글과 포켓몬 약점(연결 없이), 오늘 날씨·미세먼지(연결 없이), DeepL·Papago 번역(키 연결)'], ['google', ''], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'],
     ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기'], ['coach', '내 게임 기록으로 등급까지 남은 판 수 같은 계산'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['mytable', '붙인 CSV 파일의 합계·평균·월별 합계 계산(숫자는 이 브라우저에서 코드가 계산)'], ['beacon', 'BeaconScript(.bs) 모드 코드 짜기(명령 목록으로 검사해 틀린 줄을 고치고 통과 줄 수를 알려 줌), 붙여 넣은 코드 검수(틀린 줄 빨간 표시와 고친 코드)'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
   function note() {
@@ -114,6 +117,7 @@
       var st = '';
       if (c[0] === 'github') { var g = root.TaloricGitHub && root.TaloricGitHub.linkedNow && root.TaloricGitHub.linkedNow(); st = g === true ? ' (연결됨)' : g === false ? ' (아직 연결 안 됨)' : ''; }
       if (c[0] === 'delegate') { var K = root.TaloricAIKey, any = K && ['claude', 'openai', 'gemini'].some(function (id) { try { return K.has(id); } catch (e) { return false; } }); st = K ? (any ? ' (API 키 연결됨)' : ' (API 키 아직 연결 안 됨)') : ''; }
+      if (c[0] === 'webact') return root.TaloricBrowse && root.TaloricBrowse.isReady && root.TaloricBrowse.isReady() ? '- ' + c[1] : '';
       if (c[0] === 'google') { var GG = root.TaloricGoogle; return GG && GG.capLine ? '- ' + GG.capLine() : ''; }   // 연결된 실제 권한으로 만든 한 줄(Gmail 같은 안 되는 일은 말하지 않는다)
       return '- ' + c[1] + st;
     }).filter(Boolean);

@@ -52,6 +52,10 @@ jobs:
         run: |
           node test/live.test.js
           node test/live-browser.test.js
+      - name: 내 크롬 탭 조작 시험 (후보 모으기, 프롬프트와 AI 답 읽기, 한 번의 일 반복·중단·허용 밖 이동, 라우터·카드 연결; 화면 시험은 Playwright 가 있을 때만. 확장을 진짜 크롬에 올리는 시험은 손으로 node test/ext-browser.test.js 를 돌린다)
+        run: |
+          node test/browse.test.js
+          node test/browse-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)

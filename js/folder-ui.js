@@ -194,7 +194,7 @@
 
   function handle(c) {
     var again = function (q) { return function () { if (App.resend) App.resend(q); }; };   // 연결을 끝낸 뒤 같은 질문을 다시 보내는 함수. 질문은 지금 붙잡아 둔다(이 턴이 끝나면 ...Info 가 비워진다)
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, personaId = "", personaJoke = null;
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, waInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, personaId = "", personaJoke = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
     // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
@@ -291,6 +291,10 @@
               if (ffInfo.card && window.TaloricFF777) TaloricFF777.attach(node, ffInfo.card);
               if (ffInfo.action && window.TaloricFF777) TaloricFF777.attachAction(node, ffInfo.action, again(ffInfo.q));
             }
+            if (waInfo) {   // 내 크롬 탭 조작: 카드(진행 기록)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 카드가 붙으면 바로 시작한다(승인은 확장 화면에서)
+              if (saved && App.setCoach) App.setCoach(saved, true);
+              if (waInfo.card && window.TaloricBrowse) TaloricBrowse.attach(node, waInfo.card);
+            }
             if (dgInfo) {   // 프롬프트 대행: 카드(보낼 프롬프트)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
               if (saved && App.setCoach) App.setCoach(saved, true);
               if (dgInfo.card && window.TaloricDelegate) TaloricDelegate.attach(node, dgInfo.card);
@@ -310,12 +314,13 @@
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; crInfo = null; personaId = ''; personaJoke = null;
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; waInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; crInfo = null; personaId = ''; personaJoke = null;
       },
       calc: function (card) { calcCard = card; },
       coach: function (info) { coachInfo = info; },
       github: function (info) { ghInfo = info; },
       ff777: function (info) { ffInfo = info; },
+      webact: function (info) { waInfo = info; },
       delegate: function (info) { dgInfo = info; },
       beacon: function (info) { bsInfo = info; },
       codereview: function (info) { crInfo = info; },

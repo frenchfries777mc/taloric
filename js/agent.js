@@ -395,6 +395,13 @@
       if (ctx.cancelled) throw agentError('stop');
       if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
     }
+    // 내 크롬 탭 조작: "쿠팡에서 생수 찾아서 담아 줘"는 확장(Taloric 손)이 허용한 사이트의 탭을 한 단계씩 누르고 입력한다(js/browse.js). 하이쿠가 고른 경우에만, 시작과 위험한 동작은 확장 화면에서 사용자가 승인한다.
+    var WA = window.TaloricBrowse;
+    if (WA && RT && route === 'webact' && ui.webact && !opts.room && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && !local) {
+      var wares = await WA.answer(String(last.text), opts.signal, opts.messages);
+      if (ctx.cancelled) throw agentError('stop');
+      if (wares && wares.lead) { ui.stream(wares.lead); ui.webact({ card: wares.card || null, q: String(last.text) }); ui.endBubble(); return { text: wares.lead, steps: 1 }; }
+    }
     // GitHub: "로그인 고쳐서 PR 열어 줘", "14번 합쳐 줘", "저장소 만들어 줘"는 Worker 의 /github/* 로 한다(js/github.js). 쓰는 일은 확인 카드를 눌러야만 한다. 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var GH = window.TaloricGitHub;
     if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !(window.TaloricOps && window.TaloricOps.wants(String(last.text || ''))) && R('github') && GH.wants(String(last.text || ''), F.connected())) {
