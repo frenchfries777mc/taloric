@@ -15,6 +15,10 @@ enabled = true
 [ai]
 binding = "AI"
 
+# 서버 브라우저(webrun.js, /web/*): Cloudflare Browser Run. 무료 플랜은 계정 전체 하루 10분·동시 3개, 유료는 한 달 10시간 포함. 한도: 변수 WEB_USER_DAY(5)·WEB_DAY_MAX(30), WEB=off 로 끈다.
+[browser]
+binding = "BROWSER"
+
 # 10분마다 worker.js 의 scheduled 가 돈다: 학습(Kaggle)이 끝났는지 보고, 끝났으면 어댑터를 Cloudflare 에 올려 시험한다(loratrain.js). 진행 중인 일이 없으면 표를 한 번 읽을 뿐이다.
 [triggers]
 crons = ["*/10 * * * *"]

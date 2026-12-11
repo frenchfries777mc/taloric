@@ -104,3 +104,5 @@
 .st-ach { counter-reset: st; }
 .st-ach li { counter-increment: st; display: block; }
 .st-ach li::before { content: counter(st) ". "; color: var(--muted); font-size: .75rem; }
+/* 서버 브라우저(js/browse.js 의 웹 작업 카드): 지금 보는 화면 사진 */
+.wa-shot { display: block; width: 100%; max-width: 520px; height: auto; border-radius: 8px; border: 1px solid var(--line); }
