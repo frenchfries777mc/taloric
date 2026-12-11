@@ -8,6 +8,7 @@ on:
       - 'worker/knowledge/**'
       - 'knowledge/**'
       - 'test/**'
+      - 'oracle/tools/**'
       - '.github/workflows/watcher-tests.yml'
   push:
     branches: [main]
@@ -58,6 +59,10 @@ jobs:
           node test/browse-browser.test.js
       - name: 서버 브라우저 시험 (주소·사설 주소 거르기, 서명된 표, 한도, 위험 승인, 비밀 칸; Playwright 와 openssl 이 있으면 진짜 크롬 CDP 로 끝에서 끝까지)
         run: node worker/knowledge/webrun.test.mjs
+      - name: Oracle 도구 서버 시험 (인증·사람 번호·한도·시간 제한, 내부 주소 차단 프록시; 크롬이 있으면 browser 도구를 진짜 크롬으로)
+        run: |
+          (cd oracle/tools && npm ci --silent)
+          node oracle/tools/tools.test.mjs
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)

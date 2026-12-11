@@ -98,6 +98,49 @@ const post = (op, body, env, deps, headers) => webApi(new Request('https://w.tes
   eq((await post('act', { sid: await signTok(ENV, { s: 'sess-fake-0001', u: UID2, n: 0, e: Date.now() + 60000, t: T0 }), a: { do: 'wait' } }, ENV, mk())).j.err, 'expired', '다른 사람의 표는 못 쓴다');
 }
 
+// ── Oracle 서버 브라우저가 먼저, 안 되면 Cloudflare ──
+{
+  const realFetch = globalThis.fetch, seen = [];
+  let mode = 'ok';   // ok: Oracle 이 세션을 주지만 이어 붙을 수는 없음, busy: 429, down: 네트워크 오류
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (!u.startsWith('https://tools.test')) return realFetch(url, init);
+    seen.push({ url: u, auth: new Headers(init.headers).get('authorization'), user: new Headers(init.headers).get('x-tool-user') });
+    if (mode === 'down') throw new Error('connect refused');
+    if (mode === 'busy') return new Response('{"error":"busy"}', { status: 429 });
+    if (init.method === 'POST') return new Response(JSON.stringify({ sessionId: 'o_' + 'ab'.repeat(12) }), { status: 200 });
+    return new Response('{"error":"no"}', { status: 404 });
+  };
+  let cf = 0;
+  const cfb = { fetch: async (url, init) => { if (init && init.method === 'POST') { cf++; return new Response(JSON.stringify({ sessionId: 'sess-cf-000001' }), { status: 200 }); } return new Response('nope', { status: 404 }); } };
+  const E = { ...ENV, BROWSER: cfb, ORACLE_TOOLS_URL: 'https://tools.test', ORACLE_TOKEN: 'k'.repeat(40) };
+  const deps = { reply, authUser: async () => UID, isAdmin: async () => false, rest: async () => ({ ok: true, user_n: 1, total_n: 1 }), resolve: (h, t) => (t === 'A' ? ['93.184.216.34'] : []) };
+  const begin = (env) => post('begin', { url: 'https://a-ok.com/' }, env, deps);
+  await begin({ ...E, WEB_ORACLE: 'off' });
+  ok(seen.length === 0 && cf === 1, 'WEB_ORACLE=off 면 Oracle 에 묻지 않고 Cloudflare');
+  mode = 'ok'; await begin(E);
+  ok(seen.length >= 1 && /\/t\/browser\/v1\/devtools\/browser\?keep_alive=/.test(seen[0].url) && cf === 1, 'Oracle 이 먼저 불린다(Cloudflare 는 안 쓴다)');
+  ok(/^Bearer [0-9a-f]{64}$/.test(seen[0].auth) && seen[0].auth !== 'Bearer ' + 'k'.repeat(40) && /^[0-9a-f]{32}$/.test(seen[0].user) && !seen[0].user.includes(UID.slice(0, 8)), '비밀 값은 따로 만든 값, 사용자 번호는 해시로만 간다');
+  mode = 'busy'; seen.length = 0; await begin(E);
+  ok(seen.length === 1 && cf === 2, 'Oracle 이 자리 없음(429)이면 Cloudflare 로');
+  seen.length = 0; await begin(E);
+  ok(seen.length === 1 && cf === 3, '자리 없음은 Oracle 이 살아 있다는 뜻이라 다음에도 다시 묻는다');
+  mode = 'down'; seen.length = 0; await begin(E);
+  ok(seen.length === 1 && cf === 4, 'Oracle 이 응답 못 하면 Cloudflare 로 되돌아간다');
+  await begin(E);
+  ok(seen.length === 1 && cf === 5, '죽었다고 본 동안(60초)에는 다시 묻지 않고 곧장 Cloudflare');
+  // 표의 세션 번호가 o_ 면 단계마다 Oracle 로, 아니면 Cloudflare 로 간다
+  const to = await signTok(E, { s: 'o_' + 'cd'.repeat(12), u: UID, n: 0, e: Date.now() + 60000, t: T0 });
+  seen.length = 0; mode = 'ok';
+  eq((await post('snap', { sid: to }, E, deps)).j.err, 'gone', 'Oracle 세션이 없어졌으면 gone');
+  ok(seen.length === 1 && /\/devtools\/browser\/o_cdcdcdcdcdcdcdcdcdcdcdcd$/.test(seen[0].url), 'o_ 세션은 Oracle 로 이어 붙는다');
+  const tc = await signTok(E, { s: 'sess-cf-000001', u: UID, n: 0, e: Date.now() + 60000, t: T0 });
+  seen.length = 0; await post('snap', { sid: tc }, E, deps);
+  ok(seen.length === 0, 'Cloudflare 세션은 Oracle 을 건드리지 않는다');
+  eq((await post('begin', { url: 'https://a-ok.com/' }, { ...ENV, BROWSER: undefined, ORACLE_TOOLS_URL: 'https://tools.test', ORACLE_TOKEN: 'k'.repeat(40) }, deps)).status, 200, 'Cloudflare 바인딩이 없어도 Oracle 만으로 켜진다');
+  globalThis.fetch = realFetch;
+}
+
 // ── 진짜 크롬을 가짜 Cloudflare 브라우저로 써서 끝에서 끝으로 ──
 let chromium = null;
 try { chromium = require('playwright').chromium; } catch (e) { console.log('webrun: Playwright 가 없어 화면 쪽 시험은 건너뜀'); }
