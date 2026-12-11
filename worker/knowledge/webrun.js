@@ -1,5 +1,6 @@
 // 서버 브라우저 (/web/*). 설치 없이 Taloric 이 사이트를 열고 한 단계씩 누르고 입력한다.
-// 손은 Cloudflare 의 브라우저(Browser Run, 바인딩 BROWSER)이고, 머리(화면 글을 보고 다음 동작 하나를 고르는 하이쿠)는 화면의 js/browse.js 가 그대로 쓴다.
+// 손은 Oracle 서버의 헤드리스 크롬(oracletool.js → oracle/tools 의 browser 도구)이 먼저이고, 응답이 없으면 Cloudflare 의 브라우저(Browser Run, 바인딩 BROWSER)로 돌아간다.
+// 머리(화면 글을 보고 다음 동작 하나를 고르는 하이쿠)는 화면의 js/browse.js 가 그대로 쓴다.
 // 이 파일은 "한 단계의 일"만 한다: begin(열기) → snap(화면 읽기) → act(동작 하나) → end(닫기). 단계 사이의 상태는 브라우저 안(window.__tl)과 서명된 표(sid)에만 있다.
 //
 // 안전장치(확장과 같은 수준):
@@ -11,6 +12,7 @@
 // - 이 브라우저에는 로그인이 없다(쿠키·계정 없음). 로그인이 필요한 사이트는 못 한다고 알린다.
 import { PAGE_JS } from './webpage.js';
 import { acquire, connect, Page } from './cdp.js';
+import { toolsOn, oracleBrowser } from './oracletool.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KEEP_MS = 120000, VIEW = { width: 1000, height: 700, deviceScaleFactor: 0.65 };   // 화면 사진은 650x455 로 작게
@@ -20,6 +22,25 @@ const num = (v, d) => { const x = Number(v); return Number.isFinite(x) && x >= 0
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hits = new Map();
 const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what || 'timeout')), ms))]);
+
+// ---------------------------------------------------------------------------------------------
+// 어느 브라우저를 쓰나: Oracle 서버의 크롬(oracle/tools 의 browser 도구)이 먼저, 안 되면 Cloudflare Browser Run.
+// 세션 번호가 o_ 로 시작하면 Oracle 것이다(표 sid 에 실려 단계마다 같은 곳으로 간다). Oracle 이 응답을 못 하면 60초 동안은 묻지 않고 곧장 Cloudflare 로 간다.
+// ---------------------------------------------------------------------------------------------
+let oracleDownUntil = 0;
+const bindingFor = (env, uid, sessionId) => (/^o_/.test(String(sessionId)) ? oracleBrowser(env, uid) : env.BROWSER);
+async function launchBrowser(env, uid) {
+  if (toolsOn(env) && String(env.WEB_ORACLE || '').toLowerCase() !== 'off' && Date.now() >= oracleDownUntil) {
+    try { return await within(acquire(oracleBrowser(env, uid), KEEP_MS), 12000, 'oracle'); }
+    catch (e) {
+      const busy = e && e.status === 429;   // 자리가 없을 뿐이면 Oracle 은 살아 있다
+      if (!busy) oracleDownUntil = Date.now() + 60000;
+      console.log(JSON.stringify({ web: 'oraclefail', busy: busy ? 1 : 0, msg: String(e && e.message || e).slice(0, 120) }));
+    }
+  }
+  if (!env.BROWSER) throw Object.assign(new Error('no browser'), { status: 503 });
+  return acquire(env.BROWSER, KEEP_MS);
+}
 
 // ---------------------------------------------------------------------------------------------
 // 주소 검사
@@ -150,7 +171,7 @@ const guardOpts = (deps) => ({ view: VIEW, allow: (u, d) => allowReq(u, d, deps)
 // 연결하고 일을 한 뒤 연결만 끊는다(브라우저는 keep_alive 동안 남는다). 없어졌으면 gone.
 async function withBrowser(env, deps, tok, fn) {
   let conn;
-  try { conn = await within(connect(env.BROWSER, tok.s), 15000, 'connect'); } catch (e) { return { ok: false, err: 'gone' }; }
+  try { conn = await within(connect(bindingFor(env, tok.u, tok.s), tok.s), 15000, 'connect'); } catch (e) { return { ok: false, err: 'gone' }; }
   let page;
   try {
     const pages = await conn.pages();
@@ -196,7 +217,7 @@ async function stillOk(page, deps) {
 // ---------------------------------------------------------------------------------------------
 export async function webApi(req, env, parts, deps) {
   const { reply, authUser, rest, isAdmin } = deps;
-  if (String(env.WEB || '').toLowerCase() === 'off' || !env.BROWSER) return reply(req, { error: 'off' }, 503);
+  if (String(env.WEB || '').toLowerCase() === 'off' || (!env.BROWSER && !toolsOn(env))) return reply(req, { error: 'off' }, 503);
   const op = parts[1];
   if (!['begin', 'snap', 'act', 'end'].includes(op) || parts.length !== 2) return reply(req, { error: 'not found' }, 404);
   const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
@@ -222,14 +243,14 @@ export async function webApi(req, env, parts, deps) {
     } catch (e) { return reply(req, { error: 'setup' }, 503); }
     if (!hit || hit.ok !== true) return reply(req, { error: 'limit', reason: hit && hit.reason === 'total' ? 'total' : 'user' }, 429);
     let sessionId;
-    try { sessionId = await within(acquire(env.BROWSER, KEEP_MS), 25000, 'launch'); }
+    try { sessionId = await within(launchBrowser(env, uid), 40000, 'launch'); }
     catch (e) {
       console.log(JSON.stringify({ web: 'launchfail', msg: String(e && e.message || e).slice(0, 160) }));
       return reply(req, { ok: false, err: e && e.status === 429 || /429|limit/i.test(String(e && e.message)) ? 'browser_limit' : 'launch' });
     }
     let conn, out, page, targetId = '';
     try {
-      conn = await within(connect(env.BROWSER, sessionId), 15000, 'connect');
+      conn = await within(connect(bindingFor(env, uid, sessionId), sessionId), 15000, 'connect');
       const pages = await conn.pages();
       targetId = pages.length ? pages[0].targetId : await conn.newPage();
       page = await Page.attach(conn, targetId);
@@ -254,7 +275,7 @@ export async function webApi(req, env, parts, deps) {
 
   if (op === 'end') {
     for (let i = 0; i < 3; i++) {   // 한 단계가 아직 돌고 있으면 연결이 겹쳐 실패하니 잠깐 뒤 다시 한다
-      try { const c = await within(connect(env.BROWSER, tok.s), 8000, 'connect'); await c.closeBrowser(); break; } catch (e) { if (/not found|closed|No session|404/i.test(String(e && e.message))) break; await sleep(1500); }
+      try { const c = await within(connect(bindingFor(env, uid, tok.s), tok.s), 8000, 'connect'); await c.closeBrowser(); break; } catch (e) { if (/not found|closed|No session|404/i.test(String(e && e.message))) break; await sleep(1500); }
     }
     console.log(JSON.stringify({ web: 'end', acts: tok.n }));
     return reply(req, { ok: true });

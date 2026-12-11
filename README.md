@@ -290,4 +290,4 @@ Taloric 이 "이 기능 어떻게 써?"에 답하는 근거는 `docs/help/*.md` 
 
 크롬 확장(`extension/`)을 개발자 모드로 올리면 Taloric이 허용한 사이트의 탭을 한 단계씩 누르고 입력한다. 시작과 위험한 동작은 대상 탭 화면에서 사용자가 승인하고, 언제든 중단할 수 있다. 구조, 안전장치, 한계는 `docs/browse-ext.md`.
 
-확장이 없어도 로그인했으면 Taloric 이 서버의 가상 브라우저(Cloudflare Browser Run)에서 같은 일을 한다. 설치가 필요 없고, 카드에 지금 보는 화면이 작은 사진으로 보이며, 돈·삭제·전송·가입은 카드의 「허용」을 눌러야 한다. 로그인된 계정이 없는 새 브라우저라 로그인이 필요한 일은 못 한다. 확장이 연결돼 있으면 확장이 먼저다. 구조, 안전장치, 한도, 한계는 `docs/browse-server.md`. 시험: `node worker/knowledge/webrun.test.mjs`.
+확장이 없어도 로그인했으면 Taloric 이 서버의 가상 브라우저(Oracle 서버의 크롬이 먼저, 안 되면 Cloudflare Browser Run)에서 같은 일을 한다. 설치가 필요 없고, 카드에 지금 보는 화면이 작은 사진으로 보이며, 돈·삭제·전송·가입은 카드의 「허용」을 눌러야 한다. 로그인된 계정이 없는 새 브라우저라 로그인이 필요한 일은 못 한다. 확장이 연결돼 있으면 확장이 먼저다. 구조, 안전장치, 한도, 한계는 `docs/browse-server.md`. 시험: `node worker/knowledge/webrun.test.mjs`. Oracle 도구 서버(`oracle/tools`, 새 도구를 쉽게 더하는 틀)는 `docs/oracle-tools.md`.
