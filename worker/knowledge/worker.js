@@ -17,6 +17,7 @@ import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, c
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, cleanLive, liveBlock, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
+import { webApi } from './webrun.js';   // 서버 브라우저(/web/*): 설치 없이 Taloric 이 사이트를 열고 누르고 입력한다
 import { suggestApi } from './suggest.js';   // 서고 자동완성(입력창에서 제목 찾기)
 import { personaBlock, personaId } from './persona.js';   // 채팅 말투(인격) 블록: 화면이 id 만 보내고 글은 여기서 만든다
 import { connectionsApi } from './connections.js';
@@ -1688,15 +1689,19 @@ export default {
     const isConn = parts[0] === 'connections';
     const isWiki = parts.length === 1 && parts[0] === 'wiki';
     const isSuggest = parts.length === 1 && parts[0] === 'suggest';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    const isWeb = parts[0] === 'web';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !isWeb && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !isWeb && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     if (isSuggest) {   // 자동완성은 치는 동안 자주 부르니 따로 센다(AI 를 안 쓰고 제목만 찾는다)
       const sip = req.headers.get('cf-connecting-ip') || 'x', t = Date.now(), seen = (sugHits.get(sip) || []).filter((x) => t - x < 60000);
       if (seen.length >= num(env.SUGGEST_PER_MIN, 90)) return reply(req, { items: [] }, 429);
       seen.push(t); sugHits.set(sip, seen); if (sugHits.size > 2000) sugHits.clear();
       try { return await suggestApi(req, env, { reply, rest: (e, path, init) => rest(e, path, init) }); } catch (e) { return reply(req, { items: [] }); }
+    }
+    if (isWeb) {   // 한 일에 두 번씩(읽기·동작) 부르니 일반 분당 한도 대신 webrun.js 의 따로 센 한도를 쓴다
+      try { return await webApi(req, env, parts, githubDeps); } catch (e) { console.log(JSON.stringify({ web: 'crash', msg: errMsg(e) })); return reply(req, { error: 'web' }, 502); }
     }
     const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);

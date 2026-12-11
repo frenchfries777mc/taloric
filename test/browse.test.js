@@ -126,5 +126,50 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { a
   const ac = new AbortController(); r = rig([PLAN, '{"do":"click","n":0,"say":"a"}', '{"do":"click","n":1,"say":"b"}'], (op, a) => { const x = goodExt(op, a); if (op === 'act') ac.abort(); return x; });
   r.io.signal = ac.signal; res = await B.runTask('x', '', r.io); eq(res.text, '멈췄어요.'); ok(r.calls.filter((c) => c[0] === 'act').length === 1, '중단 뒤에는 더 누르지 않는다');
 
+
+  // ── 서버 브라우저 손(io.server): 확장 없이 로그인한 사람에게 서버가 대신 연다 ──
+  ok(/서버 브라우저/.test(B.stepPrompt('x', 1, snap, [], true)) && /로그인된 계정이 없어서/.test(B.stepPrompt('x', 1, snap, [], true)) && !/로그인된 계정이 없어서/.test(B.stepPrompt('x', 1, snap, [])), '서버 브라우저는 로그인을 못 한다고 AI 에게 알린다');
+  ok(/duckduckgo/.test(B.planPrompt('x', '', [], true)) && !/duckduckgo/.test(B.planPrompt('x', '', [])), '서버 브라우저는 시작 주소를 꼭 고르게 한다');
+  const sv = (extra) => (op, a, calls) => {
+    if (op === 'begin') return { ok: true, sid: 'T0' };
+    if (op === 'snap') return { ok: true, sid: 'T' + calls.length, snap: Object.assign({ sn: 7 }, snap), shot: 'QUJD'.repeat(10) };
+    if (op === 'end') return { ok: true };
+    return (extra && extra(op, a, calls)) || { ok: true, sid: 'T' + calls.length };
+  };
+  let shots = [];
+  r = rig([PLAN, '{"do":"click","n":0,"say":"누르기"}', '{"do":"done","text":"끝"}'], sv());
+  r.io.server = true; r.io.shot = (b) => shots.push(b);
+  res = await B.runTask('x', '', r.io);
+  ok(res.ok && shots.length === 2, '화면 사진을 카드에 넘긴다');
+  ok(r.calls.filter((c) => c[0] === 'snap').slice(1)[0][1].sid !== 'T0' && /^T\d+$/.test(r.calls[r.calls.length - 1][1].sid), '부를 때마다 새 표로 바꿔 쓴다');
+  // 서버 브라우저 실패도 꼭 닫는다(열려 있는 동안 비용이 든다)
+  r = rig([PLAN], (op, a, calls) => (op === 'snap' ? { ok: false, err: 'gone' } : sv()(op, a, calls))); r.io.server = true;
+  res = await B.runTask('x', '', r.io); ok(!res.ok && /닫혔어요/.test(res.text) && r.calls[r.calls.length - 1][0] === 'end', 'snap 이 실패해도 end 를 보낸다');
+  r = rig([PLAN, '{"do":"click","n":0}'], (op, a, calls) => (op === 'act' ? { ok: false, err: 'left_site' } : sv()(op, a, calls))); r.io.server = true;
+  res = await B.runTask('x', '', r.io); ok(!res.ok && r.calls[r.calls.length - 1][0] === 'end', '허용 밖으로 넘어가도 end 를 보낸다');
+  r = rig([PLAN], (op, a, calls) => (op === 'snap' ? { ok: false, err: 'closed' } : goodExt(op, a))); res = await B.runTask('x', '', r.io);
+  ok(!res.ok && r.calls[r.calls.length - 1][0] === 'snap', '확장은 이전처럼 스스로 정리한다');
+  r = rig([PLAN, '{"do":"done","text":"x"}'], (op, a, calls) => (op === 'begin' ? { ok: false, err: 'limit_user' } : sv()(op, a, calls))); r.io.server = true;
+  res = await B.runTask('x', '', r.io); ok(!res.ok && /횟수를 다 썼어요/.test(res.text), '하루 한도 문구');
+  r = rig([PLAN], sv()); r.io.server = true; r.io.ai = async () => '{"url":"","goal":"x"}';
+  res = await B.runTask('x', '', r.io); ok(!res.ok && /어느 사이트/.test(res.text) && !r.calls.some((c) => c[0] === 'begin'), '시작 주소가 없으면 열지 않는다');
+
+  // 위험한 동작: 서버가 confirm 을 돌려주면 카드가 사용자에게 묻고, 허용해야만 confirm:true 로 다시 보낸다
+  const risky = (op, a, calls) => (op === 'act' ? (a.confirm ? { ok: true, sid: 'C2' } : { ok: false, err: 'confirm', why: '결제', what: '「결제」 누르기', shot: 'QUJD'.repeat(10), sid: 'C1' }) : sv()(op, a, calls));
+  const asked = []; shots = [];
+  r = rig([PLAN, '{"do":"click","n":0,"say":"결제"}', '{"do":"done","text":"결제했어요"}'], risky); r.io.server = true; r.io.shot = (b) => shots.push(b);
+  r.io.confirm = async (q) => { asked.push(q); return true; };
+  res = await B.runTask('x', '', r.io);
+  const acts = r.calls.filter((c) => c[0] === 'act');
+  ok(res.ok && asked.length === 1 && asked[0].what === '「결제」 누르기' && acts.length === 2 && !acts[0][1].confirm && acts[1][1].confirm === true && acts[1][1].sid === 'C1', '허용하면 같은 동작을 confirm 과 함께 다시 보낸다');
+  ok(shots.length >= 3, '확인할 때 표시한 화면 사진도 보여 준다');
+  r = rig([PLAN, '{"do":"click","n":0,"say":"결제"}', '{"do":"done","text":"건너뛰었어요"}'], risky); r.io.server = true; r.io.confirm = async () => false;
+  res = await B.runTask('x', '', r.io);
+  ok(res.ok && r.calls.filter((c) => c[0] === 'act').length === 1 && /사용자가 건너뛰었어요/.test(r.prompts[r.prompts.length - 1]), '건너뛰면 다시 보내지 않고 AI 에게 알린다');
+  r = rig([PLAN, '{"do":"click","n":0,"say":"결제"}'], risky); r.io.server = true; r.io.confirm = async () => 'stop';
+  res = await B.runTask('x', '', r.io); ok(!res.ok && res.text === '멈췄어요.' && r.calls.filter((c) => c[0] === 'act').length === 1 && r.calls[r.calls.length - 1][0] === 'end', '중단을 누르면 끝내고 닫는다');
+  r = rig([PLAN, '{"do":"click","n":0,"say":"결제"}'], risky);   // confirm 을 못 받는 쪽(확장)에는 이 길이 없다
+  res = await B.runTask('x', '', r.io); ok(res.steps === 1, '확장 길은 그대로');
+
   console.log('browse.test.js: ' + n + ' 검사 통과');
 })().catch((e) => { console.error(e); process.exit(1); });
