@@ -29,5 +29,6 @@ async function ask(m, user, tries) {
   await Promise.all(Array.from({ length: 6 }, worker));
   out.sort((a, b) => (a.id + a.c + a.m < b.id + b.c + b.m ? -1 : 1));
   fs.writeFileSync('results.json', JSON.stringify(out));
+  out.forEach((x) => console.log('RESULT ' + JSON.stringify(x)));
   console.log('answers', out.length, 'errors', out.filter((x) => x.err).length);
 })();
