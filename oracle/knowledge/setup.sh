@@ -83,5 +83,7 @@ if [ -n "${CF_TUNNEL_TOKEN:-}" ]; then
 else
   echo "터널은 아직 안 깔았어요(CF_TUNNEL_TOKEN 없음)."
 fi
+echo "== 6/6 자동 배포"
+bash "$HERE/autodeploy-install.sh"
 echo
 echo "완료. 비밀 값은 $DIR/env 에 있어요: ORACLE_TOKEN(검색용, Cloudflare Worker 에), ORACLE_WRITE_TOKEN(넣기용, GitHub Secrets 에). 채팅에 붙이지 마세요."
