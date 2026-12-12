@@ -317,3 +317,9 @@ Lv.100 용은 잡고 오셨나요?‖Did you slay the Lv.100 dragon?‖¿Ya mata
 오늘은 어떤 걸 해볼까요?‖What shall we do today?‖¿Qué hacemos hoy?‖今日は何をしましょうか？‖Qu'allons-nous faire aujourd'hui ?
 오늘도 함께해봐요‖Let's spend today together‖Pasemos hoy juntos otra vez‖今日も一緒にやってみましょう‖Passons encore cette journée ensemble
 또 찾아오셨네요‖You came back again‖Has vuelto otra vez‖また来てくださったんですね‖Vous revoilà
+대화 검색‖Search chats‖Buscar chats‖チャットを検索‖Rechercher
+찾은 대화가 없어요.‖No chats found.‖No se encontró ningún chat.‖見つかったチャットはありません。‖Aucune conversation trouvée.
+이름 바꾸기‖Rename‖Cambiar nombre‖名前を変更‖Renommer
+내보내기‖Export‖Exportar‖エクスポート‖Exporter
+다시 만들기‖Regenerate‖Regenerar‖作り直す‖Régénérer
+대화 이름‖Chat name‖Nombre del chat‖チャット名‖Nom du chat

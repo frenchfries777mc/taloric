@@ -667,3 +667,23 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .coderun-h::before { content: "▸ "; }
 .coderun.bad .coderun-h { color: var(--err-text); }
 .coderun-o { margin: 4px 0 0; padding: 6px 8px; max-height: 9em; overflow: auto; white-space: pre-wrap; word-break: break-word; border-radius: 8px; background: var(--pre-bg); color: inherit; }
+
+/* 대화 검색·이름 바꾸기·내보내기·다시 만들기(js/convtools.js) */
+.side-search { display: block; box-sizing: border-box; width: calc(100% - 20px); height: 40px; margin: 6px 10px 2px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: inherit; font: inherit; font-size: .875rem; }
+.side-search[hidden] { display: none; }
+.side-search:focus-visible, .cv-rename:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+.side-scroll.searching .side-projects { display: none; }
+.conv-snip { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; font-size: .75rem; color: var(--muted); }
+.cv-rename { flex: 1; min-width: 0; box-sizing: border-box; height: 36px; margin: 0 4px; padding: 0 8px; background: var(--surface); border: 1px solid var(--lime); border-radius: 8px; color: inherit; font: inherit; font-size: .875rem; }
+.cv-menu { position: fixed; z-index: 400; display: flex; flex-direction: column; min-width: 140px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.cv-mi { display: block; min-height: 40px; padding: 0 12px; background: none; border: 0; border-radius: 8px; color: inherit; font: inherit; font-size: .875rem; text-align: left; cursor: pointer; }
+.cv-mi:hover, .cv-mi:focus-visible { background: rgba(34, 177, 76, .16); outline: 0; }
+.fb-btn.regen { color: var(--muted); }
+.fb-svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; pointer-events: none; }
+/* 손가락으로 쓰는 화면은 눌리는 칸을 44px 이상으로 */
+@media (pointer: coarse) {
+  .fb-btn { min-width: 44px; min-height: 44px; }
+  .conv-open { min-height: 44px; }
+  .cv-mi { min-height: 44px; }
+  .side-search { height: 44px; }
+}

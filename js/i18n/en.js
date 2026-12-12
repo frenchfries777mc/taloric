@@ -317,5 +317,11 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "뛰는 인간 위에 나는 Taloric": "Above every runner flies Taloric",
   "오늘은 어떤 걸 해볼까요?": "What shall we do today?",
   "오늘도 함께해봐요": "Let's spend today together",
-  "또 찾아오셨네요": "You came back again"
+  "또 찾아오셨네요": "You came back again",
+  "대화 검색": "Search chats",
+  "찾은 대화가 없어요.": "No chats found.",
+  "이름 바꾸기": "Rename",
+  "내보내기": "Export",
+  "다시 만들기": "Regenerate",
+  "대화 이름": "Chat name"
 });
