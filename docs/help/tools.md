@@ -80,6 +80,11 @@ Taloric 사용법 자주 묻는 질문: BeaconScript 코드를 짜 줘요? 비�
 
 "BeaconScript로 총 모드 짜 줘"라고 하면 비콘폴 모드 코드를 짜고 명령 목록으로 검사해서 틀린 줄을 고치고 「통과 N줄 · 고친 곳 M줄」을 알려 줘요. 붙여 넣은 .bs 코드의 틀린 줄을 빨갛게 보여 주고 고친 코드를 주는 검수도 돼요.
 
+## Claude나 ChatGPT에서 Taloric 서고 쓰기 (MCP 커넥터)
+Taloric 사용법 자주 묻는 질문: Claude에서 Taloric 서고를 쓸 수 있어요? ChatGPT에 Taloric을 붙일 수 있어요? MCP 커넥터가 있어요? 다른 AI 앱에서 서고를 검색할 수 있어요? MCP 주소가 뭐예요?
+
+있어요. 주소는 https://taloric-knowledge.frenchfries777mc.workers.dev/mcp 예요. Claude나 ChatGPT의 커넥터 추가에서 이 주소를 넣으면 허용 화면이 열려요. Taloric 로그인(허브 계정)으로 로그인해 「허용」을 누르면 끝이에요. 코드 편집기나 직접 만든 앱은 API 키(설정 > 계정 > API 키)를 Authorization: Bearer 헤더로 보내면 돼요. 도구는 둘이에요. search_library 는 공개 자료만 찾아 출처 주소와 함께 주고, calculate 는 게임 표에서 숫자를 코드로 계산해요. 읽기만 하고 아무것도 바꾸지 않아요. 하루 몫은 내 Taloric 계정 기준이에요.
+
 ## 말로 묻기 (마이크)
 Taloric 사용법 자주 묻는 질문: 음성으로 질문할 수 있어요? 마이크로 물어볼 수 있어요? 말로 물으면 답도 소리로 들려줘요? 마이크 단추가 어디 있어요?
 
