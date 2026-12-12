@@ -28,6 +28,14 @@ ok(I._tr('Claude 키 연결', 'en') === 'Connect Claude key' && I._tr('Claude �
 ok(I._tr('연결', 'en') === 'Connections' && I._tr('연결', 'en', '|btn') === 'Connect' && I._tr('연결', 'ja', '|btn') === '接続', '같은 한국어 두 뜻(제목/단추)');
 ok(I._tr('한 번에 6개까지만 붙일 수 있어요', 'es') === 'Solo puedes adjuntar hasta 6 a la vez', '틀 + 번호');
 
+// 코드가 만든 봇 말(msg): 글 전체(여러 줄이면 모든 줄)가 표와 맞을 때만 바뀐다. AI 답과 섞인 글은 그대로다
+ok(I.msg('「Steam 찜 목록 세일」 지켜보기를 멈췄어요.', 'en') === 'Stopped watching “Steam wishlist sales”.', '봇 말 한 줄(끼워 넣은 글도 번역)');
+ok(I.msg('지켜보는 것 2개:\n- Steam 찜 목록 세일 · 일반 대화 · 마지막 확인 5분 전\n- GitHub 새 릴리스 · 프로젝트 「A」', 'fr').indexOf('Soldes de la liste de souhaits Steam · Conversations générales · dernière vérification il y a 5 min') > 0, '봇 말 여러 줄(목록 기호를 떼고 줄마다)');
+ok(I.msg('안녕하세요 반가워요\n- Steam 찜 목록 세일 · 일반 대화', 'en') === '안녕하세요 반가워요\n- Steam 찜 목록 세일 · 일반 대화', '한 줄이라도 표에 없으면 통째로 그대로(AI 답을 건드리지 않는다)');
+ok(I.msg('지켜보는 게 없어요', 'en') === '지켜보는 게 없어요' && I.msg('새 대화', 'ko') === '새 대화', '표에 없는 글과 한국어는 그대로');
+ok(I._tr('질문 3번 · 마지막 2일 전', 'en') === 'Questions: 3 · last asked 2 d ago' && I._tr('질문 3번 · 게임', 'en') === 'Questions: 3 · Games', '고정 글이 긴 틀이 먼저(짧은 틀이 가로채지 않는다)');
+ok(I._tr('3개', 'en') === '3개' && I._tr('코인 125 · 연속 7일', 'ja') === 'コイン 125 · 連続7日', '숫자 자리({#0})에는 숫자만, 단어는 안 잘린다');
+
 // 3) 화면에 정해져 있는 한국어 글이 빠짐없이 번역되는가: index.html, connect.html 의 글과 속성
 function staticStrings(file) {
   let h = fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -55,4 +63,13 @@ r.rows.forEach((row) => row.slice(1).forEach((t, i) => {
   const left = (t.match(/[가-힣]/g) || []).filter((c) => !KEEP.has(c));
   ok(left.length === 0, B.LANGS[i] + ' 번역에 한국어가 섞여 있어요: ' + t);
 }));
+// 6) 빠진 글 막기: 코드(js/*.js)에 정해 둔 한국어 글 중 번역표에 없는 것이 pending.json 보다 늘지 않았는가. 새 js 파일은 한 개도 없어야 한다.
+//    새 화면 글을 넣었다면 tools/i18n/strings.txt 에 한 줄을 더하고 node tools/i18n/build.js. AI 프롬프트처럼 화면에 안 나오는 글은 문자열 앞에 /*i18n-skip*/ 을 적는다. 목록 보기: node tools/i18n/scan.js 파일이름.js
+{
+  const S = require('../tools/i18n/scan.js'), pend = require('../tools/i18n/pending.json'), found = S.scan();
+  Object.keys(found).forEach((f) => {
+    const allow = pend[f] || 0;
+    ok(found[f].length <= allow, f + ' 에 번역표에 없는 한국어 글이 ' + found[f].length + '개예요(허용 ' + allow + '개): ' + JSON.stringify(found[f].slice(0, 6)) + ' → strings.txt 에 번역 한 줄 더하기(node tools/i18n/build.js), 화면 글이 아니면 앞에 /*i18n-skip*/');
+  });
+}
 console.log('i18n: ' + n + ' 확인 통과');

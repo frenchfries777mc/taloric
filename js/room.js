@@ -176,7 +176,7 @@
     function paintPeople() {
       panel.textContent = '';
       st.members.filter(function (i) { return i > 1; }).forEach(function (i) {
-        var r = el('div', 'rm-prow'), nm = el('span', 'rm-who rm-m' + (i % 6), who(i)), kb = el('button', 'btn', '내보내기'); kb.type = 'button';
+        var r = el('div', 'rm-prow'), nm = el('span', 'rm-who rm-m' + (i % 6), who(i)), kb = el('button', 'btn', '방에서 내보내기'); kb.type = 'button';
         kb.addEventListener('click', function () {
           kb.disabled = true;
           client().then(function (c) { return c.rpc('taloric_room_kick', { p_token: token, p_member: i }); }).then(function (r) {
