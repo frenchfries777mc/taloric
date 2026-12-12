@@ -78,7 +78,7 @@ eq(r.j, { items: [], admin: false, available: [{ service: 'supabase', name: 'Sup
 
 // ── 연결 ──
 ok((await call('/connections/put', { service: 'nosuch', token: 'a'.repeat(30) })).j.error === 'service', '등록 안 된 서비스');
-ok((await call('/connections/put', { service: 'testsvc', token: 'short' })).j.error === 'token' && (await call('/connections/put', { service: 'testsvc', token: 'has space ' + 'a'.repeat(20) })).j.error === 'token' && (await call('/connections/put', { service: 'testsvc', token: 'a'.repeat(401) })).j.error === 'token', '토큰 모양이 틀리면 거절');
+ok((await call('/connections/put', { service: 'testsvc', token: 'short' })).j.error === 'token' && (await call('/connections/put', { service: 'testsvc', token: 'has!bang' + 'a'.repeat(20) })).j.error === 'token' && (await call('/connections/put', { service: 'testsvc', token: 'a'.repeat(401) })).j.error === 'token', '토큰 모양이 틀리면 거절');
 ok((await call('/connections/put', { service: 'testsvc', token: 'bad' + 'a'.repeat(30) })).j.error === 'rejected' && db.taloric_connections.length === 0, '서비스가 거절한 토큰은 저장 안 함');
 r = await call('/connections/put', { service: 'testsvc', token: 'wide' + 'a'.repeat(30) });
 ok(r.j.ok === false && r.j.error === 'wide' && db.taloric_connections.length === 0, '권한이 너무 넓으면 저장 안 하고 알려 준다');
