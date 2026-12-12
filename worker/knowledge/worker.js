@@ -36,6 +36,7 @@ import './spotifyconn.js';   // Spotify 연결(지금 듣는 곡)
 import './slackconn.js';   // Slack 연결(채널 읽기)
 import './todoistconn.js';   // Todoist 연결(할 일 보기·추가)
 import './nameconn.js';   // Chess.com·Lichess 연결(계정 이름만, 등록 필요 없음)
+import { followTick } from './follow.js';   // 지켜보기(채팅으로 건 알림): 길(/connections/follow*)과 10분 크론 확인
 import './pubconn.js';   // solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy·Lobsters·PokeAPI(공개 정보, 등록 필요 없음)
 import './oauthconn.js';   // 로그인+허용(OAuth)으로 연결(Notion, Dropbox, Discord, Steam)
 import { isOAuthNav, oauthNav } from './oauthconn.js';
@@ -43,6 +44,7 @@ import './siteconn.js';   // Taloric 전용 사이트 읽기 통로(FF777 내 �
 import './weatherconn.js';   // 날씨·미세먼지(연결 없이)
 import './marketconn.js';   // 경제 실시간 시세(환율·코인·금리·원자재·지수, 연결 없이)
 import './translateconn.js';   // DeepL·Papago 번역
+import { siteApi } from './siteask.js';   // 도구 속 질문창(/site/ask, /site/usage): 허브 계정 몫으로 묻기
 import './googleconn.js';   // Google 연결(Gmail·Drive·Docs·Sheets)
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
@@ -264,7 +266,10 @@ async function oracleMatch(env, vec, count) {
 async function match(env, vec, count, scope, tm) {
   const t0 = Date.now(), stamp = (k) => (rows) => { if (tm) tm[k] = Date.now() - t0; return rows; };
   const [rows, extra] = await Promise.all([matchDb(env, vec, count, scope).then(stamp('db')), oracleMatch(env, vec, count).then(stamp('oracle'))]);
-  return extra.length ? rows.concat(extra).sort((a, b) => b.score - a.score).slice(0, Math.min(count * 2, 100)) : rows;
+  if (!extra.length) return rows;
+  // 옮기는 동안 같은 조각이 두 곳에 있을 수 있어서, (글, 순번)이 같으면 점수 높은 하나만 둔다
+  const seen = new Set();
+  return rows.concat(extra).sort((a, b) => b.score - a.score).filter((r) => { const k = r.doc_id + '#' + r.idx; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, Math.min(count * 2, 100));
 }
 async function rpcRows(env, rpc, body) {
   const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/' + rpc, {
@@ -1652,12 +1657,23 @@ async function gbApi(req, env) {
   return reply(req, { ...out, game, used });
 }
 // ---------------------------------------------------------------------------------------------
+// 도구 속 질문창(siteask.js)이 쓰는 것들: 서고 찾기와 라마 한 번 호출
+const siteDeps = {
+  authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), originOk: (o, env) => originOk(o, env), chatPrompt: (q, docs) => chatPrompt(q, docs),
+  search: async (env, q) => {
+    const rows = await match(env, await embed(env, q), FETCH_ROWS);
+    const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
+    return pick(rows, { minScore, lang: detectLang(q), k: 4, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
+  },
+  llama: async (env, prompt) => stripStrayCjk(aiText(await rawLlama(env, prompt)), prompt, prompt).replace(/<\|[^|>]{0,40}\|>/g, '').trim()
+};
 const githubDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env) };
 
 export default {
   // 10분마다(wrangler.toml 의 crons): 학습 진행을 보고 끝났으면 올려서 시험한다. 일이 없으면 표를 한 번 읽을 뿐이다.
   async scheduled(event, env, ctx) {
     if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(trainAdvance(env, githubDeps).catch(() => null));
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(followTick(env, githubDeps).catch((e) => console.log(JSON.stringify({ follow: 'tick', msg: String((e && e.message) || e).slice(0, 120) }))));   // 지켜보기: 때가 된 것만(표가 아직 없으면 조용히 실패)
   },
   async fetch(req, env, ctx) {
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
@@ -1672,6 +1688,10 @@ export default {
     if (parts[0] === 'connections' && isOAuthNav(req, parts)) {   // 서비스가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });
       try { return await oauthNav(req, env, githubDeps); } catch (e) { return new Response('oauth', { status: 502 }); }
+    }
+    if (parts[0] === 'site') {   // 도구 속 질문창: frenchfries777.com 계열 출처에서 허브 계정 토큰으로 부른다(siteask.js)
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || !env.AI) return new Response(JSON.stringify({ error: 'off' }), { status: 503, headers: { 'content-type': 'application/json' } });
+      try { return await siteApi(req, env, parts, siteDeps); } catch (e) { return new Response(JSON.stringify({ error: 'busy' }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
     const origin = req.headers.get('origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: originOk(origin, env) ? 204 : 403, headers: cors(req) });

@@ -124,7 +124,15 @@
     var PU = window.TaloricProjectsUI;
     var all = convos.filter(function (c) { return c.messages.length > 0; })
       .sort(function (a, b) { return b.updated - a.updated; });
+    var CT = window.TaloricConvTools;
+    if (CT) CT.syncSearch(all.length);   // 대화가 5개 이상일 때만 목록 위 검색칸이 보인다(js/convtools.js)
+    var q = CT ? CT.query() : '', snips = {};
+    if (CT) CT.markSearching(!!q);
     var list = all.filter(function (c) { return !(PU && PU.owns(c)); });   // 프로젝트 안의 대화는 프로젝트 묶음 아래에 보인다
+    if (q) {   // 검색 중에는 프로젝트 안의 대화까지 한 목록에서 찾는다
+      list = all.filter(function (c) { var h = CT.match(c, q); if (h) snips[c.id] = h.snip; return !!h; });
+      if (!list.length) { var pn = document.createElement('p'); pn.className = 'none'; pn.textContent = '찾은 대화가 없어요.'; history.appendChild(pn); return; }
+    }
     if (!list.length && all.length) return;
     if (!list.length) {
       var p = document.createElement('p');
@@ -143,6 +151,7 @@
         last = g;
       }
       var row = document.createElement('div');
+      row.setAttribute('data-id', c.id);
       row.className = 'conv' + (c.id === activeId ? ' active' : '') + (c.meeting ? ' meet' : '');
 
       var open = document.createElement('button');
@@ -151,7 +160,18 @@
       open.textContent = c.title;
       open.title = c.title;
       if (c.id === activeId) open.setAttribute('aria-current', 'true');
-      open.addEventListener('click', function () { openConvo(c.id); closeDrawer(); });
+      if (snips[c.id]) { var sn = document.createElement('span'); sn.className = 'conv-snip'; sn.textContent = snips[c.id]; open.appendChild(sn); }   // 검색에서 대화 안 글이 맞았을 때 그 둘레 한 줄
+      open.addEventListener('click', function () {
+        // 이미 보고 있는 대화를 또 누르면 목록을 다시 그리지 않는다(두 번 누르기로 이름을 바꿀 수 있게)
+        if (c.id === activeId && !thread.hidden && $('projView').hidden && $('skillView').hidden && !(window.TaloricMeeting && TaloricMeeting.pending())) { closeDrawer(); return; }
+        openConvo(c.id); closeDrawer();
+      });
+      if (CT) {   // 두 번 누르기와 F2 는 이름 바꾸기, 오른쪽 클릭과 길게 누르기는 작은 메뉴(이름 바꾸기, 내보내기)
+        var doRename = function () { CT.rename(row, open, c.title, function (t) { renameConvo(c.id, t); }); };
+        var openMenu = function (at) { CT.menu([{ label: '이름 바꾸기', fn: doRename }, { label: '내보내기', fn: function () { exportConvo(c.id); } }], row, at); };
+        open.addEventListener('contextmenu', function (e) { e.preventDefault(); openMenu({ x: e.clientX, y: e.clientY }); });
+        CT.longPress(open, openMenu);
+      }
 
       var del = document.createElement('button');
       del.type = 'button';
@@ -184,6 +204,26 @@
     clearAll.textContent = '지우기';
   }
 
+  // 두 번 누르기(첫 번째 누름이 목록을 다시 그리므로 목록 전체에서 받는다)와 F2 는 이름 바꾸기
+  function renameRow(row) {
+    var CT = window.TaloricConvTools, c = row && find(row.getAttribute('data-id')), open = row && row.querySelector('.conv-open');
+    if (CT && c && open) CT.rename(row, open, c.title, function (t) { renameConvo(c.id, t); });
+  }
+  history.addEventListener('dblclick', function (e) { var row = e.target.closest && e.target.closest('.conv'); if (row && !e.target.closest('.conv-del, .cv-rename')) { e.preventDefault(); renameRow(row); } });
+  history.addEventListener('keydown', function (e) { if (e.key !== 'F2') return; var row = e.target.closest && e.target.closest('.conv'); if (row) { e.preventDefault(); renameRow(row); } });
+
+  // 이름 바꾸기: 동기화는 고친 시각으로 변화를 알아보니 시각도 새로 찍는다
+  function renameConvo(id, title) {
+    var c = find(id), CT = window.TaloricConvTools, t = CT ? CT.cleanTitle(title) : '';
+    if (!c || !t) return;
+    c.title = t; c.updated = Date.now();
+    save(); renderHistory();
+  }
+  function exportConvo(id) {
+    var c = find(id), CT = window.TaloricConvTools;
+    if (c && CT) CT.download(CT.fileName(c.title, Date.now()), CT.toMarkdown(c));
+  }
+
   function removeConvo(id) {
     convos = convos.filter(function (c) { return c.id !== id; });
     if (window.TaloricChatSync) TaloricChatSync.removed(id);
@@ -198,6 +238,8 @@
   function cancelTyping() { timers.forEach(clearTimeout); timers = []; }
 
   // msg 는 저장된 메시지(붙인 사진과 파일 이름 칩을 그릴 때만 쓴다)
+  // 코드가 만든 봇 말(지켜보기·출석 같은 고정 문장)은 화면 언어로 바꿔 그린다(js/i18n.js msg). AI 답은 표와 안 맞아 그대로다.
+  function sysText(t) { var I = window.TaloricI18n; return I && I.msg ? I.msg(t) : t; }
   function addBubble(role, text, msg) {
     var m = document.createElement('div');
     m.className = 'msg ' + role;
@@ -217,7 +259,7 @@
       });
       b.appendChild(row);
       if (text) b.appendChild(document.createTextNode(text));
-    } else if (role === 'bot' && text && window.TaloricMarkdown) TaloricMarkdown.render(b, text);   // 답변의 마크다운(굵게, 목록, 코드, 링크)을 안전하게 그린다
+    } else if (role === 'bot' && text && window.TaloricMarkdown) TaloricMarkdown.render(b, sysText(text));   // 답변의 마크다운(굵게, 목록, 코드, 링크)을 안전하게 그린다
     else b.textContent = text;
     if (role === 'user' && msg && msg.quote && window.TaloricAsk) TaloricAsk.bubble(b, msg.quote);   // 사이트에서 고른 글
     m.appendChild(b);
@@ -227,6 +269,7 @@
       TaloricArtifact.sync(m, msg.docs, true);
     }
     if (role === 'bot' && msg && (msg.calc || msg.calcMem) && window.TaloricCalc) TaloricCalc.attach(m, msg.calc || msg.calcMem);   // 저장된 계산 카드
+    if (role === 'bot' && msg && msg.pdfMem && window.TaloricPdf) TaloricPdf.attach(m, msg.pdfMem);   // PDF 쪽수 인용(이 탭의 메모리에만 있다. 새로 고치면 (p.12) 글자만 남는다)
     if (role === 'bot' && msg && msg.snd && msg.snd.length && window.TaloricSoundUI) {   // 저장된 소리 카드
       b.hidden = !text;
       TaloricSoundUI.sync(m, msg.snd.map(function (d) { return { doc: d, done: true }; }), true, { onChange: function (i, d) { setSnd(msg, i, d); } });
@@ -346,11 +389,35 @@
     }
     return '';
   }
-  function addFeedback(node, msg) { if (window.TaloricFeedback) TaloricFeedback.render(node, msg, { question: questionOf, save: save }); }
+  // 다시 만들기: 지금 열린 대화의 마지막 답이고 바로 앞이 글만 있는 내 말일 때만(파일을 만들거나 일을 맡긴 답, 회의 답은 뺀다)
+  function regenInfo(msg) {
+    for (var i = 0; i < convos.length; i++) {
+      var c = convos[i], k = c.messages.indexOf(msg);
+      if (k < 0) continue;
+      var u = c.messages[k - 1];
+      if (c.id !== activeId || c.meeting || k !== c.messages.length - 1 || !u || u.role !== 'user' || !u.text || (u.files && u.files.length)) return null;
+      if (msg.docs || msg.goalId || msg.act || msg.co || msg.ba || msg.snd || msg.quiz) return null;
+      return { c: c, k: k, text: u.text };
+    }
+    return null;
+  }
+  function canRegen(msg) { return !busyNow && !!regenInfo(msg); }
+  function regenAnswer(msg) {
+    var A = window.TaloricAttach, r = regenInfo(msg);
+    if (!r || busyNow || (A && A.count())) return false;
+    r.c.messages.splice(r.k - 1, 2);   // 이 답과 그 질문을 빼고 같은 질문을 다시 보낸다(쓰던 입력칸 글은 그대로 돌려 둔다)
+    var draft = input.value;
+    input.value = r.text;
+    send();
+    input.value = draft; autosize();
+    if (msg.fb && msg.fb.vote && window.TaloricFeedback && TaloricFeedback.retract) TaloricFeedback.retract(msg.id).catch(function () { /* 옛 평가가 남아도 새 답에는 영향 없다 */ });
+    return true;
+  }
+  function addFeedback(node, msg) { if (window.TaloricFeedback) TaloricFeedback.render(node, msg, { question: questionOf, save: save, canRegen: canRegen, regen: regenAnswer }); }
   // 설정에서 "내가 남긴 평가 지우기"를 하면 이 브라우저 기록의 누른 표시도 지운다
   function clearVotes() { convos.forEach(function (c) { c.messages.forEach(function (m) { if (m.fb) { m.fb.vote = 0; m.fb.reason = null; } }); }); save(); showThread(); }
 
-  function renderBot(b, t) { if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
+  function renderBot(b, t) { t = sysText(t); if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
 
   // 빈 화면 캐릭터 밑 한 줄: 고른 말투(인격)의 문구 중 무작위 하나. 대화가 시작되면 빈 화면째 숨겨진다.
@@ -540,7 +607,7 @@
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
     var go = function () {
       var useSkill = !!(window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(text)) && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 하이쿠가 질문에 맞다고 고르면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
-      if (window.TaloricFolderUI && (att.length || (window.TaloricCsv && TaloricCsv.has(c)) || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
+      if (window.TaloricFolderUI && (att.length || (window.TaloricCsv && TaloricCsv.has(c)) || (window.TaloricPdf && TaloricPdf.has(c)) || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
     };
     // 어느 기능으로 갈지는 하이쿠가 고른다(js/router.js). 글자 규칙은 후보만 모은다: 브라우저 동작("다크 모드로 바꿔 줘", "답 파일로 내려받아 줘"), 큰 부탁 확인("이렇게 이해했어요" 카드), 내 스킬 자동 붙이기, 그 밖의 기능들.
@@ -554,12 +621,23 @@
       if (window.TaloricSkills && TaloricSkills.decide && RT) TaloricSkills.decide(text, RT.skillId(r));
       var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
       if (ba) { runBrowser(c, ba); return; }
+      if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
     });
   }
 
+  // ---- 지켜보기(js/follow.js): 말로 걸고, 보고, 멈추고, 프로젝트로 옮긴다. 하이쿠가 무엇을 지켜볼지 목록 중에서 고른다 ----
+  function runFollow(c, text) {
+    busyNow = true; autosize();
+    TaloricFollow.run(c, text).then(function (reply) {
+      busyNow = false; autosize();
+      var m = persist(c, 'bot', reply);
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    });
+  }
   // ---- 브라우저 동작 명령(js/browser-actions.js) ----
   function browserPlan(c, msg, text) {
     var B = window.TaloricBrowserActions;
@@ -825,6 +903,11 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
+  // 대화에서 사용자가 마지막으로 한 말(프로젝트가 일반 대화의 진행을 알 때 쓴다). 파일을 붙인 말은 뺀다.
+  function lastAsk(c) {
+    for (var i = c.messages.length - 1; i >= 0; i--) { var m = c.messages[i]; if (m.role === 'user' && m.text && !(m.files && m.files.length)) return String(m.text).replace(/\s+/g, ' ').slice(0, 80); }
+    return '';
+  }
   function persist(c, role, text, sources, docs, evidence, act, goalId, meta, skills) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
@@ -866,6 +949,7 @@
     setBusy: function (b) { busyNow = !!b; autosize(); },
     persistBot: function (c, text, sources, docs, evidence, act, meta, skills) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta, skills); }, removeDoc: removeDoc, setSnd: setSnd,
     setPersona: function (msg, id) { if (msg && id && id !== 'lunes') { msg.pe = id; save(); } },   // 어느 말투로 한 답인지 표시(다른 말투로 바꾼 뒤 그 말투가 이어지지 않게 agent.history 가 쓴다)
+    setPdf: function (msg, info) { if (msg && info) Object.defineProperty(msg, 'pdfMem', { value: info, writable: true, enumerable: false }); },   // 쪽수 인용 정보(PDF 파일 조각이 들어 있어 저장하지 않고 이 탭의 메모리에만 둔다)
     setCoach: function (msg, on) { if (msg && on) { msg.co = 1; save(); } },   // 코치 카드가 붙은 답에 표시(기억·회의·공유·동기화에서 뺀다)
     resend: function (t) { if (busyNow || !t) return false; input.value = String(t).slice(0, MAX_TEXT); send(); return true; },   // 연동·켜기를 마친 뒤 같은 질문을 다시 보낸다
     setQuiz: function (msg, z) { var k = window.TaloricQuiz && TaloricQuiz.clean(z); if (msg && k) { msg.quiz = k; save(); } },   // 복습 퀴즈 정답표를 저장된 답에 붙인다
@@ -873,7 +957,26 @@
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
     // 프로젝트 화면이 쓰는 창구: 대화 목록(내용 없이), 열린 대화, 대화 열기, 프로젝트 페이지에서 새 대화 자리 만들기
-    convs: function () { return convos.map(function (c) { return { id: c.id, title: c.title, updated: c.updated, projectId: c.projectId || '', n: c.messages.length }; }); },
+    convs: function () { return convos.map(function (c) { return { id: c.id, title: c.title, updated: c.updated, projectId: c.projectId || '', n: c.messages.length, meeting: !!c.meeting, last: lastAsk(c) }; }); },
+    // 맡겨 둔 일(js/jobs.js)과 프로젝트 화면이 쓰는 창구: 대화 하나에 결과 글 붙이기, 일반 대화를 프로젝트로 옮기기(또는 꺼내기), 프로젝트 밖에 새 일반 대화 만들기
+    persistTo: function (convId, text) { var c = find(convId); return c ? persist(c, 'bot', text) : null; },
+    moveConv: function (id, pid) {
+      var c = find(id), P = window.TaloricProjects;
+      if (!c || c.meeting) return false;   // 회의 대화는 프로젝트 자료를 쓰지 않아서 옮기지 않는다
+      if (pid) { if (!P || !P.on() || !P.find(pid)) return false; c.projectId = pid; } else delete c.projectId;
+      c.updated = Date.now(); save(); renderHistory();
+      if (window.TaloricProjectsUI) TaloricProjectsUI.sync();
+      return true;
+    },
+    addGeneral: function (o) {
+      var u = String((o && o.user) || '').trim().slice(0, MAX_TEXT), b = String((o && o.bot) || '').trim().slice(0, MAX_TEXT);
+      if (!u && !b) return '';
+      var now = Date.now(), c = { id: uid(), title: (u || b).replace(/\s+/g, ' ').slice(0, 30), updated: now, messages: [] };
+      if (u) c.messages.push({ role: 'user', text: u, ts: now });
+      if (b) c.messages.push({ role: 'bot', text: b, ts: now + 1 });
+      convos.unshift(c); save(); renderHistory();
+      return c.id;
+    },
     activeId: function () { return activeId; }, activeConv: function () { return activeId ? find(activeId) : null; },
     openConv: function (id) { if (find(id)) { openConvo(id); } },
     // 공유 링크로 읽은 대화를 이 브라우저에 새 대화로 복사해 이어 쓴다(js/share.js). 남의 글이라 기억으로 뽑지 않는다.
@@ -905,6 +1008,22 @@
   }
 
   // 감시 알림이 먼저 말을 걸 때 쓰는 문 (설정에서 켠 사람에게만 js/watch.js 가 부른다). 하던 대화가 있으면 화면은 바꾸지 않고 기록에만 넣는다.
+  // 지켜보기 알림(js/follow.js)을 대화에 넣는 문: 건 대화가 있으면 거기, 없으면 프로젝트의 최근 대화, 그것도 없으면 새 대화. 하던 화면은 그대로 두고 기록에만 넣는다.
+  window.TaloricApp.deliverBot = function (o) {
+    var c = o.convId && find(o.convId);
+    if (!c && o.projectId && /^[0-9a-f-]{36}$/i.test(o.projectId)) c = convos.filter(function (x) { return x.projectId === o.projectId; }).sort(function (a, b) { return b.updated - a.updated; })[0];
+    if (!c) {
+      c = { id: uid(), title: String(o.title || '지켜보기 알림').slice(0, 30), updated: Date.now(), messages: [] };
+      if (o.projectId && window.TaloricProjects && TaloricProjects.find(o.projectId)) c.projectId = o.projectId;
+      convos.unshift(c);
+    }
+    if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
+    var m = { role: 'bot', text: String(o.text || '').slice(0, MAX_TEXT), ts: Date.now(), ba: 1 };   // ba: 기억 후보와 "직전 답"에서 뺀다(알림 글이 사실로 굳지 않게)
+    c.messages.push(m); c.updated = Date.now(); save();
+    if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+    renderHistory();
+    return c.id;
+  };
   window.TaloricChat = {
     botSay: function (title, text) {
       var c = { id: uid(), title: String(title || '감시 알림').slice(0, 30), updated: Date.now(), messages: [{ role: 'bot', text: String(text || '').slice(0, MAX_TEXT), ts: Date.now() }] };
@@ -918,6 +1037,7 @@
   };
 
   load();
+  if (window.TaloricConvTools) TaloricConvTools.bindSearch(renderHistory);   // 목록 위 검색칸(js/convtools.js)
   showThread();
   renderHistory();
   autosize();

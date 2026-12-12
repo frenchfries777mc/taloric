@@ -31,6 +31,14 @@ source code is secret, but sauce code is tomato ketchup
 4. tools 저장소의 ff-ai Worker에 `agent.step` 작업이 들어가고 배포되어야 AI가 도구를 부른다(요청서: 프로젝트 파일 `taloric-agent/request-to-tools.md`). 그 전에는 폴더를 연결하고 말을 걸면 "서버가 아직 준비가 안 됐다"고 알려 준다.
 5. (선택) R2 버킷에 30일 지나면 지우는 수명 규칙을 걸어 두면 이중으로 안전하다. Worker도 올릴 때마다 만료분을 지운다.
 
+### 스크립트 묶음 (화면 로딩 속도)
+
+`index.html` 은 `js/bundle-a.js`, `js/bundle-b.js` 두 묶음(공백만 줄인 파일 이어 붙이기)을 부른다. 108개 파일을 따로 부르면 폰에서 요청이 너무 많아 느렸다. `js/auth.js`, `js/config.js` 는 시험이 바꿔 끼우므로 따로 둔다.
+
+- 새 js 파일: `tools/bundle/manifest.json` 알맞은 묶음 끝에 넣고(순서가 곧 실행 순서) `node tools/bundle/build.js` 를 돌려 묶음을 같이 커밋한다. `index.html` 에 `<script>` 를 따로 달지 않는다.
+- js 를 고쳤을 때도 같은 명령을 돌린다. 안 돌리면 `test/bundle.test.js` 가 PR 에서 막고, main 에 합쳐진 뒤에는 `bundle-sync` 가 다시 만들어 올린다.
+- 이름은 줄이지 않는다(다른 파일이 쓰는 전역 이름이 그대로). esbuild 버전은 manifest 에 고정.
+
 ### Worker 자동 배포 (Cloudflare Git 연동, 한 번만 연결)
 
 `worker/knowledge`는 main에 머지되면 Cloudflare가 자동으로 올린다(Workers Builds). 연결: Cloudflare > Workers & Pages > `taloric-knowledge` > Settings > Builds > Connect > GitHub의 `frenchfries777mc/taloric`, 브랜치 `main`, **Root directory `worker/knowledge`**, 배포 명령은 기본값(`npx wrangler deploy`). Worker 이름이 `wrangler.toml`의 `name`과 같아야 한다. 변수와 비밀 값은 `keep_vars = true`라서 대시보드 것이 그대로 남는다. 변수를 바꿀 때는 계속 대시보드(Settings > Variables)에서 한다.
@@ -283,7 +291,9 @@ Taloric 이 "이 기능 어떻게 써?"에 답하는 근거는 `docs/help/*.md` 
 - **고르는 법**: 설정 > 화면 > 언어. 고른 적이 없으면 브라우저 언어를 따른다(지원하지 않는 언어는 영어). 자동화 브라우저(`navigator.webdriver`)는 고른 값이 없으면 한국어라서 기존 화면 시험은 그대로다.
 - **번역표**: `tools/i18n/strings.txt` 한 줄이 `한국어‖English‖Español‖日本語‖Français` 다. 고친 뒤 `node tools/i18n/build.js` 로 `js/i18n/*.js` 를 다시 만든다(손으로 고치지 않는다). 키에 `{0}` 이 있으면 그 자리에 들어간 글(이름, 숫자)을 번역문 `{0}` 자리에 넣는다. `키|btn` 은 같은 한국어가 제목과 단추에서 뜻이 다를 때 단추 안에서만 쓴다.
 - **새 화면 글**: 한국어로 쓰고 표에 줄을 더하면 된다. 표에 없는 글은 한국어로 남는다. 말풍선(`.bubble`), 입력칸, 코드는 번역하지 않는다. 단추 글이 길어질 수 있으니 너비를 고정하지 않는다.
-- **아직 한국어뿐인 곳**: 도움말·약관·개인정보 문서, 지식 자료, 프로젝트·스킬·AI 회의·내 기억·폴더·공유 화면 안쪽, 큰 작업 확인 카드, 앱이 직접 쓰는 답(계산, 코치, 안내 문구). AI 답은 질문의 언어로 나온다.
+- **아직 한국어뿐인 곳**: 도움말·약관·개인정보 문서, 지식 자료, 서버가 보낸 글, 게임 캐릭터 별칭(입력을 알아듣는 글). FF777 연결 카드, 게임 전용 계산(코치·순위), 소리 만들기 오류 글, 비콘폴 검수 카드는 번역했다(캐릭터·모드 영어 이름은 공식 표기가 없어 옮긴 것이라 고칠 수 있다). `tools/i18n/pending.json` 에 남은 글은 화면에 나오지 않는 것이라 번역하지 않는다: ① AI 에게 보내는 지시문·문법 요약·예제(사용자가 아니라 AI 가 읽는 글), ② 활동 기록·요약 글(AI 가 읽는 자료이거나 서버에 쌓는 이름표), ③ 사용자 말을 알아듣는 정규식·별칭(번역하면 한국어 입력을 못 알아듣는다), ④ 파일 맨 위 설명 속 예시 글. 숫자·이름만 바뀌는 글은 `{#0}`·`{0}` 틀로 문장째 번역하고, 마침표로 이어 붙인 여러 문장은 `msg()` 가 문장마다 번역한다.
+- **숫자 자리와 봇 말**: 키의 `{#0}` 은 숫자만 끼워 넣는 자리(`{0}` 은 아무 글)라서 「N개」 같은 틀이 단어를 자르지 않는다. 고정 글이 긴 틀을 먼저 본다. 코드가 만든 봇 말(지켜보기·출석 같은 고정 문장)은 `TaloricI18n.msg` 가 말풍선에 그릴 때 글 전체(여러 줄이면 모든 줄)가 표와 맞을 때만 바꾸고, AI 답이나 내 말은 건드리지 않는다.
+- **빠진 글 찾기**: `node tools/i18n/scan.js [파일.js]` 는 코드 안 한국어 글 중 표에 없는 것을 보여 준다. `test/i18n.test.js` 가 파일별 개수가 `tools/i18n/pending.json` 보다 늘지 않았는지, 새 js 파일은 0개인지 확인한다. 화면 글이 아닌 문자열(AI 프롬프트 등)은 문자열 바로 앞에 `/*i18n-skip*/`. 번역을 더해 개수가 줄면 `node tools/i18n/scan.js --write`.
 - 시험: `node test/i18n.test.js`(번역표 빠짐·틀 번호·한국어 섞임), `node test/i18n-browser.test.js`(브라우저 언어 따르기, 바꾸고 되돌리기, 단추 넘침).
 
 ## 내 크롬 탭 대신 조작하기 (Taloric 손)

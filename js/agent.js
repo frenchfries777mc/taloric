@@ -378,6 +378,19 @@
       if (ctx.cancelled) throw agentError('stop');
       if (cvr && cvr.card) { ui.stream(cvr.lead); ui.calc(cvr.card); ui.endBubble(); return { text: cvr.lead, steps: 1 }; }
     }
+    // PDF 읽기: 붙인 PDF(방금 붙였거나, 앞서 붙인 것을 하이쿠가 mypdf 로 골랐을 때)는 이 브라우저에서 뽑은 글 조각만 AI 에게 보내고, 답의 쪽수 인용(p.12)은 AI 가 고른 조각 번호를 코드가 확인해서 붙인다(js/pdfread.js).
+    var PD = window.TaloricPdf, pdTabs = PD && ui.pdf && last && last.role !== 'bot' && !last.quote && !local && !opts.room ? PD.find(opts.messages) : null;
+    if (pdTabs && (pdTabs.fresh || (RT && route === 'mypdf' && !opts.skill && !pj))) {
+      if (ui.wait) ui.wait();
+      var pdExtra = (last.att || []).filter(function (it) { return it && it.kind !== 'pdf'; }), pdA = window.TaloricAttach;
+      var pdRes = await PD.answer({ docs: pdTabs.docs, question: String(last.text || ''), searchQ: followQ(String(last.text || ''), opts.messages), messages: opts.messages,
+        ask: function (p) {
+          var G = window.TaloricGuard, content = pdExtra.length && pdA && pdA.blocks ? pdA.blocks(p, pdExtra) : p;
+          return realTransport([{ role: 'user', content: G && typeof content === 'string' ? G.wrap(content) : content }], function () {}, opts.signal).then(function (r) { ctx.cost += (r && r.cost) || 0; return G ? G.clean(r.text, r.stop) : String((r && r.text) || ''); });
+        } });
+      if (ctx.cancelled) throw agentError('stop');
+      if (pdRes && pdRes.text) { ui.stream(pdRes.text); ui.pdf({ cites: pdRes.cites, docs: pdRes.docs }); ui.endBubble(); return { text: pdRes.text, steps: 1 }; }
+    }
     // 그때 기준으로 답하기: 하이쿠가 asof 로 골랐으면 어느 시점인지도 하이쿠가 읽는다. 읽을 수 없으면 null 이라 평소 답과 같다(js/asof.js).
     var AO = window.TaloricAsOf, asof = null;
     if (AO && route === 'asof' && !local && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) {

@@ -105,6 +105,7 @@
       c[0].onclick = function () { L.open({ reason: '평가는 로그인하면 남길 수 있어요.' }); };
     });
     box.appendChild(up); box.appendChild(dn);
+    if (root.TaloricConvTools) root.TaloricConvTools.regenAttach(box, msg, ctx);   // 다시 만들기(js/convtools.js): 로그인과 상관없다
     node.appendChild(box);
     lockedBoxes.push({ box: box, node: node, msg: msg, ctx: ctx });
     return box;
@@ -159,6 +160,7 @@
     box.appendChild(up); box.appendChild(dn); box.appendChild(note); box.appendChild(why);
     paint();
     if (root.TaloricStars) root.TaloricStars.attach(box, msg, ctx);   // 내 별자리 단추(js/stars.js): 👍/👎 옆, 아이콘만
+    if (root.TaloricConvTools) root.TaloricConvTools.regenAttach(box, msg, ctx);   // 다시 만들기(js/convtools.js): 아이콘만, 마지막 답에만
     node.appendChild(box);
     return box;
   }

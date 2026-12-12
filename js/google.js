@@ -244,7 +244,7 @@
     var card = O.el('div', 'calc-card gh-card'), body = O.el('div', 'cc-sec');
     function out(text, bad2) { var p = O.el('p', 'gh-out' + (bad2 ? ' bad' : ''), text); body.appendChild(p); return p; }
     if (spec.type === 'glist') {
-      O.head(card, spec.title, spec.rows.length + '개');
+      O.head(card, spec.title, spec.rows.length + '행');
       var ul = O.el('ul', 'hf-list');
       spec.rows.forEach(function (x) {
         var li = O.el('li');
@@ -273,7 +273,7 @@
     O.head(card, isCal ? 'Calendar' : isFile ? 'Drive' : isDoc ? 'Docs' : 'Sheets', isCal ? spec.title : isFile ? spec.title + ' · 만들기' : spec.title + ' · 덧붙이기');
     if (isCal) body.appendChild(O.dl([['제목', spec.title], ['시간', spec.when]].concat(spec.where ? [['장소', spec.where]] : [])));
     else if (isDoc || isFile) body.appendChild(O.el('pre', 'gh-prompt', spec.preview + (spec.more ? '\n…' : '')));
-    else { body.appendChild(O.dl([['시트', spec.tab], ['행', spec.rows.length + '개']])); var w2 = Math.max.apply(null, spec.rows.map(function (r) { return r.length; }).concat([1])); body.appendChild(O.table(spec.rows[0].map(function (_, i) { return String(i + 1); }).concat(new Array(Math.max(0, w2 - spec.rows[0].length)).fill('')), spec.rows.map(function (r) { var x = r.map(String); while (x.length < w2) x.push(''); return x; }), 0)); }
+    else { body.appendChild(O.dl([['시트', spec.tab], ['행', spec.rows.length + '행']])); var w2 = Math.max.apply(null, spec.rows.map(function (r) { return r.length; }).concat([1])); body.appendChild(O.table(spec.rows[0].map(function (_, i) { return String(i + 1); }).concat(new Array(Math.max(0, w2 - spec.rows[0].length)).fill('')), spec.rows.map(function (r) { var x = r.map(String); while (x.length < w2) x.push(''); return x; }), 0)); }
     var btns = O.el('div', 'gh-btns'), go = O.mkBtn(isCal ? '일정 추가' : isFile ? '파일 만들기' : '덧붙이기', 'pri'), no = O.mkBtn('취소'); btns.appendChild(go); btns.appendChild(no); body.appendChild(btns);
     no.addEventListener('click', function () { btns.remove(); out('취소했어요.'); });
     go.addEventListener('click', function () {

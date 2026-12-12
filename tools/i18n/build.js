@@ -16,7 +16,7 @@ function parse(text) {
     if (f.some((x) => !x.trim())) throw new Error('strings.txt ' + (i + 1) + '줄: 빈 칸이 있어요');
     if (seen.has(f[0])) throw new Error('strings.txt ' + (i + 1) + '줄: 같은 한국어가 두 번 나와요: ' + f[0]);
     seen.add(f[0]);
-    const holes = (s) => (s.match(/\{\d+\}/g) || []).sort().join(',');
+    const holes = (s) => (s.match(/\{#?\d+\}/g) || []).sort().join(',');
     const want = holes(f[0].replace(/\|btn$/, ''));
     f.slice(1).forEach((x, k) => { if (holes(x) !== want) throw new Error('strings.txt ' + (i + 1) + '줄 ' + LANGS[k] + ': {n} 이 한국어와 달라요'); });
     rows.push(f);

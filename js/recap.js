@@ -156,7 +156,7 @@
 
   // ---------- 카드 ----------
   function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function fileName(m) { return 'taloric-기록-' + m.today.replace(/-/g, '') + '.png'; }
+  function fileName(m) { return /*i18n-skip*/'taloric-기록-' + m.today.replace(/-/g, '') + '.png'; }
   function save(canvas, m) {
     if (!canvas || !canvas.toBlob) return;
     canvas.toBlob(function (b) {

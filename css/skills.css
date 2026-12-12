@@ -1,14 +1,14 @@
 /* 스킬 (js/skills-ui.js): 왼쪽 메뉴 화면, 만들기 창, 입력창 / 목록과 칩, 답 밑 표시. 기본 화면과 같은 검정 바탕, 초록 테두리, 라임 강조 */
 .sk-sub { margin: 6px 0 0; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
 .sk-sub.bad { color: var(--err); }
-.sk-mig { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 0; padding: 8px 10px; border: 1px dashed var(--green); border-radius: 10px; font-size: .8125rem; }
+.sk-mig { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 0; padding: 8px 10px; border: 1px dashed var(--green); border-radius: var(--r-1); font-size: .8125rem; }
 .sk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
-.sk-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); }
+.sk-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-2); background: var(--chip-bg); }
 .sk-card.off { opacity: .6; }
 .sk-head { display: flex; align-items: flex-start; gap: 10px; }
 .sk-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .sk-t b { font-weight: 600; overflow-wrap: anywhere; }
-.sk-tag { font-size: .75rem; padding: 0 7px; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); }
+.sk-tag { font-size: .75rem; padding: 0 7px; border: 1px solid var(--green); border-radius: var(--r-1); color: var(--muted); }
 .sk-tag.mine { color: var(--lime); border-color: var(--lime); }
 .sk-when { flex-basis: 100%; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
 .sk-by { flex-basis: 100%; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -17,37 +17,37 @@
 .sk-ca .sk-sub { margin: 0 auto 0 0; }
 .sk-acts { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .sk-acts .sk-sub { margin: 0; }
-.sk-av { flex: none; width: 24px; height: 24px; border-radius: 7px; display: inline-grid; place-items: center; overflow: hidden; font-size: .75rem; font-weight: 700; color: #000; background: var(--fill); }
-.sk-av.big { width: 40px; height: 40px; border-radius: 10px; font-size: 1.125rem; }
+.sk-av { flex: none; width: 24px; height: 24px; border-radius: var(--r-1); display: inline-grid; place-items: center; overflow: hidden; font-size: .75rem; font-weight: 700; color: #000; background: var(--fill); }
+.sk-av.big { width: 40px; height: 40px; border-radius: var(--r-1); font-size: 1.125rem; }
 .sk-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sk-dlg { width: min(560px, 100%); }
 .sk-prow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.sk-pick { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; padding: 6px; border: 1px solid var(--green); border-radius: 10px; }
+.sk-pick { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; padding: 6px; border: 1px solid var(--green); border-radius: var(--r-1); }
 .sk-pick[hidden] { display: none; }
-.sk-file { max-width: 100%; padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--text); font: inherit; font-size: .75rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-file { max-width: 100%; padding: 3px 10px; background: none; border: 1px solid var(--green); border-radius: var(--r-1); color: var(--text); font: inherit; font-size: .75rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk-file:hover { background: var(--hover, rgba(34, 177, 76, .14)); }
 .sk-file:focus-visible, .sk-x:focus-visible, .sk-off:focus-visible, .sk-si:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 /* 입력창 / 목록 */
-.sk-slash { position: absolute; z-index: 7; left: 50%; bottom: calc(100% - 12px); width: min(560px, calc(100% - 24px)); transform: translateX(-50%); padding: 6px; background: var(--surface); color: var(--text); border: 2px solid var(--green); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.sk-slash { position: absolute; z-index: 7; left: 50%; bottom: calc(100% - 12px); width: min(560px, calc(100% - 24px)); transform: translateX(-50%); padding: 6px; background: var(--surface); color: var(--text); border: 2px solid var(--green); border-radius: var(--r-2); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .sk-sh, .sk-sf { padding: 4px 10px; font-size: .75rem; color: var(--muted); }
 .sk-sf { margin-top: 4px; border-top: 1px solid rgba(34, 177, 76, .25); }
-.sk-si { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid transparent; border-radius: 10px; font-size: .875rem; cursor: pointer; }
+.sk-si { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid transparent; border-radius: var(--r-1); font-size: .875rem; cursor: pointer; }
 .sk-si.sel, .sk-si:hover { border-color: var(--green); background: rgba(34, 177, 76, .14); }
 .sk-sn { flex: none; color: var(--lime); font-weight: 600; }
 .sk-sw { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .75rem; }
 @media (max-width: 760px) { .sk-sw { display: none; } }
 /* 고른 스킬 칩과 답 밑 표시 */
-.sk-chip, .sk-ub { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 6px 3px 8px; border: 1px solid var(--lime); border-radius: 14px; color: var(--lime); font-size: .8125rem; background: rgba(34, 177, 76, .1); }
+.sk-chip, .sk-ub { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 6px 3px 8px; border: 1px solid var(--lime); border-radius: var(--r-2); color: var(--lime); font-size: .8125rem; background: rgba(34, 177, 76, .1); }
 .sk-chip + .sk-chip { margin-left: 6px; }
 .sk-cn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sk-ck { font-size: .75rem; color: var(--muted); white-space: nowrap; }
-.sk-x { padding: 0 6px; background: none; border: 0; border-radius: 8px; color: inherit; font: inherit; font-size: .8125rem; cursor: pointer; }
+.sk-x { padding: 0 6px; background: none; border: 0; border-radius: var(--r-1); color: inherit; font: inherit; font-size: .8125rem; cursor: pointer; }
 .sk-x.txt { font-size: .75rem; color: var(--muted); text-decoration: underline; }
 .sk-x:hover { background: rgba(34, 177, 76, .2); }
 .sk-used { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .sk-ub { padding: 2px 8px 2px 4px; font-size: .75rem; }
-.sk-ub .sk-av { width: 18px; height: 18px; border-radius: 5px; font-size: .75rem; }
-.sk-off { padding: 2px 10px; background: none; border: 1px solid var(--green); border-radius: 8px; color: var(--muted); font: inherit; font-size: .75rem; cursor: pointer; }
+.sk-ub .sk-av { width: 18px; height: 18px; border-radius: var(--r-1); font-size: .75rem; }
+.sk-off { padding: 2px 10px; background: none; border: 1px solid var(--green); border-radius: var(--r-1); color: var(--muted); font: inherit; font-size: .75rem; cursor: pointer; }
 .sk-off:hover:not(:disabled) { background: rgba(34, 177, 76, .14); }
 
 /* 스킬 화면이 열리면 대화 영역과 입력창 대신 이것이 보인다 */

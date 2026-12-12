@@ -194,7 +194,7 @@
 
   function handle(c) {
     var again = function (q) { return function () { if (App.resend) App.resend(q); }; };   // 연결을 끝낸 뒤 같은 질문을 다시 보내는 함수. 질문은 지금 붙잡아 둔다(이 턴이 끝나면 ...Info 가 비워진다)
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, waInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, personaId = "", personaJoke = null;
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, waInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, pdInfo = null, personaId = "", personaJoke = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
     // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
@@ -202,10 +202,24 @@
     if (c.meeting && window.TaloricPanel && TaloricPanel.enabled() && !(window.TaloricCoach && TaloricCoach.wants(lq)) && !(window.TaloricGitHub && TaloricGitHub.wants(lq)) && !(window.TaloricFF777 && TaloricFF777.wants(lq)) && !(window.TaloricDelegate && TaloricDelegate.wants(lq))) {   // 내 기록 코치, GitHub, FF777, 프롬프트 대행 질문은 회의가 아니라 원래대로 답한다
       var done, finish = new Promise(function (r) { done = r; }), host = document.createElement('div');
       host.className = 'msg bot panel-host'; App.thread.appendChild(host);
+      var jobBox = null, detached = false, resultText = '';
       var box = TaloricPanel.attach(host, { q: lq, live: true, signal: ac.signal, history: c.messages.slice(0, -1).filter(function (m) { return m && (m.role === 'user' || m.role === 'bot') && m.text; }),
-        onResult: function (t) { App.persistBot(c, t, null, null, null, false, null, null); },
-        onEnd: function () { running = null; App.setBusy(false); App.renderHistory(); done(); } });
-      if (box) { App.scrollDown(); return finish; }
+        onResult: function (t) {
+          var m = App.persistBot(c, t, null, null, null, false, null, null); resultText = t;
+          if (detached && !host.isConnected && App.isActive(c) && App.addBubble) { App.addBubble('bot', m.text, m); App.scrollDown(); }   // 화면이 다시 그려진 뒤에 끝났으면 결과를 새 말풍선으로
+        },
+        onEnd: function () {
+          if (!detached) running = null; if (!detached) App.setBusy(false);   // 맡겨 둔 뒤에는 지금 도는 다른 대화의 상태를 건드리지 않는다
+          App.renderHistory(); done();
+          if (jobBox) jobBox.finish(!!resultText, resultText || '회의를 끝내지 못했어요.', { persisted: true, silent: ac.signal.aborted, visible: !!(host.isConnected && !document.hidden) });
+        } });
+      if (box) {
+        App.scrollDown();
+        // 맡겨 두는 일(js/jobs.js): 회의가 도는 동안에도 채팅을 쓸 수 있다. 회의는 이 대화의 일로 따로 돌고, 결과는 끝나면 이 대화에 저장된다(onResult). 3개째 넘게 맡길 수 없으면 예전처럼 끝날 때까지 기다린다.
+        jobBox = window.TaloricJobs ? TaloricJobs.start({ kind: 'meeting', title: lq, convId: c.id, prompt: lq, stop: function () { ac.abort(); } }) : null;
+        if (jobBox) { detached = true; running = null; App.setBusy(false); done(); }
+        return finish;
+      }
       host.remove();
     }
     // 기본 스킬로 답하면 말풍선 옆 캐릭터가 그 스킬 의상을 입는다(js/sprite.js COSTUME)
@@ -295,7 +309,7 @@
             }
             if (waInfo) {   // 내 크롬 탭 조작: 카드(진행 기록)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 카드가 붙으면 바로 시작한다(승인은 확장 화면에서)
               if (saved && App.setCoach) App.setCoach(saved, true);
-              if (waInfo.card && window.TaloricBrowse) TaloricBrowse.attach(node, waInfo.card);
+              if (waInfo.card && window.TaloricBrowse) TaloricBrowse.attach(node, Object.assign({}, waInfo.card, { convId: c.id }));
             }
             if (dgInfo) {   // 프롬프트 대행: 카드(보낼 프롬프트)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
               if (saved && App.setCoach) App.setCoach(saved, true);
@@ -305,6 +319,10 @@
             if (personaId && saved && App.setPersona) App.setPersona(saved, personaId);
             if (personaId && saved && window.TaloricPersona) TaloricPersona.attachChoices(node);   // 게임 NPC(Jueves): 답 밑에 "-> 수락한다" "-> 거절한다" 글자 두 줄(누를 수 없다)
             if (bsInfo && bsInfo.card && window.TaloricBeacon) TaloricBeacon.attach(node, bsInfo.card);   // BeaconScript 검수: 틀린 줄을 빨갛게 보여 주는 카드(고친 코드는 답 글에 들어 있어 카드는 저장하지 않는다)
+            if (pdInfo) {   // PDF 읽기: 쪽수 인용을 눌러 볼 수 있게 하고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다(내 파일 내용이라 이 기기에만 둔다)
+              if (saved && App.setCoach) App.setCoach(saved, true);
+              if (window.TaloricPdf) { TaloricPdf.attach(node, pdInfo); if (saved && App.setPdf) App.setPdf(saved, pdInfo); }
+            }
             if (crInfo && crInfo.card && window.TaloricCodeReview) TaloricCodeReview.attach(node, crInfo.card);   // 코드 리뷰: 코드 옆에 줄별 지적과 근거(카드는 저장하지 않고, 지적과 근거는 답 글에 들어 있다)
             if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장
             if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);   // (main 에서 앞 줄 주석에 들어가 버려 안 돌던 두 줄을 되살림)
@@ -316,7 +334,7 @@
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; waInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; crInfo = null; personaId = ''; personaJoke = null;
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; waInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; crInfo = null; pdInfo = null; personaId = ''; personaJoke = null;
       },
       calc: function (card) { calcCard = card; },
       coach: function (info) { coachInfo = info; },
@@ -326,6 +344,7 @@
       delegate: function (info) { dgInfo = info; },
       beacon: function (info) { bsInfo = info; },
       codereview: function (info) { crInfo = info; },
+      pdf: function (info) { pdInfo = info; },
       quiz: function (z) { quizInfo = z; },
       persona: function (id, joke) { personaId = id; personaJoke = joke || null; },
       sources: function (s) { found = s; },
