@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 승인한 대량 수집 계획(제목 목록)을 Oracle 서고에 넣는다. 제목을 120개씩 끊어 본문을 받고(짧은 글·성인 글 제외),
 // 기존 넣기 흐름(codedocs/ingest.js)에 그대로 태운다: 비밀 모양 검사, 임베딩, 넣기, 크기 85% 멈춤. 이어 돌려도 안전하다(이미 있는 글은 건너뜀).
-//   node knowledge/wikibulk/ingest.js --plan plan.json --approve <지문> [--shard 0/8] [--limit-gb 20] [--max-docs N] [--dry-run]
+//   node knowledge/wikibulk/ingest.js --plan plan.json --approve <지문> [--shard 0/8] [--limit-gb 20] [--max-docs N] [--embed local|cloudflare] [--dry-run]
 'use strict';
 const fs = require('fs');
 const X = require('../wikiextra/lib');
@@ -66,7 +66,10 @@ module.exports = { ingestTitles, summaryMd };
 if (require.main === module) {
   (async () => {
     const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, env = process.env;
-    ['ORACLE_URL', 'ORACLE_WRITE_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'].forEach((k) => { if (!env[k]) throw new Error(k + ' 가 필요해요'); });
+    // --embed local: 공개 embeddinggemma-2 를 이 컴퓨터에서 직접 돌린다(Cloudflare 한도를 쓰지 않는다). cloudflare: 예전처럼 Workers AI
+    const embedWay = arg('--embed', 'cloudflare');
+    if (!['local', 'cloudflare'].includes(embedWay)) throw new Error('--embed 는 local 이나 cloudflare 예요');
+    ['ORACLE_URL', 'ORACLE_WRITE_TOKEN'].concat(embedWay === 'cloudflare' ? ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'] : []).forEach((k) => { if (!env[k]) throw new Error(k + ' 가 필요해요'); });
     const plan = JSON.parse(fs.readFileSync(arg('--plan', 'plan.json'), 'utf8'));
     if (arg('--approve', '') !== plan.hash) throw new Error('승인한 지문이 계획의 지문과 달라요');
     if (B.titlesHash(plan.titles) !== plan.hash) throw new Error('계획 파일이 지문과 맞지 않아요(파일이 바뀐 것 같아요)');
@@ -77,11 +80,12 @@ if (require.main === module) {
     const limitGb = Number(arg('--limit-gb', 20));
     const existing = await sb.listIds('wikipedia');
     const skipFile = arg('--skip', ''), skip = new Set(skipFile && fs.existsSync(skipFile) ? JSON.parse(fs.readFileSync(skipFile, 'utf8')) : []);
-    console.log('맡은 제목 ' + mine.length + '개, 서고에 있는 위키백과 글 ' + existing.size + '개, 한도 ' + limitGb + 'GB');
+    console.log('맡은 제목 ' + mine.length + '개, 서고에 있는 위키백과 글 ' + existing.size + '개, 한도 ' + limitGb + 'GB, 임베딩 ' + (embedWay === 'local' ? '이 컴퓨터에서 직접' : 'Cloudflare'));
     if (a.includes('--dry-run')) { const b = await sb.dbBytes(); console.log('시험 실행: DB ' + Math.round(b / MB) + 'MB, 넣지 않아요'); return; }
     const sum = await ingestTitles(mine, {
       existing, skip, api: W.apiClient({ gap: 250 }), log: console.log, remove: null,
-      embed256: (t) => embedGemma(t, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
+      embed256: embedWay === 'local' ? require('../lib/embed-local').createLocalGemma({ dtype: 'fp32', cacheDir: env.LOCAL_EMBED_CACHE || undefined })
+        : (t) => embedGemma(t, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
       upsert: async (d, c) => { for (let t = 0; ; t++) { try { return await sb.upsertDoc(d, c); } catch (e) { if (t >= 3 || !/57014|timeout|HTTP 5\d\d/.test(String(e.message))) throw e; await new Promise((r) => setTimeout(r, 4000 * (t + 1))); } } },
       limitBytes: limitGb * 1024 * MB, dbBytes: () => sb.dbBytes()
     }, { maxDocs: Number(arg('--max-docs', 0)) || 0 });

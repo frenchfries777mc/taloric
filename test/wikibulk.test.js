@@ -78,5 +78,12 @@ const NOW = new Date(Date.UTC(2026, 10, 30));
     const s3 = await G.ingestTitles(['서울', '부산', '대구'], mkDeps().deps, { maxDocs: 1 });
     assert.strictEqual(s3.complete, false);
   });
+  await t('local embed: keeps the first 256 numbers, length 1, rounded like the Cloudflare path', async () => {
+    const { to256 } = require('../knowledge/lib/embed-local');
+    const full = new Float32Array(768); for (let k = 0; k < 768; k++) full[k] = k < 256 ? (k % 2 ? 0.3 : -0.1) : 9;
+    const v = to256(full);
+    assert.strictEqual(v.length, 256); assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-4);
+    assert.ok(v.every((x) => Math.round(x * 1e5) / 1e5 === x)); assert.ok(v[0] < 0 && v[1] > 0);
+  });
   console.log('wikibulk tests passed: ' + n);
 })().catch((e) => { console.error(e); process.exit(1); });
