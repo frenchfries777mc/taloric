@@ -2,6 +2,7 @@ name: wikibulk-ingest
 
 # 사장님이 승인한 대량 수집 계획(wikibulk-plan 브랜치의 plan.json)을 Oracle 서고에 넣는다(Supabase 에는 넣지 않는다).
 # 8개 작업이 제목을 나눠 맡는다. 지문이 계획과 다르면 시작하지 않는다. 이어 돌려도 안전하다(이미 넣은 글은 건너뛴다).
+# 글을 숫자(벡터)로 바꾸는 계산은 기본으로 이 러너에서 공개 embeddinggemma-2 로 직접 한다(Cloudflare 하루 한도를 쓰지 않는다. 벡터는 Cloudflare 와 같다).
 # 디스크 한도(limit_gb)는 oracle-ping 이 알려 주는 실제 디스크 값 안에서 정한다. 85% 에 닿으면 멈춘다.
 on:
   workflow_dispatch:
@@ -23,6 +24,11 @@ on:
       max_docs:
         description: '시험용: 작업마다 넣을 글 수 제한(0이면 전부)'
         default: '0'
+      embed:
+        description: '벡터 계산: local(이 러너에서 직접, 무료) 또는 cloudflare(Workers AI, 하루 한도를 쓴다)'
+        type: choice
+        options: [local, cloudflare]
+        default: local
 
 permissions:
   contents: read
@@ -48,6 +54,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 직접 계산용 패키지 설치
+        if: inputs.embed == 'local' && inputs.dry_run == false
+        working-directory: knowledge/localembed
+        run: npm ci --no-audit --no-fund
+      - name: 모델 파일 보관함
+        if: inputs.embed == 'local' && inputs.dry_run == false
+        uses: actions/cache@v4
+        with:
+          path: knowledge/localembed/.model-cache
+          key: embeddinggemma-2-onnx-fp32-v1
       - name: 시험 (바깥에 접속하지 않는다)
         run: node test/wikibulk.test.js && node test/oracle.test.js && node test/codedocs.test.js
       - name: 넣기
@@ -60,8 +76,10 @@ jobs:
           IN_DRY: ${{ inputs.dry_run }}
           IN_LIMIT: ${{ inputs.limit_gb }}
           IN_MAX: ${{ inputs.max_docs }}
+          IN_EMBED: ${{ inputs.embed }}
+          LOCAL_EMBED_CACHE: ${{ github.workspace }}/knowledge/localembed/.model-cache
           WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
         run: |
-          args=(--plan planbranch/plan/plan.json --approve "$IN_HASH" --shard "${{ matrix.shard }}/8" --limit-gb "$IN_LIMIT" --max-docs "$IN_MAX")
+          args=(--plan planbranch/plan/plan.json --approve "$IN_HASH" --shard "${{ matrix.shard }}/8" --limit-gb "$IN_LIMIT" --max-docs "$IN_MAX" --embed "${IN_EMBED:-local}")
           if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
           node knowledge/wikibulk/ingest.js "${args[@]}"
