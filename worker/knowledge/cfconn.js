@@ -12,8 +12,9 @@ const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/i, ACC_RE = /^[0-9a-f]{32}$/i;
 const KEEP = ['plain_text', 'secret_text', 'json', 'kv_namespace', 'r2_bucket', 'd1', 'durable_object_namespace', 'service', 'queue', 'analytics_engine', 'ai', 'vectorize', 'hyperdrive', 'browser', 'assets', 'send_email', 'version_metadata', 'mtls_certificate', 'wasm_module', 'text_blob', 'data_blob', 'dispatch_namespace', 'secrets_store_secret', 'pipelines', 'images', 'workflow', 'ratelimit', 'inherit'];
 
 export function parseCred(raw) {
-  const m = /^([0-9a-f]{32}):([\w.\-=+/]{16,})$/i.exec(String(raw || ''));
-  return m ? { account: m[1].toLowerCase(), token: m[2] } : { account: '', token: String(raw || '') };
+  const s = String(raw || '').trim().replace(/^bearer\s+/i, '').replace(/\s+/g, '');
+  const m = /^([0-9a-f]{32}):([\w.\-=+/]{16,})$/i.exec(s);
+  return m ? { account: m[1].toLowerCase(), token: m[2] } : { account: '', token: s };
 }
 async function cf(token, method, path, o) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CF_LIMITS.timeoutMs);
@@ -32,11 +33,14 @@ registerProvider('cloudflare', {
   name: 'Cloudflare',
   async check(raw) {
     const cr = parseCred(raw);
+    const active = (v) => okJ(v) && v.j.result && v.j.result.status === 'active';
     let v = await cf(cr.token, 'GET', '/user/tokens/verify');
-    if (!(okJ(v) && v.j.result && v.j.result.status === 'active') && cr.account) v = await cf(cr.token, 'GET', '/accounts/' + cr.account + '/tokens/verify');
-    if (!(okJ(v) && v.j.result && v.j.result.status === 'active')) throw new Error('rejected');
+    if (!active(v) && cr.account) v = await cf(cr.token, 'GET', '/accounts/' + cr.account + '/tokens/verify');
     const a = await cf(cr.token, 'GET', '/accounts?per_page=5');
     const list = okJ(a) && Array.isArray(a.j.result) ? a.j.result.filter((x) => x && ACC_RE.test(String(x.id))) : [];
+    // 계정 소유 토큰(cfat_…)은 /user/tokens/verify 가 늘 실패한다. 계정 ID 를 안 붙였으면 보이는 계정마다 계정 쪽 확인을 해 본다.
+    if (!active(v) && !cr.account) for (const x of list) { v = await cf(cr.token, 'GET', '/accounts/' + x.id + '/tokens/verify'); if (active(v)) { cr.account = x.id.toLowerCase(); break; } }
+    if (!active(v)) throw new Error('rejected');
     if (cr.account) { const hit = list.find((x) => x.id.toLowerCase() === cr.account); return { label: hit && hit.name ? String(hit.name).slice(0, 60) : 'Cloudflare 계정', meta: { account: cr.account } }; }
     if (!list.length) throw new Error('noaccount');
     return { label: list.length === 1 ? String(list[0].name || 'Cloudflare 계정').slice(0, 60) : '계정 ' + list.length + '개', tooWide: list.length > 1, meta: { account: list[0].id.toLowerCase() } };
