@@ -111,6 +111,7 @@
     "js/watch.js",
     "js/schedule.js",
     "js/follow.js",
+    "js/push.js",
     "js/goals-ui.js",
     "js/projects-ui.js",
     "js/skills-ui.js",
