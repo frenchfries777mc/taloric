@@ -31,6 +31,14 @@ source code is secret, but sauce code is tomato ketchup
 4. tools 저장소의 ff-ai Worker에 `agent.step` 작업이 들어가고 배포되어야 AI가 도구를 부른다(요청서: 프로젝트 파일 `taloric-agent/request-to-tools.md`). 그 전에는 폴더를 연결하고 말을 걸면 "서버가 아직 준비가 안 됐다"고 알려 준다.
 5. (선택) R2 버킷에 30일 지나면 지우는 수명 규칙을 걸어 두면 이중으로 안전하다. Worker도 올릴 때마다 만료분을 지운다.
 
+### 스크립트 묶음 (화면 로딩 속도)
+
+`index.html` 은 `js/bundle-a.js`, `js/bundle-b.js` 두 묶음(공백만 줄인 파일 이어 붙이기)을 부른다. 108개 파일을 따로 부르면 폰에서 요청이 너무 많아 느렸다. `js/auth.js`, `js/config.js` 는 시험이 바꿔 끼우므로 따로 둔다.
+
+- 새 js 파일: `tools/bundle/manifest.json` 알맞은 묶음 끝에 넣고(순서가 곧 실행 순서) `node tools/bundle/build.js` 를 돌려 묶음을 같이 커밋한다. `index.html` 에 `<script>` 를 따로 달지 않는다.
+- js 를 고쳤을 때도 같은 명령을 돌린다. 안 돌리면 `test/bundle.test.js` 가 PR 에서 막고, main 에 합쳐진 뒤에는 `bundle-sync` 가 다시 만들어 올린다.
+- 이름은 줄이지 않는다(다른 파일이 쓰는 전역 이름이 그대로). esbuild 버전은 manifest 에 고정.
+
 ### Worker 자동 배포 (Cloudflare Git 연동, 한 번만 연결)
 
 `worker/knowledge`는 main에 머지되면 Cloudflare가 자동으로 올린다(Workers Builds). 연결: Cloudflare > Workers & Pages > `taloric-knowledge` > Settings > Builds > Connect > GitHub의 `frenchfries777mc/taloric`, 브랜치 `main`, **Root directory `worker/knowledge`**, 배포 명령은 기본값(`npx wrangler deploy`). Worker 이름이 `wrangler.toml`의 `name`과 같아야 한다. 변수와 비밀 값은 `keep_vars = true`라서 대시보드 것이 그대로 남는다. 변수를 바꿀 때는 계속 대시보드(Settings > Variables)에서 한다.

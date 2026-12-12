@@ -5,6 +5,8 @@ on:
     paths:
       - 'supabase/**'
       - 'js/**'
+      - 'index.html'
+      - 'tools/bundle/**'
       - 'worker/knowledge/**'
       - 'knowledge/**'
       - 'test/**'
@@ -189,6 +191,7 @@ jobs:
           node test/hf.test.js
           node test/aikey.test.js
           node test/pwa.test.js
+          node test/bundle.test.js
           node test/connections-page.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
