@@ -30,6 +30,12 @@
       if (t.check) out.table.check = 1;
       if (t.foot && typeof t.foot === 'object') out.table.foot = { label: s(t.foot.label, 30), v: s(String(t.foot.v), 20), ok: t.foot.ok ? 1 : 0 };
     }
+    var ch = c.chart;   // 내 파일 계산 카드의 그림(막대·선·원). 값은 코드가 계산해서 넣은 숫자
+    if (ch && typeof ch === 'object' && /^(bar|line|pie)$/.test(ch.kind) && Array.isArray(ch.pts)) {
+      var pts = [];
+      ch.pts.slice(0, 24).forEach(function (q) { var x = q && typeof q.x === 'number' ? q.x : NaN; if (isFinite(x) && Math.abs(x) < 1e15) pts.push({ l: s(q.l, 40), v: s(String(q.v == null ? '' : q.v), 24), x: x }); });
+      if (pts.length >= 2 && (ch.kind !== 'pie' || (pts.length <= 6 && pts.every(function (q) { return q.x > 0; })))) out.chart = { kind: ch.kind, pts: pts, hi: Number.isInteger(ch.hi) && ch.hi >= 0 && ch.hi < pts.length ? ch.hi : -1 };
+    }
     var sr = c.source;
     if (sr && typeof sr === 'object') {
       out.source = { title: s(sr.title, 120), url: /^https:\/\/(www\.)?frenchfries777\.com\//.test(String(sr.url || '')) ? String(sr.url).slice(0, 300) : '' };
@@ -59,6 +65,78 @@
   }
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // ───────── 그림 (막대·선·원). 라이브러리 없이 SVG. 길이·각도는 모두 카드에 든 숫자에서만 나온다 ─────────
+  var NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, text) { var e = document.createElementNS(NS, tag); if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, String(attrs[k])); }); if (text != null) e.textContent = text; return e; }
+  var tw = function (t) { var w = 0; for (var i = 0; i < t.length; i++) w += t.charCodeAt(i) > 0x2e80 ? 12 : 6.6; return w; };   // 12px 글자의 대략 너비
+  function fit(t, w) { if (tw(t) <= w) return t; while (t.length > 1 && tw(t + '…') > w) t = t.slice(0, -1); return t + '…'; }
+  var round1 = function (v) { return Math.round(v * 10) / 10; };
+  function chartW() { var iw = root.innerWidth || 600; return Math.max(240, Math.min(560, iw - 76)); }
+  function barChart(ch, W) {
+    var pts = ch.pts, n = pts.length, rowH = 26, Lw = 0, Vw = 0, lo = 0, hi = 0;
+    pts.forEach(function (p) { Lw = Math.max(Lw, tw(p.l)); Vw = Math.max(Vw, tw(p.v)); lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); });
+    Lw = Math.min(Math.ceil(Lw) + 4, Math.round(W * 0.36)); Vw = Math.ceil(Vw) + 6;
+    var x0b = Lw + 8, bw = Math.max(40, W - x0b - Vw - 4), range = (hi - lo) || 1, zero = x0b + (-lo / range) * bw;
+    var svg = sv('svg', { 'class': 'ch ch-bar', viewBox: '0 0 ' + W + ' ' + (n * rowH + 2), width: W, height: n * rowH + 2, 'aria-hidden': 'true' });
+    pts.forEach(function (p, i) {
+      var y = 1 + i * rowH, w = Math.abs(p.x) / range * bw; if (p.x !== 0 && w < 2) w = 2;
+      var g = sv('g'); g.appendChild(sv('title', null, p.l + ' ' + p.v));
+      g.appendChild(sv('text', { 'class': 'ch-l', x: Lw, y: y + rowH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central' }, fit(p.l, Lw)));
+      var bx = p.x < 0 ? zero - w : zero;
+      g.appendChild(sv('rect', { 'class': 'ch-b' + (i === ch.hi ? ' hi' : ''), x: round1(bx), y: y + 4, width: round1(w), height: rowH - 8, rx: 3 }));
+      var onLeft = p.x < 0 && bx - 6 - tw(p.v) > Lw + 6;
+      g.appendChild(sv('text', { 'class': 'ch-v', x: round1(onLeft ? bx - 6 : (p.x < 0 ? zero + 6 : bx + w + 6)), y: y + rowH / 2, 'text-anchor': onLeft ? 'end' : 'start', 'dominant-baseline': 'central' }, p.v));
+      svg.appendChild(g);
+    });
+    if (lo < 0) svg.appendChild(sv('line', { 'class': 'ch-ax', x1: round1(zero), x2: round1(zero), y1: 0, y2: n * rowH + 2 }));
+    return svg;
+  }
+  function lineChart(ch, W) {
+    var pts = ch.pts, n = pts.length, H = 172, padX = 30, padT = 24, padB = 38, lo = Infinity, hi = -Infinity, imax = 0, imin = 0;
+    pts.forEach(function (p, i) { if (p.x > hi) { hi = p.x; imax = i; } if (p.x < lo) { lo = p.x; imin = i; } });
+    var yl = lo >= 0 ? 0 : lo, yh = hi <= 0 ? 0 : hi, range = (yh - yl) || 1;
+    var X = function (i) { return padX + (W - 2 * padX) * i / (n - 1); }, Y = function (v) { return padT + (H - padT - padB) * (1 - (v - yl) / range); };
+    var svg = sv('svg', { 'class': 'ch ch-line', viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'aria-hidden': 'true' });
+    svg.appendChild(sv('line', { 'class': 'ch-ax', x1: 8, x2: W - 8, y1: round1(Y(yl)), y2: round1(Y(yl)) }));
+    if (yl < 0 && yh >= 0) svg.appendChild(sv('line', { 'class': 'ch-ax dash', x1: 8, x2: W - 8, y1: round1(Y(0)), y2: round1(Y(0)) }));
+    svg.appendChild(sv('polyline', { 'class': 'ch-ln', points: pts.map(function (p, i) { return round1(X(i)) + ',' + round1(Y(p.x)); }).join(' ') }));
+    var lastLab = -1e9, showLab = {};   // 가로 이름: 처음과 끝은 꼭, 사이는 64px 이상 떨어진 것만
+    pts.forEach(function (p, i) { if (i === 0 || (X(i) - lastLab >= 64 && (X(n - 1) - X(i) >= 64 || i === n - 1))) { showLab[i] = 1; lastLab = X(i); } });
+    showLab[n - 1] = 1; if (n > 2 && X(n - 1) - lastLab < 64) { for (var q = n - 2; q > 0; q--) if (showLab[q] && X(n - 1) - X(q) < 64) delete showLab[q]; }
+    pts.forEach(function (p, i) {
+      var x = X(i), y = Y(p.x), valley = i > 0 && i < n - 1 && p.x < pts[i - 1].x && p.x < pts[i + 1].x, endLow = (i === 0 && p.x < pts[1].x) || (i === n - 1 && p.x < pts[n - 2].x);
+      var showV = n <= 8 || i === imax || i === imin || i === n - 1, below = valley || endLow;
+      var g = sv('g'); g.appendChild(sv('title', null, p.l + ' ' + p.v));
+      g.appendChild(sv('circle', { 'class': 'ch-dot' + (i === ch.hi ? ' hi' : ''), cx: round1(x), cy: round1(y), r: 3.5 }));
+      if (showV) g.appendChild(sv('text', { 'class': 'ch-v', x: round1(x + (i === 0 ? -2 : i === n - 1 ? 2 : 0)), y: round1(below ? y + 17 : y - 9), 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }, p.v));
+      if (showLab[i]) g.appendChild(sv('text', { 'class': 'ch-l', x: round1(x), y: H - 8, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }, fit(p.l, 70)));
+      svg.appendChild(g);
+    });
+    return svg;
+  }
+  function pieChart(ch) {
+    var pts = ch.pts, tot = 0; pts.forEach(function (p) { tot += p.x; });
+    var wrap = el('div', 'ch ch-pie'), S = 132, R = 62, r = 38, c = S / 2, a = -Math.PI / 2;
+    var svg = sv('svg', { viewBox: '0 0 ' + S + ' ' + S, width: S, height: S, 'aria-hidden': 'true' });
+    var legend = el('ul', 'ch-lg');
+    pts.forEach(function (p, i) {
+      var da = p.x / tot * Math.PI * 2, b = a + da, big = da > Math.PI ? 1 : 0;
+      var pc = round1(p.x / tot * 100), pt = function (rad, ang) { return round1(c + rad * Math.cos(ang)) + ' ' + round1(c + rad * Math.sin(ang)); };
+      var d = 'M' + pt(R, a) + 'A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + pt(R, b - 0.0001) + 'L' + pt(r, b - 0.0001) + 'A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + pt(r, a) + 'Z';
+      var sl = sv('path', { 'class': 'ch-s ch-c' + i, d: d }); sl.appendChild(sv('title', null, p.l + ' ' + p.v + ' · ' + pc + '%')); svg.appendChild(sl);
+      var li = el('li'); li.appendChild(el('i', 'ch-sw ch-c' + i)); li.appendChild(el('span', 'ch-ln1', p.l)); li.appendChild(el('b', '', p.v)); li.appendChild(el('em', '', pc + '%')); legend.appendChild(li);
+      a = b;
+    });
+    wrap.appendChild(svg); wrap.appendChild(legend); return wrap;
+  }
+  // 카드의 chart → 그림 칸. 글은 textContent 로만 넣는다. 화면 읽기 프로그램에는 값 목록을 글로 준다.
+  function chartEl(ch, ko) {
+    var box = el('div', 'cc-chart'), W = chartW(), kn = ch.kind === 'pie' ? (ko ? /*i18n-skip*/ '원 그래프' : 'Pie chart') : ch.kind === 'line' ? (ko ? /*i18n-skip*/ '선 그래프' : 'Line chart') : (ko ? /*i18n-skip*/ '막대 그래프' : 'Bar chart');
+    box.setAttribute('role', 'img'); box.setAttribute('aria-label', kn + ': ' + ch.pts.map(function (p) { return p.l + ' ' + p.v; }).join(', ').slice(0, 400));
+    box.appendChild(ch.kind === 'pie' ? pieChart(ch) : ch.kind === 'line' ? lineChart(ch, W) : barChart(ch, W));
+    return box;
+  }
+
   // 카드 그리기(글은 모두 textContent 로만 넣는다)
   function build(card) {
     var c = clean(card); if (!c) return null;
@@ -75,8 +153,9 @@
       row.appendChild(el('span', 'cc-n', String(i + 1))); row.appendChild(f); row.appendChild(el('span', 'cc-r', x.r)); steps.appendChild(row);
     });
     root_.appendChild(steps);
-    if (c.table || c.source) {
+    if (c.chart || c.table || c.source) {
       var sec = el('div', 'cc-sec');
+      if (c.chart) sec.appendChild(chartEl(c.chart, ko));
       if (c.table) {
         sec.appendChild(el('h4', '', ko ? '근거' : 'Source'));
         var wrap = el('div', 'cc-tw'), tb = el('table'), thead = el('thead'), tr = el('tr');

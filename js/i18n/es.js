@@ -2477,5 +2477,9 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "쓴 코인 {#0}": "{#0} monedas gastadas",
   "받은 퀘스트 보상": "Recompensas de misiones recibidas",
   "이미지 저장": "Guardar imagen",
-  "그리는 중…": "Dibujando…"
+  "그리는 중…": "Dibujando…",
+  "말로 묻기": "Preguntar con la voz",
+  "멈추기": "Detener",
+  "듣고 있어요…": "Escuchando…",
+  "마이크를 쓸 수 없어요": "No se puede usar el micrófono"
 });

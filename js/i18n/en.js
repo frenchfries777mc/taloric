@@ -2477,5 +2477,9 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "쓴 코인 {#0}": "{#0} coins spent",
   "받은 퀘스트 보상": "Quest rewards received",
   "이미지 저장": "Save image",
-  "그리는 중…": "Drawing…"
+  "그리는 중…": "Drawing…",
+  "말로 묻기": "Ask by voice",
+  "멈추기": "Stop",
+  "듣고 있어요…": "Listening…",
+  "마이크를 쓸 수 없어요": "The microphone isn’t available"
 });
