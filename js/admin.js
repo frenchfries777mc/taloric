@@ -303,7 +303,7 @@
           trainGo('auto').then(function (j) {
             trnBusy = false;
             trnMsg = !j ? '시작하지 못했어요. 관리자 로그인과 서버 설정을 확인해 주세요.' : j.status === 'started' ? '시작했어요. 진행은 10분마다 저절로 확인해요.'
-              : j.status === 'busy' ? '이미 돌고 있어요.' : j.status === 'need' ? (NEED[j.need] || j.need) + ' 연결이 먼저 필요해요(설정 > 연결).' : (j.why || '시작하지 못했어요.');
+              : j.status === 'busy' ? '이미 돌고 있어요.' : j.status === 'need' ? (j.need === 'cloudflare' ? 'Kaggle 은 연결돼 있어요. 학습한 모델을 올릴 Cloudflare 연결이 아직 없어서 시작하지 못했어요(설정 > 연결에서 Cloudflare 를 연결해 주세요).' : (NEED[j.need] || j.need) + ' 연결이 먼저 필요해요(설정 > 연결).') : (j.why || '시작하지 못했어요.');
             reloadTrain();
           });
         };
