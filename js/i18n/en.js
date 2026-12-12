@@ -2476,5 +2476,6 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "이어서 논 가장 긴 기록": "Longest streak",
   "쓴 코인 {#0}": "{#0} coins spent",
   "받은 퀘스트 보상": "Quest rewards received",
-  "이미지 저장": "Save image"
+  "이미지 저장": "Save image",
+  "HTML 실행 미리보기": "HTML preview"
 });
