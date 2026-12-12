@@ -468,6 +468,7 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "실행하니 오류가 났어요 · {0}": "Al ejecutarlo hubo un error · {0}",
   "서고 글": "Entradas de la biblioteca",
   "웹 작업": "Tarea web",
+  "깊은 조사": "Investigación a fondo",
   "맡긴 일": "Tarea delegada",
   "진행 중": "En curso",
   "끝남": "Terminada",

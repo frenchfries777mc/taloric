@@ -468,6 +468,7 @@ Lv.100 용은 잡고 오셨나요?‖Did you slay the Lv.100 dragon?‖¿Ya mata
 실행하니 오류가 났어요 · {0}‖Running it caused an error · {0}‖Al ejecutarlo hubo un error · {0}‖実行するとエラーになりました · {0}‖L’exécution a provoqué une erreur · {0}
 서고 글‖Library entries‖Entradas de la biblioteca‖ライブラリの記事‖Articles de la bibliothèque
 웹 작업‖Web task‖Tarea web‖ウェブ作業‖Tâche web
+깊은 조사‖Deep research‖Investigación a fondo‖深掘り調査‖Recherche approfondie
 맡긴 일‖Delegated task‖Tarea delegada‖任せた作業‖Tâche déléguée
 진행 중‖In progress‖En curso‖進行中‖En cours
 끝남‖Done‖Terminada‖完了‖Terminée
