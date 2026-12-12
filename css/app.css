@@ -693,3 +693,11 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
   .cv-mi { min-height: 44px; }
   .side-search { height: 44px; }
 }
+
+/* 말로 묻기(js/voice.js): 보내기 자리가 마이크·멈춤으로 바뀐다. 크기는 그대로 */
+.pill .send .ic-mic, .pill .send .ic-stop { display: none; }
+.pill .send.mic .ic-mic, .pill .send.stop .ic-stop { display: block; }
+.pill .send.mic > svg:not(.ic-mic), .pill .send.stop > svg:not(.ic-stop) { display: none; }
+.pill .send.listening { animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(181, 230, 29, .55); } 50% { box-shadow: 0 0 0 8px rgba(181, 230, 29, 0); } }
+@media (prefers-reduced-motion: reduce) { .pill .send.listening { animation: none; box-shadow: 0 0 0 3px rgba(181, 230, 29, .55); } }

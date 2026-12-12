@@ -2479,3 +2479,7 @@ FF777 계정으로 들어와야 내 기록을 볼 수 있어요.‖Sign in with 
 받은 퀘스트 보상‖Quest rewards received‖Recompensas de misiones recibidas‖受け取ったクエスト報酬‖Récompenses de quêtes reçues
 이미지 저장‖Save image‖Guardar imagen‖画像を保存‖Enregistrer l’image
 HTML 실행 미리보기‖HTML preview‖Vista previa HTML‖HTMLプレビュー‖Aperçu HTML
+말로 묻기‖Ask by voice‖Preguntar con la voz‖声で聞く‖Demander à voix haute
+멈추기‖Stop‖Detener‖止める‖Arrêter
+듣고 있어요…‖Listening…‖Escuchando…‖聞いています…‖J’écoute…
+마이크를 쓸 수 없어요‖The microphone isn’t available‖No se puede usar el micrófono‖マイクを使えません‖Le micro n’est pas disponible
