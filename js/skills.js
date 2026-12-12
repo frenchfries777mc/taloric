@@ -136,14 +136,23 @@
     var v = validate(r, null);
     return Object.assign({ id: r.id, b: false, author: clean(r.author, LIMITS.name) || '나', origin: clean(r.origin, LIMITS.name) || null, enabled: r.enabled !== false, updated_at: r.updated_at || 0 }, v.ok ? v.value : { name: clean(r.name, 30) || '?', when: '', keywords: [], body: '', example: '', avatar: null, color: COLORS[0] }, { enabled: r.enabled !== false });
   }
-  function all() {
-    var off = offMap();
-    return BUILTIN.map(function (b) { return Object.assign({}, b, { enabled: !off[b.id] }); }).concat(customList());
+  // 기본 5개는 스킬이 아니라 내장 기능이다: 늘 켜져 있고(끄기 없음) 질문에 맞으면 자동으로 쓰이며, 목록·고르기·"스킬 썼어요" 표시에는 나오지 않는다.
+  // 이전에 올려 둔 스킬(LEGACY_BEFORE 이전에 만든 것)도 내장 기능으로 대신해서 목록과 고르기, 자동 쓰기에서 숨긴다. 서버 표와 기기 값은 지우지 않는다(되돌릴 수 있다).
+  // 화면에 나오는 스킬(all)은 그 뒤에 내가 만든 것뿐이다.
+  var LEGACY_BEFORE = Date.UTC(2026, 11, 1, 9, 0);
+  function bornAt(s) {
+    if (s && s.created_at) { var t = Date.parse(s.created_at); if (t) return t; }
+    var m = /^l([0-9a-z]{8})/.exec(String((s && s.id) || ''));
+    return m ? parseInt(m[1], 36) : Infinity;
   }
-  function find(id) { var l = all(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function isLegacy(s) { return bornAt(s) < LEGACY_BEFORE; }
+  function shown() { return customList().filter(function (s) { return !isLegacy(s); }); }
+  function everything() { return BUILTIN.map(function (b) { return Object.assign({}, b, { enabled: true, builtin: true }); }).concat(shown()); }
+  function all() { return shown(); }
+  function find(id) { var l = everything(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function findByName(n) { var k = nameKey(n), l = all(); for (var i = 0; i < l.length; i++) if (nameKey(l[i].name) === k) return l[i]; return null; }
-  function usable() { return all().filter(function (s) { return s.enabled && s.body; }); }
-  function mine() { return customList(); }
+  function usable() { return everything().filter(function (s) { return s.enabled && s.body; }); }
+  function mine() { return shown(); }
 
   function errText(e) {
     var m = String((e && (e.message || e.details)) || '');
@@ -173,7 +182,7 @@
     });
   }
   function fromRow(r) {
-    return { id: r.id, b: false, author: clean(r.author, LIMITS.name) || '나', origin: clean(r.origin, LIMITS.name) || null, name: r.name, when: r.when_text || '', keywords: Array.isArray(r.keywords) ? r.keywords : [], body: r.body || '', example: r.example || '', avatar: avatarOf(r.avatar), color: colorOf(r.color), enabled: r.enabled !== false, updated_at: r.updated_at };
+    return { id: r.id, b: false, author: clean(r.author, LIMITS.name) || '나', origin: clean(r.origin, LIMITS.name) || null, name: r.name, when: r.when_text || '', keywords: Array.isArray(r.keywords) ? r.keywords : [], body: r.body || '', example: r.example || '', avatar: avatarOf(r.avatar), color: colorOf(r.color), enabled: r.enabled !== false, updated_at: r.updated_at, created_at: r.created_at };
   }
   function toRow(v, born) { var r = { name: v.name, when_text: v.when, keywords: v.keywords, body: v.body, example: v.example, avatar: v.avatar, color: v.color, enabled: v.enabled }; if (born) { r.author = born.author; r.origin = born.origin || null; } return r; }
   function rid() { return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -208,7 +217,7 @@
   }
   function toggle(id, on) {
     var b = BUILTIN.filter(function (x) { return x.id === id; })[0];
-    if (b) { var off = offMap(); if (on) delete off[id]; else off[id] = 1; store(K_OFF, JSON.stringify(off)); emit(); return Promise.resolve(); }
+    if (b) return Promise.resolve();   // 기본 5개는 내장 기능이라 끌 수 없다
     return update(id, { enabled: !!on });
   }
   // 기본 스킬을 복사해 내 스킬로 만든다(고칠 수 있게)
@@ -247,26 +256,41 @@
   // ---- 질문 하나에 쓸 스킬 고르기 ----
   // 직접 고른 것(picked: 이번 질문만, c.skillIds: 대화 내내)이 1순위이고 항상 이긴다. 직접 고른 게 없을 때만 자동(최대 1개).
   // 직접 고르면 최대 2개. 반환: {list:[{skill, how:'pick'|'auto', why}], block, chars} 또는 null
+  // 사용자가 직접 퀴즈·수수께끼를 낼 때("내가 낼게", "맞춰 봐", 아재개그)는 복습 퀴즈 같은 스킬을 자동으로 붙이지 않는다
+  function ownRiddle(text) { return /(내가\s*(낼|내|문제|물어)|낼게|맞(춰|혀)\s*(봐|볼래)|아재\s*개그|말장난|수수께끼|넌센스)/.test(String(text || '')); }
   function plan(c, text, once) {
     var ids = [], seen = {};
     (once || []).concat((c && c.skillIds) || []).forEach(function (id) { if (!seen[id]) { seen[id] = 1; ids.push(id); } });
     var list = [];
     ids.slice(0, 2).forEach(function (id) { var s = find(id); if (s && s.body) list.push({ skill: s, how: 'pick', why: '직접 골랐어요' }); });
-    if (!list.length) {
-      var m = match(text, usable());
-      if (m) list.push({ skill: m.skill, how: 'auto', why: '질문의 「' + m.hits.slice(0, 3).join('」「') + '」가 「언제 쓰나요」와 맞았어요 (점수 ' + m.score + ', 두 번째 후보는 ' + m.second + ')', score: m.score, second: m.second });
+    var gated = !!root.TaloricRouter;   // 라우터(js/router.js)가 있으면 자동으로 붙일지는 하이쿠가 고른다(글자 점수는 후보만 만든다). 없으면 예전 규칙
+    if (!list.length && (gated || !ownRiddle(text))) {
+      var m = gated ? (decided && decided.text === String(text || '') && decided.id && find(decided.id) && find(decided.id).body && find(decided.id).enabled !== false ? { skill: find(decided.id), hits: [], score: 0, second: 0 } : null) : match(text, usable());
+      if (m && gated) list.push({ skill: m.skill, how: 'auto', why: '질문에 맞는 스킬로 AI 가 골랐어요', score: 0, second: 0 });
+      else if (m) list.push({ skill: m.skill, how: 'auto', why: '질문의 「' + m.hits.slice(0, 3).join('」「') + '」가 「언제 쓰나요」와 맞았어요 (점수 ' + m.score + ', 두 번째 후보는 ' + m.second + ')', score: m.score, second: m.second });
     }
     if (!list.length) return null;
     var b = block(list.map(function (x) { return x.skill; }));
     if (!b) return null;
     return { list: list, block: b, chars: list.reduce(function (n, x) { return n + charsOf(x.skill); }, 0) };
   }
+  // 하이쿠에게 보여 줄 자동 후보: 직접 고른 것이 없을 때, 글자 점수가 2점 이상인 스킬 위에서 3개까지
+  var decided = null;
+  function candidates(c, text) {
+    var hasPick = picked.length || (c && c.skillIds && c.skillIds.length);
+    var q = String(text || '').trim();
+    if (hasPick || q.length < MATCH.minChars) return [];
+    var qs = squash(q);
+    return usable().map(function (sk) { return { skill: sk, sc: score(sk, qs).score }; }).filter(function (x) { return x.sc >= 2; }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 3)
+      .map(function (x) { return { id: x.skill.id, name: x.skill.name, when: x.skill.when }; });
+  }
+  function decide(text, id) { decided = { text: String(text || ''), id: id || null }; }
   // 질문을 보내기 전에 "스킬이 붙을지" 만 본다(고른 것을 쓰지는 않는다)
   function wants(c, text) { return !!plan(c, text, picked); }
   // 질문을 보낼 때: 이번 질문만 고른 것을 쓰고 비운다. 「대화 내내」를 눌러 둔 것은 이 대화(c.skillIds)에 붙인다.
   function take(c, text) {
     if (pickSticky && picked.length && c) { c.skillIds = (c.skillIds || []).filter(function (id) { return picked.indexOf(id) < 0; }).concat(picked).slice(-2); }
-    var p = plan(c, text, picked); picked = []; pickSticky = false; emit(); return p;
+    var p = plan(c, text, picked); picked = []; pickSticky = false; decided = null; emit(); return p;
   }
   function pick(id, sticky) { if (find(id)) { picked = [id]; pickSticky = !!sticky; emit(); } }   // 이번 질문에만(하나). sticky 면 이 대화 내내
   function setSticky(v) { pickSticky = !!v; emit(); }
@@ -277,7 +301,7 @@
   // 답에 붙여 저장하는 요약(스킬 글은 저장하지 않는다): [{i: 스킬 id, n: 이름, a: 자동이면 1, w: 이유, c: 글자 수}]
   var ID_RE = /^(b:[a-z]{2,12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|l[0-9a-z]{6,24})$/i;
   function summary(p) {
-    return p && p.list ? p.list.slice(0, 2).map(function (u) { return { i: u.skill.id, n: clean(u.skill.name, LIMITS.name), a: u.how === 'auto' ? 1 : 0, w: clean(u.why, 160), c: charsOf(u.skill) }; }) : null;
+    return p && p.list ? p.list.filter(function (u) { return !u.skill.builtin; }).slice(0, 2).map(function (u) { return { i: u.skill.id, n: clean(u.skill.name, LIMITS.name), a: u.how === 'auto' ? 1 : 0, w: clean(u.why, 160), c: charsOf(u.skill) }; }) : null;
   }
   function cleanSummary(a) {
     if (!Array.isArray(a)) return null;
@@ -287,6 +311,7 @@
   }
 
   var api = {
+    candidates: candidates, decide: decide,
     LIMITS: LIMITS, COLORS: COLORS, MATCH: MATCH, BUILTIN: BUILTIN,
     clean: clean, multi: multi, inert: inert, validate: validate, match: match, score: score, block: block, piiKinds: piiKinds, extraWon: extraWon, charsOf: charsOf, avatarOf: avatarOf, errText: errText, nameKey: nameKey,
     state: function () { return state; }, available: function () { return state.available; }, account: account, signedIn: signedIn,

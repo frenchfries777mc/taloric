@@ -21,7 +21,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  await page.goto(url);
+  await page.goto(url); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = ''; });   // 검색과 AI 요청 없이 시제품 답으로 돌아간다
   const say = async (text) => { await page.fill('#input', text); await page.click('#sendBtn'); };
   const shot = async (name) => { if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/' + name + '.png' }); };
@@ -67,17 +67,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForSelector('.bubble.intent');
   await page.click('#newBtn');
   ok(await page.locator('.bubble.intent').count() === 0 && await page.locator('.msg.bot').count() === 0, '새 대화로 가면 카드가 닫힘');
-  // 설정 스위치: 끄면 바로 시작
-  await page.click('#settingsBtn'); await page.click('#tab-g-tools');
-  ok(await page.getAttribute('#intentSw', 'aria-checked') === 'true' && /켜져/.test(await page.textContent('#intentNote')), '설정: 기본은 켜짐');
-  await page.click('#intentSw');
-  ok(await page.getAttribute('#intentSw', 'aria-checked') === 'false' && await page.evaluate(() => localStorage.getItem('taloric.v1.intent')) === '0' && /꺼져/.test(await page.textContent('#intentNote')), '끄면 저장');
-  await page.keyboard.press('Escape');
+  // 설정 화면의 스위치는 없앴다(내부 값 taloric.v1.intent 가 0 이면 바로 시작)
+  await page.evaluate(() => localStorage.setItem('taloric.v1.intent', '0'));
   await say(BIG);
   await waitReply();
   ok(await page.locator('.bubble.intent').count() === 0, '꺼져 있으면 큰 부탁도 바로 시작');
-  await page.click('#settingsBtn'); await page.click('#tab-g-tools'); await page.click('#intentSw'); await page.keyboard.press('Escape');
-  ok(await page.evaluate(() => localStorage.getItem('taloric.v1.intent')) === '1', '다시 켬');
+  await page.evaluate(() => localStorage.setItem('taloric.v1.intent', '1'));
   // 감시: 감시 화면을 열 수 있을 때만, 맞아요를 누르면 주소와 조건을 적어 둔다
   await page.click('#newBtn');
   const WATCH = 'https://shop.example.com/item/1 이 페이지 가격이 5만원 아래로 내려가면 알려줘';

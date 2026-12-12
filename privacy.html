@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taloric</title>
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/api.css">
+<script src="js/theme.js"></script>
+<script src="js/pwa.js" defer></script>
+</head>
+<body class="apipage">
+<main class="view">
+  <div class="top"><a class="back" href="./">← Taloric</a><b class="mono">개인정보처리방침</b></div>
+  <h1>개인정보처리방침</h1>
+  <p>시행일 2026-12-01. Taloric(운영: Frenchfries777)이 어떤 정보를 어떻게 다루는지 적었어요.</p>
+
+  <h2>받는 정보</h2>
+  <p>로그인한 계정 정보(아이디나 이메일, 닉네임), 사용자가 Taloric에 입력한 질문과 대화, 사용자가 연결한 서비스의 접근 토큰, 서비스 이용 기록(요청 횟수 같은 숫자)을 받아요.</p>
+
+  <h2>쓰는 곳</h2>
+  <p>답을 만들고 기능(연결한 서비스에서 읽기와 쓰기, 한도 계산)을 제공하는 데만 써요. 광고에 쓰거나 판매하지 않아요.</p>
+
+  <h2>서비스 연결(로그인 후 허용)</h2>
+  <p>Notion, Dropbox, Discord, Google, Steam, GitHub 같은 서비스를 연결하면 사용자가 그 서비스 화면에서 허용한 범위 안에서만 Taloric이 읽거나 씁니다. 파일이나 글을 쓰거나 바꾸는 일은 항상 확인 카드를 눌러야 실행돼요. 서비스 비밀번호는 Taloric이 받지 않아요. 연결로 받은 토큰은 암호화해서 Taloric 서버에만 저장하고, 화면과 AI에게는 보여 주지 않아요.</p>
+  <p>Google 계정을 연결해 받은 정보는 사용자가 시킨 일(일정·문서·시트·슬라이드 읽기, 일정 추가, 글 덧붙이기, 파일 만들기)에만 쓰고, 광고에 쓰거나 판매하거나 AI 학습에 쓰지 않아요. Taloric이 Google API에서 받은 정보를 다시 쓰는 일은 Google API 서비스 사용자 데이터 정책(제한적 사용 요건 포함)을 따라요. <span lang="en">Taloric's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.</span></p>
+
+  <h2>해제와 삭제</h2>
+  <p>설정 &gt; 계정 &gt; 「연결」에서 서비스 줄의 「해제」를 누르면 Taloric 서버의 그 토큰이 지워져요. 해당 서비스의 앱 연결 설정에서도 Taloric의 접근을 직접 끊을 수 있어요. 계정과 저장된 정보 삭제는 아래 문의처로 요청해 주세요.</p>
+
+  <h2>AI 처리</h2>
+  <p>질문과 대화 내용은 답을 만들기 위해 Taloric 서버와 AI 서비스(Anthropic, Cloudflare Workers AI)로 전달돼요. 연결한 서비스에서 읽은 내용을 AI에게 보내는 기능은 사용자가 요청했을 때만 동작해요.</p>
+
+  <h2>보관 장소</h2>
+  <p>계정과 연결 정보는 Supabase 데이터베이스에, 서버 기능은 Cloudflare에서 운영돼요.</p>
+
+  <h2>문의</h2>
+  <p>frenchfries777.com 사이트에서 Frenchfries777에게 문의해 주세요.</p>
+</main>
+</body>
+</html>

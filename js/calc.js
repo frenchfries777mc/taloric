@@ -36,6 +36,7 @@
       if (sr.code) out.source.code = s(sr.code, 60);
     }
     if (c.est) out.est = s(c.est, 12);
+    if (c.priv) out.priv = 1;   // 내 파일로 계산한 카드(js/csvcalc.js): 내 표의 행이 들어 있어 대화에 저장하지 않는다
     return out;
   }
 
@@ -81,7 +82,7 @@
         var wrap = el('div', 'cc-tw'), tb = el('table'), thead = el('thead'), tr = el('tr');
         c.table.cols.forEach(function (h, i) { tr.appendChild(el('th', i ? 'num' : '', h)); }); thead.appendChild(tr); tb.appendChild(thead);
         var body = el('tbody');
-        c.table.rows.forEach(function (r) { var t2 = el('tr', r.use ? 'use' : ''); r.c.forEach(function (v, i) { t2.appendChild(el('td', i && /^[\d.,%\s/×-]+$/.test(v) ? 'num' : '', v)); }); body.appendChild(t2); });
+        c.table.rows.forEach(function (r) { var t2 = el('tr', r.use ? 'use' : ''); r.c.forEach(function (v, i) { t2.appendChild(el('td', i && /^[₩$-]?[\d.,%\s/×-]+[가-힣A-Za-z%]{0,3}$/.test(v) ? 'num' : '', v)); }); body.appendChild(t2); });
         if (c.table.miss) { var m = el('tr', 'miss'), td = el('td', '', c.table.miss); td.colSpan = c.table.cols.length || 1; m.appendChild(td); body.appendChild(m); }
         if (c.table.more) { var mr = el('tr', 'more'), md = el('td', '', '… +' + c.table.more); md.colSpan = c.table.cols.length || 1; mr.appendChild(md); body.appendChild(mr); }
         tb.appendChild(body);
@@ -91,7 +92,7 @@
       }
       if (c.source && c.source.title) {
         var src = el('div', 'cc-src');
-        if (c.source.url) { var a = el('a', '', c.source.title + ' ↗'); a.href = c.source.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; src.appendChild(a); } else src.appendChild(el('span', '', c.source.title));
+        if (c.source.url) { var a = el('a', '', c.source.title + ' ↗'); a.href = root.TaloricHost ? root.TaloricHost.map(c.source.url) : c.source.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; src.appendChild(a); } else src.appendChild(el('span', '', c.source.title));
         if (c.source.code) src.appendChild(el('code', '', c.source.code));
         sec.appendChild(src);
       }

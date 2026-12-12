@@ -1,7 +1,7 @@
 /* 선택한 글 묻기(js/ask-selection.js): 입력창 위 카드와 말풍선 안 인용 상자 */
-.ask-card { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; height: var(--ctl-h, 26px); margin: 0 0 6px; padding: 0 2px 0 10px; border: 1px solid var(--user-border, var(--green)); border-radius: 8px; background: var(--user-bg, var(--chip-bg)); font-size: .75rem; }
+.ask-card { display: flex; align-items: center; gap: 6px; width: min(var(--col), 100%); height: var(--ctl-h, 26px); margin: 0 auto 6px; padding: 0 2px 0 10px; border: 1px solid var(--user-border, var(--green)); border-radius: 8px; background: var(--user-bg, var(--chip-bg)); font-size: .75rem; }
 .ask-card-k { flex: none; color: var(--muted); }
-.ask-card-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.ask-card-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .ask-card-x { flex: none; width: 22px; height: 22px; border: 0; background: transparent; color: var(--muted); font-size: 1rem; line-height: 1; cursor: pointer; border-radius: 6px; }
 .ask-card-x:hover, .ask-card-x:focus-visible { color: var(--text); outline: 2px solid var(--green); outline-offset: -2px; }
 .ask-quote { margin: 0 0 6px; padding: 4px 8px; border-left: 3px solid var(--green); background: var(--chip-bg); border-radius: 4px; font-size: .8125rem; }

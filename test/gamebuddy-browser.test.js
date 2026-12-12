@@ -38,6 +38,7 @@ const KN = 'https://taloric-knowledge.frenchfries777mc.workers.dev', AG = 'https
   await page.addInitScript(() => {
     // 가짜 화면 공유: 캔버스를 영상으로. window.__paint(색) 로 장면을 바꾼다.
     window.__ends = 0; window.__asked = 0;
+    window.__realPip = window.documentPictureInPicture; Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true, writable: true });
     const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; const cx = cv.getContext('2d');
     window.__paint = (c, frac) => { cx.fillStyle = '#101010'; cx.fillRect(0, 0, 640, 360); cx.fillStyle = c; cx.fillRect(0, 0, 640, Math.round(360 * (frac || 1))); };
     window.__paint('#202020', 1);
@@ -73,7 +74,7 @@ const KN = 'https://taloric-knowledge.frenchfries777mc.workers.dev', AG = 'https
   ok((await page.locator('.gb-live').innerText()).includes('공유 중'), '「공유 중」 표시');
   ok((await page.title()).startsWith('● 공유 중'), '탭 제목에도 표시');
   ok(await page.locator('#gbBtn.on').count() === 1, '단추가 켜진 모양');
-  ok((await page.locator('#gbPanel .btn').allInnerTexts()).join('|') === '공유 끝|지금 한 번 봐줘|곁에서 훈수', '단추: 공유 끝, 지금 한 번 봐줘, 곁에서 훈수');
+  ok((await page.locator('#gbPanel .btn').allInnerTexts()).join('|') === '떠 있는 창|공유 끝|지금 한 번 봐줘|곁에서 훈수', '단추: 떠 있는 창, 공유 끝, 지금 한 번 봐줘, 곁에서 훈수');
   ok((await page.locator('.gb-cnt').innerText()).includes('0 / 30'), '본 장면 0 / 30장');
   await page.waitForTimeout(500);
   // 지금 한 번 봐줘
@@ -130,6 +131,29 @@ const KN = 'https://taloric-knowledge.frenchfries777mc.workers.dev', AG = 'https
   agentText = '{"say":"피해가 45예요.","conf":"high","seen":[]}';
   await page.click('#gbPanel button:text-is("지금 한 번 봐줘")'); await page.waitForFunction(() => document.querySelector('.gb-bub').textContent.includes('숫자'));
   ok(await page.locator('.gb-log li').count() === 1, 'Haiku 길도 근거 없는 숫자는 버린다');
+  // 판의 가로 길이는 입력창(pill)과 같다
+  { const w = await page.evaluate(() => [document.getElementById('gbPanel').getBoundingClientRect().width, document.querySelector('.pill').getBoundingClientRect().width]); ok(Math.abs(w[0] - w[1]) < 2, '판 가로 길이가 입력창과 같다: ' + w.join(' vs ')); }
+  // 떠 있는 작은 창(Document PiP 가 없는 브라우저라 팝업 창으로): 판이 창으로 옮겨 가고 단추가 계속 동작한다
+  gbReply = { status: 'ok', say: '창 안에서도 훈수해요.', conf: 'high', game: 'stickseum' };
+  const popP = page.waitForEvent('popup');
+  await page.click('#gbPanel button:text-is("떠 있는 창")');
+  const pop = await popP; await pop.waitForSelector('.gb-panel');
+  ok(await pop.evaluate(() => document.body.classList.contains('gb-float') && !!document.querySelector('.gb-bub') && document.querySelectorAll('link[rel=stylesheet]').length >= 5), '떠 있는 창에 판과 같은 스타일이 옮겨 간다');
+  ok(await page.evaluate(() => TaloricGameBuddy.floating()) && !(await page.locator('#composer #gbPanel').count()), '원래 자리에서는 빠진다');
+  await pop.click('.gb-panel button:text-is("지금 한 번 봐줘")'); await pop.waitForFunction(() => document.querySelector('.gb-bub').textContent.includes('창 안에서도'));
+  ok(true, '창 안에서 묻고 말풍선이 바뀐다');
+  await pop.click('.gb-panel button:text-is("창 돌려놓기")'); await page.waitForTimeout(300);
+  ok(await page.locator('#composer #gbPanel').count() === 1 && !(await page.evaluate(() => TaloricGameBuddy.floating())), '「창 돌려놓기」: 판이 원래 자리로');
+  await page.waitForTimeout(200); ok(pop.isClosed(), '떠 있는 창은 닫힌다');
+  // Document Picture-in-Picture 가 있으면(크롬·엣지) 그 창으로: 시작할 때는 저절로, 단추로도
+  if (await page.evaluate(() => !!window.__realPip)) {
+    await page.evaluate(() => { window.documentPictureInPicture = window.__realPip; });
+    await page.click('#gbPanel button:text-is("떠 있는 창")'); await page.waitForTimeout(500);
+    ok(await page.evaluate(() => TaloricGameBuddy.floating() && !!documentPictureInPicture.window && !!documentPictureInPicture.window.document.querySelector('.gb-panel') && documentPictureInPicture.window.document.body.classList.contains('gb-float')), 'Document Picture-in-Picture 창으로 판이 옮겨 간다');
+    await page.evaluate(() => documentPictureInPicture.window.close()); await page.waitForTimeout(400);
+    ok(await page.locator('#composer #gbPanel').count() === 1 && !(await page.evaluate(() => TaloricGameBuddy.floating())), '창을 닫으면 판이 돌아온다');
+    await page.evaluate(() => { Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true, writable: true }); });
+  }
   // 공유 끝(사용자): 판이 닫히고 트랙이 멈춘다
   await page.click('#gbPanel button:text-is("공유 끝")'); await page.waitForTimeout(100);
   ok(!(await page.locator('#gbPanel').isVisible()), '공유 끝: 판이 닫힌다');

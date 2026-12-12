@@ -33,13 +33,14 @@ const PARTIAL = { status: 'partial', lead: '알 수 없어요. 자료에 한 번
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+    if ((route.request().postData() || '').indexOf('yes 나 no 한 단어로만') >= 0) return route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"yes"}\n\ndata: {"done":true}\n' });   // 자료를 찾을지 정하는 짧은 판정은 센 대상이 아니다
     agents.push(route.request().postData() || '');
     if (/PLAN-PROMPT/.test(route.request().postData() || '')) return route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"{\\"op\\":\\"chance\\"}"}\n\ndata: {"done":true}\n' });
     route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: {"t":"평소 답이에요."}\n\ndata: {"done":true}\n' });
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
-  await page.goto(base); await page.waitForFunction(() => window.TaloricCalc && window.TaloricApp && window.TaloricAgent);
+  await page.goto(base); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 각 기능을 본다. 고르기는 test/router-browser.test.js await page.waitForFunction(() => window.TaloricCalc && window.TaloricApp && window.TaloricAgent);
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
 
   // 1) 계산 카드: 결과 문장 + 카드, 평소 AI 는 부르지 않는다
@@ -56,7 +57,7 @@ const PARTIAL = { status: 'partial', lead: '알 수 없어요. 자료에 한 번
   const saved = await page.evaluate(() => (localStorage.getItem('taloric.v1.convos') || '').includes('"calc":{'));
   ok(saved, '카드가 대화에 저장됨');
   if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, 'real-dark-desk.png') }); }
-  await page.reload(); await page.waitForSelector('.calc-card', { timeout: 8000 }).catch(async () => { const c = page.locator('.conv').first(); if (await c.count()) { await c.click(); await page.waitForSelector('.calc-card', { timeout: 5000 }); } });
+  await page.reload(); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); }); await page.waitForSelector('.calc-card', { timeout: 8000 }).catch(async () => { const c = page.locator('.conv').first(); if (await c.count()) { await c.click(); await page.waitForSelector('.calc-card', { timeout: 5000 }); } });
   ok(await page.locator('.calc-card .cc-st').count() === 3, '다시 열어도 카드가 보임');
 
   // 3) 계산 못 하면(none) 평소 답

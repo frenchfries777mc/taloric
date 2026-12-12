@@ -233,7 +233,7 @@
     var li = el('li', 'ev-item'), head = el('div', 'ev-head');
     head.appendChild(el('span', 'ev-rank', '#' + it.rank));
     var t;
-    if (it.url) { t = el('a', 'ev-ttl', it.title + (it.heading ? ' › ' + it.heading : '')); t.href = it.url; t.target = '_blank'; t.rel = 'noopener noreferrer'; }
+    if (it.url) { t = el('a', 'ev-ttl', it.title + (it.heading ? ' › ' + it.heading : '')); t.href = root.TaloricHost ? root.TaloricHost.map(it.url) : it.url; t.target = '_blank'; t.rel = 'noopener noreferrer'; }
     else t = el('span', 'ev-ttl', it.title + (it.heading ? ' › ' + it.heading : ''));
     head.appendChild(t);
     li.appendChild(head);
@@ -261,9 +261,102 @@
     return li;
   }
 
+  // ---- 답 속 문장에 올리면 그 문장의 근거 원문 조각이 뜬다 ----
+  // 근거 보기의 "겹치는 문장"(item.said)을 말풍선 글에서 찾아 점선으로 표시하고, 마우스를 올리거나 눌러서(키보드는 포커스) 그 자료의 제목과 원문 조각을 작은 카드로 보여 준다.
+  // 말풍선 글에서 못 찾는 문장(링크, 코드 안, 서식이 섞여 어긋난 것)은 그냥 표시하지 않는다. 글과 제목은 textContent 로만 넣는다.
+  var MARK_MAX = 6;
+  function markText(bub) {
+    var d = doc(), w = d.createTreeWalker(bub, 4, null), segs = [], norm = '', n, prevSp = true;   // 4 = SHOW_TEXT
+    while ((n = w.nextNode())) {
+      if (n.parentNode && n.parentNode.closest && n.parentNode.closest('pre, code, .ev-s')) continue;
+      var t = n.nodeValue;
+      for (var i = 0; i < t.length; i++) {
+        var sp = /\s/.test(t[i]);
+        if (sp && prevSp) continue;
+        norm += sp ? ' ' : t[i]; segs.push({ node: n, off: i }); prevSp = sp;
+      }
+    }
+    return { norm: norm, segs: segs };
+  }
+  function mark(node, ev) {
+    var d = doc(); if (!d || !node || !ev || ev.state !== 'ok' || !node.querySelector) return 0;
+    var bub = node.querySelector(':scope > .bubble'); if (!bub || bub.querySelector('.ev-s')) return 0;
+    var pairs = [];
+    ev.items.forEach(function (it) { if (it.sent !== false && it.snippet) (it.said || []).forEach(function (x) { pairs.push({ s: x, it: it }); }); });
+    if (!pairs.length) return 0;
+    var m = markText(bub), found = [];
+    pairs.forEach(function (pr) {
+      var q = pr.s.replace(/\s+/g, ' ').trim(); if (q.length < 6) return;
+      var at = m.norm.indexOf(q); if (at < 0) return;
+      var end = at + q.length;
+      if (found.some(function (f) { return at < f.end && end > f.at; })) return;
+      found.push({ at: at, end: end, it: pr.it });
+    });
+    found = found.slice(0, MARK_MAX).sort(function (a, b) { return b.at - a.at; });   // 뒤쪽부터 감싸야 앞쪽 위치가 안 밀린다
+    found.forEach(function (f, gi) {
+      var by = [];   // 글 노드마다 [시작, 끝)
+      for (var k = f.at; k < f.end; k++) {
+        var sg = m.segs[k], last = by[by.length - 1];
+        if (last && last.node === sg.node) last.to = sg.off + 1;   // 줄어든 공백도 같은 노드 안에서 이어 붙인다
+        else by.push({ node: sg.node, from: sg.off, to: sg.off + 1 });
+      }
+      by.reverse().forEach(function (r, bi) {
+        var tn = r.node;
+        if (r.to < tn.nodeValue.length) tn.splitText(r.to);
+        var mid = r.from > 0 ? tn.splitText(r.from) : tn, sp = el('span', 'ev-s');
+        mid.parentNode.insertBefore(sp, mid); sp.appendChild(mid);
+        sp.setAttribute('data-g', String(gi));
+        if (bi === by.length - 1) sp.tabIndex = 0;   // 키보드는 각 문장의 첫 조각만 멈춘다
+        sp._ev = f.it;
+      });
+    });
+    if (found.length) wirePop(bub);
+    return found.length;
+  }
+  var pop = null, popFor = null;
+  function hidePop() { if (pop && pop.parentNode) pop.parentNode.removeChild(pop); pop = null; popFor = null; }
+  function showPop(sp) {
+    var it = sp._ev; if (!it) return;
+    var g = sp.getAttribute('data-g'); if (popFor === g && pop) return;
+    hidePop();
+    var d = doc(), b = el('div', 'ev-pop'); b.setAttribute('role', 'tooltip');
+    b.appendChild(el('b', null, it.title + (it.heading ? ' › ' + it.heading : '')));
+    b.appendChild(el('span', 'ev-pop-meta', (KIND_NAME[it.kind] || KIND_NAME.site) + ' · ' + (it.license || '자체 자료')));
+    b.appendChild(el('span', 'ev-pop-q', it.snippet + (it.snippet.length >= SNIPPET ? '…' : '')));
+    d.body.appendChild(b);
+    pop = b; popFor = g; popSp = sp; place();
+  }
+  var popSp = null;
+  function place() {   // 스크롤하거나 크기가 바뀌어도 문장 곁에 붙어 있는다
+    if (!pop || !popSp) return;
+    var r = popSp.getBoundingClientRect(), W = root.innerWidth || 800, H = root.innerHeight || 600, bw = pop.offsetWidth, bh = pop.offsetHeight;
+    var x = Math.max(8, Math.min(r.left, W - bw - 8)), y = r.bottom + 6;
+    if (y + bh > H - 8 && r.top - bh - 6 > 8) y = r.top - bh - 6;
+    pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  }
+  function wirePop(bub) {
+    if (bub._evWired) return; bub._evWired = true;
+    var touch = false;
+    function span(e) { return e.target && e.target.closest ? e.target.closest('.ev-s') : null; }
+    function group(sp) { var gi = sp.getAttribute('data-g'); return bub.querySelectorAll('.ev-s[data-g="' + gi + '"]'); }
+    function lit(sp, on) { Array.prototype.forEach.call(group(sp), function (x) { x.classList.toggle('on', on); }); }
+    bub.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
+    bub.addEventListener('pointerover', function (e) { var sp = span(e); if (sp && e.pointerType === 'mouse') { lit(sp, true); showPop(sp); } });
+    bub.addEventListener('pointerout', function (e) { var sp = span(e); if (sp && e.pointerType === 'mouse') { lit(sp, false); hidePop(); } });
+    bub.addEventListener('click', function (e) {
+      var sp = span(e); if (!sp || !touch) return;
+      if (popFor === sp.getAttribute('data-g')) { lit(sp, false); hidePop(); } else { bub.querySelectorAll('.ev-s.on').forEach(function (x) { x.classList.remove('on'); }); lit(sp, true); showPop(sp); }
+    });
+    bub.addEventListener('focusin', function (e) { var sp = span(e); if (sp && !touch) { lit(sp, true); showPop(sp); } });
+    bub.addEventListener('focusout', function (e) { var sp = span(e); if (sp) { lit(sp, false); hidePop(); } });
+    bub.addEventListener('keydown', function (e) { touch = false; if (e.key === 'Escape') hidePop(); });
+  }
+  if (root.document) { root.document.addEventListener('scroll', place, true); root.addEventListener('resize', place); root.document.addEventListener('pointerdown', function (e) { if (pop && !(e.target && e.target.closest && e.target.closest('.ev-s'))) { Array.prototype.forEach.call(root.document.querySelectorAll('.ev-s.on'), function (x) { x.classList.remove('on'); }); hidePop(); } }, true); }
+
   // node(.msg) 맨 아래에 "근거 보기" 접이식을 붙인다. ev 는 build/sanitize 를 거친 것. 켜져 있지 않거나 없으면 아무것도 안 한다.
   function render(node, ev) {
     ev = sanitize(ev);
+    if (ev && root.TaloricArt) root.TaloricArt.apply(node, ev);   // 게임 자료로 답한 글에 이름 앞 그림(js/art.js). 근거 보기를 이미 붙인 답이어도 한 번만 붙는다
     if (!ev || !enabled() || !node || node.querySelector(':scope > .evidence')) return null;
     var box = el('div', 'evidence'), id = 'ev' + Math.random().toString(36).slice(2, 8), none = ev.state === 'none' || ev.state === 'failed';
     var btn = el('button', 'ev-btn'), panel = el('div', 'ev-panel'), row = el('div', 'ev-row'), cf = confOn() ? confidence(ev) : null;
@@ -298,11 +391,12 @@
       var dn = el('div', 'ev-diff'); dn.setAttribute('role', 'note');
       dn.appendChild(el('b', null, '이전 답과 달라요'));
       dn.appendChild(el('span', null, ' ' + diffText(ev.diff)));
-      if (ev.diff.url) { var da = el('a', 'ev-ttl', '새 자료 보기'); da.href = ev.diff.url; da.target = '_blank'; da.rel = 'noopener noreferrer'; dn.appendChild(da); }
+      if (ev.diff.url) { var da = el('a', 'ev-ttl', '새 자료 보기'); da.href = root.TaloricHost ? root.TaloricHost.map(ev.diff.url) : ev.diff.url; da.target = '_blank'; da.rel = 'noopener noreferrer'; dn.appendChild(da); }
       box.appendChild(dn);
     }
     box.appendChild(panel);
     node.appendChild(box);
+    mark(node, ev);   // 답 속 문장에 올리면 근거 원문이 뜬다
     return box;
   }
 
@@ -319,7 +413,7 @@
     });
   }
 
-  var api = { enabled: enabled, confOn: confOn, faceOn: faceOn, FACE: FACE, diffOn: diffOn, checkOn: checkOn, confidence: confidence, compare: compare, history: history, diffText: diffText, support: support, build: build, sanitize: sanitize, link: link, grams: grams, sentences: sentences, headline: headline, render: render, LIMITS: { items: MAX_ITEMS, snippet: SNIPPET } };
+  var api = { enabled: enabled, confOn: confOn, faceOn: faceOn, FACE: FACE, diffOn: diffOn, checkOn: checkOn, confidence: confidence, compare: compare, history: history, diffText: diffText, support: support, build: build, sanitize: sanitize, link: link, grams: grams, sentences: sentences, headline: headline, render: render, mark: mark, LIMITS: { items: MAX_ITEMS, snippet: SNIPPET } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TaloricEvidence = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
 })(typeof window !== 'undefined' ? window : globalThis);

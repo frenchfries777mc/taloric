@@ -1,0 +1,34 @@
+name: code-bench
+
+# 코딩 질문 30개 답 모으기(Llama, Granite): 자료만(A), 한 번 더(A2), 풀이 예시 덧붙임(C). DB 를 바꾸지 않는다.
+# 실행 결과 results.json 은 이 실행의 Artifacts 에 올라간다. Actions 탭의 "Run workflow" 로만 돈다.
+on:
+  workflow_dispatch:
+    inputs:
+      conds:
+        description: '돌릴 조건(쉼표로): A, A2, C, C2, C3'
+        required: false
+        default: 'A,A2,C'
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 답 모으기
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CONDS: ${{ inputs.conds }}
+        run: node tools/code-bench/run.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code-bench-results
+          path: results.json

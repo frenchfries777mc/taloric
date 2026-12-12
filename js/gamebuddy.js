@@ -46,7 +46,59 @@
     if (on) { if (!titleBefore) titleBefore = doc.title; doc.title = '● 공유 중 · ' + titleBefore; }
     else if (titleBefore) { doc.title = titleBefore; titleBefore = ''; }
   }
-  function close() { stopAll(); S = null; if (panel) { panel.hidden = true; panel.textContent = ''; } setOn(false); }
+  function close() { undock(); stopAll(); S = null; if (panel) { panel.hidden = true; panel.textContent = ''; } setOn(false); }
+
+  // ---------- 떠 있는 작은 창 ----------
+  // 게임 탭을 보는 동안에는 Taloric 탭이 가려져서 훈수가 안 보인다. 판(훈수 말풍선과 단추)을 작은 창으로 옮겨 게임 위에 띄운다.
+  // 크롬·엣지는 Document Picture-in-Picture(항상 위에 뜨는 작은 창), 없는 브라우저는 작은 팝업 창. 둘 다 창을 여는 순간 사용자의 클릭이 필요하다.
+  // 창을 닫거나 공유가 끝나면 판은 원래 자리로 돌아온다. 창 안의 글자와 단추는 같은 코드가 그리므로 따로 만들지 않는다.
+  var floatWin = null;
+  function floating() { return !!floatWin; }
+  function copyStyles(w) {
+    Array.prototype.forEach.call(doc.querySelectorAll('link[rel="stylesheet"]'), function (l) { var c = w.document.createElement('link'); c.rel = 'stylesheet'; c.href = l.href; w.document.head.appendChild(c); });
+    var t = doc.documentElement.getAttribute('data-theme'); if (t) w.document.documentElement.setAttribute('data-theme', t);
+    var fs = doc.documentElement.getAttribute('data-fs'); if (fs) w.document.documentElement.setAttribute('data-fs', fs);
+    w.document.documentElement.lang = 'ko'; w.document.body.className = 'gb-float';
+  }
+  function dock() {
+    var w = floatWin; floatWin = null;
+    if (panel && S && S.phase === 'live') {
+      var form = doc.getElementById('composer');
+      if (form && panel.ownerDocument !== doc) doc.adoptNode(panel);
+      if (form) form.insertBefore(panel, form.querySelector('.pill'));
+      panel.hidden = false; panel.classList.remove('gb-in-float');
+    }
+    if (w) { try { w.close(); } catch (e) { /* 이미 닫힘 */ } }
+    syncFloatBtn();
+  }
+  function undock() {
+    if (!floatWin) return;
+    var w = floatWin; floatWin = null;
+    if (panel && panel.ownerDocument !== doc) { try { doc.adoptNode(panel); } catch (e) { /* 이미 닫힌 창 */ } }
+    try { w.close(); } catch (e) { /* 이미 닫힘 */ }
+  }
+  function attachFloat(w) {
+    copyStyles(w);
+    floatWin = w;
+    w.document.title = '게임 곁 AI';
+    w.document.body.appendChild(panel);   // 같은 판을 그대로 옮긴다(단추와 말풍선이 계속 움직인다)
+    panel.classList.add('gb-in-float'); panel.hidden = false;
+    w.addEventListener('pagehide', function () { if (floatWin === w) dock(); });
+    syncFloatBtn();
+  }
+  function openFloat(auto) {
+    if (!S || S.phase !== 'live' || floatWin || !panel) return Promise.resolve(false);
+    var dpip = root.documentPictureInPicture;
+    var size = { width: 360, height: 300 };
+    var p;
+    try {
+      if (dpip && typeof dpip.requestWindow === 'function') p = dpip.requestWindow(size);
+      else if (auto) return Promise.resolve(false);   // 시작할 때 저절로 여는 것은 PiP 만(팝업 창은 단추를 눌렀을 때만)
+      else { var w = root.open('', 'taloricGameBuddy', 'popup=yes,width=' + size.width + ',height=' + size.height); p = w ? Promise.resolve(w) : Promise.reject(new Error('blocked')); }
+    } catch (e) { p = Promise.reject(e); }
+    return p.then(function (w) { if (!S || S.phase !== 'live') { try { w.close(); } catch (e) { /* 무시 */ } return false; } attachFloat(w); return true; }, function () { return false; });
+  }
+  function syncFloatBtn() { if (ui.floatBtn) ui.floatBtn.textContent = floatWin ? '창 돌려놓기' : '떠 있는 창'; }
 
   // ---------- 시작 판 ----------
   function showStart(line, hint) {
@@ -88,6 +140,7 @@
       if (tr) tr.addEventListener('ended', function () { if (S && S.stream === stream) end(''); });
       var pl = v.play(); if (pl && pl.catch) pl.catch(function () { /* 자동 재생이 막혀도 프레임은 읽힌다 */ });
       S.phase = 'live'; setOn(true); renderLive(); startTicks();
+      openFloat(true);   // 클릭 직후라면 바로 띄운다(안 되면 「떠 있는 창」 단추로)
       say('지켜보고 있어요. 궁금할 때 「지금 한 번 봐줘」를 눌러 주세요.', 'idle', false);
     }, function () { /* 사용자가 취소했거나 막힘: 시작 판 그대로 */ });
   }
@@ -102,7 +155,7 @@
   // reason: '' = 사용자가 끝냄(판을 닫는다), 그 밖에는 캐릭터의 한 줄과 함께 다시 시작할 수 있는 판을 보여 준다
   function end(reason) {
     var line = reason && C.LINES[reason] ? C.LINES[reason] : '';
-    stopAll(); setOn(false);
+    undock(); stopAll(); setOn(false);
     if (!line) { close(); return; }
     var keep = S; S = { phase: 'start', log: [], game: keep && keep.game || '', idTries: keep ? keep.idTries : 0 };
     showStart(line);
@@ -148,12 +201,22 @@
   }
 
   // ---------- 서버에 묻기 ----------
+  // 게임이 직접 보낸 이번 판 기록(내 활동을 켜 둔 사람만). 없으면 null.
+  function liveInfo() {
+    var L = root.TaloricLive;
+    if (!L || !L.fetchView) return Promise.resolve(null);
+    return L.fetchView().then(function (g) {
+      if (!g || !g.g) return null;
+      return { game: g.g, state: L.stateText(g), ev: g.events.slice(-14).map(function (e) { return L.mmss(e.sec) + ' ' + e.text + (e.data.length ? ' (' + e.data.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ')' : ''); }) };
+    }, function () { return null; });
+  }
   function post(frame, manual) {
     var ctl = new root.AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
     S.abort = ctl;
     var body = { frame: frame, mode: manual ? 'ask' : 'auto', game: S.game || '', recent: S.log.slice(-3).map(function (x) { return x.say; }) };
     if (!S.game && S.idTries >= 3) body.id = 0;
-    return (A().token ? A().token() : Promise.resolve('')).then(function (t) {
+    return Promise.all([A().token ? A().token() : Promise.resolve(''), liveInfo()]).then(function (r) {
+      var t = r[0]; if (r[1]) body.live = r[1];
       if (!t) { var e0 = new Error('login'); e0.code = 'login'; throw e0; }
       return root.fetch(base() + '/gamebuddy', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify(body) });
     }).then(function (res) {
@@ -217,6 +280,8 @@
     var p = panel; p.textContent = ''; p.hidden = false; ui = {};
     var bar = el('div', 'gb-bar');
     ui.live = el('div', 'gb-live'); bar.appendChild(ui.live);
+    ui.floatBtn = button('떠 있는 창', '', function () { if (floatWin) dock(); else openFloat(); });
+    bar.appendChild(ui.floatBtn);
     bar.appendChild(button('공유 끝', '', function () { end(''); }));
     p.appendChild(bar);
     var body = el('div', 'gb-body');
@@ -233,9 +298,27 @@
     ui.askBtn = button('지금 한 번 봐줘', 'pri', function () { ask(true); });
     ui.modeBtn = button('곁에서 훈수', '', function () { S.mode = S.mode === 'auto' ? 'ask' : 'auto'; S.idle = false; renderStatus(); });
     acts.appendChild(ui.askBtn); acts.appendChild(ui.modeBtn); p.appendChild(acts);
+    ui.acts = acts; liveBtn();
     var cnt = el('div', 'gb-cnt'); ui.cnt = el('span'); ui.meter = el('span', 'gb-meter'); ui.meter.appendChild(el('i'));
     cnt.appendChild(ui.cnt); cnt.appendChild(ui.meter); p.appendChild(cnt);
     renderStatus(); renderBubble(); renderLog();
+  }
+  // 게임이 보내는 판 정보를 받으려면 「내 활동」이 켜져 있어야 한다. 꺼져 있으면 여기서 한 번에 켠다(켜진 뒤에는 단추가 사라진다).
+  function liveBtn() {
+    var T = root.TaloricActivity, sp = S;
+    if (!T || !T.state || !T.setEnabled || !sp || !ui.acts) return;
+    var show = function () {
+      if (S !== sp || ui.lvBtn || T.state().enabled) return;
+      ui.lvBtn = button('판 정보 받기', '', function () {
+        ui.lvBtn.disabled = true;
+        T.setEnabled(true).then(function () {
+          if (ui.lvBtn && ui.lvBtn.parentNode) ui.lvBtn.parentNode.removeChild(ui.lvBtn); ui.lvBtn = null;
+          if (S === sp) say('이제 게임이 보내는 판 정보를 받아요. 열어 둔 게임 탭은 새로고침하면 바로 연결돼요.', 'happy', false);
+        }, function () { if (ui.lvBtn) ui.lvBtn.disabled = false; if (S === sp) say('지금은 켜지 못했어요. 조금 뒤에 다시 눌러 주세요.', 'shy', false); });
+      });
+      ui.acts.appendChild(ui.lvBtn);
+    };
+    if (T.state().loaded) show(); else if (T.load) T.load().then(show, function () { /* 못 읽으면 단추를 두지 않는다 */ });
   }
   function tickClock(now) { if (ui.live && S && S.st) { var t = ui.live.querySelector('.gb-time'); if (t) t.textContent = C.mmss(now - S.st.startedAt); } }
   function renderStatus() {
@@ -290,12 +373,12 @@
     if (!btn) return;
     if (!enabled()) { btn.hidden = true; return; }
     btn.hidden = false;
-    btn.addEventListener('click', function (e) { e.preventDefault(); if (S && S.phase === 'live') { mountPanel(); panel.hidden = !panel.hidden; return; } open(''); });
+    btn.addEventListener('click', function (e) { e.preventDefault(); if (S && S.phase === 'live') { if (floatWin) { try { floatWin.focus(); } catch (e) { /* 무시 */ } return; } mountPanel(); panel.hidden = !panel.hidden; return; } open(''); });
     if (A() && A().onChange) A().onChange(sync);
     sync();
-    root.addEventListener('pagehide', stopAll);
+    root.addEventListener('pagehide', function () { undock(); stopAll(); });
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 
-  root.TaloricGameBuddy = { open: open, close: close, intent: intent, gameOf: gameOf, enabled: enabled, active: function () { return !!(S && S.phase === 'live'); }, _state: function () { return S; } };
+  root.TaloricGameBuddy = { open: open, close: close, intent: intent, gameOf: gameOf, enabled: enabled, active: function () { return !!(S && S.phase === 'live'); }, floating: floating, _float: openFloat, _state: function () { return S; } };
 })(window);

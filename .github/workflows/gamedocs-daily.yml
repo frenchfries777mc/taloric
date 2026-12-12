@@ -5,17 +5,22 @@ name: gamedocs-daily
 #   게임 구분: 파일 이름에 게임 이름이 들어 있으면 그 게임(예: guides/stickseum.md). 알 수 없는 이름은 읽지 않는다.
 #   파일이나 폴더가 없으면 정상으로 보고 아무것도 바꾸지 않는다(없다고 서고의 글을 지우지 않는다).
 #   바뀐 글만 다시 임베딩해 덮어쓰고, 파일에서 사라진 글은 같은 게임 안에서만 지운다(그 게임 글의 절반 넘게 지우게 되면 멈춘다).
+#   한 게임의 옛 글 대부분이 오늘 파일에 없으면(다른 출처에서 들어온 옛 글) 멈추지 않고 그 게임의 지우기만 건너뛴다. 넣기는 계속한다.
 #   크기 안전장치: 이번에 늘어나는 양이 5MB 를 넘으면 멈추고, DB 가 한도의 85% 에 닿으면 멈춘다. 같은 글을 덮어쓰는 일이라 70% 선은 보지 않는다.
-# 자정(15:00 UTC) 뒤 47분에 돈다. 시간을 바꾸려면 아래 cron 한 줄만 고친다.
+# 자정(15:00 UTC) 뒤 16:07 UTC 에 돌고, 스케줄이 밀리는 날을 위해 18:37 UTC 에 한 번 더 돈다(같은 글은 다시 쓰지 않아 안전). 시간을 바꾸려면 아래 cron 한 줄만 고친다.
 on:
   schedule:
-    - cron: '47 15 * * *'
+    - cron: '7 16 * * *'
+    - cron: '37 18 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
         description: '시험 실행: 계획과 크기만 보고 DB는 안 바꾼다'
         type: boolean
         default: true
+      replace_game:
+        description: '한 게임의 옛 글을 새 글로 교체(사장님이 승인한 게임 이름 하나만, 예: seumarena). 비워 두면 평소처럼 지우지 않는다'
+        default: ''
 
 permissions:
   contents: read
@@ -60,9 +65,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           IN_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          REPLACE_GAME: ${{ github.event_name == 'workflow_dispatch' && inputs.replace_game || '' }}
         run: |
           if [ ! -f plan/plan.json ]; then echo "계획이 없어요(공략 파일이 아직 없음). 서고는 그대로예요."; exit 0; fi
           hash=$(node -e "console.log(JSON.parse(require('fs').readFileSync('plan/plan.json','utf8')).hash)")
-          args=(--plan plan/plan.json --approve "$hash" --refresh)
+          args=(--plan plan/plan.json --approve "$hash" --refresh --keep-mass-gone)
           if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
+          if [[ "$REPLACE_GAME" =~ ^[a-z0-9]+$ ]]; then args+=(--allow-mass-gone "gamesrc/$REPLACE_GAME/"); fi
           node knowledge/gamedocs/ingest.js "${args[@]}"

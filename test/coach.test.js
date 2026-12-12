@@ -29,6 +29,7 @@ globalThis.fetch = async (url, init) => {
 let otp = { ok: true }, otpTypes = [];
 globalThis.supabase = { createClient: (u, k, o) => ({ opts: o, auth: { verifyOtp: async (a) => { otpTypes.push(a.type); return otp.ok && (a.type === otp.type || !otp.type) ? { data: { session: { access_token: 'B.token.xxxxxxxxxxxxxxxxxxxx' } }, error: null } : { data: null, error: { message: 'bad' } }; } } }) };
 require('../js/coach-calc.js');
+require('../js/rank-calc.js');
 const Co = require('../js/coach.js');
 const gz = (o) => ({ v: 1, z: 1, d: zlib.gzipSync(Buffer.from(JSON.stringify(o))).toString('base64') });
 const fresh = () => { Object.keys(mem).forEach((k) => delete mem[k]); calls = []; opened = []; signed = true; rpcs = {}; Co.status(true); };
@@ -114,6 +115,31 @@ const fresh = () => { Object.keys(mem).forEach((k) => delete mem[k]); calls = []
   // 로그인 안 됨
   fresh(); otp = { ok: true }; signed = false;
   ok((await Co.finishLink('ticket_ABCDEFGH')) === false && !calls.some((c) => /\/coach\/link$/.test(c.url)), 'Taloric 로그인이 없으면 연동하지 않는다');
+
+
+  // ---- 내 순위 비교 ----
+  ok(Co.wants('내 판당 킬 상위 몇 %야?') && Co.wants('내 순위 알려줘') && !Co.wants('스틱세움 랭킹 알려줘'), '순위 질문 알아보기');
+  fresh(); signed = false;
+  r = await Co.answer('내 판당 킬 상위 몇 %야?');
+  ok(r.action === 'login' && r.lead === Co.LINES.link && !calls.some((c) => /taloric_rank_many/.test(c.url)), '순위: 로그아웃이면 한 줄과 단추');
+  signed = true; rpcs = { taloric_coach_status: { v: 1, login: true, linked: false } }; await Co.status(true);
+  r = await Co.answer('내 판당 킬 상위 몇 %야?');
+  ok(r.action === 'link', '순위: 연동 전이면 연동 단추');
+  rpcs = { taloric_coach_status: { v: 1, login: true, linked: true, self: false, nick: 'x' }, taloric_rank_many: { v: 1, login: true, linked: true, off: true } }; await Co.status(true);
+  r = await Co.answer('내 판당 킬 상위 몇 %야?');
+  ok(r.action === 'activity' && r.lead === Co.LINES.on, '순위: 내 활동 꺼짐이면 켜고 계산');
+  rpcs.taloric_rank_many = { v: 1, login: true, linked: true, items: [{ g: 'stickseum', m: 'kills_per_match', o: 'team', n: 3, above: 0, ties: 1, mine: 2.4, cnt: 42 }] };
+  calls = [];
+  r = await Co.answer('팀전에서 내 판당 킬 상위 몇 %야?');
+  ok(/상위 33%/.test(r.lead) && r.card && r.card.est === '3명 기준', '순위: 2명 이상이면 정확한 퍼센트: ' + r.lead);
+  const rq = calls.filter((c) => /rpc\/taloric_rank_many/.test(c.url)).pop();
+  ok(rq && JSON.parse(rq.init.body).p[0].m === 'kills_per_match' && JSON.parse(rq.init.body).p[0].o === 'team' && !/상위|몇/.test(rq.init.body), '순위: 항목만 보내고 질문 글은 안 보낸다');
+  rpcs.taloric_rank_many = { v: 1, login: true, linked: true, items: [{ g: 'stickseum', m: 'plays', n: 1, above: 0, ties: 1, mine: 9 }] };
+  r = await Co.answer('내 순위 알려줘');
+  ok(r.lead === '아직 비교할 사람이 없어요.' && !r.card, '순위: 혼자뿐이면 한 줄');
+  calls = [];
+  r = await Co.answer('내 레벨 상위 몇 %야?');
+  ok(/아직 구할 수 없어요/.test(r.lead) && calls.length === 0, '순위: 지원하지 않는 지표는 서버를 부르지 않고 안내');
 
   // 다른 탭의 신호
   fresh(); let got = null; const off = Co.onDone((v) => { got = v; });

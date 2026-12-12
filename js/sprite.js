@@ -1,7 +1,7 @@
 'use strict';
 // 캐릭터 표정: assets/character-16.png 의 16x16 도트 그림에서 눈과 가운데 화면만 바꿔 그린다.
 //   idle(기본: 가끔 깜빡), wait(대기: 가운데 커서가 깜빡), unknown(모르겠어요: 눈이 짝짝이, 머리 위 ?)
-//   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 돋보기), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표), morning·night(첫 화면 시간대 인사: 2프레임), ding(새 알림이 오면 손 흔들기: 2프레임), guide·quiz·sum(스킬 의상: 2프레임), celebrate(판 복기에서 이겼을 때: 웅크렸다 뛰며 만세와 색종이, 3프레임), m-haiku·m-gemini·m-gemma·m-taloric(AI 회의 자리: 몸 색과 모자가 다름, 끝에 -t 를 붙이면 말하는 모습)
+//   일하는 상태 4가지는 js/sprite-frames.js 의 4프레임 그림: search(검색 중: 입이 오물오물), think(생각 중: 갸웃, 화면에 - \ | / 가 돌고 생각 점이 늘어남), code(코드 실행 중: 코드 줄과 타자), sound(소리 재생 중: 박자에 까딱, 음표), morning·night(첫 화면 시간대 인사: 2프레임), ding(새 알림이 오면 손 흔들기: 2프레임), guide·quiz·sum(스킬 의상: 2프레임), celebrate(판 복기에서 이겼을 때: 웅크렸다 뛰며 만세와 색종이, 3프레임), m-haiku·m-gemini·m-gemma·m-taloric(AI 회의 자리: 몸 색과 모자가 다름, 끝에 -t 를 붙이면 말하는 모습)
 //   답 신뢰도 표정(근거 보기의 신뢰도와 같은 값): happy(근거 충분: 웃는 눈과 웃는 화면), tilt(일부 추측: 눈 높이가 달라 갸웃, 비스듬한 화면), shy(모름: 눈을 내리깔고 볼이 붉음)
 //   답을 기다리는 동안(말풍선이 .typing)에는 말풍선의 - \ | / 와 같은 글자가 같은 박자로 캐릭터 화면(생각 중·스킬 의상)이나 돋보기 렌즈(검색 중) 안에서 돈다(js/spinner.js 가 글리프를 넘겨 준다).
 // 말풍선 옆 작은 아바타로 쓰고, 상태는 mount 에 넘긴 함수가 돌려준다(말풍선 상태가 바뀌면 다음 틱에 표정이 바뀐다).
@@ -24,11 +24,9 @@
   var TILT = [[6, 9], [7, 8], [8, 8], [9, 7]];
   var WAVE = [[6, 8], [7, 9], [8, 8], [9, 9]];
 
-  // 기다리는 글자 - \ | / 를 캐릭터 안에 그린다. screen: 가운데 화면 4x4 칸(6~9열, 6~9행)의 스마일·생각 글자를 비우고 그 자리에, lens: 돋보기 렌즈 3x3 칸에 프레임마다 따라가며.
-  var SPIN = { think: 'screen', guide: 'screen', quiz: 'screen', sum: 'screen', search: 'lens' };
-  var LENS = { search: [[2, 5], [5, 5], [8, 5], [5, 5]] };   // search 프레임 0~3 의 렌즈 안쪽 왼쪽 위 칸
+  // 기다리는 글자 - \ | / 를 캐릭터 안에 그린다. screen: 가운데 화면 4x4 칸(6~9열, 6~9행)의 스마일·생각 글자를 비우고 그 자리에, 검색 중도 같은 입 자리.
+  var SPIN = { think: 'screen', guide: 'screen', quiz: 'screen', sum: 'screen', search: 'screen' };
   var G4 = { '-': [[6, 7], [7, 7], [8, 7], [9, 7], [6, 8], [7, 8], [8, 8], [9, 8]], '\\': [[6, 6], [6, 7], [7, 7], [7, 8], [8, 8], [8, 9], [9, 9]], '|': [[7, 6], [8, 6], [7, 7], [8, 7], [7, 8], [8, 8], [7, 9], [8, 9]], '/': [[9, 6], [8, 7], [9, 7], [7, 8], [8, 8], [6, 9], [7, 9]] };
-  var G3 = { '-': [[0, 1], [1, 1], [2, 1]], '\\': [[0, 0], [1, 1], [2, 2]], '|': [[1, 0], [1, 1], [1, 2]], '/': [[2, 0], [1, 1], [0, 2]] };
 
   function okState(s) { return STATES.indexOf(s) >= 0 || FR.FRAMES[s] ? s : 'idle'; }   // 회의 자리(m-haiku 등)처럼 그림 파일에만 있는 상태도 받는다
 
@@ -96,7 +94,6 @@
     state = okState(state);
     var kind = SPIN[state], pts, col, o = [0, 0];
     if (kind === 'screen') { pts = G4[f]; col = COL.B; }
-    else if (kind === 'lens') { pts = G3[f]; col = COL.L; o = LENS[state][Number(v) || 0] || LENS[state][0]; }
     if (!pts) return '';
     return pts.map(function (p) { return '<rect x="' + (p[0] + o[0]) + '" y="' + (p[1] + o[1]) + '" width="1.02" height="1.02" fill="' + col + '"/>'; }).join('');
   }

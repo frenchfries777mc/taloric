@@ -2,7 +2,7 @@
 .icon-btn.gb { color: var(--muted); }
 .icon-btn.gb.on { color: var(--lime); }
 .icon-btn.gb.locked { opacity: .6; }
-.gb-panel { display: grid; gap: 8px; margin: 0 0 8px; padding: 10px 12px; max-height: 50vh; overflow-y: auto; background: var(--surface); border: 2px solid var(--green); border-radius: 14px; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
+.gb-panel { box-sizing: border-box; width: min(var(--col), 100%); display: grid; gap: 8px; margin: 0 auto 8px; padding: 10px 12px; max-height: 50vh; overflow-y: auto; background: var(--surface); border: 2px solid var(--green); border-radius: 14px; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
 .gb-panel[hidden] { display: none; }
 .gb-h { margin: 0; font-size: 1rem; color: var(--lime); }
 .gb-steps { margin: 0; padding-left: 1.3em; font-size: .875rem; color: var(--text); }
@@ -18,7 +18,7 @@
 .gb-prev { width: 144px; max-width: 34vw; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--green); border-radius: 8px; }
 .gb-say { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
 .gb-av { flex: none; display: inline-grid; place-items: center; border-radius: 12%; background: #e6f4ea; }
-.gb-bub { min-width: 0; padding: 8px 12px; border: 1px solid var(--green); border-radius: 14px; font-size: .9375rem; line-height: 1.55; overflow-wrap: anywhere; background: var(--user-bg, rgba(34, 177, 76, .12)); }
+.gb-bub { min-width: 0; padding: 8px 12px; border: 1px solid var(--green); border-radius: 14px; font-size: .875rem; line-height: 1.55; overflow-wrap: anywhere; background: var(--user-bg, rgba(34, 177, 76, .12)); }
 .gb-bub .gb-at { display: block; font-size: .75rem; color: var(--lime); font-variant-numeric: tabular-nums; }
 .gb-bub.low { border-style: dashed; color: var(--muted); }
 .gb-log { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 8.5em; overflow-y: auto; font-size: .8125rem; }
@@ -28,3 +28,10 @@
 .gb-meter { flex: 1; height: 6px; border-radius: 99px; background: rgba(34, 177, 76, .25); overflow: hidden; }
 .gb-meter > i { display: block; height: 100%; background: var(--lime); }
 @media (max-width: 560px) { .gb-body { grid-template-columns: 1fr; } .gb-prev { width: 120px; max-width: 40vw; } }
+
+/* 떠 있는 작은 창 안(js/gamebuddy.js openFloat): 판이 창을 가득 채우고, 미리보기와 캐릭터 그림은 접는다 */
+body.gb-float { margin: 0; padding: 8px; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+.gb-panel.gb-in-float { width: 100%; max-height: none; margin: 0; }
+.gb-in-float .gb-prev, .gb-in-float .gb-av { display: none; }
+.gb-in-float .gb-body { grid-template-columns: 1fr; }
+.gb-in-float .gb-bub { font-size: 1rem; }

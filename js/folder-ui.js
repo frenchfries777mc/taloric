@@ -193,10 +193,21 @@
   }
 
   function handle(c) {
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, quizInfo = null;
-    var meet = null, meetDone = false;   // AI 회의 화면: 질문을 보내자마자 시작하는 회의의 자리(js/panel.js), Haiku 의 답은 끝나면 넣는다
+    var again = function (q) { return function () { if (App.resend) App.resend(q); }; };   // 연결을 끝낸 뒤 같은 질문을 다시 보내는 함수. 질문은 지금 붙잡아 둔다(이 턴이 끝나면 ...Info 가 비워진다)
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, waInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, personaId = "", personaJoke = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
+    // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
+    var lq = lastQuestion(c);
+    if (c.meeting && window.TaloricPanel && TaloricPanel.enabled() && !(window.TaloricCoach && TaloricCoach.wants(lq)) && !(window.TaloricGitHub && TaloricGitHub.wants(lq)) && !(window.TaloricFF777 && TaloricFF777.wants(lq)) && !(window.TaloricDelegate && TaloricDelegate.wants(lq))) {   // 내 기록 코치, GitHub, FF777, 프롬프트 대행 질문은 회의가 아니라 원래대로 답한다
+      var done, finish = new Promise(function (r) { done = r; }), host = document.createElement('div');
+      host.className = 'msg bot panel-host'; App.thread.appendChild(host);
+      var box = TaloricPanel.attach(host, { q: lq, live: true, signal: ac.signal, history: c.messages.slice(0, -1).filter(function (m) { return m && (m.role === 'user' || m.role === 'bot') && m.text; }),
+        onResult: function (t) { App.persistBot(c, t, null, null, null, false, null, null); },
+        onEnd: function () { running = null; App.setBusy(false); App.renderHistory(); done(); } });
+      if (box) { App.scrollDown(); return finish; }
+      host.remove();
+    }
     // 기본 스킬로 답하면 말풍선 옆 캐릭터가 그 스킬 의상을 입는다(js/sprite.js COSTUME)
     function dress() {
       var u = skillPlan && skillPlan.list && skillPlan.list[0], k = u && window.TaloricSprite ? TaloricSprite.costumeOf(u.skill.id) : null;
@@ -206,16 +217,12 @@
       wait: function () {
         if (!node) {
           node = App.addBubble('bot', ''); node.classList.add('typing'); dress();
-          if (!searchDone && window.TaloricKnowledge && TaloricKnowledge.enabled()) node.setAttribute('data-phase', 'search');   // 자료를 찾는 동안 캐릭터가 돋보기를 든다
+          if (!searchDone && window.TaloricKnowledge && TaloricKnowledge.enabled()) node.setAttribute('data-phase', 'search');   // 자료를 찾는 동안 캐릭터 입이 움직인다
           // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 재미있는 문구를 돌리고(js/status-phrases.js), 아니면 '생각하는 중…'
           if (window.TaloricStatus && window.TaloricKnowledge && TaloricKnowledge.enabled()) {
             if (!searchDone && window.TaloricMemory && TaloricMemory.want && TaloricMemory.want()) mem = true;   // 검색 전에는 기억을 읽는 중일 수 있다
             status = TaloricStatus.attach(node.firstChild, { category: cat, memory: mem, reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
           } else node.firstChild.setAttribute('data-label', window.TaloricKnowledge && TaloricKnowledge.enabled() ? '위키에서 찾는 중…' : '생각하는 중…');
-          if (c.meeting && !meet && window.TaloricPanel && !(window.TaloricCoach && TaloricCoach.wants(lastQuestion(c)))) {   // 내 기록 코치 질문은 회의를 열지 않는다
-            var host = document.createElement('div'); host.className = 'msg bot panel-host'; App.thread.appendChild(host);
-            if (TaloricPanel.attach(host, { q: lastQuestion(c), live: true })) meet = host; else host.remove();
-          }
           App.scrollDown();
         }
       },
@@ -251,12 +258,13 @@
           var S = window.TaloricChiptune ? TaloricChiptune.parse(P.text, true) : { text: P.text, sounds: [] };
           var snds = S.sounds.filter(function (x) { return x.doc; }).map(function (x) { return x.doc; });
           text = S.text;
-          if (!text.trim() && !docs && !snds.length) { node.remove(); if (meet && !meetDone) { meetDone = true; TaloricPanel.settle(meet, ''); } }
+          if (!text.trim() && !docs && !snds.length) node.remove();
           else {
             // 출처 칩을 보여 줄 때는 AI가 답 끝에 적은 "출처:" 줄을 지운다(겹쳐 보이지 않게)
             var declined = !!(window.TaloricKnowledge && text.length <= 200 && TaloricKnowledge.declines(text));   // 짧게 "모르겠어요"라고 한 답(근거 보기가 "자료가 부족하다고 답함"으로 알린다)
             if (found && window.TaloricKnowledge && TaloricKnowledge.declines(text)) found = null;   // 모른다고 답했으면 출처 칩을 붙이지 않는다
             if (found && window.TaloricKnowledge) text = TaloricKnowledge.stripSources(text);
+            if (personaJoke && !declined && text.trim() && window.TaloricPersona) text += TaloricPersona.jokeText(personaJoke);   // 농담친구(Martes): 답 끝에 아재개그 하나
             App.renderBot(node.firstChild, text);
             node.firstChild.hidden = !text.trim();
             if (docs) TaloricArtifact.sync(node, P.files, true);
@@ -266,30 +274,59 @@
             var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
             var skillSum = skillPlan && window.TaloricSkills ? TaloricSkills.summary(skillPlan) : null; skillPlan = null;   // 쓴 스킬 표시(첫 말풍선에만)
             var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta, skillSum);
+            if (window.TaloricCodeRun && fbMeta && text) TaloricCodeRun.attach(node, text);   // 코딩 답이면 그 코드를 샌드박스에서 돌려 결과를 답 아래에 붙인다(답은 이미 보인다, 늦거나 안 되면 아무것도 안 붙임)
             if (calcCard && window.TaloricCalc) { TaloricCalc.attach(node, calcCard); if (saved && App.setCalc) App.setCalc(saved, calcCard); }   // 계산 카드: 말풍선 밑에 붙이고 대화에 같이 저장
             if (quizInfo && saved && App.setQuiz) App.setQuiz(saved, quizInfo);   // 복습 퀴즈: 정답표를 답 말풍선에 같이 저장한다(화면에는 안 보인다)
             if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다
               if (coachInfo.card && window.TaloricCalc) { TaloricCalc.attach(node, coachInfo.card); if (saved && App.setCalc) App.setCalc(saved, coachInfo.card); }
               if (saved && App.setCoach) App.setCoach(saved, !!coachInfo.card);
-              if (coachInfo.action && window.TaloricCoach) TaloricCoach.attachAction(node, coachInfo.action, function () { if (App.resend) App.resend(coachInfo.q); });
+              if (coachInfo.action && window.TaloricCoach) TaloricCoach.attachAction(node, coachInfo.action, again(coachInfo.q));
             }
+            if (ghInfo) {   // GitHub: 카드는 저장하지 않고(비공개 코드가 섞일 수 있다), 답에 코치와 같은 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
+              if (saved && App.setCoach) App.setCoach(saved, true);
+              if (ghInfo.card && window.TaloricGitHub) TaloricGitHub.attach(node, ghInfo.card);
+              if (ghInfo.action && window.TaloricGitHub) TaloricGitHub.attachAction(node, ghInfo.action, again(ghInfo.q));
+            }
+            if (ffInfo) {   // FF777: GitHub 와 같다. 카드는 저장하지 않고 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
+              if (saved && App.setCoach) App.setCoach(saved, true);
+              if (ffInfo.card && window.TaloricFF777) TaloricFF777.attach(node, ffInfo.card);
+              if (ffInfo.action && window.TaloricFF777) TaloricFF777.attachAction(node, ffInfo.action, again(ffInfo.q));
+            }
+            if (waInfo) {   // 내 크롬 탭 조작: 카드(진행 기록)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 카드가 붙으면 바로 시작한다(승인은 확장 화면에서)
+              if (saved && App.setCoach) App.setCoach(saved, true);
+              if (waInfo.card && window.TaloricBrowse) TaloricBrowse.attach(node, waInfo.card);
+            }
+            if (dgInfo) {   // 프롬프트 대행: 카드(보낼 프롬프트)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
+              if (saved && App.setCoach) App.setCoach(saved, true);
+              if (dgInfo.card && window.TaloricDelegate) TaloricDelegate.attach(node, dgInfo.card);
+              if (dgInfo.action && window.TaloricDelegate) TaloricDelegate.attachAction(node, dgInfo.action, again(dgInfo.q));
+            }
+            if (personaId && saved && App.setPersona) App.setPersona(saved, personaId);
+            if (personaId && saved && window.TaloricPersona) TaloricPersona.attachChoices(node);   // 게임 NPC(Jueves): 답 밑에 "-> 수락한다" "-> 거절한다" 글자 두 줄(누를 수 없다)
+            if (bsInfo && bsInfo.card && window.TaloricBeacon) TaloricBeacon.attach(node, bsInfo.card);   // BeaconScript 검수: 틀린 줄을 빨갛게 보여 주는 카드(고친 코드는 답 글에 들어 있어 카드는 저장하지 않는다)
+            if (crInfo && crInfo.card && window.TaloricCodeReview) TaloricCodeReview.attach(node, crInfo.card);   // 코드 리뷰: 코드 옆에 줄별 지적과 근거(카드는 저장하지 않고, 지적과 근거는 답 글에 들어 있다)
             if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장
             if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);   // (main 에서 앞 줄 주석에 들어가 버려 안 돌던 두 줄을 되살림)
             if (docs && saved && Act) docs.forEach(function (d, i) {   // 만든 파일 카드마다 기록(되돌리기 = 카드와 저장된 내용 지우기). 토스트는 마지막 한 번만
               Act.record({ kind: 'file.create', label: '파일 카드를 만들었어요: ' + d.name, after: { conv: c.id, ts: saved.ts, name: d.name } }).then(function (en) { if (i === docs.length - 1) Act.toast(en); });
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
-            if (meet && !meetDone) { meetDone = true; TaloricPanel.settle(meet, coachInfo || quizInfo ? '' : text); }   // AI 회의: 이 답이 Haiku 자리의 답이다(회의는 질문을 보낼 때 이미 시작했다). 코치 답은 회의에 넘기지 않는다
-            else if (!meet && !act && !coachInfo && !quizInfo && !docs && !snds.length && c.meeting && window.TaloricPanel) TaloricPanel.attach(node, { q: lastQuestion(c), answer: text, found: evFound, auto: !!c.meeting });   // 회의 자리를 못 만들었을 때만 예전처럼 답 뒤에 붙인다
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; quizInfo = null;
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; waInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; crInfo = null; personaId = ''; personaJoke = null;
       },
       calc: function (card) { calcCard = card; },
       coach: function (info) { coachInfo = info; },
+      github: function (info) { ghInfo = info; },
+      ff777: function (info) { ffInfo = info; },
+      webact: function (info) { waInfo = info; },
+      delegate: function (info) { dgInfo = info; },
+      beacon: function (info) { bsInfo = info; },
+      codereview: function (info) { crInfo = info; },
       quiz: function (z) { quizInfo = z; },
+      persona: function (id, joke) { personaId = id; personaJoke = joke || null; },
       sources: function (s) { found = s; },
       evidence: function (f) { evFound = f; },
       skillUsed: function (p) { skillPlan = p; dress(); },
@@ -302,14 +339,12 @@
         return { state: rc.state, done: function (res) { if (pn) pn.removeAttribute('data-phase'); rc.done(res); App.persistNote && App.persistNote('계산했어요' + (info.purpose ? ': ' + info.purpose : '') + '\n' + Rn.format(res).slice(0, 400)); App.scrollDown(); } };
       }
     };
-    return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal, project: window.TaloricProjects ? TaloricProjects.forConv(c) : null, skill: window.TaloricSkills ? TaloricSkills.take(c, lastQuestion(c)) : null }).then(function () {}, function (e) {
+    return TaloricAgent.run({ messages: c.messages, ui: ui, signal: ac.signal, project: window.TaloricProjects ? TaloricProjects.forConv(c) : null, skill: window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(lastQuestion(c))) ? TaloricSkills.take(c, lastQuestion(c)) : null }).then(function () {}, function (e) {
       if (status) { status.stop(); status = null; }
       if (node) { node.remove(); node = null; }
-      if (meet) { if (e && e.code === 'stop') { TaloricPanel.stop(meet); meet.remove(); } else if (!meetDone) { meetDone = true; TaloricPanel.settle(meet, ''); } }
       if (e && e.code === 'stop') return;
       systemNote(TaloricAgent.errorText(e), 'err');
     }).then(function () {
-      if (meet && !meetDone) { meetDone = true; TaloricPanel.settle(meet, ''); }   // 답이 한 번도 안 나왔으면 Haiku 자리는 조용히 빠진다
       running = null; App.setBusy(false); App.renderHistory();
     });
   }

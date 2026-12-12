@@ -30,6 +30,32 @@
     'ui.fontsize':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '글자 크기 바꾸기', local: true },
     'file.create':      { risk: 'low',       approve: false, undo: true,  days: 30, title: '파일 카드 만들기', local: true },
     'folder.write':     { risk: 'files',     approve: 'own', undo: true,  days: 30, title: '폴더에 파일 저장', local: true },
+    'github.pr_open':   { risk: 'low',       approve: 'own', undo: true,  days: 30, title: 'GitHub PR 열기' },   // 확인 카드의 「가지 만들고 PR 열기」가 승인이다. 되돌리기 = PR 닫기
+    'github.pr_merge':  { risk: 'files',     approve: 'own', undo: true,  days: 30, title: 'GitHub PR 합치기' },   // 확인 카드가 승인이다. 되돌리기 = 되돌리는 PR 을 새로 열기(main 을 직접 되돌리지 않는다)
+    'github.repo_create': { risk: 'low',      approve: 'own', undo: false, days: 0,  title: 'GitHub 저장소 만들기' },
+    'supabase.sql':     { risk: 'files',     approve: 'own', undo: false, days: 0,  title: 'Supabase 에 SQL 실행' },   // 확인 카드의 「실행」이 승인이다. SQL 내용은 기록하지 않고 프로젝트·종류·표 이름만 남긴다
+    'cloudflare.deploy': { risk: 'files',    approve: 'own', undo: false, days: 0,  title: 'Cloudflare Worker 코드 올리기' },   // 확인 카드의 「올리기」가 승인이다. 이전 코드는 서버가 보관해 카드의 「되돌리기」로 다시 올린다
+    'cloudflare.dns':   { risk: 'files',     approve: 'own', undo: false, days: 0,  title: 'Cloudflare 하위 도메인 만들기' },
+    'ffsite.chat_send':  { risk: 'low',       approve: 'own', undo: true,  days: 30, title: 'FF777 챗 보내기' },   // 확인 카드가 승인이다. 되돌리기 = 보낸 글을 삭제된 메시지로(ffc_unsend)
+    'ffsite.friend_request': { risk: 'low',   approve: 'own', undo: true,  days: 30, title: 'FF777 친구 신청' },   // 되돌리기 = 신청 취소(받기 전까지)
+    'ffsite.friend_accept': { risk: 'low',    approve: 'own', undo: false, days: 0,  title: 'FF777 친구 신청 받기' },
+    'ffsite.post_create': { risk: 'low',      approve: 'own', undo: true,  days: 30, title: 'FF777 게시물 올리기' },   // 되돌리기 = 게시물 지우기(내 글만)
+    'ffsite.nick':       { risk: 'low',       approve: 'own', undo: true,  days: 30, title: 'FF777 닉네임 바꾸기' },
+    'ffsite.mute':       { risk: 'low',       approve: 'own', undo: true,  days: 30, title: 'FF777 알림 끄기·켜기' },
+    'ffsite.coin_gift':  { risk: 'low',       approve: 'own', undo: false, days: 0,  title: 'FF777 코인 선물' },
+    'ffsite.admin':      { risk: 'low',       approve: 'own', undo: false, days: 0,  title: 'FF777 관리자 일' },   // 빨강 카드가 승인이다
+    'huggingface.create': { risk: 'files',  approve: 'own', undo: false, days: 0,  title: 'Hugging Face 저장소 만들기' },   // 확인 카드의 「만들기」가 승인이다
+    'todoist.add': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Todoist 에 할 일 추가' },   // 확인 카드의 「추가」가 승인이다
+    'discord.send': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Discord 에 글 보내기' },   // 확인 카드의 「보내기」가 승인이다(멘션 알림은 막는다)
+    'google.docappend': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 문서에 글 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다(앞 글은 그대로)
+    'google.sheetappend': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 시트에 행 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다(덮어쓰지 않는다)
+    'google.drivefile': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google Drive 에 새 글 파일 만들기' },   // 확인 카드의 「파일 만들기」가 승인이다(덮어쓰지 않고 새로 만든다)
+    'google.calevent': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 캘린더에 일정 추가' },
+    'dropbox.upload': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Dropbox 에 파일 올리기' },   // 확인 카드의 「올리기」가 승인이다(덮어쓰지 않는다)
+    'notion.append': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notion 페이지에 글 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다
+    'notion.create': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notion 새 페이지 만들기' },   // 확인 카드의 「만들기」가 승인이다
+    'huggingface.visibility': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Hugging Face 공개 범위 바꾸기' },   // 공개로 바꾸는 일은 빨강 카드(이름 입력)가 승인이다
+    'ai.delegate':      { risk: 'low',       approve: 'own', undo: false, days: 0,  title: '다른 AI 에게 프롬프트 보내기' },   // 사용자가 시켜 달라고 말한 것이 승인이다(단추 없이 바로 보낸다). 보낸 글과 답은 기록하지 않고 모델과 토큰 수만 남긴다
     'actions.clear':    { risk: 'delete',    approve: true,  undo: false, days: 0,  title: '활동 기록 지우기', log: false }   // 기록을 지우는 일은 기록에 남기지 않는다
   };
   var UNKNOWN = { risk: 'unknown', approve: true, undo: false, days: 0, title: '알 수 없는 일' };
