@@ -1,7 +1,7 @@
 name: wikibulk-ingest
 
 # 사장님이 승인한 대량 수집 계획(wikibulk-plan 브랜치의 plan.json)을 Oracle 서고에 넣는다(Supabase 에는 넣지 않는다).
-# 8개 작업이 제목을 나눠 맡는다. 지문이 계획과 다르면 시작하지 않는다. 이어 돌려도 안전하다(이미 넣은 글은 건너뛴다).
+# 16개 작업이 제목을 나눠 맡는다. 지문이 계획과 다르면 시작하지 않는다. 이어 돌려도 안전하다(이미 넣은 글은 건너뛴다).
 # 글을 숫자(벡터)로 바꾸는 계산은 기본으로 이 러너에서 공개 embeddinggemma-2 로 직접 한다(Cloudflare 하루 한도를 쓰지 않는다. 벡터는 Cloudflare 와 같다).
 # 디스크 한도(limit_gb)는 oracle-ping 이 알려 주는 실제 디스크 값 안에서 정한다. 85% 에 닿으면 멈춘다.
 on:
@@ -40,11 +40,11 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -80,6 +80,6 @@ jobs:
           LOCAL_EMBED_CACHE: ${{ github.workspace }}/knowledge/localembed/.model-cache
           WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
         run: |
-          args=(--plan planbranch/plan/plan.json --approve "$IN_HASH" --shard "${{ matrix.shard }}/8" --limit-gb "$IN_LIMIT" --max-docs "$IN_MAX" --embed "${IN_EMBED:-local}")
+          args=(--plan planbranch/plan/plan.json --approve "$IN_HASH" --shard "${{ matrix.shard }}/16" --limit-gb "$IN_LIMIT" --max-docs "$IN_MAX" --embed "${IN_EMBED:-local}")
           if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
           node knowledge/wikibulk/ingest.js "${args[@]}"
