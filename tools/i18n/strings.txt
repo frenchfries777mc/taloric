@@ -2483,3 +2483,33 @@ HTML 실행 미리보기‖HTML preview‖Vista previa HTML‖HTMLプレビュ�
 멈추기‖Stop‖Detener‖止める‖Arrêter
 듣고 있어요…‖Listening…‖Escuchando…‖聞いています…‖J’écoute…
 마이크를 쓸 수 없어요‖The microphone isn’t available‖No se puede usar el micrófono‖マイクを使えません‖Le micro n’est pas disponible
+# ---- 워드·엑셀·파워포인트 올리기·받기 ----
+이 브라우저는 압축 파일을 풀 수 없어요‖This browser can’t open compressed files‖Este navegador no puede abrir archivos comprimidos‖このブラウザでは圧縮ファイルを開けません‖Ce navigateur ne peut pas ouvrir les fichiers compressés
+압축을 풀면 너무 커요‖It’s too large once unpacked‖Es demasiado grande al descomprimirlo‖展開すると大きすぎます‖Il est trop volumineux une fois décompressé
+파일이 깨졌어요‖The file is damaged‖El archivo está dañado‖ファイルが壊れています‖Le fichier est endommagé
+올바른 파일이 아니에요‖This isn’t a valid file‖No es un archivo válido‖正しいファイルではありません‖Ce n’est pas un fichier valide
+너무 큰 압축 파일이에요‖This archive is too large‖Este archivo comprimido es demasiado grande‖圧縮ファイルが大きすぎます‖Cette archive est trop volumineuse
+파일 안에 든 것이 너무 많아요‖There are too many items inside‖Hay demasiados elementos dentro‖中身が多すぎます‖Il y a trop d’éléments à l’intérieur
+암호가 걸린 파일은 못 읽어요‖Password-protected files can’t be read‖No se pueden leer archivos con contraseña‖パスワード付きのファイルは読めません‖Les fichiers protégés par mot de passe ne peuvent pas être lus
+이 압축 방식은 못 읽어요‖This compression method isn’t supported‖No se admite este método de compresión‖この圧縮方式には対応していません‖Cette méthode de compression n’est pas prise en charge
+엑셀 파일이 아닌 것 같아요‖This doesn’t look like an Excel file‖Esto no parece un archivo de Excel‖Excelファイルではないようです‖Cela ne ressemble pas à un fichier Excel
+워드 파일이 아닌 것 같아요‖This doesn’t look like a Word file‖Esto no parece un archivo de Word‖Wordファイルではないようです‖Cela ne ressemble pas à un fichier Word
+파워포인트 파일이 아닌 것 같아요‖This doesn’t look like a PowerPoint file‖Esto no parece un archivo de PowerPoint‖PowerPointファイルではないようです‖Cela ne ressemble pas à un fichier PowerPoint
+20MB가 넘는 파일은 못 읽어요‖Files over 20 MB can’t be read‖No se pueden leer archivos de más de 20 MB‖20MBを超えるファイルは読めません‖Les fichiers de plus de 20 Mo ne peuvent pas être lus
+옛 형식이에요. 새 형식(.xlsx, .docx, .pptx)으로 저장해서 올려 주세요‖This is an old format. Save it as .xlsx, .docx or .pptx and upload it again‖Es un formato antiguo. Guárdalo como .xlsx, .docx o .pptx y súbelo de nuevo‖古い形式です。.xlsx、.docx、.pptx で保存してからアップロードしてください‖C’est un ancien format. Enregistrez-le en .xlsx, .docx ou .pptx puis importez-le à nouveau
+못 읽는 형식이에요‖This format can’t be read‖No se puede leer este formato‖読み込めない形式です‖Ce format ne peut pas être lu
+읽을 수 있는 시트가 없어요‖There are no readable sheets‖No hay hojas que se puedan leer‖読み取れるシートがありません‖Aucune feuille lisible
+글이 없는 문서예요‖This document has no text‖Este documento no tiene texto‖文字のない文書です‖Ce document ne contient pas de texte
+글이 없는 발표 자료예요‖This presentation has no text‖Esta presentación no tiene texto‖文字のないプレゼンです‖Cette présentation ne contient pas de texte
+시트 {0}개‖{0} sheets‖{0} hojas‖{0}シート‖{0} feuilles
+{0}개 문단‖{0} paragraphs‖{0} párrafos‖{0}段落‖{0} paragraphes
+슬라이드 {0}장‖{0} slides‖{0} diapositivas‖スライド{0}枚‖{0} diapositives
+시트 {0}개 · {1}행‖{0} sheets · {1} rows‖{0} hojas · {1} filas‖{0}シート · {1}行‖{0} feuilles · {1} lignes
+{0}행‖{0} rows‖{0} filas‖{0}行‖{0} lignes
+파일 읽기 도구가 아직 없어요‖The file reader isn’t available yet‖Aún no está disponible el lector de archivos‖ファイルリーダーはまだ使えません‖Le lecteur de fichiers n’est pas encore disponible
+사진, PDF, 글자·엑셀·워드·파워포인트 파일만 붙일 수 있어요‖Only photos, PDFs, and text, Excel, Word or PowerPoint files can be attached‖Solo se pueden adjuntar fotos, PDF y archivos de texto, Excel, Word o PowerPoint‖添付できるのは写真、PDF、テキスト・Excel・Word・PowerPointファイルだけです‖Seuls les photos, PDF et fichiers texte, Excel, Word ou PowerPoint peuvent être joints
+파일 도구를 불러오지 못했어요‖Couldn’t load the file tool‖No se pudo cargar la herramienta de archivos‖ファイルツールを読み込めませんでした‖Impossible de charger l’outil de fichiers
+표를 엑셀로 받기‖Download table as Excel‖Descargar la tabla como Excel‖表をExcelで保存‖Télécharger le tableau en Excel
+표를 찾지 못했어요‖Couldn’t find a table‖No se encontró ninguna tabla‖表が見つかりませんでした‖Aucun tableau trouvé
+엑셀로 받았어요‖Downloaded as Excel‖Descargado como Excel‖Excelで保存しました‖Téléchargé en Excel
+만들지 못했어요‖Couldn’t create it‖No se pudo crear‖作成できませんでした‖Impossible de le créer
