@@ -2,7 +2,8 @@
 // 실행: node test/sidebar.test.js   (Playwright 크롬이 있어야 한다)
 // 왼쪽 메뉴 틀: 메뉴 항목, 접기/펴기(기억), 폰 서랍, 기존 버튼(새 대화, 감시와 예약)이 그대로 동작하는지 진짜 화면에서 본다.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const { chromium } = require('playwright');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { console.log('sidebar: Playwright 가 없어 건너뜀'); process.exit(0); }
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {
