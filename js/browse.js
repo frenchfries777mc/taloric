@@ -258,11 +258,14 @@
     function start() {
       if (running) return; running = true;
       var Ag = root.TaloricAgent;
+      // 맡겨 두는 일(js/jobs.js): 입력창 위 카드로도 보이고, 이 카드가 대화 화면에서 사라져도(새 말·대화 바꾸기) 끝난 결과는 대화에 저장된다
+      var job = root.TaloricJobs ? root.TaloricJobs.start({ kind: 'web', title: spec.goal, convId: spec.convId, prompt: spec.goal, stop: function () { stopBtn.click(); } }) : null;
       io = {
         call: T, signal: ctl.signal, server: server, shot: showShot, confirm: ask,
         ai: function (p, s) { if (!Ag || !Ag.completeLong) return Promise.reject(new Error(errText('ai'))); return Ag.completeLong(p, s); },
         log: function (it) {
-          if (it.start) { out.textContent = '시작: ' + it.start; return; }
+          if (it.start) { out.textContent = '시작: ' + it.start; if (job) job.note('시작: ' + it.start); return; }
+          if (job) job.note(it.n + '단계 · ' + it.say);
           var li = el('li', null, it.n + '. ' + it.say + (it.ok ? '' : ' — ' + it.note)); if (!it.ok) li.className = 'bad'; list.appendChild(li); out.textContent = '';
         }
       };
@@ -270,7 +273,8 @@
         row.remove(); out.className = 'gh-out' + (r.ok ? '' : ' bad');
         out.textContent = r.text || (stopped ? errText('stopped') : '');
         if (!r.ok && stopped) out.textContent = errText('stopped');
-      }, function (e) { row.remove(); out.className = 'gh-out bad'; out.textContent = e && e.message ? e.message : errText('ext'); });
+        if (job) job.finish(!!r.ok, out.textContent, { silent: stopped, visible: !!(card.isConnected && !doc.hidden) });
+      }, function (e) { row.remove(); out.className = 'gh-out bad'; out.textContent = e && e.message ? e.message : errText('ext'); if (job) job.finish(false, out.textContent, { silent: stopped, visible: !!(card.isConnected && !doc.hidden) }); });
     }
     return { el: card, start: start };
   }

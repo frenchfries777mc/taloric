@@ -1,0 +1,14 @@
+/* 맡겨 두는 일 카드(js/jobs.js): 입력창 위에 쌓인다. 단추는 같은 크기. */
+.job-tray { display: grid; gap: 6px; width: min(var(--col), 100%); margin: 0 auto 8px; }
+.job-tray[hidden] { display: none; }
+.job-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--green); border-radius: 12px; background: var(--surface); }
+.job-card.fail { border-color: var(--err-border); }
+.job-main { display: grid; min-width: 0; }
+.job-title { font-size: .875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-sub { font-size: .8125rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-card.fail .job-sub { color: var(--err); }
+.job-btns { display: flex; gap: 8px; }
+.job-btns .btn { min-width: 72px; min-height: 36px; padding: 0 12px; }
+.job-sel { grid-column: 1 / -1; padding: 8px 10px; background: var(--surface); border: 1px solid var(--green); border-radius: 10px; color: var(--text); font: inherit; }
+.job-sel:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+@media (max-width: 520px) { .job-card { grid-template-columns: 1fr; } .job-btns { justify-content: flex-end; } }
