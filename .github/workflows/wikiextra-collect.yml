@@ -42,17 +42,9 @@ jobs:
         env:
           SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: |
-          node -e "
-          const { client } = require('./knowledge/lib/supabase');
-          const sb = client({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY });
-          (async () => {
-            const all = new Set();
-            for (const c of ['wikipedia', 'wikimedia']) (await sb.listTitles(c)).forEach((t) => all.add(t));
-            require('fs').writeFileSync('have-titles.json', JSON.stringify([...all]));
-            console.log('서고에 있는 제목 ' + all.size + '개');
-          })().catch((e) => { console.error('::error::' + String(e.message).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
-          "
+          ORACLE_URL: ${{ secrets.ORACLE_URL || 'https://kb.frenchfries777.com' }}
+          ORACLE_WRITE_TOKEN: ${{ secrets.ORACLE_WRITE_TOKEN }}
+        run: node knowledge/wikiextra/have-titles.js
       - name: 후보 모으고 크기 재기 (8개 작업이 나눠 받는다)
         env:
           IN_TOP: ${{ inputs.top }}
@@ -81,17 +73,9 @@ jobs:
         env:
           SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: |
-          node -e "
-          const { client } = require('./knowledge/lib/supabase');
-          const sb = client({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY });
-          (async () => {
-            const all = new Set();
-            for (const c of ['wikipedia', 'wikimedia']) (await sb.listTitles(c)).forEach((t) => all.add(t));
-            require('fs').writeFileSync('have-titles.json', JSON.stringify([...all]));
-            console.log('서고에 있는 제목 ' + all.size + '개');
-          })().catch((e) => { console.error('::error::' + String(e.message).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
-          "
+          ORACLE_URL: ${{ secrets.ORACLE_URL || 'https://kb.frenchfries777.com' }}
+          ORACLE_WRITE_TOKEN: ${{ secrets.ORACLE_WRITE_TOKEN }}
+        run: node knowledge/wikiextra/have-titles.js
       - name: 합치고 크기 재기
         env:
           IN_TOP: ${{ inputs.top }}

@@ -116,6 +116,7 @@ module.exports = { ingest, summaryMd, fetchPages, wikiUrl, LICENSE };
 if (require.main === module) {
   (async () => {
     const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, env = process.env;
+    if (!process.env.KB_ALLOW_SUPABASE_WIKI) throw new Error('위키백과·위키미디어 자료는 Oracle 서고로 옮겨졌어요. 새로 넣을 때는 wikiextra-ingest 를 쓰세요(Supabase 에 다시 넣지 않아요).');
     ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'].forEach((k) => { if (!env[k]) throw new Error(k + ' 가 필요해요'); });
     const plan = JSON.parse(fs.readFileSync(arg('--plan', 'plan.json'), 'utf8'));
     const { client } = require('../lib/supabase'), { embedGemma } = require('../lib/embed');
