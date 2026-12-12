@@ -117,7 +117,7 @@ async function main(argv, env) {
         for (let i = 0; i < n && docs.length; i++) { const d = docs[Math.floor(Math.random() * docs.length)]; const rows = await chunksOf(get, d.id); if (rows.length) out.push(rows[Math.floor(Math.random() * rows.length)].embedding256); }
         return out;
       },
-      sbMatch: (q, cs) => sbRpc('kb_match256s', { query_embedding: q, match_count: 8, p_categories: cs }),
+      sbMatch: (q, cs) => sbRpc('kb_match256', { query_embedding: q, match_count: 8, p_categories: cs }),
       oracleMatch: (q) => post('/w/match', { query_embedding: q, match_count: 50 })
     };
     const r = await verify(deps, cats, { samples: Number(arg('--samples', 150)) });
