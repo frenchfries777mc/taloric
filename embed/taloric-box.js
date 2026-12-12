@@ -12,7 +12,7 @@
    - 선택 사항(script 태그의 data- 속성): data-api="https://…" Taloric 서버 주소, data-tool="도구 이름", data-label="단추 글자", data-no-page, data-allow-frame(iframe 안에서도 띄움) */
 (function (root) {
   'use strict';
-  var API_DEFAULT = 'https://taloric-knowledge.frenchfries777mc.workers.dev', SW = 'taloric.box', Q_MAX = 600;
+  var API_DEFAULT = 'https://taloric-knowledge.frenchfries777mc.workers.dev', SW = 'taloric.box', Q_MAX = 4000;
   var ERR = {
     daily_limit: '오늘 쓸 수 있는 양을 다 썼어요. 내일 다시 해 주세요.',
     rate_limited: '요청이 너무 많아요. 조금 뒤에 다시 해 주세요.',
@@ -128,7 +128,7 @@
   }
   function line(cls, text) { var d = doc.createElement('div'); d.className = cls; d.textContent = text; out.appendChild(d); out.scrollTop = out.scrollHeight; return d; }
   function send() {
-    var q = input.value.replace(/\s+/g, ' ').trim();
+    var q = input.value.replace(/[ \t]+\n/g, '\n').trim();   // 코드는 줄바꿈을 지킨다
     if (!q || busy) return;
     busy = true; sendBtn.disabled = true; out.textContent = ''; line('q', q); var wait = line('', '…'); input.value = '';
     var body = buildBody(q, tool, readCtx(), withPage ? pageInfo(root.location, doc.title) : null);

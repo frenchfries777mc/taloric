@@ -14,8 +14,8 @@ ok(B.findToken(mem({ 'sb-x-auth-token': JSON.stringify({ currentSession: { acces
 const page = B.pageInfo({ origin: 'https://games.frenchfries777.com', pathname: '/play/' }, '  스틱시움  ');
 let b = B.buildBody('체력?', '스틱시움', { 체력: 12, 페이지: '내가 정함' }, page);
 ok(b.q === '체력?' && b.tool === '스틱시움' && b.context.체력 === 12 && b.context.페이지 === '내가 정함' && b.context.주소 === 'https://games.frenchfries777.com/play/', '페이지가 준 값이 자동 값을 이긴다');
-b = B.buildBody('가'.repeat(900), '', '문장 정보', null);
-ok(b.q.length === 600 && b.context.정보 === '문장 정보' && !('tool' in b), '질문 600자, 글 context');
+b = B.buildBody('가'.repeat(5000), '', '문장 정보', null);
+ok(b.q.length === 4000 && b.context.정보 === '문장 정보' && !('tool' in b), '질문 4000자, 글 context');
 ok(B.errText('daily_limit').indexOf('다 썼어요') >= 0 && B.errText('x').indexOf('답할 수 없어요') >= 0, '오류 글');
 
 const SITE = (extra) => '<!doctype html><meta charset="utf-8"><title>스틱시움</title><body><p>게임</p><script src="/embed/taloric-box.js" data-api="http://localhost:1" data-tool="스틱시움" ' + (extra || '') + ' defer></script><script>window.addEventListener("DOMContentLoaded",function(){TaloricBox.setContext(function(){return {체력:12}})})</script></body>';

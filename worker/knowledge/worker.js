@@ -1665,7 +1665,12 @@ const siteDeps = {
     const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
     return pick(rows, { minScore, lang: detectLang(q), k: 4, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
   },
-  llama: async (env, prompt) => stripStrayCjk(aiText(await rawLlama(env, prompt)), prompt, prompt).replace(/<\|[^|>]{0,40}\|>/g, '').trim()
+  llama: async (env, prompt) => stripStrayCjk(aiText(await rawLlama(env, prompt)), prompt, prompt).replace(/<\|[^|>]{0,40}\|>/g, '').trim(),
+  // 긴 질문·코드용: LoRA 말투 틀 없이 베이스 라마에게 지시문 그대로 묻는다(답 길이 1,800토큰). Haiku 가 막혔을 때의 대신 길이다.
+  llamaPlain: async (env, prompt) => {
+    const p = '<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n' + noTok(prompt, 20000) + '<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n';
+    return aiText(await runLlama(env, CHAT_BASE, { raw: true, prompt: p, max_tokens: 1800 }, 40000)).replace(/<\|[^|>]{0,40}\|>/g, '').trim();
+  }
 };
 const githubDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env) };
 
