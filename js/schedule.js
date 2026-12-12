@@ -324,7 +324,7 @@
           preview: { title: '이 예약을 만들까요?', rows: [['이름', v.value.name], ['언제', whenText(v.value)], ['시킬 일', v.value.prompt], ['개수', (items.length + 1) + ' / ' + LIMIT]],
             note: '정한 시간에 Taloric이 AI를 불러서 비용이 조금 들어요(하루 5번까지). 결과는 알림함과 대화로 와요.', okLabel: '만들기' },
           act: function () { return save(null, v.value).then(function (r) { return { after: { id: r.data, name: v.value.name } }; }); } })
-          .then(function (r) { done(); if (r && r.cancelled) { modal.hidden = false; return; } closeEditor(); say('만들었어요. 정한 시간에 결과를 알려 드려요.'); return load(); }, function (e) { done(); modal.hidden = false; fail(errText(e)); });
+          .then(function (r) { done(); if (r && r.cancelled) { modal.hidden = false; return; } closeEditor(); say('만들었어요. 정한 시간에 결과를 알려 드려요.'); if (root.TaloricPush) root.TaloricPush.ensure(); return load(); }, function (e) { done(); modal.hidden = false; fail(errText(e)); });
       }
     });
     acts.appendChild(tryBtn); acts.appendChild(mkBtn('취소', closeEditor, '')); acts.appendChild(go); dlg.appendChild(acts);
