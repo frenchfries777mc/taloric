@@ -89,6 +89,7 @@
     "js/aiguard.js",
     "js/wordchain.js",
     "js/asof.js",
+    "js/imagegen.js",
     "js/jobs.js",
     "js/browse.js",
     "js/router.js",

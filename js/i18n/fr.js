@@ -2478,6 +2478,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "쓴 코인 {#0}": "{#0} pièces dépensées",
   "받은 퀘스트 보상": "Récompenses de quêtes reçues",
   "이미지 저장": "Enregistrer l’image",
+  "그리는 중…": "Dessin en cours…",
   "내 MCP 서버": "Mon serveur MCP",
   "MCP 서버": "Serveur MCP",
   "MCP 서버 연결": "Connecter un serveur MCP",
