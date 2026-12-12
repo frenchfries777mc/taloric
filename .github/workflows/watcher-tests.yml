@@ -63,6 +63,10 @@ jobs:
         run: |
           (cd oracle/tools && npm ci --silent)
           node oracle/tools/tools.test.mjs
+      - name: 코드 실행 확인 시험 (/run 길의 로그인·한도·Oracle 결과 걸러 주기, 화면 쪽 코드 블록 고르기와 결과 붙이기)
+        run: |
+          node worker/knowledge/coderun.test.mjs
+          node test/coderun.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)

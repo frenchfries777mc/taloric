@@ -4,7 +4,8 @@
 import assert from 'node:assert';
 import http from 'node:http';
 import net from 'node:net';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, writeFileSync, mkdtempSync, chmodSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { WebSocket as WS } from 'ws';
 import { createHub, deriveToken, tokenOk, loadTools } from './server.js';
@@ -67,7 +68,48 @@ eq((await call('POST', '/t/slow/', { body: {} })).status, 504, '도구 시간 �
   const f = await call('POST', '/t/hold/', { user: U1, body: {} }); eq(f.status, 200); hold.shift().release();
   const g = await call('POST', '/t/hold/', { user: U1, body: {} }); eq([g.status, g.body.error], [429, 'limit'], '하루 한도(3번 뒤 막힘)'); }
 { let last; for (let i = 0; i < 40; i++) last = await call('POST', '/t/ping/', { body: {} }); eq(last.status, 429, '분당 한도'); }
-eq((await loadTools({}, new URL('./tools/', import.meta.url).pathname)).map((t) => t.name), ['browser', 'ping'], 'tools/ 폴더의 파일이 모두 도구로 올라온다');
+eq((await loadTools({}, new URL('./tools/', import.meta.url).pathname)).map((t) => t.name), ['browser', 'ping', 'run'], 'tools/ 폴더의 파일이 모두 도구로 올라온다');
+
+// ── run 도구 (코드 실행 확인 샌드박스) ──
+{
+  const runTool = (await import('./tools/run.js')).default({ TOOLS_RUN_WALL_MS: '1500', TOOLS_RUN_USER_DAY: '50' });
+  const hub3 = createHub({ token: TOKEN, tools: [runTool] });
+  await new Promise((r) => hub3.server.listen(0, '127.0.0.1', r));
+  const P3 = hub3.server.address().port;
+  const run = (lang, code, user = U1) => new Promise((res, rej) => {
+    const body = JSON.stringify({ lang, code });
+    const q = http.request({ host: '127.0.0.1', port: P3, method: 'POST', path: '/t/run/', headers: { authorization: 'Bearer ' + TOKEN, 'x-tool-user': user, 'content-type': 'application/json' } }, (r) => { let d = ''; r.on('data', (c) => d += c); r.on('end', () => res({ status: r.statusCode, j: JSON.parse(d) })); });
+    q.on('error', rej); q.end(body);
+  });
+  let r = await run('js', 'console.log(1+1)'); ok(r.status === 200 && r.j.ok && r.j.out === '2\n' && r.j.exit === 0, 'JS 가 돈다'); ok(r.j.ms < 1500, '가벼운 코드는 금방 끝난다(' + r.j.ms + 'ms)');
+  r = await run('python', 'print(sum(range(10)))'); ok(r.j.ok && r.j.out === '45\n', '파이썬이 돈다');
+  r = await run('python', 'print(1/0)'); ok(!r.j.ok && r.j.exit === 1 && /ZeroDivisionError/.test(r.j.err) && !/tl-run-/.test(r.j.err), '오류는 오류로 돌려주고 임시 폴더 이름은 숨긴다');
+  r = await run('js', 'import fs from "node:fs"; console.log(typeof fs.readFileSync)'); ok(r.j.ok && /function/.test(r.j.out), 'import 문은 모듈로 돈다');
+  // 네트워크 없음: 안쪽 서버(이 허브 자신)와 바깥 모두
+  r = await run('python', 'import urllib.request\nprint(urllib.request.urlopen("http://127.0.0.1:' + P3 + '/health",timeout=2).read())'); ok(!r.j.ok && /unreachable|refused|URLError/i.test(r.j.err), '127.0.0.1 로도 못 나간다(네트워크 공간이 비어 있다)');
+  r = await run('js', 'fetch("http://127.0.0.1:' + P3 + '/health").then(x=>console.log("reached",x.status)).catch(e=>console.log("blocked"))'); ok(/blocked/.test(r.j.out) && !/reached/.test(r.j.out), 'JS fetch 도 막힌다');
+  // 시간·메모리·출력·프로세스
+  r = await run('python', 'while True: pass'); ok(r.j.timedOut && !r.j.ok && r.j.ms >= 1400 && r.j.ms < 3000, '무한 반복은 시간 제한에서 끊긴다(' + r.j.ms + 'ms)');
+  r = await run('python', 'import os\nwhile True: os.fork()'); ok(r.j.timedOut || (!r.j.ok && /BlockingIOError|Resource temporarily|fork/i.test(r.j.err)), '프로세스 폭탄은 프로세스 수 한도(일반 계정)나 시간 제한(그룹째 종료)에서 멈춘다');
+  r = await run('python', 'x=[0]*10**10\nprint(len(x))'); ok(!r.j.ok && /MemoryError/.test(r.j.err), '메모리 폭주는 오류로 끝난다');
+  r = await run('js', 'const a=[];while(true)a.push(new Array(1e6).fill(1))'); ok(!r.j.ok && !r.j.timedOut || r.j.timedOut, '메모리를 끝없이 써도 서버가 산다');
+  r = await run('python', 'print("a"*100000)'); ok(r.j.truncated && r.j.out.length <= 4000, '출력은 4천 자에서 자른다');
+  // 입력 검사·환경
+  eq((await run('ruby', 'puts 1')).status, 400, '모르는 언어'); eq((await run('js', '')).status, 400, '빈 코드'); eq((await run('js', 'x'.repeat(7000))).status, 413, '너무 긴 코드'); eq((await run('js', 'x'.repeat(6001))).status, 400, '6천 자 넘는 코드');
+  r = await run('python', 'import os\nprint(sorted(os.environ))'); ok(!/ORACLE|TOKEN|SECRET|PG/i.test(r.j.out), '환경변수에 비밀 값이 없다: ' + r.j.out.trim());
+  r = await run('python', 'import os\nprint(os.getcwd().startswith("/tmp/tl-run-") or os.getcwd().startswith(os.environ.get("TMPDIR","/tmp")))'); ok(r.j.ok, '새 임시 폴더에서 돈다');
+  // 한도: 같은 사람이 동시에 둘은 못 연다, 다른 사람은 가능
+  const [a, b] = await Promise.all([run('python', 'import time\ntime.sleep(0.5)\nprint(1)'), run('python', 'print(2)')]);
+  ok([a.status, b.status].sort().join() === '200,429', '같은 사람 동시 실행은 하나만');
+  ok((await run('python', 'print(3)', U2)).status === 200, '다른 사람은 열 수 있다');
+  // 샌드박스를 못 만드는 서버면 코드를 돌리지 않고 닫는다
+  const fake = mkdtempSync(tmpdir() + '/tl-fake-') + '/unshare'; writeFileSync(fake, '#!/bin/sh\necho "unshare: unshare failed: Operation not permitted" >&2\nexit 1\n'); chmodSync(fake, 0o755);   // 새 공간을 못 만드는 서버 흉내
+  const bad = (await import('./tools/run.js')).default({}, { unshare: fake });
+  const hub4 = createHub({ token: TOKEN, tools: [bad] }); await new Promise((rr) => hub4.server.listen(0, '127.0.0.1', rr));
+  const rr = await new Promise((res) => { const q = http.request({ host: '127.0.0.1', port: hub4.server.address().port, method: 'POST', path: '/t/run/', headers: { authorization: 'Bearer ' + TOKEN, 'x-tool-user': U1 } }, (x) => { let d = ''; x.on('data', (c) => d += c); x.on('end', () => res({ status: x.statusCode, j: JSON.parse(d) })); }); q.end(JSON.stringify({ lang: 'js', code: 'console.log(1)' })); });
+  ok(rr.status === 503 && rr.j.error === 'sandbox', '샌드박스를 못 만들면 503 으로 닫는다(코드는 안 돈다)');
+  await hub4.close(); await hub3.close();
+}
 
 // ── 내부 주소 차단 프록시 ──
 {

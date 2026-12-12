@@ -6,7 +6,8 @@
 // 주소: ORACLE_TOOLS_URL (https:// 만). 둘 중 하나라도 없으면 "Oracle 도구 없음"이라 부르는 쪽이 알아서 다른 길(예: Cloudflare 브라우저)로 간다.
 export const TOOLS = {
   ping: { label: '연결 확인', timeoutMs: 4000 },
-  browser: { label: '서버 브라우저', timeoutMs: 10000 }
+  browser: { label: '서버 브라우저', timeoutMs: 10000 },
+  run: { label: '코드 실행 확인', timeoutMs: 6500 }
 };
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');

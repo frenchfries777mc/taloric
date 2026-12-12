@@ -130,7 +130,7 @@
         var buf = []; i++;
         while (i < n && !new RegExp('^\\s{0,3}' + m[1]).test(lines[i])) buf.push(lines[i++]);
         i++;
-        var pre = mk('pre'), code = mk('code', buf.join('\n')); pre.appendChild(code); parent.appendChild(pre);
+        var pre = mk('pre'), code = mk('code', buf.join('\n')); if (m[2]) pre.setAttribute('data-lang', m[2].toLowerCase()); pre.appendChild(code); parent.appendChild(pre);
         continue;
       }
       if (isTableStart(lines, i)) {

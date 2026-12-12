@@ -662,3 +662,8 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .sug-main { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .sug-sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted, #8a93a0); font-size: .8125rem; }
 .sug-sub::before { content: '› '; }
+/* 코드 실행 확인(js/coderun.js): 코딩 답 아래, 👍/👎 줄 위. 코드 블록과 같은 글꼴 */
+.coderun { width: min(640px, 100%); margin-top: 6px; font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
+.coderun-h::before { content: "▸ "; }
+.coderun.bad .coderun-h { color: var(--err-text); }
+.coderun-o { margin: 4px 0 0; padding: 6px 8px; max-height: 9em; overflow: auto; white-space: pre-wrap; word-break: break-word; border-radius: 8px; background: var(--pre-bg); color: inherit; }
