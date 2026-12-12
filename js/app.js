@@ -554,12 +554,23 @@
       if (window.TaloricSkills && TaloricSkills.decide && RT) TaloricSkills.decide(text, RT.skillId(r));
       var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
       if (ba) { runBrowser(c, ba); return; }
+      if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
     });
   }
 
+  // ---- 지켜보기(js/follow.js): 말로 걸고, 보고, 멈추고, 프로젝트로 옮긴다. 하이쿠가 무엇을 지켜볼지 목록 중에서 고른다 ----
+  function runFollow(c, text) {
+    busyNow = true; autosize();
+    TaloricFollow.run(c, text).then(function (reply) {
+      busyNow = false; autosize();
+      var m = persist(c, 'bot', reply);
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    });
+  }
   // ---- 브라우저 동작 명령(js/browser-actions.js) ----
   function browserPlan(c, msg, text) {
     var B = window.TaloricBrowserActions;
@@ -905,6 +916,22 @@
   }
 
   // 감시 알림이 먼저 말을 걸 때 쓰는 문 (설정에서 켠 사람에게만 js/watch.js 가 부른다). 하던 대화가 있으면 화면은 바꾸지 않고 기록에만 넣는다.
+  // 지켜보기 알림(js/follow.js)을 대화에 넣는 문: 건 대화가 있으면 거기, 없으면 프로젝트의 최근 대화, 그것도 없으면 새 대화. 하던 화면은 그대로 두고 기록에만 넣는다.
+  window.TaloricApp.deliverBot = function (o) {
+    var c = o.convId && find(o.convId);
+    if (!c && o.projectId && /^[0-9a-f-]{36}$/i.test(o.projectId)) c = convos.filter(function (x) { return x.projectId === o.projectId; }).sort(function (a, b) { return b.updated - a.updated; })[0];
+    if (!c) {
+      c = { id: uid(), title: String(o.title || '지켜보기 알림').slice(0, 30), updated: Date.now(), messages: [] };
+      if (o.projectId && window.TaloricProjects && TaloricProjects.find(o.projectId)) c.projectId = o.projectId;
+      convos.unshift(c);
+    }
+    if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
+    var m = { role: 'bot', text: String(o.text || '').slice(0, MAX_TEXT), ts: Date.now(), ba: 1 };   // ba: 기억 후보와 "직전 답"에서 뺀다(알림 글이 사실로 굳지 않게)
+    c.messages.push(m); c.updated = Date.now(); save();
+    if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+    renderHistory();
+    return c.id;
+  };
   window.TaloricChat = {
     botSay: function (title, text) {
       var c = { id: uid(), title: String(title || '감시 알림').slice(0, 30), updated: Date.now(), messages: [{ role: 'bot', text: String(text || '').slice(0, MAX_TEXT), ts: Date.now() }] };
