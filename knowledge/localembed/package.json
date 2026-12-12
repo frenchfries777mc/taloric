@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Open embeddinggemma-2 run on the GitHub Actions runner (same vectors as Cloudflare Workers AI, no neurons used)",
+  "dependencies": { "@huggingface/transformers": "4.3.2" }
+}

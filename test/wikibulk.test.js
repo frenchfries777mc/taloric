@@ -63,5 +63,27 @@ const NOW = new Date(Date.UTC(2026, 10, 30));
     const s = await G.ingestTitles(['서울', '부산'], deps, {});
     assert.strictEqual(upserts.length, 0); assert.ok(s.aborted);
   });
+  await t('ingest: stops for the day on the Cloudflare AI daily limit (429), not as a failure', async () => {
+    const { upserts, deps } = mkDeps({ embed256: async () => { throw new Error('gemma 임베딩 재시도 끝: HTTP 429'); } });
+    const s = await G.ingestTitles(['서울', '부산'], deps, {});
+    assert.strictEqual(upserts.length, 0); assert.strictEqual(s.quota, true); assert.ok(s.stopped); assert.strictEqual(s.aborted, null); assert.strictEqual(s.complete, false);
+  });
+  await t('ingest: remembers short/adult titles, skips them next time, and says when every title was looked at', async () => {
+    const { deps } = mkDeps();
+    const s = await G.ingestTitles(['서울', '짧은글', '본문성인', '없는글'], deps, {});
+    assert.deepStrictEqual(s.newSkips.sort(), ['본문성인', '없는글', '짧은글'].sort()); assert.strictEqual(s.complete, true);
+    const again = mkDeps({ skip: new Set(s.newSkips) }).deps;
+    const s2 = await G.ingestTitles(['짧은글', '본문성인', '부산'], again, {});
+    assert.strictEqual(s2.skippedKnown, 2); assert.strictEqual(s2.added, 1); assert.strictEqual(s2.complete, true);
+    const s3 = await G.ingestTitles(['서울', '부산', '대구'], mkDeps().deps, { maxDocs: 1 });
+    assert.strictEqual(s3.complete, false);
+  });
+  await t('local embed: keeps the first 256 numbers, length 1, rounded like the Cloudflare path', async () => {
+    const { to256 } = require('../knowledge/lib/embed-local');
+    const full = new Float32Array(768); for (let k = 0; k < 768; k++) full[k] = k < 256 ? (k % 2 ? 0.3 : -0.1) : 9;
+    const v = to256(full);
+    assert.strictEqual(v.length, 256); assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-4);
+    assert.ok(v.every((x) => Math.round(x * 1e5) / 1e5 === x)); assert.ok(v[0] < 0 && v[1] > 0);
+  });
   console.log('wikibulk tests passed: ' + n);
 })().catch((e) => { console.error(e); process.exit(1); });
