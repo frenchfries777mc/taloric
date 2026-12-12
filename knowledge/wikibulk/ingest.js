@@ -10,21 +10,29 @@ const B = require('./lib');
 const I = require('../codedocs/ingest');
 
 const SLICE = 120, MB = 1048576;
+const QUOTA = /임베딩 재시도 끝: HTTP 429/;
 
 async function ingestTitles(titles, deps, opt) {
-  const sum = { total: titles.length, fetched: 0, short: 0, adult: 0, skippedExisting: 0, added: 0, chunks: 0, errors: [], aborted: null, stopped: null };
+  const sum = { total: titles.length, fetched: 0, short: 0, adult: 0, skippedExisting: 0, skippedKnown: 0, added: 0, chunks: 0, errors: [], aborted: null, stopped: null, quota: false, complete: false, newSkips: [] };
   const log = deps.log || (() => {});
-  for (let i = 0; i < titles.length && !sum.aborted && !sum.stopped; i += SLICE) {
+  const skip = deps.skip || new Set();   // 전에 짧거나 성인 글이라 뺀 제목(매일 넣기에서 다시 받지 않는다)
+  let i = 0;
+  for (; i < titles.length && !sum.aborted && !sum.stopped; i += SLICE) {
     if (opt.maxDocs && sum.added >= opt.maxDocs) break;
-    const part = titles.slice(i, i + SLICE).filter((t) => { if (deps.existing.has(B.idOf(t))) { sum.skippedExisting++; return false; } return true; });
+    const part = titles.slice(i, i + SLICE).filter((t) => {
+      if (deps.existing.has(B.idOf(t))) { sum.skippedExisting++; return false; }
+      if (skip.has(t)) { sum.skippedKnown++; return false; }
+      return true;
+    });
     const items = [];
     for (let k = 0; k < part.length; k += 6) {
       const grp = part.slice(k, k + 6);
-      const got = await Promise.all(grp.map(async (t) => { try { return X.cut(await X.extract(deps.api, t)); } catch (e) { return null; } }));
+      const got = await Promise.all(grp.map(async (t) => { try { return X.cut(await X.extract(deps.api, t)) || ''; } catch (e) { return undefined; } }));
       grp.forEach((t, j) => {
         const text = got[j]; sum.fetched++;
-        if (!text || text.length < X.MIN_TEXT) { sum.short++; return; }
-        if (X.isAdult(t, text)) { sum.adult++; return; }
+        if (text === undefined) { sum.short++; return; }   // 받기 실패(네트워크)는 다음에 다시 해 본다
+        if (!text || text.length < X.MIN_TEXT) { sum.short++; sum.newSkips.push(t); return; }
+        if (X.isAdult(t, text)) { sum.adult++; sum.newSkips.push(t); return; }
         items.push({ id: B.idOf(t), title: t, url: X.pageUrl(t), text, license: X.LICENSE, source: 'popular', topic: 'bulk' });
       });
     }
@@ -33,9 +41,13 @@ async function ingestTitles(titles, deps, opt) {
     const plan = { hash: X.planHash(items), items, params: { chunk: 500 } };
     const s = await I.ingest(plan, { ...deps, lib: X }, { approve: plan.hash, overCap: true, maxDocs: opt.maxDocs ? Math.max(0, opt.maxDocs - sum.added) : 0 });
     sum.added += s.added; sum.chunks += s.chunks; sum.errors.push(...s.errors.slice(0, Math.max(0, 10 - sum.errors.length)));
-    sum.bytesAfter = s.bytesAfter; if (s.aborted) sum.aborted = s.aborted; if (s.stopped) sum.stopped = s.stopped;
+    sum.bytesAfter = s.bytesAfter; if (s.stopped) sum.stopped = s.stopped;
+    // Cloudflare AI 하루 무료 한도(429)에 닿으면 남은 제목을 받아 봐야 소용없으니 그날은 멈춘다(실패가 아니라 다음 날 이어 넣기)
+    if (s.errors.length && s.errors.every((e) => QUOTA.test(e.reason))) { sum.quota = true; sum.stopped = 'Cloudflare AI 하루 한도에 닿아서 오늘은 멈췄어요(다음 실행에서 이어 넣어요)'; }
+    else if (s.aborted) sum.aborted = s.aborted;
     log('  ' + Math.min(i + SLICE, titles.length) + '/' + titles.length + ' 살펴봄, 넣음 ' + sum.added + ', DB ' + Math.round((s.bytesAfter || 0) / MB) + 'MB');
   }
+  if (i >= titles.length && !sum.aborted && !sum.stopped && !(opt.maxDocs && sum.added >= opt.maxDocs)) sum.complete = true;   // 끝까지 다 살펴봄
   return sum;
 }
 
@@ -43,7 +55,8 @@ function summaryMd(s, hash, shard) {
   const L = ['## 위키백과 대량 넣기 결과 (조각 ' + shard.i + '/' + shard.n + ')', '', '지문: `' + hash + '`', ''];
   if (s.aborted) L.push('**멈춤:** ' + s.aborted, '');
   if (s.stopped) L.push('**멈춤선:** ' + s.stopped, '');
-  L.push('| 항목 | 값 |', '|---|---|', '| 맡은 제목 | ' + s.total + ' |', '| 이미 있어 건너뜀 | ' + s.skippedExisting + ' |', '| 본문 받음 | ' + s.fetched + ' |', '| 짧아 뺌 | ' + s.short + ' |', '| 성인 글 뺌 | ' + s.adult + ' |', '| 새로 넣음 | ' + s.added + ' |', '| 조각 | ' + s.chunks + ' |', '| DB 크기(끝) | ' + (s.bytesAfter ? Math.round(s.bytesAfter / MB) + 'MB' : '-') + ' |');
+  if (s.complete) L.push('**다 살펴봤어요:** 맡은 제목을 끝까지 봤어요.', '');
+  L.push('| 항목 | 값 |', '|---|---|', '| 맡은 제목 | ' + s.total + ' |', '| 이미 있어 건너뜀 | ' + s.skippedExisting + ' |', '| 전에 뺀 제목 건너뜀 | ' + (s.skippedKnown || 0) + ' |', '| 본문 받음 | ' + s.fetched + ' |', '| 짧아 뺌 | ' + s.short + ' |', '| 성인 글 뺌 | ' + s.adult + ' |', '| 새로 넣음 | ' + s.added + ' |', '| 조각 | ' + s.chunks + ' |', '| DB 크기(끝) | ' + (s.bytesAfter ? Math.round(s.bytesAfter / MB) + 'MB' : '-') + ' |');
   if (s.errors.length) { L.push('', '### 오류 (' + s.errors.length + ')'); s.errors.slice(0, 10).forEach((e) => L.push('- `' + e.id + '` ' + e.reason)); }
   return L.join('\n') + '\n';
 }
@@ -63,10 +76,11 @@ if (require.main === module) {
     const { embedGemma } = require('../lib/embed');
     const limitGb = Number(arg('--limit-gb', 20));
     const existing = await sb.listIds('wikipedia');
+    const skipFile = arg('--skip', ''), skip = new Set(skipFile && fs.existsSync(skipFile) ? JSON.parse(fs.readFileSync(skipFile, 'utf8')) : []);
     console.log('맡은 제목 ' + mine.length + '개, 서고에 있는 위키백과 글 ' + existing.size + '개, 한도 ' + limitGb + 'GB');
     if (a.includes('--dry-run')) { const b = await sb.dbBytes(); console.log('시험 실행: DB ' + Math.round(b / MB) + 'MB, 넣지 않아요'); return; }
     const sum = await ingestTitles(mine, {
-      existing, api: W.apiClient({ gap: 250 }), log: console.log, remove: null,
+      existing, skip, api: W.apiClient({ gap: 250 }), log: console.log, remove: null,
       embed256: (t) => embedGemma(t, { accountId: env.CLOUDFLARE_ACCOUNT_ID, token: env.CLOUDFLARE_API_TOKEN, dimensions: 256 }),
       upsert: async (d, c) => { for (let t = 0; ; t++) { try { return await sb.upsertDoc(d, c); } catch (e) { if (t >= 3 || !/57014|timeout|HTTP 5\d\d/.test(String(e.message))) throw e; await new Promise((r) => setTimeout(r, 4000 * (t + 1))); } } },
       limitBytes: limitGb * 1024 * MB, dbBytes: () => sb.dbBytes()
@@ -74,6 +88,8 @@ if (require.main === module) {
     const md = summaryMd(sum, plan.hash, shard);
     console.log(md);
     if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, md);
-    process.exit(sum.aborted || sum.errors.length >= 10 ? 1 : 0);
+    if (arg('--skip-out', '')) fs.writeFileSync(arg('--skip-out', ''), JSON.stringify([...new Set([...skip, ...sum.newSkips])]));
+    if (arg('--status-out', '')) fs.writeFileSync(arg('--status-out', ''), JSON.stringify({ complete: sum.complete, quota: sum.quota, added: sum.added, aborted: sum.aborted }));
+    process.exit(sum.aborted || (sum.errors.length >= 10 && !sum.quota) ? 1 : 0);
   })().catch((e) => { console.error('::error::' + String(e && e.message || e).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
 }
