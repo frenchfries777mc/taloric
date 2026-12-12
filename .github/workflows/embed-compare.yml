@@ -22,3 +22,9 @@ jobs:
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node compare.mjs
+      - name: 위키 조각 비교
+        working-directory: tools/embedcmp
+        env:
+          ORACLE_URL: ${{ secrets.ORACLE_URL || 'https://kb.frenchfries777.com' }}
+          ORACLE_WRITE_TOKEN: ${{ secrets.ORACLE_WRITE_TOKEN }}
+        run: node wiki.mjs
