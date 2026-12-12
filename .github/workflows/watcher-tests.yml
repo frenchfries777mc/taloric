@@ -209,6 +209,11 @@ jobs:
         run: |
           node test/convtools.test.js
           node test/convtools-browser.test.js
+      - name: 내 MCP 서버 붙이기 시험 (사설·내부 주소 거르기, 도구는 허용 카드를 눌러야만 실행, 토큰 비노출·사용자별 분리, 한도; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node worker/knowledge/mcpconn.test.mjs
+          node test/mcp.test.js
+          node test/mcp-page-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 

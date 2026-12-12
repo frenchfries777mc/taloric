@@ -194,7 +194,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     const { page, st, ctx } = await open({ signedIn: true });
     await page.waitForFunction(() => document.querySelectorAll('#rows .row').length >= 5);
     let rows = await rowsOf(page);
-    ok(rows.map((r) => r[0]).join() === 'github,testsvc,ai-claude,ai-openai,ai-gemini', '줄 순서: GitHub, Worker 등록 서비스, AI 키 셋: ' + rows.map((r) => r[0]).join());
+    ok(rows.map((r) => r[0]).join() === 'github,testsvc,ai-claude,ai-openai,ai-gemini,mcp1', '줄 순서: GitHub, Worker 등록 서비스, AI 키 셋, 내 MCP 서버 한 줄: ' + rows.map((r) => r[0]).join());
     ok(!(await page.isVisible('#loginRow')), '로그인 후엔 로그인 줄 없음');
     const sizes = await page.locator('#rows .row .btn').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height) + 'x' + Math.round(b.getBoundingClientRect().width)));
     ok(new Set(sizes).size === 1, '줄 단추는 모두 같은 크기: ' + sizes.join());

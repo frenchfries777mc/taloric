@@ -2478,3 +2478,33 @@ FF777 계정으로 들어와야 내 기록을 볼 수 있어요.‖Sign in with 
 쓴 코인 {#0}‖{#0} coins spent‖{#0} monedas gastadas‖使ったコイン {#0}‖{#0} pièces dépensées
 받은 퀘스트 보상‖Quest rewards received‖Recompensas de misiones recibidas‖受け取ったクエスト報酬‖Récompenses de quêtes reçues
 이미지 저장‖Save image‖Guardar imagen‖画像を保存‖Enregistrer l’image
+내 MCP 서버‖My MCP server‖Mi servidor MCP‖自分のMCPサーバー‖Mon serveur MCP
+MCP 서버‖MCP server‖Servidor MCP‖MCPサーバー‖Serveur MCP
+MCP 서버 연결‖Connect MCP server‖Conectar servidor MCP‖MCPサーバーを接続‖Connecter un serveur MCP
+서버 주소 (https://…)‖Server address (https://…)‖Dirección del servidor (https://…)‖サーバーのアドレス (https://…)‖Adresse du serveur (https://…)
+서버 주소를 붙여 넣어 주세요.‖Paste the server address.‖Pega la dirección del servidor.‖サーバーのアドレスを貼り付けてください。‖Collez l’adresse du serveur.
+토큰 (없으면 비워 두세요)‖Token (leave empty if none)‖Token (déjalo vacío si no hay)‖トークン (なければ空欄)‖Jeton (laissez vide s’il n’y en a pas)
+주소를 쓸 수 없어요. https 로 시작하는 공개 주소만 돼요.‖This address can’t be used. Only public addresses starting with https work.‖No se puede usar esta dirección. Solo valen direcciones públicas que empiecen por https.‖このアドレスは使えません。httpsで始まる公開アドレスだけ使えます。‖Cette adresse est inutilisable. Seules les adresses publiques en https fonctionnent.
+서버가 이 토큰을 받아 주지 않아요.‖The server doesn’t accept this token.‖El servidor no acepta este token.‖サーバーがこのトークンを受け付けません。‖Le serveur n’accepte pas ce jeton.
+MCP 서버로 응답하지 않아요.‖It doesn’t respond as an MCP server.‖No responde como servidor MCP.‖MCPサーバーとして応答しません。‖Il ne répond pas comme un serveur MCP.
+MCP 서버는 3개까지 붙일 수 있어요.‖You can attach up to 3 MCP servers.‖Puedes conectar hasta 3 servidores MCP.‖MCPサーバーは3つまで接続できます。‖Vous pouvez connecter jusqu’à 3 serveurs MCP.
+서버에 쓸 수 있는 도구가 없어요.‖The server has no usable tools.‖El servidor no tiene herramientas utilizables.‖サーバーに使えるツールがありません。‖Le serveur n’a aucun outil utilisable.
+서버에 닿지 못했어요.‖Couldn’t reach the server.‖No se pudo llegar al servidor.‖サーバーに届きませんでした。‖Impossible de joindre le serveur.
+서버가 제때 응답하지 않았어요.‖The server didn’t respond in time.‖El servidor no respondió a tiempo.‖サーバーが時間内に応答しませんでした。‖Le serveur n’a pas répondu à temps.
+서버가 다른 주소로 보내요. 최종 주소를 붙여 주세요.‖The server redirects elsewhere. Paste the final address.‖El servidor redirige a otra dirección. Pega la dirección final.‖サーバーが別のアドレスに転送します。最終アドレスを貼り付けてください。‖Le serveur redirige ailleurs. Collez l’adresse finale.
+서버 응답이 너무 커요.‖The server’s response is too large.‖La respuesta del servidor es demasiado grande.‖サーバーの応答が大きすぎます。‖La réponse du serveur est trop volumineuse.
+서버가 응답하지 않아요.‖The server isn’t responding.‖El servidor no responde.‖サーバーが応答しません。‖Le serveur ne répond pas.
+서버 주소를 쓸 수 없어요. 연결 화면에서 다시 붙여 주세요.‖This server address can’t be used. Paste it again on the connections screen.‖No se puede usar esta dirección. Vuelve a pegarla en la pantalla de conexiones.‖このサーバーのアドレスは使えません。接続画面でもう一度貼り付けてください。‖Cette adresse de serveur est inutilisable. Collez-la à nouveau dans l’écran des connexions.
+서버가 토큰을 받아 주지 않아요. 연결 화면에서 다시 붙여 주세요.‖The server doesn’t accept the token. Paste it again on the connections screen.‖El servidor no acepta el token. Vuelve a pegarlo en la pantalla de conexiones.‖サーバーがトークンを受け付けません。接続画面でもう一度貼り付けてください。‖Le serveur n’accepte pas le jeton. Collez-le à nouveau dans l’écran des connexions.
+서버가 MCP 로 응답하지 않아요.‖The server doesn’t respond as MCP.‖El servidor no responde como MCP.‖サーバーがMCPで応答しません。‖Le serveur ne répond pas en MCP.
+오늘 한도를 다 썼거나 요청이 몰렸어요. 잠시 뒤에 다시 해 주세요.‖Today’s limit is used up or requests are piling up. Try again shortly.‖Se agotó el límite de hoy o hay demasiadas solicitudes. Inténtalo de nuevo en un rato.‖今日の上限に達したか、リクエストが集中しています。しばらくしてからもう一度お試しください。‖La limite du jour est atteinte ou les requêtes s’accumulent. Réessayez dans un instant.
+서버가 잠깐 응답하지 않아요.‖The server isn’t responding right now.‖El servidor no responde por ahora.‖サーバーが一時的に応答しません。‖Le serveur ne répond pas pour le moment.
+도구가 오류를 돌려줬어요.‖The tool returned an error.‖La herramienta devolvió un error.‖ツールがエラーを返しました。‖L’outil a renvoyé une erreur.
+서버 연결이 풀려 있어요. 연결 화면에서 다시 붙여 주세요.‖The server connection is gone. Reconnect it on the connections screen.‖La conexión del servidor se perdió. Vuelve a conectarla en la pantalla de conexiones.‖サーバーの接続が外れています。接続画面でもう一度接続してください。‖La connexion au serveur est perdue. Reconnectez-la dans l’écran des connexions.
+카드를 띄운 뒤 서버 연결이 바뀌었어요. 다시 말해 주세요.‖The server connection changed after the card appeared. Please ask again.‖La conexión del servidor cambió tras mostrar la tarjeta. Vuelve a pedirlo.‖カードを表示した後にサーバーの接続が変わりました。もう一度お話しください。‖La connexion au serveur a changé après l’affichage de la carte. Redemandez.
+붙어 있는 MCP 서버가 없어요. 연결 화면에서 서버 주소를 붙여 주세요.‖No MCP server is attached. Paste a server address on the connections screen.‖No hay ningún servidor MCP conectado. Pega una dirección en la pantalla de conexiones.‖接続されているMCPサーバーがありません。接続画面でサーバーのアドレスを貼り付けてください。‖Aucun serveur MCP n’est connecté. Collez une adresse de serveur dans l’écran des connexions.
+「{0}」 서버의 「{1}」 도구를 쓰려고 해요.‖I’m about to use the “{1}” tool on the “{0}” server.‖Voy a usar la herramienta «{1}» del servidor «{0}».‖「{0}」サーバーの「{1}」ツールを使おうとしています。‖Je vais utiliser l’outil « {1} » du serveur « {0} ».
+넘기는 값‖Values passed‖Valores enviados‖渡す値‖Valeurs transmises
+취소했어요. 도구를 부르지 않았어요.‖Cancelled. The tool wasn’t called.‖Cancelado. No se llamó a la herramienta.‖キャンセルしました。ツールは呼び出していません。‖Annulé. L’outil n’a pas été appelé.
+돌려준 글이 없어요.‖It returned no text.‖No devolvió ningún texto.‖返ってきたテキストはありません。‖Aucun texte renvoyé.
+정리하는 중…‖Summarizing…‖Resumiendo…‖まとめています…‖Synthèse en cours…
