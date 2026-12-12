@@ -6,8 +6,8 @@
 .pdfv-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
 .pdfv-page { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
 .pdfv-page canvas { display: block; }
-.pdfv-hl { position: absolute; background: rgba(255, 214, 0, .5); mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; }
+.pdfv-hl { position: absolute; background: rgba(255, 214, 0, .5); mix-blend-mode: multiply; border-radius: var(--r-1); pointer-events: none; }
 .pdfv-wait { padding: 24px; text-align: center; color: var(--muted); font-size: .875rem; }
 .pdfv-text { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9375rem; line-height: 1.7; }
-.pdfv-text mark { background: rgba(255, 214, 0, .45); color: inherit; border-radius: 2px; }
+.pdfv-text mark { background: rgba(255, 214, 0, .45); color: inherit; border-radius: var(--r-1); }
 @media (max-width: 640px) { .pdfv .dlg { height: 100%; } }

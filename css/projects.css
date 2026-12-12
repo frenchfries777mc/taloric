@@ -2,19 +2,19 @@
 .side-projects { padding: 0 10px; }
 .side-projects h2 { display: flex; align-items: center; margin: 14px 8px 4px; font-size: .75rem; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
 .side-projects .none { margin: 6px 8px; font-size: .8125rem; color: var(--muted); }
-.pj-plus { margin-left: auto; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--lime); font-size: 1rem; line-height: 1; cursor: pointer; }
+.pj-plus { margin-left: auto; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-1); background: none; color: var(--lime); font-size: 1rem; line-height: 1; cursor: pointer; }
 .pj-plus:hover { background: rgba(34, 177, 76, .14); }
-.pj { display: flex; align-items: center; gap: 8px; width: 100%; margin: 2px 0; padding: 7px 10px; background: none; border: 1px solid transparent; border-radius: 10px; color: inherit; text-align: left; cursor: pointer; font-size: .875rem; }
+.pj { display: flex; align-items: center; gap: 8px; width: 100%; margin: 2px 0; padding: 7px 10px; background: none; border: 1px solid transparent; border-radius: var(--r-1); color: inherit; text-align: left; cursor: pointer; font-size: .875rem; }
 .pj:hover { background: rgba(34, 177, 76, .1); }
 .pj.active { border-color: var(--green); background: rgba(34, 177, 76, .14); }
 .pj .pj-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pj .cnt { font-size: .75rem; color: var(--muted); }
-.side-projects .conv.sub { display: block; width: calc(100% - 16px); margin: 2px 0 2px 16px; padding: 6px 10px; background: none; border: 1px solid transparent; border-radius: 10px; color: inherit; text-align: left; cursor: pointer; font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-projects .conv.sub { display: block; width: calc(100% - 16px); margin: 2px 0 2px 16px; padding: 6px 10px; background: none; border: 1px solid transparent; border-radius: var(--r-1); color: inherit; text-align: left; cursor: pointer; font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side-projects .conv.sub:hover { background: rgba(34, 177, 76, .1); }
 .side-projects .conv.sub.active { border-color: var(--green); background: rgba(34, 177, 76, .14); }
 .pj:focus-visible, .conv.sub:focus-visible, .pj-card:focus-visible, .pj-plus:focus-visible, .pj-open:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-.pj-sq { flex: none; width: 18px; height: 18px; border-radius: 5px; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; color: #000; }
-.pj-sq.big { width: 44px; height: 44px; border-radius: 10px; font-size: 1.25rem; }
+.pj-sq { flex: none; width: 18px; height: 18px; border-radius: var(--r-1); display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; color: #000; }
+.pj-sq.big { width: 44px; height: 44px; border-radius: var(--r-1); font-size: 1.25rem; }
 
 /* 프로젝트 화면이 열리면 대화 영역 대신 이것이 보인다. 목록에서는 입력창을 숨기고, 페이지에서는 입력창이 "이 프로젝트의 새 대화"가 된다 */
 .main.pview > .stage { display: none; }
@@ -31,17 +31,17 @@
 .pj-msg.bad, .pj-sub.bad { color: var(--err); }
 .pj-sub { margin: 6px 0 0; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
 .pj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
-.pj-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); color: inherit; font: inherit; cursor: pointer; }
+.pj-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px; border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-2); background: var(--chip-bg); color: inherit; font: inherit; cursor: pointer; }
 .pj-card:hover { background: rgba(34, 177, 76, .12); }
 .pj-ct { display: flex; align-items: center; gap: 10px; font-weight: 600; overflow-wrap: anywhere; }
-.pj-ct .pj-sq { width: 30px; height: 30px; border-radius: 8px; font-size: .875rem; }
+.pj-ct .pj-sq { width: 30px; height: 30px; border-radius: var(--r-1); font-size: .875rem; }
 .pj-cd { font-size: .8125rem; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .pj-cm { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; font-size: .75rem; color: var(--muted); }
 .pj-card.new { border-style: dashed; align-items: center; justify-content: center; color: var(--lime); min-height: 128px; }
 .pj-plus-big { font-size: 1.5rem; }
 .pj-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; margin-top: 16px; }
 .pj-stack { display: grid; gap: 14px; align-content: start; }
-.pj-box { border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; padding: 12px 14px; background: var(--chip-bg); min-width: 0; }
+.pj-box { border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-2); padding: 12px 14px; background: var(--chip-bg); min-width: 0; }
 .pj-box h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: .75rem; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
 .pj-box h3 .r { margin-left: auto; font-weight: 400; display: inline-flex; gap: 6px; }
 .pj-ins { white-space: pre-wrap; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
@@ -57,8 +57,8 @@
 .pj-item .sz { font-size: .75rem; color: var(--muted); white-space: nowrap; }
 .pj-open { flex: 1; min-width: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pj-open:hover { color: var(--lime); }
-.pj-pre { margin: 6px 0 2px; padding: 8px 10px; max-height: 220px; overflow: auto; border-radius: 8px; background: var(--pre-bg); font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.pj-bar { height: 8px; margin: 8px 0 2px; border: 1px solid var(--green); border-radius: 6px; overflow: hidden; }
+.pj-pre { margin: 6px 0 2px; padding: 8px 10px; max-height: 220px; overflow: auto; border-radius: var(--r-1); background: var(--pre-bg); font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pj-bar { height: 8px; margin: 8px 0 2px; border: 1px solid var(--green); border-radius: var(--r-1); overflow: hidden; }
 .pj-bar i { display: block; height: 100%; background: var(--fill); }
 .pj-form { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--green); }
 .pj-form .mem-input { width: 100%; flex: none; }
@@ -68,21 +68,21 @@
 .btn.danger { border-color: var(--err-border); color: var(--err); }
 
 /* 대화 안: 머리띠와 입력창 칩 */
-.proj-banner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 20px 0; padding: 6px 10px; border: 1px solid var(--green); border-radius: 10px; font-size: .75rem; color: var(--muted); }
+.proj-banner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 20px 0; padding: 6px 10px; border: 1px solid var(--green); border-radius: var(--r-1); font-size: .75rem; color: var(--muted); }
 .proj-banner .pb-t b { color: var(--lime); font-weight: 600; }
 .proj-banner .pb-r { margin-left: auto; }
 .proj-chip-bar { padding: 0 4px 6px; }
-.proj-chip { display: inline-block; max-width: 100%; padding: 4px 12px; border: 1px solid var(--green); border-radius: 14px; color: var(--lime); font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.proj-chip { display: inline-block; max-width: 100%; padding: 4px 12px; border: 1px solid var(--green); border-radius: var(--r-2); color: var(--lime); font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
 /* 새 프로젝트 / 편집 창 */
 .pj-modal { position: fixed; z-index: 45; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--overlay); }
-.pj-dlg { width: min(460px, 100%); max-height: 100%; overflow-y: auto; display: grid; gap: 8px; padding: 16px; background: var(--surface); color: var(--text); border: 2px solid var(--green); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
+.pj-dlg { width: min(460px, 100%); max-height: 100%; overflow-y: auto; display: grid; gap: 8px; padding: 16px; background: var(--surface); color: var(--text); border: 2px solid var(--green); border-radius: var(--r-2); box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
 .pj-dlg h2 { margin: 0 0 2px; font-size: 1.125rem; }
 .pj-dlg label { font-size: .8125rem; color: var(--muted); }
 .pj-dlg .mem-input { width: 100%; flex: none; }
 .pj-dlg textarea.mem-input { resize: vertical; font-family: inherit; }
 .pj-sw { display: flex; gap: 8px; }
-.pj-swb { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; cursor: pointer; }
+.pj-swb { width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-1); cursor: pointer; }
 .pj-swb[aria-checked="true"] { outline: 2px solid var(--lime); outline-offset: 2px; }
 .pj-swb:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 
@@ -99,5 +99,5 @@
 
 /* 프로젝트 페이지의 「일반 대화」 카드: 질문 한 줄을 일반 대화로 대신 보낸다 */
 .pj-send { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-.pj-send input { flex: 1; min-width: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--green); border-radius: 10px; color: var(--text); font: inherit; }
+.pj-send input { flex: 1; min-width: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--green); border-radius: var(--r-1); color: var(--text); font: inherit; }
 .pj-send input:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }

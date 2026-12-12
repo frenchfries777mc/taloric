@@ -2,7 +2,7 @@
 .lv-state { font-size: .875rem; color: var(--text); overflow-wrap: anywhere; }
 .lv-line { margin: 0; padding: 2px 0 6px; list-style: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
 .lv-ev { flex: 0 0 auto; }
-.lv-b { display: grid; gap: 2px; min-width: 4.6em; max-width: 9em; padding: 6px 8px; font: inherit; font-size: .8125rem; text-align: left; color: var(--text); background: transparent; border: 1px solid var(--green); border-radius: 10px; cursor: pointer; }
+.lv-b { display: grid; gap: 2px; min-width: 4.6em; max-width: 9em; padding: 6px 8px; font: inherit; font-size: .8125rem; text-align: left; color: var(--text); background: transparent; border: 1px solid var(--green); border-radius: var(--r-1); cursor: pointer; }
 .lv-b:hover, .lv-b:focus-visible { border-color: var(--lime); }
 .lv-b time { color: var(--lime); font-variant-numeric: tabular-nums; font-size: .75rem; }
 .lv-b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
