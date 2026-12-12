@@ -1980,3 +1980,402 @@ FF777 소식‖FF777 news‖Noticias de FF777‖FF777のお知らせ‖Actualit�
 {0} 님의 칭호를 지웠어요.‖Removed {0}’s title.‖Eliminé el título de {0}.‖{0}さんの称号を削除しました。‖Titre de {0} supprimé.
 {0} 님에게 칭호 "{1}"를 줬어요.‖Gave {0} the title “{1}”.‖Di a {0} el título «{1}».‖{0}さんに称号「{1}」を付与しました。‖Titre « {1} » donné à {0}.
 FF777 계정으로 로그인하면 쓸 수 있어요.‖Available once you sign in with an FF777 account.‖Disponible al iniciar sesión con una cuenta de FF777.‖FF777アカウントでログインすると使えます。‖Disponible après connexion avec un compte FF777.
+칸이 {#0}개를 넘어요‖More than {#0} steps‖Más de {#0} pasos‖{#0}マスを超えています‖Plus de {#0} cases
+"{0}" 를 읽지 못했어요‖Couldn’t read "{0}"‖No se pudo leer "{0}"‖"{0}" を読み取れませんでした‖Impossible de lire « {0} »
+"{0}" 의 칸 수는 1~64 예요‖The step count of "{0}" must be 1–64‖La cantidad de pasos de "{0}" debe ser 1–64‖"{0}" のマス数は1〜64です‖Le nombre de cases de « {0} » doit être de 1 à 64
+드럼 파트에는 K S H O T R 만 써요("{0}")‖Drum parts only accept K S H O T R ("{0}")‖Las partes de batería solo admiten K S H O T R ("{0}")‖ドラムパートには K S H O T R だけ使えます("{0}")‖Les parties de batterie n’acceptent que K S H O T R (« {0} »)
+화음은 4음까지예요‖Chords can have up to 4 notes‖Los acordes admiten hasta 4 notas‖和音は4音までです‖Un accord peut avoir 4 notes au maximum
+"{0}" 는 C1~C8 밖이거나 음 이름이 아니에요‖"{0}" is outside C1–C8 or not a note name‖"{0}" está fuera de C1–C8 o no es un nombre de nota‖"{0}" はC1〜C8の範囲外か、音名ではありません‖« {0} » est hors de C1–C8 ou n’est pas un nom de note
+"{0}" 는 {#1}~{#2} 정수여야 해요‖"{0}" must be an integer from {#1} to {#2}‖"{0}" debe ser un entero de {#1} a {#2}‖"{0}" は{#1}〜{#2}の整数にしてください‖« {0} » doit être un entier de {#1} à {#2}
+"{0}" 는 {#1}~{#2} 숫자여야 해요‖"{0}" must be a number from {#1} to {#2}‖"{0}" debe ser un número de {#1} a {#2}‖"{0}" は{#1}〜{#2}の数値にしてください‖« {0} » doit être un nombre de {#1} à {#2}
+"{0}" 는 {1} 중 하나예요‖"{0}" must be one of {1}‖"{0}" debe ser uno de {1}‖"{0}" は {1} のどれかです‖« {0} » doit être l’une de {1}
+"{0}" 모양이 틀려요‖"{0}" has the wrong shape‖"{0}" tiene una forma incorrecta‖"{0}" の形が正しくありません‖« {0} » a une forme incorrecte
+"loop" 는 true 나 false 예요‖"loop" must be true or false‖"loop" debe ser true o false‖"loop" は true か false にしてください‖« loop » doit être true ou false
+"repeat" 는 true 나 false 예요‖"repeat" must be true or false‖"repeat" debe ser true o false‖"repeat" は true か false にしてください‖« repeat » doit être true ou false
+이름 없는 곡‖Untitled song‖Canción sin nombre‖名前のない曲‖Chanson sans titre
+이름 없는 효과음‖Untitled sound effect‖Efecto sin nombre‖名前のない効果音‖Effet sonore sans titre
+전체가 {#0}칸이에요. {#1}칸(마디 × 박 × 칸)을 넘지 않게 해 주세요‖That’s {#0} steps in total. Please keep it to {#1} or fewer (bars × beats × steps).‖Son {#0} pasos en total. Mantenlo en {#1} o menos (compases × tiempos × pasos).‖全部で{#0}マスです。{#1}マス(小節 × 拍 × マス)以内にしてください‖Cela fait {#0} cases au total. Gardez-en {#1} au maximum (mesures × temps × cases).
+곡 길이가 {#0}초예요. {#1}초를 넘지 않게 해 주세요‖The song is {#0} seconds long. Please keep it under {#1} seconds.‖La canción dura {#0} segundos. Que no pase de {#1} segundos.‖曲の長さが{#0}秒です。{#1}秒以内にしてください‖Le morceau dure {#0} s. Gardez-le sous {#1} s.
+"channels" (파트 목록)가 필요해요‖"channels" (the part list) is required‖Se necesita "channels" (lista de partes)‖"channels"(パートの一覧)が必要です‖« channels » (la liste des parties) est requis
+파트는 {#0}개까지예요(받은 개수: {#1})‖Up to {#0} parts allowed (received: {#1})‖Hasta {#0} partes (recibidas: {#1})‖パートは{#0}個までです(受け取った数: {#1})‖{#0} parties au maximum (reçues : {#1})
+파트 {#0}: {1}‖Part {#0}: {1}‖Parte {#0}: {1}‖パート{#0}: {1}‖Partie {#0} : {1}
+파트{#0}‖Part {#0}‖Parte {#0}‖パート{#0}‖Partie {#0}
+모양이 틀려요‖Wrong shape‖Forma incorrecta‖形が正しくありません‖Forme incorrecte
+"env" 모양이 틀려요‖"env" has the wrong shape‖"env" tiene una forma incorrecta‖"env" の形が正しくありません‖« env » a une forme incorrecte
+"notes" (음 목록 글)가 필요해요‖"notes" (the note list text) is required‖Se necesita "notes" (texto con la lista de notas)‖"notes"(音の一覧のテキスト)が必要です‖« notes » (le texte de la liste de notes) est requis
+"notes" 가 너무 길어요‖"notes" is too long‖"notes" es demasiado largo‖"notes" が長すぎます‖« notes » est trop long
+소리가 하나도 없어요‖There are no sounds at all‖No hay ningún sonido‖音が1つもありません‖Il n’y a aucun son
+음 목록이 {#0}칸으로 곡 길이({#1}칸 = {#2}마디 × {#3}박 × {#4}칸)보다 길어요‖The note list is {#0} steps, longer than the song ({#1} steps = {#2} bars × {#3} beats × {#4} steps)‖La lista de notas tiene {#0} pasos, más que la canción ({#1} pasos = {#2} compases × {#3} tiempos × {#4} pasos)‖音の一覧が{#0}マスで、曲の長さ({#1}マス = {#2}小節 × {#3}拍 × {#4}マス)より長いです‖La liste de notes fait {#0} cases, plus que le morceau ({#1} cases = {#2} mesures × {#3} temps × {#4} cases)
+반복할 내용이 없어요‖Nothing to repeat‖No hay nada que repetir‖繰り返す内容がありません‖Rien à répéter
+"layers" (소리 층 목록)가 필요해요‖"layers" (the layer list) is required‖Se necesita "layers" (lista de capas)‖"layers"(音の層の一覧)が必要です‖« layers » (la liste des couches) est requis
+소리 층은 {#0}개까지예요‖Up to {#0} sound layers allowed‖Hasta {#0} capas de sonido‖音の層は{#0}個までです‖{#0} couches sonores au maximum
+층 {#0}: {1}‖Layer {#0}: {1}‖Capa {#0}: {1}‖層{#0}: {1}‖Couche {#0} : {1}
+시작 + 길이가 {#0}초를 넘어요‖Start + length is over {#0} seconds‖Inicio + duración supera los {#0} segundos‖開始 + 長さが{#0}秒を超えています‖Début + durée dépasse {#0} s
+소리 데이터는 { } 모양이어야 해요‖Sound data must be shaped like { }‖Los datos de sonido deben tener forma { }‖サウンドデータは { } の形にしてください‖Les données sonores doivent avoir la forme { }
+"v" 는 1 이어야 해요‖"v" must be 1‖"v" debe ser 1‖"v" は 1 にしてください‖« v » doit valoir 1
+"kind" 는 "song"(곡) 또는 "sfx"(효과음)이어야 해요‖"kind" must be "song" or "sfx" (sound effect)‖"kind" debe ser "song" (canción) o "sfx" (efecto de sonido)‖"kind" は "song"(曲)か "sfx"(効果音)にしてください‖« kind » doit être « song » (morceau) ou « sfx » (effet sonore)
+쓸 수 있는 파트가 없어요‖No usable parts‖No hay partes utilizables‖使えるパートがありません‖Aucune partie utilisable
+쓸 수 있는 소리 층이 없어요‖No usable sound layers‖No hay capas de sonido utilizables‖使える音の層がありません‖Aucune couche sonore utilisable
+소리 데이터가 너무 길어요‖The sound data is too long‖Los datos de sonido son demasiado largos‖サウンドデータが長すぎます‖Les données sonores sont trop longues
+합친 소리가 {#0}곳 넘쳐서 {1}dB 낮췄어요‖The mixed sound clipped in {#0} places, so it was lowered by {1}dB‖El sonido mezclado se saturó en {#0} puntos, así que se bajó {1}dB‖合わせた音が{#0}か所で音割れしたため、{1}dB下げました‖Le son mixé saturait à {#0} endroits ; il a été baissé de {1} dB
+없음 (합친 최고 {0}dBFS)‖None (mixed peak {0} dBFS)‖Ninguno (pico mezclado {0} dBFS)‖なし(合わせた最大 {0}dBFS)‖Aucun (pic mixé {0} dBFS)
+{#0} BPM · {#1}박자 · 한 박을 {#2}칸으로 (1칸 {#3}ms)‖{#0} BPM · {#1} beats · {#2} steps per beat (1 step = {#3}ms)‖{#0} BPM · {#1} tiempos · {#2} pasos por tiempo (1 paso = {#3}ms)‖{#0} BPM · {#1}拍子 · 1拍を{#2}マスに (1マス {#3}ms)‖{#0} BPM · {#1} temps · {#2} cases par temps (1 case = {#3} ms)
+1칸이 {#0}ms 라 너무 빨라 뭉개질 수 있어요‖One step is {#0}ms, so it may be too fast and blur together‖Un paso dura {#0}ms, puede ser tan rápido que se vuelva borroso‖1マスが{#0}msと速すぎて、音がつぶれるかもしれません‖Une case dure {#0} ms : trop rapide, le son risque de s’empâter
+{#0}마디 · {#1}초 (한 마디 {#2}초)‖{#0} bars · {#1}s (one bar {#2}s)‖{#0} compases · {#1} s (un compás {#2} s)‖{#0}小節 · {#1}秒 (1小節 {#2}秒)‖{#0} mesures · {#1} s (une mesure {#2} s)
+가장 짧은 음‖Shortest note‖Nota más corta‖最も短い音‖Note la plus courte
+{#0}ms‖{#0}ms‖{#0}ms‖{#0}ms‖{#0} ms
+가장 짧은 음이 {#0}ms 라 소리가 안 들릴 수 있어요‖The shortest note is {#0}ms, so it may be inaudible‖La nota más corta dura {#0}ms, puede que no se oiga‖最も短い音が{#0}msで、聞こえないかもしれません‖La note la plus courte dure {#0} ms : elle risque d’être inaudible
+음 범위‖Note range‖Rango de notas‖音域‖Tessiture
+파트 수와 음 개수‖Parts and notes‖Partes y notas‖パート数と音の数‖Parties et notes
+{#0}개 파트 · 음 {#1}개‖{#0} parts · {#1} notes‖{#0} partes · {#1} notas‖{#0}パート · 音{#1}個‖{#0} parties · {#1} notes
+반복 이음새‖Loop seam‖Unión del bucle‖ループのつなぎ目‖Raccord de boucle
+끝→처음 차이 {#0} (곡 안 최대 변화 {#1}, 이음새 길이는 정확히 {#2}샘플)‖End→start gap {#0} (largest change inside the song {#1}, seam length exactly {#2} samples)‖Diferencia final→inicio {#0} (cambio máximo dentro de la canción {#1}, la unión mide exactamente {#2} muestras)‖終わり→始まりの差 {#0} (曲内の最大変化 {#1}、つなぎ目の長さはちょうど{#2}サンプル)‖Écart fin→début {#0} (variation max. dans le morceau {#1}, raccord d’exactement {#2} échantillons)
+반복할 때 이음새에서 딱 소리가 날 수 있어요‖A click may be heard at the seam when it loops‖Puede oírse un chasquido en la unión al repetir‖ループするとつなぎ目でプツッと音が出るかもしれません‖Un clic peut s’entendre au raccord lors de la boucle
+꺼짐 (한 번만 재생)‖Off (plays once)‖Desactivado (suena una vez)‖オフ(1回だけ再生)‖Désactivée (lecture unique)
+♩{#0}‖♩{#0}‖♩{#0}‖♩{#0}‖♩{#0}
+{#0}마디‖{#0} bars‖{#0} compases‖{#0}小節‖{#0} mesures
+{#0}ms ({#1}층)‖{#0}ms ({#1} layers)‖{#0}ms ({#1} capas)‖{#0}ms({#1}層)‖{#0} ms ({#1} couches)
+효과음이 2.5초를 넘어요. 보통은 1초 안쪽이 좋아요‖The sound effect is over 2.5 seconds. Under 1 second is usually best.‖El efecto supera los 2,5 segundos. Lo normal es menos de 1 segundo.‖効果音が2.5秒を超えています。普通は1秒以内がおすすめです‖L’effet dépasse 2,5 s. En général, moins d’1 s est préférable.
+음높이 변화‖Pitch change‖Cambio de tono‖音程の変化‖Variation de hauteur
+{#0}Hz → {#1}Hz (첫 층)‖{#0}Hz → {#1}Hz (first layer)‖{#0}Hz → {#1}Hz (primera capa)‖{#0}Hz → {#1}Hz(最初の層)‖{#0} Hz → {#1} Hz (première couche)
+시작과 끝‖Start and end‖Inicio y final‖始まりと終わり‖Début et fin
+시작 {#0} · 끝 {#1}‖Start {#0} · End {#1}‖Inicio {#0} · Final {#1}‖開始 {#0} · 終了 {#1}‖Début {#0} · Fin {#1}
+시작이나 끝이 0 이 아니라 딱 소리가 날 수 있어요‖The start or end isn’t 0, so a click may be heard‖El inicio o el final no es 0, puede oírse un chasquido‖始まりか終わりが0ではないため、プツッと音が出るかもしれません‖Le début ou la fin n’est pas à 0 : un clic peut s’entendre
+{#0}층‖{#0} layers‖{#0} capas‖{#0}層‖{#0} couches
+최고 음량‖Peak level‖Volumen máximo‖最大音量‖Niveau maximal
+{0} dBFS‖{0} dBFS‖{0} dBFS‖{0} dBFS‖{0} dBFS
+소리가 너무 작아요‖The sound is too quiet‖El sonido es demasiado bajo‖音が小さすぎます‖Le son est trop faible
+평균 음량‖Average level‖Volumen medio‖平均音量‖Niveau moyen
+{0} dBFS (RMS)‖{0} dBFS (RMS)‖{0} dBFS (RMS)‖{0} dBFS(RMS)‖{0} dBFS (RMS)
+평균 음량이 작아요‖The average level is low‖El volumen medio es bajo‖平均音量が小さいです‖Le niveau moyen est faible
+평균 음량이 너무 커서 답답하게 들릴 수 있어요‖The average level is so high it may sound stuffy‖El volumen medio es tan alto que puede sonar agobiante‖平均音量が大きすぎて、息苦しく聞こえるかもしれません‖Le niveau moyen est si élevé que le son peut paraître étouffant
+클리핑‖Clipping‖Saturación‖音割れ‖Saturation
+최고 {0}dB‖Peak {0}dB‖Pico {0}dB‖最大 {0}dB‖Pic {0} dB
+평균 {0}dB‖Average {0}dB‖Media {0}dB‖平均 {0}dB‖Moyenne {0} dB
+클리핑 {#0}곳(자동으로 낮춤)‖Clipping in {#0} places (lowered automatically)‖Saturación en {#0} puntos (bajada automáticamente)‖音割れ{#0}か所(自動で下げました)‖Saturation à {#0} endroits (baissée automatiquement)
+클리핑 없음‖No clipping‖Sin saturación‖音割れなし‖Pas de saturation
+답이 중간에 끊겨서 소리 데이터가 덜 왔어요‖The answer was cut off, so the sound data is incomplete‖La respuesta se cortó y los datos de sonido están incompletos‖回答が途中で途切れ、サウンドデータが足りません‖La réponse a été coupée : les données sonores sont incomplètes
+이 브라우저는 소리를 낼 수 없어요‖This browser can’t play sound‖Este navegador no puede reproducir sonido‖このブラウザでは音を出せません‖Ce navigateur ne peut pas jouer de son
+브론즈‖Bronze‖Bronce‖ブロンズ‖Bronze
+실버‖Silver‖Plata‖シルバー‖Argent
+골드‖Gold‖Oro‖ゴールド‖Or
+플래티넘‖Platinum‖Platino‖プラチナ‖Platine
+다이아‖Diamond‖Diamante‖ダイヤ‖Diamant
+크리스탈‖Crystal‖Cristal‖クリスタル‖Cristal
+아메시스트‖Amethyst‖Amatista‖アメジスト‖Améthyste
+마스터‖Master‖Maestro‖マスター‖Maître
+그랜드 마스터‖Grand Master‖Gran Maestro‖グランドマスター‖Grand Maître
+입문‖Beginner‖Novato‖入門‖Débutant
+브론즈 II‖Bronze II‖Bronce II‖ブロンズ II‖Bronze II
+브론즈 III‖Bronze III‖Bronce III‖ブロンズ III‖Bronze III
+실버 II‖Silver II‖Plata II‖シルバー II‖Argent II
+실버 III‖Silver III‖Plata III‖シルバー III‖Argent III
+골드 II‖Gold II‖Oro II‖ゴールド II‖Or II
+골드 III‖Gold III‖Oro III‖ゴールド III‖Or III
+플래티넘 II‖Platinum II‖Platino II‖プラチナ II‖Platine II
+플래티넘 III‖Platinum III‖Platino III‖プラチナ III‖Platine III
+다이아 II‖Diamond II‖Diamante II‖ダイヤ II‖Diamant II
+다이아 III‖Diamond III‖Diamante III‖ダイヤ III‖Diamant III
+크리스탈 II‖Crystal II‖Cristal II‖クリスタル II‖Cristal II
+크리스탈 III‖Crystal III‖Cristal III‖クリスタル III‖Cristal III
+아메시스트 II‖Amethyst II‖Amatista II‖アメジスト II‖Améthyste II
+아메시스트 III‖Amethyst III‖Amatista III‖アメジスト III‖Améthyste III
+그랜드 마스터 I‖Grand Master I‖Gran Maestro I‖グランドマスター I‖Grand Maître I
+그랜드 마스터 II‖Grand Master II‖Gran Maestro II‖グランドマスター II‖Grand Maître II
+그랜드 마스터 III‖Grand Master III‖Gran Maestro III‖グランドマスター III‖Grand Maître III
+그랜드 마스터 IV‖Grand Master IV‖Gran Maestro IV‖グランドマスター IV‖Grand Maître IV
+그랜드 마스터 V‖Grand Master V‖Gran Maestro V‖グランドマスター V‖Grand Maître V
+그랜드 마스터 VI‖Grand Master VI‖Gran Maestro VI‖グランドマスター VI‖Grand Maître VI
+그랜드 마스터 VII‖Grand Master VII‖Gran Maestro VII‖グランドマスター VII‖Grand Maître VII
+그랜드 마스터 VIII‖Grand Master VIII‖Gran Maestro VIII‖グランドマスター VIII‖Grand Maître VIII
+그랜드 마스터 IX‖Grand Master IX‖Gran Maestro IX‖グランドマスター IX‖Grand Maître IX
+그랜드 마스터 X‖Grand Master X‖Gran Maestro X‖グランドマスター X‖Grand Maître X
+역병 의사‖Plague Doctor‖Médico de la peste‖ペスト医師‖Médecin de la peste
+탐정‖Detective‖Detective‖探偵‖Détective
+에드워드‖Edward‖Edward‖エドワード‖Edward
+영매사‖Medium‖Médium‖霊媒師‖Médium
+크레온 1세‖Creon I‖Creonte I‖クレオン1世‖Créon Ier
+펠‖Pel‖Pel‖ペル‖Pel
+티오니스‖Tionis‖Tionis‖ティオニス‖Tionis
+하랄드‖Harald‖Harald‖ハラルド‖Harald
+빌헬름 텔‖William Tell‖Guillermo Tell‖ウィリアム・テル‖Guillaume Tell
+용살자‖Dragonslayer‖Mata dragones‖ドラゴンスレイヤー‖Tueur de dragons
+인형술사‖Puppeteer‖Titiritero‖人形使い‖Marionnettiste
+피사로‖Pizarro‖Pizarro‖ピサロ‖Pizarro
+칸‖Khan‖Kan‖カン‖Khan
+호렘헵‖Horemheb‖Horemheb‖ホルエムヘブ‖Horemheb
+자다이‖Jadai‖Jadai‖ジャダイ‖Jadai
+제임스‖James‖James‖ジェームス‖James
+특수요원‖Special Agent‖Agente especial‖特殊エージェント‖Agent spécial
+로빈 후드‖Robin Hood‖Robin Hood‖ロビン・フッド‖Robin des Bois
+기사‖Knight‖Caballero‖騎士‖Chevalier
+야구선수‖Baseball Player‖Jugador de béisbol‖野球選手‖Joueur de baseball
+사냥꾼‖Hunter‖Cazador‖ハンター‖Chasseur
+닌자‖Ninja‖Ninja‖忍者‖Ninja
+보안관‖Sheriff‖Sheriff‖保安官‖Shérif
+군인‖Soldier‖Soldado‖軍人‖Soldat
+복서‖Boxer‖Boxeador‖ボクサー‖Boxeur
+폭발광‖Bomb Maniac‖Maníaco de las bombas‖爆発マニア‖Mordu d’explosions
+중화기병‖Heavy Gunner‖Artillero pesado‖重火器兵‖Artilleur lourd
+암살자‖Assassin‖Asesino‖暗殺者‖Assassin
+마술사‖Magician‖Mago‖マジシャン‖Magicien
+드라큘라‖Dracula‖Drácula‖ドラキュラ‖Dracula
+도박사‖Gambler‖Apostador‖ギャンブラー‖Joueur
+마법사‖Wizard‖Hechicero‖魔法使い‖Sorcier
+학살자‖Annihilator‖Aniquilador‖殺戮者‖Exterminateur
+차원여행자‖Dimension Traveler‖Viajero dimensional‖次元旅行者‖Voyageur dimensionnel
+청소부‖Cleaner‖Limpiador‖清掃員‖Nettoyeur
+해적‖Pirate‖Pirata‖海賊‖Pirate
+네온‖Neon‖Neón‖ネオン‖Néon
+카다스‖Kadas‖Kadas‖カダス‖Kadas
+사무라이‖Samurai‖Samurái‖侍‖Samouraï
+쿠루스‖Kurus‖Kurus‖クルス‖Kurus
+데스매치‖Deathmatch‖Combate a muerte‖デスマッチ‖Deathmatch
+배틀로얄‖Battle Royale‖Battle Royale‖バトルロイヤル‖Battle Royale
+무한 대쉬 배틀로얄‖Infinite Dash Battle Royale‖Battle Royale de dash infinito‖無限ダッシュバトルロイヤル‖Battle Royale à dash infini
+배틀로얄 듀오‖Battle Royale Duo‖Battle Royale dúo‖バトルロイヤル デュオ‖Battle Royale duo
+팀전‖Team Battle‖Combate por equipos‖チーム戦‖Combat par équipes
+듀얼‖Duel‖Duelo‖デュエル‖Duel
+점령전‖Conquest‖Conquista‖占領戦‖Conquête
+깃발 뺏기‖Capture the Flag‖Captura la bandera‖旗取り‖Capture du drapeau
+황금 쟁탈‖Gold Rush‖Fiebre del oro‖黄金争奪‖Ruée vers l’or
+보스 레이드‖Boss Raid‖Incursión contra jefe‖ボスレイド‖Raid de boss
+제국 수호전‖Defend the Empire‖Defensa del imperio‖帝国守護戦‖Défense de l’empire
+토너먼트‖Tournament‖Torneo‖トーナメント‖Tournoi
+왕 지키기‖Protect the King‖Protege al rey‖王を守れ‖Protéger le roi
+데스매치 더블‖Deathmatch Double‖Combate a muerte doble‖デスマッチ ダブル‖Deathmatch double
+금고 약탈‖Vault Raid‖Asalto a la bóveda‖金庫略奪‖Pillage du coffre
+언덕의 왕‖King of the Hill‖Rey de la colina‖丘の王‖Roi de la colline
+무기 릴레이‖Weapon Relay‖Relevo de armas‖武器リレー‖Relais d’armes
+얼음땡‖Freeze Tag‖Congelados‖氷鬼‖Chat glacé
+보물 약탈‖Treasure Raid‖Saqueo de tesoros‖宝物略奪‖Pillage de trésors
+무기 룰렛‖Weapon Roulette‖Ruleta de armas‖武器ルーレット‖Roulette d’armes
+색칠 전쟁‖Turf War‖Guerra de color‖ペイント戦争‖Guerre des couleurs
+현상금 사냥‖Bounty Hunt‖Caza de recompensas‖賞金稼ぎ‖Chasse à la prime
+무궁화 꽃이 피었습니다‖Red Light, Green Light‖Luz roja, luz verde‖だるまさんが転んだ‖Un, deux, trois, soleil
+왕관 잡기‖Crown Hold‖Aguanta la corona‖王冠キープ‖Garde de la couronne
+하이퍼 배틀로얄‖Hyper Battle Royale‖Battle Royale híper‖ハイパーバトルロイヤル‖Battle Royale hyper
+저중력 난투‖Low-Gravity Brawl‖Pelea de baja gravedad‖低重力乱闘‖Mêlée en basse gravité
+내 기록 코치‖My record coach‖Mi entrenador de récords‖記録コーチ‖Coach de mes records
+◕ 높음‖◕ High‖◕ Alta‖◕ 高い‖◕ Élevée
+◑ 보통‖◑ Medium‖◑ Media‖◑ 普通‖◑ Moyenne
+◔ 낮음‖◔ Low‖◔ Baja‖◔ 低い‖◔ Faible
+{0} · 규칙 {1} ({2})‖{0} · Rules {1} ({2})‖{0} · Reglas {1} ({2})‖{0} · ルール {1}({2})‖{0} · Règles {1} ({2})
+내 랭크전‖My ranked matches‖Mis partidas clasificatorias‖自分のランク戦‖Mes parties classées
+내 마스터리 저장‖My saved mastery‖Mi maestría guardada‖保存したマスタリー‖Ma maîtrise enregistrée
+내 판 기록‖My match records‖Mis registros de partidas‖自分の試合記録‖Mes historiques de parties
+내 랭크전 · 내 마스터리 저장‖My ranked matches · My saved mastery‖Mis partidas clasificatorias · Mi maestría guardada‖自分のランク戦 · 保存したマスタリー‖Mes parties classées · Ma maîtrise enregistrée
+내 마스터리 저장 · 내 판 기록‖My saved mastery · My match records‖Mi maestría guardada · Mis registros de partidas‖保存したマスタリー · 自分の試合記録‖Ma maîtrise enregistrée · Mes historiques de parties
+내 랭크전 · 내 마스터리 저장 · 내 판 기록‖My ranked matches · My saved mastery · My match records‖Mis partidas clasificatorias · Mi maestría guardada · Mis registros de partidas‖自分のランク戦 · 保存したマスタリー · 自分の試合記録‖Mes parties classées · Ma maîtrise enregistrée · Mes historiques de parties
+이번 달 랭크전 기록이 없어서 시작 점수 1,000으로 계산했어요‖No ranked record this month, so I used the starting score of 1,000‖No hay partidas clasificatorias este mes, así que usé la puntuación inicial de 1.000‖今月のランク戦記録がないので、開始点数1,000で計算しました‖Aucune partie classée ce mois-ci : j’ai utilisé le score de départ de 1 000
+랭크전 {#0}점 → {1} {#2}점‖Ranked {#0} pts → {1} {#2} pts‖Clasificatoria {#0} pts → {1} {#2} pts‖ランク戦 {#0}点 → {1} {#2}点‖Classé {#0} pts → {1} {#2} pts
++{#0}점‖+{#0} pts‖+{#0} pts‖+{#0}点‖+{#0} pts
+{#0}점‖{#0} pts‖{#0} pts‖{#0}点‖{#0} pts
+{#0}판‖{#0} matches‖{#0} partidas‖{#0}試合‖{#0} parties
+지금 {0} · 한 판은 3판 2선승 세트 · 같은 상대와는 24시간에 {#1}번까지만 점수가 바뀌어요‖Now {0} · One match is a best-of-3 set · Against the same opponent, your score changes only {#1} times per 24 hours‖Ahora {0} · Una partida es un set al mejor de 3 · Con el mismo rival, la puntuación solo cambia {#1} veces cada 24 horas‖今は{0} · 1試合は3戦2勝制のセット · 同じ相手とは24時間に{#1}回までしか点数が変わりません‖Actuellement {0} · Une partie est un set en 2 manches gagnantes sur 3 · Contre le même adversaire, le score ne change que {#1} fois par 24 h
+이기는 상대 점수에 따라 필요한 승수‖Wins needed depending on the opponent’s score‖Victorias necesarias según la puntuación del rival‖勝つ相手の点数によって必要な勝ち数‖Victoires nécessaires selon le score de l’adversaire
+최소 {#0}승 · 평균 {#1}승 · 최대 {#2}승‖Min {#0} wins · Avg {#1} wins · Max {#2} wins‖Mín. {#0} victorias · Media {#1} · Máx. {#2}‖最小 {#0}勝 · 平均 {#1}勝 · 最大 {#2}勝‖Min {#0} victoires · Moy. {#1} · Max {#2}
+최소=나보다 100 높은 상대(+{#0}), 평균=비슷한 상대(+{#1}), 최대=100 낮은 상대(+{#2}) 에게 계속 이길 때‖Min = keep beating opponents 100 above you (+{#0}), avg = similar opponents (+{#1}), max = opponents 100 below you (+{#2})‖Mín. = ganar siempre a rivales 100 por encima (+{#0}), media = rivales parecidos (+{#1}), máx. = rivales 100 por debajo (+{#2})‖最小=自分より100高い相手(+{#0})、平均=同じくらいの相手(+{#1})、最大=100低い相手(+{#2})に勝ち続けた場合‖Min = battre sans cesse des adversaires 100 au-dessus (+{#0}), moy. = adversaires similaires (+{#1}), max = adversaires 100 en dessous (+{#2})
+랭크전 {0}‖Ranked {0}‖Clasificatoria {0}‖ランク戦 {0}‖Classé {0}
++{#0} / +{#1} / +{#2}‖+{#0} / +{#1} / +{#2}‖+{#0} / +{#1} / +{#2}‖+{#0} / +{#1} / +{#2}‖+{#0} / +{#1} / +{#2}
+{#0} · {#1} · {#2}승‖{#0} · {#1} · {#2} wins‖{#0} · {#1} · {#2} victorias‖{#0} · {#1} · {#2}勝‖{#0} · {#1} · {#2} victoires
+이번 시즌은 한국 시간 월말까지 {#0}일 남았어요‖This season ends at the end of the month, Korea time: {#0} days left‖Esta temporada termina a fin de mes (hora de Corea): quedan {#0} días‖今シーズンは韓国時間の月末まで残り{#0}日です‖La saison se termine en fin de mois (heure de Corée) : {#0} jours restants
+다음 달이 되면 1,000점에서 새로 시작해요‖Next month it restarts from 1,000 points‖El mes que viene se reinicia desde 1.000 puntos‖来月になると1,000点から新しく始まります‖Le mois prochain, ça repart de 1 000 points
+랭크전은 {0}까지 {#1}점 남아서 비슷한 상대 기준 {#2}승(범위 {#3}~{#4}승)이에요‖Ranked: {#1} points to {0}, about {#2} wins against similar opponents (range {#3}–{#4} wins)‖Clasificatoria: faltan {#1} puntos para {0}, unas {#2} victorias contra rivales parecidos (rango {#3}–{#4})‖ランク戦は{0}まであと{#1}点で、同じくらいの相手なら{#2}勝です(範囲 {#3}〜{#4}勝)‖En classé, il reste {#1} points jusqu’à {0}, soit environ {#2} victoires contre des adversaires similaires (de {#3} à {#4})
+랭크전은 이미 {0} 이상이에요 ({#1}점)‖Ranked: you’re already {0} or higher ({#1} pts)‖Clasificatoria: ya estás en {0} o más ({#1} pts)‖ランク戦はすでに{0}以上です({#1}点)‖En classé, vous êtes déjà {0} ou plus ({#1} pts)
+랭크전은 더 위 계급이 없어요‖There’s no higher rank in ranked‖No hay un rango superior en clasificatoria‖ランク戦にはこれより上の階級はありません‖Il n’y a pas de rang supérieur en classé
+랭크전 {#0}점 ({1})‖Ranked {#0} pts ({1})‖Clasificatoria {#0} pts ({1})‖ランク戦 {#0}点({1})‖Classé {#0} pts ({1})
+이미 달성‖Already reached‖Ya alcanzado‖達成済み‖Déjà atteint
+최고 계급‖Top rank‖Rango máximo‖最高階級‖Rang maximal
+저장된 점수 체계({0})가 지금 규칙({1})과 달라서 캐릭터 계급은 계산하지 않았어요‖The saved scoring system ({0}) differs from the current rules ({1}), so character ranks weren’t calculated‖El sistema de puntos guardado ({0}) difiere de las reglas actuales ({1}), así que no se calcularon los rangos de personaje‖保存された点数体系({0})が現在のルール({1})と違うため、キャラクターの階級は計算しませんでした‖Le système de points enregistré ({0}) diffère des règles actuelles ({1}) : les rangs de personnage n’ont pas été calculés
+{0} 마스터리 {#1}점 ({2}) → {3} {#4}점‖{0} mastery {#1} pts ({2}) → {3} {#4} pts‖Maestría de {0} {#1} pts ({2}) → {3} {#4} pts‖{0}のマスタリー {#1}点({2}) → {3} {#4}点‖Maîtrise de {0} {#1} pts ({2}) → {3} {#4} pts
+{0} 마스터리 {#1}점 ({2})‖{0} mastery {#1} pts ({2})‖Maestría de {0} {#1} pts ({2})‖{0}のマスタリー {#1}点({2})‖Maîtrise de {0} {#1} pts ({2})
+최근 판 기록이 3판 미만이라 보통 한 판(3킬 1어시 승, 팀전)으로 가정했어요‖Fewer than 3 recent matches, so I assumed an average match (3 kills, 1 assist, win, team mode)‖Hay menos de 3 partidas recientes, así que supuse una partida normal (3 bajas, 1 asistencia, victoria, por equipos)‖最近の試合記録が3試合未満なので、普通の1試合(3キル1アシスト勝利、チーム戦)と仮定しました‖Moins de 3 parties récentes : j’ai supposé une partie moyenne (3 kills, 1 assist, victoire, par équipes)
+이 캐릭터 기록이 3판 미만이라 최근 판 전체로 계산했어요‖Fewer than 3 matches with this character, so I used all recent matches‖Hay menos de 3 partidas con este personaje, así que usé todas las recientes‖このキャラクターの記録が3試合未満なので、最近の試合全体で計算しました‖Moins de 3 parties avec ce personnage : j’ai utilisé toutes les parties récentes
+최근 {#0}판의 내 기록으로 계산했어요‖Calculated from my record of the last {#0} matches‖Calculado con mi registro de las últimas {#0} partidas‖最近{#0}試合の自分の記録で計算しました‖Calculé à partir de mes {#0} dernières parties
+한 판 점수가 이만큼일 때 필요한 판 수‖Matches needed at this score per match‖Partidas necesarias con esta puntuación por partida‖1試合の点数がこのくらいのときに必要な試合数‖Parties nécessaires avec ce score par partie
+최소 {#0}판 · 평균 {#1}판 · 최대 {#2}판‖Min {#0} · Avg {#1} · Max {#2} matches‖Mín. {#0} · Media {#1} · Máx. {#2} partidas‖最小 {#0}試合 · 平均 {#1}試合 · 最大 {#2}試合‖Min {#0} · Moy. {#1} · Max {#2} parties
+최소=내 최고 판({#0}점) 반복, 평균={#1}점, 최대=내 최저 판({#2}점) 반복‖Min = repeating my best match ({#0} pts), avg = {#1} pts, max = repeating my worst match ({#2} pts)‖Mín. = repetir mi mejor partida ({#0} pts), media = {#1} pts, máx. = repetir mi peor partida ({#2} pts)‖最小=自分の最高の試合({#0}点)の繰り返し、平均={#1}点、最大=自分の最低の試合({#2}点)の繰り返し‖Min = répéter ma meilleure partie ({#0} pts), moy. = {#1} pts, max = répéter ma pire partie ({#2} pts)
+전부 이김‖Win all‖Ganar todas‖全勝‖Tout gagner
+내 최고 판‖My best match‖Mi mejor partida‖自分の最高の試合‖Ma meilleure partie
+내 평균‖My average‖Mi media‖自分の平均‖Ma moyenne
+전부 짐‖Lose all‖Perder todas‖全敗‖Tout perdre
+내 최저 판‖My worst match‖Mi peor partida‖自分の最低の試合‖Ma pire partie
+이론 최악(킬 0 패배)‖Theoretical worst (0 kills, loss)‖Peor caso teórico (0 bajas, derrota)‖理論上の最悪(0キル敗北)‖Pire cas théorique (0 kill, défaite)
+지금 {#0}연승 중이라 이기면 보너스 +{#1}점이 더 붙어요‖You’re on a {#0}-win streak, so a win adds a +{#1} pt bonus‖Llevas {#0} victorias seguidas, así que ganar suma un bono de +{#1} pts‖今{#0}連勝中なので、勝つとボーナス+{#1}点が加わります‖Vous êtes sur {#0} victoires d’affilée : une victoire ajoute un bonus de +{#1} pts
+표의 점수에는 연승 보너스를 넣지 않았어요‖The table scores don’t include the streak bonus‖Las puntuaciones de la tabla no incluyen el bono de racha‖表の点数には連勝ボーナスを含めていません‖Les scores du tableau n’incluent pas le bonus de série
+{0} 계급은 {1}까지 {#2}점, 내 최근 기록으로 최소 {#3}판 · 평균 {#4}판 · 최대 {#5}판이에요‖{0} rank: {#2} points to {1}, based on my recent record min {#3} · avg {#4} · max {#5} matches‖Rango de {0}: {#2} puntos para {1}; con mi registro reciente, mín. {#3} · media {#4} · máx. {#5} partidas‖{0}の階級は{1}まであと{#2}点で、最近の記録だと最小{#3}試合 · 平均{#4}試合 · 最大{#5}試合です‖Rang de {0} : {#2} points jusqu’à {1} ; d’après mes parties récentes, min {#3} · moy. {#4} · max {#5} parties
+{0} 계급은 이미 {1}이에요 ({#2}점)‖{0} is already rank {1} ({#2} pts)‖{0} ya tiene el rango {1} ({#2} pts)‖{0}の階級はすでに{1}です({#2}点)‖{0} est déjà au rang {1} ({#2} pts)
+{0} 계급은 더 위가 없어요‖{0} has no higher rank‖{0} no tiene un rango superior‖{0}の階級にはこれより上がありません‖{0} n’a pas de rang supérieur
+아직 마스터리 점수가 있는 캐릭터가 없어요‖No character has a mastery score yet‖Ningún personaje tiene puntos de maestría todavía‖マスタリー点数のあるキャラクターはまだいません‖Aucun personnage n’a encore de score de maîtrise
+기록 없음‖No record‖Sin registro‖記録なし‖Aucun historique
+계급까지 몇 판‖Matches to rank up‖Partidas hasta el rango‖階級まであと何試合‖Parties avant le rang
+가정‖Assumption‖Supuesto‖仮定‖Hypothèse
+한 판‖Per match‖Por partida‖1試合‖Par partie
+필요‖Needed‖Necesario‖必要‖Nécessaire
+비교할 두 가지를 기록에서 찾지 못했어요. 캐릭터 이름 두 개나 모드 두 개를 말해 주세요.‖I couldn’t find two things to compare in your records. Tell me two character names or two modes.‖No encontré dos cosas que comparar en tus registros. Dime dos nombres de personaje o dos modos.‖記録から比べる2つが見つかりませんでした。キャラクター名か、モードを2つ教えてください。‖Je n’ai pas trouvé deux éléments à comparer dans vos historiques. Donnez-moi deux noms de personnages ou deux modes.
+두 가지 모두 기록이 있어야 비교할 수 있는데, {0} 기록이 아직 없어요.‖Both need records to be compared, but there are no records yet for {0}.‖Se necesitan registros de ambos para comparar, pero aún no hay registros de {0}.‖比べるには両方の記録が必要ですが、{0}の記録がまだありません。‖Il faut des historiques pour les deux afin de comparer, mais il n’y en a pas encore pour {0}.
+{#0}/{#1} · {#2}~{#3}%‖{#0}/{#1} · {#2}–{#3}%‖{#0}/{#1} · {#2}–{#3}%‖{#0}/{#1} · {#2}〜{#3}%‖{#0}/{#1} · {#2}–{#3} %
+{#0} · {#1}점‖{#0} · {#1} pts‖{#0} · {#1} pts‖{#0} · {#1}点‖{#0} · {#1} pts
+내 기록의 판 수와 승률(95% 범위), 킬/데스, 한 판 점수(모드 배율 뺀 값)‖Matches and win rate (95% range), kills/deaths, and score per match (mode multiplier removed)‖Partidas y tasa de victoria (rango del 95 %), bajas/muertes y puntuación por partida (sin multiplicador de modo)‖記録の試合数と勝率(95%範囲)、キル/デス、1試合の点数(モード倍率を除いた値)‖Parties et taux de victoire (plage à 95 %), kills/morts et score par partie (sans le multiplicateur de mode)
+{0} {#1}판 · {2} {#3}판‖{0} {#1} matches · {2} {#3} matches‖{0} {#1} partidas · {2} {#3} partidas‖{0} {#1}試合 · {2} {#3}試合‖{0} {#1} parties · {2} {#3} parties
+이 기기에서 쌓인 내 캐릭터·모드별 기록이에요. 모드 배율을 뺀 점수라 모드가 섞여도 같은 눈금이에요‖These are my records by character and mode collected on this device. Scores exclude the mode multiplier, so they’re on the same scale even across modes.‖Son mis registros por personaje y modo acumulados en este dispositivo. Las puntuaciones excluyen el multiplicador de modo, así que usan la misma escala aunque se mezclen modos.‖この端末にたまった、キャラクター・モードごとの自分の記録です。モード倍率を除いた点数なので、モードが混ざっても同じ基準で比べられます‖Ce sont mes historiques par personnage et par mode, enregistrés sur cet appareil. Les scores excluent le multiplicateur de mode : ils restent comparables d’un mode à l’autre.
+{0} 승률 범위가 겹쳐서 아직 어느 쪽이 더 낫다고 단정할 수 없어요‖The win-rate ranges of {0} overlap, so I can’t say yet which is better‖Los rangos de victoria de {0} se solapan, así que aún no puedo decir cuál es mejor‖{0}の勝率の範囲が重なっていて、どちらが上とはまだ言い切れません‖Les plages de taux de victoire de {0} se chevauchent : impossible de dire pour l’instant lequel est meilleur
+승률 범위가 겹쳐요‖The win-rate ranges overlap‖Los rangos de victoria se solapan‖勝率の範囲が重なっています‖Les plages de taux de victoire se chevauchent
+단정 못 함‖Inconclusive‖No concluyente‖断定できません‖Non concluant
+판이 더 쌓이면 범위가 좁아져요‖With more matches the range gets narrower‖Con más partidas el rango se estrecha‖試合が増えると範囲が狭くなります‖Avec plus de parties, la plage se resserre
+{0}이(가) 승률 {1}(범위 {#2}~{#3}%)로 {4} {5}보다 확실히 높아요‖{0} has a win rate of {1} (range {#2}–{#3}%), clearly higher than {4} at {5}‖{0} tiene una tasa de victoria de {1} (rango {#2}–{#3} %), claramente superior a {4} con {5}‖{0}の勝率は{1}(範囲 {#2}〜{#3}%)で、{4}の{5}より明らかに高いです‖{0} a un taux de victoire de {1} (plage {#2}–{#3} %), nettement supérieur à {4} avec {5}
+{0} 승률 범위가 {1} 범위와 겹치지 않아요‖The win-rate range of {0} doesn’t overlap with that of {1}‖El rango de victoria de {0} no se solapa con el de {1}‖{0}の勝率の範囲は{1}の範囲と重なりません‖La plage de taux de victoire de {0} ne chevauche pas celle de {1}
+차이 있음‖Clear difference‖Hay diferencia‖差あり‖Différence nette
+한 판 점수(모드 배율 뺀 값)가 가장 높은 쪽‖Highest score per match (mode multiplier removed)‖Mayor puntuación por partida (sin multiplicador de modo)‖1試合の点数(モード倍率を除いた値)が最も高い方‖Meilleur score par partie (sans le multiplicateur de mode)
+{0} {#1}점‖{0} {#1} pts‖{0} {#1} pts‖{0} {#1}点‖{0} {#1} pts
+캐릭터·모드 비교‖Character & mode comparison‖Comparación de personajes y modos‖キャラクター・モード比較‖Comparaison personnages et modes
+판 수‖Matches‖Partidas‖試合数‖Parties
+승 · 승률 범위‖Wins · win-rate range‖Victorias · rango de victoria‖勝ち · 勝率の範囲‖Victoires · plage de taux
+K/D · 점수‖K/D · Score‖K/D · Puntos‖K/D · 点数‖K/D · Score
+계정에 저장된 이번 주 퀘스트를 읽지 못했어요. 게임에서 한 판 마친 뒤 다시 물어봐 주세요.‖I couldn’t read this week’s quests saved on your account. Finish a match in the game and ask again.‖No pude leer las misiones de esta semana guardadas en tu cuenta. Termina una partida en el juego y vuelve a preguntar.‖アカウントに保存された今週のクエストを読み取れませんでした。ゲームで1試合終えてから、もう一度聞いてください。‖Je n’ai pas pu lire les quêtes de la semaine enregistrées sur votre compte. Terminez une partie dans le jeu puis redemandez.
+저장된 퀘스트가 지난주 것이에요. 게임을 한 번 켜서 이번 주 퀘스트를 받은 뒤 물어봐 주세요.‖The saved quests are from last week. Open the game once to get this week’s quests, then ask again.‖Las misiones guardadas son de la semana pasada. Abre el juego una vez para recibir las de esta semana y vuelve a preguntar.‖保存されているクエストは先週のものです。ゲームを一度起動して今週のクエストを受け取ってから聞いてください。‖Les quêtes enregistrées datent de la semaine dernière. Lancez le jeu une fois pour recevoir celles de cette semaine, puis redemandez.
+킬 {#0}‖Kills {#0}‖Bajas {#0}‖キル {#0}‖Kills {#0}
+승리 {#0}‖Wins {#0}‖Victorias {#0}‖勝利 {#0}‖Victoires {#0}
+경기 {#0}‖Matches {#0}‖Partidas {#0}‖試合 {#0}‖Parties {#0}
+피해 {#0}‖Damage {#0}‖Daño {#0}‖ダメージ {#0}‖Dégâts {#0}
+어시스트 {#0}‖Assists {#0}‖Asistencias {#0}‖アシスト {#0}‖Assists {#0}
+총 계열 캐릭터로 킬 {#0}‖Kills with gun-type characters {#0}‖Bajas con personajes de armas de fuego {#0}‖銃系キャラクターでのキル {#0}‖Kills avec des personnages à arme à feu {#0}
+근접 계열 캐릭터로 킬 {#0}‖Kills with melee-type characters {#0}‖Bajas con personajes cuerpo a cuerpo {#0}‖近接系キャラクターでのキル {#0}‖Kills avec des personnages de mêlée {#0}
+계열 캐릭터로 킬 {#0}‖Kills with class characters {#0}‖Bajas con personajes de clase {#0}‖系統キャラクターでのキル {#0}‖Kills avec des personnages de classe {#0}
+{0} 경기 {#1}‖{0} matches {#1}‖Partidas de {0} {#1}‖{0}の試合 {#1}‖Parties en {0} {#1}
+이번 주 퀘스트 {#0}개 (완료 {#1}, 남음 {#2}, 보상 못 받은 것 {#3})‖This week’s quests: {#0} (done {#1}, left {#2}, unclaimed rewards {#3})‖Misiones de esta semana: {#0} (hechas {#1}, restantes {#2}, recompensas sin reclamar {#3})‖今週のクエスト {#0}個(完了 {#1}、残り {#2}、未受け取り {#3})‖Quêtes de la semaine : {#0} (terminées {#1}, restantes {#2}, récompenses non réclamées {#3})
+일요일까지 {#0}일‖{#0} days until Sunday‖{#0} días hasta el domingo‖日曜日まであと{#0}日‖{#0} jours jusqu’à dimanche
+주는 월요일 0시에 바뀌고 게임이 기기 시간으로 재요‖The week resets Monday at 0:00, counted by the game on device time‖La semana cambia el lunes a las 0:00, según la hora del dispositivo‖週は月曜0時に切り替わり、ゲームは端末の時刻で数えます‖La semaine change le lundi à 0 h, selon l’heure de l’appareil
+수령함‖Claimed‖Reclamada‖受け取り済み‖Réclamée
+완료, 수령 대기‖Done, ready to claim‖Hecha, pendiente de reclamar‖完了、受け取り待ち‖Terminée, à réclamer
+남은 것까지 모두 받으면 보상‖Rewards once everything left is claimed‖Recompensa al reclamar todo lo que queda‖残りもすべて受け取ったときの報酬‖Récompenses une fois tout réclamé
+골드 {#0} · 영혼석 {#1} · 시즌 XP {#2}‖Gold {#0} · Soul stones {#1} · Season XP {#2}‖Oro {#0} · Piedras del alma {#1} · XP de temporada {#2}‖ゴールド {#0} · 魂石 {#1} · シーズンXP {#2}‖Or {#0} · Pierres d’âme {#1} · XP de saison {#2}
+퀘스트 하나당 골드 {#0}, 영혼석 {#1}, 시즌 경험치 {#2}‖Per quest: gold {#0}, soul stones {#1}, season XP {#2}‖Por misión: oro {#0}, piedras del alma {#1}, XP de temporada {#2}‖クエスト1つにつきゴールド{#0}、魂石{#1}、シーズン経験値{#2}‖Par quête : or {#0}, pierres d’âme {#1}, XP de saison {#2}
+퀘스트는 모두 끝났고 아직 못 받은 {#0}개를 받으면 골드 {#1} · 영혼석 {#2} · 시즌 XP {#3}이에요‖All quests are done; claiming the {#0} still unclaimed gives gold {#1} · soul stones {#2} · season XP {#3}‖Todas las misiones están hechas; al reclamar las {#0} pendientes obtienes oro {#1} · piedras del alma {#2} · XP de temporada {#3}‖クエストはすべて完了しており、まだ受け取っていない{#0}個を受け取るとゴールド{#1} · 魂石{#2} · シーズンXP{#3}です‖Toutes les quêtes sont terminées ; en réclamant les {#0} restantes, vous obtenez or {#1} · pierres d’âme {#2} · XP de saison {#3}
+이번 주 퀘스트를 이미 모두 받았어요‖You’ve already claimed all of this week’s quests‖Ya reclamaste todas las misiones de esta semana‖今週のクエストはすでにすべて受け取りました‖Vous avez déjà réclamé toutes les quêtes de la semaine
+시즌 패스 {#0}단계 → {#1}단계‖Season pass tier {#0} → {#1}‖Pase de temporada nivel {#0} → {#1}‖シーズンパス {#0}段階 → {#1}段階‖Pass de saison palier {#0} → {#1}
++{#0}단계‖+{#0} tiers‖+{#0} niveles‖+{#0}段階‖+{#0} paliers
+시즌이 달라요‖Different season‖Temporada distinta‖シーズンが違います‖Saison différente
+저장된 시즌이 지금 시즌({0})과 달라서 경험치 0으로 봤어요‖The saved season differs from the current season ({0}), so I counted XP as 0‖La temporada guardada difiere de la actual ({0}), así que conté la XP como 0‖保存されたシーズンが今のシーズン({0})と違うため、経験値は0として扱いました‖La saison enregistrée diffère de la saison actuelle ({0}) : j’ai compté l’XP à 0
+저장된 시즌이 지금 시즌과 달라서 경험치 0으로 봤어요‖The saved season differs from the current season, so I counted XP as 0‖La temporada guardada difiere de la actual, así que conté la XP como 0‖保存されたシーズンが今のシーズンと違うため、経験値は0として扱いました‖La saison enregistrée diffère de la saison actuelle : j’ai compté l’XP à 0
+계산 못 함‖Can’t calculate‖No se puede calcular‖計算できません‖Calcul impossible
+남은 퀘스트를 모두 깨는 데 필요한 판 수‖Matches needed to clear all remaining quests‖Partidas necesarias para completar las misiones restantes‖残りのクエストをすべてクリアするのに必要な試合数‖Parties nécessaires pour finir toutes les quêtes restantes
+최소 {0} · 평균 {1} · 최대 {2}‖Min {0} · Avg {1} · Max {2}‖Mín. {0} · Media {1} · Máx. {2}‖最小 {0} · 平均 {1} · 最大 {2}‖Min {0} · Moy. {1} · Max {2}
+승·킬·경기가 한 판에 같이 올라가요. 최소=내 최고 판 수치로 매판 승리, 평균=내 평균(승률 {0}), 최대=내 최저 수치와 승률 하한 {1}‖Wins, kills and matches all count in one match. Min = winning every match at my best numbers, avg = my average (win rate {0}), max = my worst numbers and the win-rate lower bound {1}‖Victorias, bajas y partidas cuentan a la vez en cada partida. Mín. = ganar todas con mis mejores cifras, media = mi media (tasa de victoria {0}), máx. = mis peores cifras y el límite inferior de victoria {1}‖勝ち・キル・試合は1試合で同時に進みます。最小=自分の最高の数値で毎試合勝つ場合、平均=自分の平均(勝率{0})、最大=自分の最低の数値と勝率の下限{1}‖Victoires, kills et parties comptent en même temps à chaque partie. Min = gagner chaque partie avec mes meilleurs chiffres, moy. = ma moyenne (taux de victoire {0}), max = mes pires chiffres et la borne basse du taux de victoire {1}
+최소‖Min‖Mín.‖最小‖Min
+평균‖Average‖Media‖平均‖Moyenne
+최대‖Max‖Máx.‖最大‖Max
+-판‖-‖-‖-‖-
+시즌 패스 {#0}단계 → 평균 기준 {#1}단계‖Season pass tier {#0} → {#1} (average case)‖Pase de temporada nivel {#0} → {#1} (caso medio)‖シーズンパス {#0}段階 → 平均基準で{#1}段階‖Pass de saison palier {#0} → {#1} (cas moyen)
+퀘스트 보상과 판 경험치(경기 20, 승리 20, 킬당 5)를 더했어요‖Added quest rewards and match XP (20 per match, 20 per win, 5 per kill)‖Se sumaron las recompensas de misiones y la XP por partida (20 por partida, 20 por victoria, 5 por baja)‖クエスト報酬と試合経験値(試合20、勝利20、キルごとに5)を加えました‖Récompenses de quêtes et XP de partie ajoutées (20 par partie, 20 par victoire, 5 par kill)
+{0} {#1}판 더‖{0} {#1} more matches‖{#1} partidas más de {0}‖{0}をあと{#1}試合‖{#1} parties de plus pour {0}
+{0} {#1}킬 더‖{0} {#1} more kills‖{#1} bajas más de {0}‖{0}をあと{#1}キル‖{#1} kills de plus pour {0}
+해당 모드·계열만 인정‖Only that mode/class counts‖Solo cuenta ese modo/clase‖該当のモード・系統のみ有効‖Seul ce mode/cette classe compte
+최소 판 수는 그 모드·계열로만 한다고 보았고, 평균과 최대에는 넣지 않았어요‖The minimum assumes playing only that mode/class; it isn’t included in the average and maximum‖El mínimo supone jugar solo ese modo/clase; no se incluye en la media ni en el máximo‖最小試合数はそのモード・系統だけでプレイすると見なし、平均と最大には含めていません‖Le minimum suppose de ne jouer que ce mode/cette classe ; il n’est pas inclus dans la moyenne ni le maximum
+남은 퀘스트를 모두 깨려면 내 기록으로 최소 {0} · 평균 {1} · 최대 {2}이고, 모두 받으면 골드 {#3} · 영혼석 {#4} · 시즌 XP {#5}이에요‖To clear all remaining quests, my record says min {0} · avg {1} · max {2}, and claiming everything gives gold {#3} · soul stones {#4} · season XP {#5}‖Para completar las misiones restantes, con mi registro: mín. {0} · media {1} · máx. {2}; al reclamarlo todo obtienes oro {#3} · piedras del alma {#4} · XP de temporada {#5}‖残りのクエストをすべてクリアするには、自分の記録で最小{0} · 平均{1} · 最大{2}で、すべて受け取るとゴールド{#3} · 魂石{#4} · シーズンXP{#5}です‖Pour finir toutes les quêtes restantes, d’après mes historiques : min {0} · moy. {1} · max {2} ; en tout réclamer, vous obtenez or {#3} · pierres d’âme {#4} · XP de saison {#5}
+남은 퀘스트를 모두 깨려면 내 기록으로 최소 {0} · 평균 {1} · 최대 {2}이고, 모두 받으면 골드 {#3} · 영혼석 {#4} · 시즌 XP {#5}이에요 (일요일까지 {#6}일, 하루 약 {#7}판)‖To clear all remaining quests, my record says min {0} · avg {1} · max {2}, and claiming everything gives gold {#3} · soul stones {#4} · season XP {#5} ({#6} days until Sunday, about {#7} matches a day)‖Para completar las misiones restantes, con mi registro: mín. {0} · media {1} · máx. {2}; al reclamarlo todo obtienes oro {#3} · piedras del alma {#4} · XP de temporada {#5} ({#6} días hasta el domingo, unas {#7} partidas al día)‖残りのクエストをすべてクリアするには、自分の記録で最小{0} · 平均{1} · 最大{2}で、すべて受け取るとゴールド{#3} · 魂石{#4} · シーズンXP{#5}です(日曜日まで{#6}日、1日あたり約{#7}試合)‖Pour finir toutes les quêtes restantes, d’après mes historiques : min {0} · moy. {1} · max {2} ; en tout réclamer, vous obtenez or {#3} · pierres d’âme {#4} · XP de saison {#5} ({#6} jours jusqu’à dimanche, environ {#7} parties par jour)
+이번 주 퀘스트‖This week’s quests‖Misiones de esta semana‖今週のクエスト‖Quêtes de la semaine
+하루‖Per day‖Por día‖1日‖Par jour
+최근 판 기록이 3판 미만이라 보통 한 판을 가정했어요‖Fewer than 3 recent matches, so I assumed an average match‖Hay menos de 3 partidas recientes, así que supuse una partida normal‖最近の試合記録が3試合未満なので、普通の1試合と仮定しました‖Moins de 3 parties récentes : j’ai supposé une partie moyenne
+판당 킬‖Kills per match‖Bajas por partida‖1試合あたりのキル‖Kills par partie
+{0} · 판당 킬‖{0} · Kills per match‖{0} · Bajas por partida‖{0} · 1試合あたりのキル‖{0} · Kills par partie
+{0} · {1} 판당 킬‖{0} · {1} Kills per match‖{0} · {1} Bajas por partida‖{0} · {1} 1試合あたりのキル‖{0} · {1} Kills par partie
+킬/데스‖Kills/deaths‖Bajas/muertes‖キル/デス‖Kills/morts
+{0} · 킬/데스‖{0} · Kills/deaths‖{0} · Bajas/muertes‖{0} · キル/デス‖{0} · Kills/morts
+{0} · {1} 킬/데스‖{0} · {1} Kills/deaths‖{0} · {1} Bajas/muertes‖{0} · {1} キル/デス‖{0} · {1} Kills/morts
+판당 피해‖Damage per match‖Daño por partida‖1試合あたりのダメージ‖Dégâts par partie
+{0} · 판당 피해‖{0} · Damage per match‖{0} · Daño por partida‖{0} · 1試合あたりのダメージ‖{0} · Dégâts par partie
+{0} · {1} 판당 피해‖{0} · {1} Damage per match‖{0} · {1} Daño por partida‖{0} · {1} 1試合あたりのダメージ‖{0} · {1} Dégâts par partie
+승률‖Win rate‖Tasa de victoria‖勝率‖Taux de victoire
+{0} · 승률‖{0} · Win rate‖{0} · Tasa de victoria‖{0} · 勝率‖{0} · Taux de victoire
+{0} · {1} 승률‖{0} · {1} Win rate‖{0} · {1} Tasa de victoria‖{0} · {1} 勝率‖{0} · {1} Taux de victoire
+랭크 점수‖Rank score‖Puntuación de rango‖ランク点数‖Score de rang
+{0} · 랭크 점수‖{0} · Rank score‖{0} · Puntuación de rango‖{0} · ランク点数‖{0} · Score de rang
+{0} · {1} 랭크 점수‖{0} · {1} Rank score‖{0} · {1} Puntuación de rango‖{0} · {1} ランク点数‖{0} · {1} Score de rang
+최고 점수‖Peak score‖Puntuación máxima‖最高点数‖Score maximal
+{0} · 최고 점수‖{0} · Peak score‖{0} · Puntuación máxima‖{0} · 最高点数‖{0} · Score maximal
+{0} · {1} 최고 점수‖{0} · {1} Peak score‖{0} · {1} Puntuación máxima‖{0} · {1} 最高点数‖{0} · {1} Score maximal
+{0} · 판 수‖{0} · Matches‖{0} · Partidas‖{0} · 試合数‖{0} · Parties
+{0} · {1} 판 수‖{0} · {1} Matches‖{0} · {1} Partidas‖{0} · {1} 試合数‖{0} · {1} Parties
+승리 수‖Wins‖Victorias‖勝利数‖Victoires
+{0} · 승리 수‖{0} · Wins‖{0} · Victorias‖{0} · 勝利数‖{0} · Victoires
+{0} · {1} 승리 수‖{0} · {1} Wins‖{0} · {1} Victorias‖{0} · {1} 勝利数‖{0} · {1} Victoires
+플레이 횟수‖Times played‖Veces jugadas‖プレイ回数‖Parties jouées
+{0} · 플레이 횟수‖{0} · Times played‖{0} · Veces jugadas‖{0} · プレイ回数‖{0} · Parties jouées
+{0} · {1} 플레이 횟수‖{0} · {1} Times played‖{0} · {1} Veces jugadas‖{0} · {1} プレイ回数‖{0} · {1} Parties jouées
+도전과제 달성 수‖Achievements unlocked‖Logros desbloqueados‖実績の達成数‖Succès débloqués
+{0} · 도전과제 달성 수‖{0} · Achievements unlocked‖{0} · Logros desbloqueados‖{0} · 実績の達成数‖{0} · Succès débloqués
+{0} · {1} 도전과제 달성 수‖{0} · {1} Achievements unlocked‖{0} · {1} Logros desbloqueados‖{0} · {1} 実績の達成数‖{0} · {1} Succès débloqués
+명예‖Honor‖Honor‖名誉‖Honneur
+{0} · 명예‖{0} · Honor‖{0} · Honor‖{0} · 名誉‖{0} · Honneur
+{0} · {1} 명예‖{0} · {1} Honor‖{0} · {1} Honor‖{0} · {1} 名誉‖{0} · {1} Honneur
+클리어 수‖Clears‖Niveles superados‖クリア数‖Niveaux terminés
+{0} · 클리어 수‖{0} · Clears‖{0} · Niveles superados‖{0} · クリア数‖{0} · Niveaux terminés
+{0} · {1} 클리어 수‖{0} · {1} Clears‖{0} · {1} Niveles superados‖{0} · {1} クリア数‖{0} · {1} Niveaux terminés
+최고 깊이‖Deepest depth‖Mayor profundidad‖最高の深さ‖Profondeur maximale
+{0} · 최고 깊이‖{0} · Deepest depth‖{0} · Mayor profundidad‖{0} · 最高の深さ‖{0} · Profondeur maximale
+{0} · {1} 최고 깊이‖{0} · {1} Deepest depth‖{0} · {1} Mayor profundidad‖{0} · {1} 最高の深さ‖{0} · {1} Profondeur maximale
+최고 기록‖Best record‖Mejor récord‖最高記録‖Meilleur record
+{0} · 최고 기록‖{0} · Best record‖{0} · Mejor récord‖{0} · 最高記録‖{0} · Meilleur record
+{0} · {1} 최고 기록‖{0} · {1} Best record‖{0} · {1} Mejor récord‖{0} · {1} 最高記録‖{0} · {1} Meilleur record
+처치 수‖Defeats‖Derrotas causadas‖撃破数‖Ennemis vaincus
+{0} · 처치 수‖{0} · Defeats‖{0} · Derrotas causadas‖{0} · 撃破数‖{0} · Ennemis vaincus
+{0} · {1} 처치 수‖{0} · {1} Defeats‖{0} · {1} Derrotas causadas‖{0} · {1} 撃破数‖{0} · {1} Ennemis vaincus
+별 합계‖Total stars‖Total de estrellas‖星の合計‖Total d’étoiles
+{0} · 별 합계‖{0} · Total stars‖{0} · Total de estrellas‖{0} · 星の合計‖{0} · Total d’étoiles
+{0} · {1} 별 합계‖{0} · {1} Total stars‖{0} · {1} Total de estrellas‖{0} · {1} 星の合計‖{0} · {1} Total d’étoiles
+번 돈 합계‖Total earned‖Total ganado‖稼いだお金の合計‖Total gagné
+{0} · 번 돈 합계‖{0} · Total earned‖{0} · Total ganado‖{0} · 稼いだお金の合計‖{0} · Total gagné
+{0} · {1} 번 돈 합계‖{0} · {1} Total earned‖{0} · {1} Total ganado‖{0} · {1} 稼いだお金の合計‖{0} · {1} Total gagné
+랭크전 점수‖Ranked score‖Puntuación clasificatoria‖ランク戦点数‖Score classé
+{0} · 랭크전 점수‖{0} · Ranked score‖{0} · Puntuación clasificatoria‖{0} · ランク戦点数‖{0} · Score classé
+{0} · {1} 랭크전 점수‖{0} · {1} Ranked score‖{0} · {1} Puntuación clasificatoria‖{0} · {1} ランク戦点数‖{0} · {1} Score classé
+내 값 {#0} · {#1}명 기준‖My value {#0} · based on {#1} people‖Mi valor {#0} · sobre {#1} personas‖自分の値 {#0} · {#1}人が対象‖Ma valeur {#0} · sur {#1} personnes
+{0} {#1}로 상위 {#2}%예요‖{0}: {#1}, top {#2}%‖{0}: {#1}, entre el {#2} % mejor‖{0}は{#1}で上位{#2}%です‖{0} : {#1}, top {#2} %
+내 값 {#0}% · {#1}명 기준‖My value {#0}% · based on {#1} people‖Mi valor {#0} % · sobre {#1} personas‖自分の値 {#0}% · {#1}人が対象‖Ma valeur {#0} % · sur {#1} personnes
+{0} {#1}%로 상위 {#2}%예요‖{0}: {#1}%, top {#2}%‖{0}: {#1} %, entre el {#2} % mejor‖{0}は{#1}%で上位{#2}%です‖{0} : {#1} %, top {#2} %
+내 값 {#0} ({#1}판) · {#2}명 기준‖My value {#0} ({#1} matches) · based on {#2} people‖Mi valor {#0} ({#1} partidas) · sobre {#2} personas‖自分の値 {#0}({#1}試合) · {#2}人が対象‖Ma valeur {#0} ({#1} parties) · sur {#2} personnes
+{0} {#1} ({#2}판)로 상위 {#3}%예요‖{0}: {#1} ({#2} matches), top {#3}%‖{0}: {#1} ({#2} partidas), entre el {#3} % mejor‖{0}は{#1}({#2}試合)で上位{#3}%です‖{0} : {#1} ({#2} parties), top {#3} %
+내 값 {#0}% ({#1}판) · {#2}명 기준‖My value {#0}% ({#1} matches) · based on {#2} people‖Mi valor {#0} % ({#1} partidas) · sobre {#2} personas‖自分の値 {#0}%({#1}試合) · {#2}人が対象‖Ma valeur {#0} % ({#1} parties) · sur {#2} personnes
+{0} {#1}% ({#2}판)로 상위 {#3}%예요‖{0}: {#1}% ({#2} matches), top {#3}%‖{0}: {#1} % ({#2} partidas), entre el {#3} % mejor‖{0}は{#1}%({#2}試合)で上位{#3}%です‖{0} : {#1} % ({#2} parties), top {#3} %
+가장 높은 건 {0}(상위 {#1}%)이고, 가장 낮은 건 {2}(상위 {#3}%)예요‖The highest is {0} (top {#1}%) and the lowest is {2} (top {#3}%)‖Lo más alto es {0} (mejor {#1} %) y lo más bajo es {2} (mejor {#3} %)‖一番高いのは{0}(上位{#1}%)で、一番低いのは{2}(上位{#3}%)です‖Le plus haut est {0} (top {#1} %) et le plus bas est {2} (top {#3} %)
+상위 {#0}%‖Top {#0}%‖Mejor {#0} %‖上位 {#0}%‖Top {#0} %
+{#0}명 기준‖Based on {#0} people‖Sobre {#0} personas‖{#0}人が対象‖Sur {#0} personnes
+지표마다 인원‖People vary by metric‖El número de personas varía según la métrica‖指標ごとに人数が異なります‖Le nombre de personnes varie selon l’indicateur
+내 순위 비교‖Compare my rank‖Comparar mi posición‖自分の順位比較‖Comparer mon classement
+내 순위‖My rank‖Mi posición‖自分の順位‖Mon classement
+내 기록 · 같은 기록이 있는 모든 사람의 집계(이름·값은 안 나가요)‖My record · totals across everyone with the same record (names and values are not sent)‖Mi registro · totales de todas las personas con el mismo registro (los nombres y valores no se envían)‖自分の記録 · 同じ記録がある全員の集計(名前と値は送られません)‖Mon historique · totaux de toutes les personnes ayant le même historique (les noms et valeurs ne sont pas envoyés)
+해당 기록이 아직 없어요. 한 판 하면 내 숫자로 답해요.‖No record for that yet. Play a match and I’ll answer with your numbers.‖Aún no hay registro de eso. Juega una partida y responderé con tus números.‖該当する記録がまだありません。1試合すると、自分の数字でお答えします。‖Aucun historique pour l’instant. Jouez une partie et je répondrai avec vos chiffres.
+아직 비교할 사람이 없어요.‖There’s nobody to compare with yet.‖Todavía no hay nadie con quien comparar.‖まだ比べる相手がいません。‖Il n’y a encore personne à comparer.
+레벨·마스터리·퀘스트 순위는 아직 구할 수 없어요. 랭크 점수, 판당 킬, 킬/데스, 판당 피해, 승률, 플레이 횟수, 도전과제 수로는 물어볼 수 있어요.‖Rankings for level, mastery and quests aren’t available yet. You can ask about rank score, kills per match, K/D, damage per match, win rate, times played and achievements.‖Aún no se pueden calcular las posiciones de nivel, maestría y misiones. Puedes preguntar por puntuación de rango, bajas por partida, K/D, daño por partida, tasa de victoria, veces jugadas y logros.‖レベル・マスタリー・クエストの順位はまだ求められません。ランク点数、1試合あたりのキル、K/D、1試合あたりのダメージ、勝率、プレイ回数、実績数なら聞けます。‖Les classements de niveau, maîtrise et quêtes ne sont pas encore disponibles. Vous pouvez demander le score de rang, les kills par partie, le K/D, les dégâts par partie, le taux de victoire, les parties jouées et les succès.
+비교하려면 같은 모드를 10판 이상 한 기록이 필요해요.‖To compare, I need a record of at least 10 matches in the same mode.‖Para comparar necesito un registro de al menos 10 partidas en el mismo modo.‖比べるには、同じモードで10試合以上の記録が必要です。‖Pour comparer, il faut un historique d’au moins 10 parties dans le même mode.
+검수‖Review‖Revisión‖検査‖Vérification
+틀린 줄 {#0}개‖{#0} wrong lines‖{#0} líneas incorrectas‖間違った行 {#0}個‖{#0} lignes incorrectes
+틀린 줄 없음‖No wrong lines‖Ninguna línea incorrecta‖間違った行はありません‖Aucune ligne incorrecte
+고친 코드 복사‖Copy fixed code‖Copiar código corregido‖直したコードをコピー‖Copier le code corrigé
+없는 아이템 「{0}」‖Unknown item “{0}”‖Objeto inexistente «{0}»‖存在しないアイテム「{0}」‖Objet inexistant « {0} »
+없는 아이템 「{0}」 → {1}‖Unknown item “{0}” → {1}‖Objeto inexistente «{0}» → {1}‖存在しないアイテム「{0}」 → {1}‖Objet inexistant « {0} » → {1}
+없는 몬스터 「{0}」‖Unknown monster “{0}”‖Monstruo inexistente «{0}»‖存在しないモンスター「{0}」‖Monstre inexistant « {0} »
+없는 몬스터 「{0}」 → {1}‖Unknown monster “{0}” → {1}‖Monstruo inexistente «{0}» → {1}‖存在しないモンスター「{0}」 → {1}‖Monstre inexistant « {0} » → {1}
+없는 이벤트 「{0}」‖Unknown event “{0}”‖Evento inexistente «{0}»‖存在しないイベント「{0}」‖Événement inexistant « {0} »
+없는 이벤트 「{0}」 → {1}‖Unknown event “{0}” → {1}‖Evento inexistente «{0}» → {1}‖存在しないイベント「{0}」 → {1}‖Événement inexistant « {0} » → {1}
+읽을 수 없는 줄 「{0}」‖Unreadable line “{0}”‖Línea ilegible «{0}»‖読み取れない行「{0}」‖Ligne illisible « {0} »
+읽을 수 없는 줄 「{0}」 → {1}‖Unreadable line “{0}” → {1}‖Línea ilegible «{0}» → {1}‖読み取れない行「{0}」 → {1}‖Ligne illisible « {0} » → {1}
+변수는 중괄호로 {0}‖Write variables in braces {0}‖Las variables van entre llaves {0}‖変数は中かっこで書きます {0}‖Les variables s’écrivent entre accolades {0}
+줄 끝에 : 가 빠졌어요‖The “:” is missing at the end of the line‖Falta “:” al final de la línea‖行末の : が抜けています‖Il manque « : » en fin de ligne
+else 는 if 바로 밑에 같은 들여쓰기로 붙여야 해요‖“else” must go right under an “if” with the same indentation‖“else” debe ir justo debajo de un “if” con la misma sangría‖else は if のすぐ下に同じインデントで書いてください‖« else » doit se placer juste sous un « if » avec la même indentation
+이 if 에는 이미 else 가 있어요‖This “if” already has an “else”‖Este “if” ya tiene un “else”‖この if にはすでに else があります‖Ce « if » a déjà un « else »
+없는 키예요 (A-Z 0-9 F1-F12 Space Control)‖Unknown key (A-Z 0-9 F1-F12 Space Control)‖Tecla inexistente (A-Z 0-9 F1-F12 Space Control)‖存在しないキーです (A-Z 0-9 F1-F12 Space Control)‖Touche inexistante (A-Z 0-9 F1-F12 Space Control)
+title 초는 1~10이에요‖The title seconds must be 1–10‖Los segundos del título deben ser 1–10‖title の秒数は1〜10です‖Les secondes du titre doivent être de 1 à 10
+:로 끝나는 줄 아래가 비어 있어요‖Nothing is written under the line ending in “:”‖No hay nada debajo de la línea que termina en “:”‖「:」で終わる行の下が空です‖Il n’y a rien sous la ligne qui se termine par « : »
+들여쓰기가 윗줄과 안 맞아요‖The indentation doesn’t match the line above‖La sangría no coincide con la línea de arriba‖インデントが上の行と合っていません‖L’indentation ne correspond pas à la ligne du dessus
+맨 앞 줄은 들여쓰기가 없어야 해요‖The first line must have no indentation‖La primera línea no debe tener sangría‖先頭の行はインデントなしにしてください‖La première ligne ne doit pas être indentée
+한 줄에 and 와 or 를 섞을 수 없어요‖You can’t mix “and” and “or” on one line‖No se puede mezclar “and” y “or” en una línea‖1行に and と or を混ぜることはできません‖On ne peut pas mélanger « and » et « or » sur une même ligne
+줄 끝에 주석을 붙일 수 없어요‖You can’t add a comment at the end of a line‖No se puede añadir un comentario al final de una línea‖行末にコメントは付けられません‖On ne peut pas ajouter de commentaire en fin de ligne
+숫자 범위가 맞지 않아요: {0}‖The number is out of range: {0}‖El número está fuera de rango: {0}‖数値の範囲が合っていません: {0}‖Le nombre est hors plage : {0}
+서버에 아직 준비되지 않았어요.‖The server isn’t ready yet.‖El servidor aún no está listo.‖サーバーの準備がまだできていません。‖Le serveur n’est pas encore prêt.
+서버가 지금 답하지 않아요. 조금 뒤에 다시 해 주세요.‖The server isn’t responding right now. Please try again in a moment.‖El servidor no responde ahora. Inténtalo de nuevo en un momento.‖サーバーが今は応答しません。少し待ってからもう一度お試しください。‖Le serveur ne répond pas pour le moment. Réessayez dans un instant.
+켜져 있어요. "내 기록 보고 다음에 뭐 하면 좋아?", "이번 판 복기해줘"처럼 나에 대한 질문에만, 내 게임·교육 기록 요약과 최근 Stickseum 경기 숫자를 AI가 읽어요.‖On. Only for questions about me, like “Look at my record, what should I do next?” or “Review this match”, the AI reads a summary of my game and education records and recent Stickseum match numbers.‖Activado. Solo para preguntas sobre mí, como “Mira mi registro, ¿qué debería hacer ahora?” o “Revisa esta partida”, la IA lee un resumen de mis registros de juegos y educación y los números de las últimas partidas de Stickseum.‖オンです。「記録を見て次に何をすればいい?」「この試合を振り返って」のような自分についての質問のときだけ、AIが自分のゲーム・教育記録の要約と最近のStickseumの試合の数字を読みます。‖Activé. Uniquement pour les questions sur moi, comme « Regarde mes records, que faire ensuite ? » ou « Revois cette partie », l’IA lit un résumé de mes historiques de jeux et d’éducation et les chiffres des dernières parties de Stickseum.
+꺼져 있어요. 켜면 "내 기록 보고 다음에 뭐 하면 좋아?" 같은 질문에 내 게임·교육 기록 요약을 AI가 읽고 답해요.‖Off. If you turn it on, the AI reads a summary of my game and education records to answer questions like “Look at my record, what should I do next?”‖Desactivado. Si lo activas, la IA lee un resumen de mis registros de juegos y educación para responder preguntas como “Mira mi registro, ¿qué debería hacer ahora?”.‖オフです。オンにすると、「記録を見て次に何をすればいい?」のような質問に、AIが自分のゲーム・教育記録の要約を読んで答えます。‖Désactivé. Si vous l’activez, l’IA lit un résumé de mes historiques de jeux et d’éducation pour répondre à des questions comme « Regarde mes records, que faire ensuite ? ».
+AI는 게임별 플레이 횟수·시간, 랭크, 도전과제, 코인, 교육 앱 최고 기록 같은 숫자만 봐요. 대화, 친구, 닉네임, 클랜은 보지 않고, 다른 사람 기록도 볼 수 없어요. 요약은 서버에 저장하지 않아요. 끄면 교육 앱에서 올라간 내 진도도 바로 지워져요.‖The AI only sees numbers such as plays and time per game, rank, achievements, coins and best records in education apps. It doesn’t see chats, friends, nicknames or clans, and can’t see other people’s records. The summary isn’t stored on the server. Turning it off also deletes my progress uploaded from education apps right away.‖La IA solo ve cifras como veces y tiempo jugado por juego, rango, logros, monedas y mejores récords de las apps educativas. No ve chats, amigos, apodos ni clanes, y no puede ver los registros de otras personas. El resumen no se guarda en el servidor. Al desactivarlo, también se borra de inmediato mi progreso subido desde las apps educativas.‖AIが見るのは、ゲームごとのプレイ回数・時間、ランク、実績、コイン、教育アプリの最高記録のような数字だけです。会話、友だち、ニックネーム、クランは見ず、他の人の記録も見られません。要約はサーバーに保存しません。オフにすると、教育アプリから上がった自分の進捗もすぐに消えます。‖L’IA ne voit que des chiffres comme le nombre de parties et le temps par jeu, le rang, les succès, les pièces et les meilleurs records des applications éducatives. Elle ne voit ni les discussions, ni les amis, ni les pseudos, ni les clans, et ne peut pas voir les historiques des autres. Le résumé n’est pas enregistré sur le serveur. En désactivant, ma progression envoyée depuis les applications éducatives est aussi supprimée immédiatement.

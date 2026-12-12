@@ -65,16 +65,24 @@
 
   // 코드가 만든 봇 말(고정 문장 + 이름·숫자 끼움)을 번역한다. 말풍선은 다른 말(AI 답)과 섞이면 안 되어서, 글 전체가 표의 글과 정확히 맞을 때만(여러 줄이면 모든 줄이 맞을 때만) 바꾸고
   // 하나라도 안 맞으면 원문 그대로 둔다. 목록 앞 기호(- , 1. )는 떼고 맞춘다. 저장된 글은 그대로이고 화면에 그릴 때만 바뀐다.
+  // 「A. B. C.」처럼 코드가 한 줄에 이어 붙인 문장들: 마침표로 끊어 문장마다 맞으면(전부 맞을 때만) 번역해서 다시 잇는다
+  function trSent(s, lang) {
+    var w = tr(s, lang); if (w !== s && !/[가-힣]/.test(w)) return w;   // 한국어가 하나도 안 남게 번역됐으면 그대로
+    var body = s.replace(/\.\s*$/, ''); if (body === s) return w;
+    var parts = body.split('. '), ja = lang === 'ja', ok = true;
+    var out = parts.map(function (p) { var t = tr(p, lang); if (t === p || /[가-힣]/.test(t)) ok = false; return t; });
+    return ok ? out.join(ja ? '。' : '. ') + (ja ? '。' : '.') : w;
+  }
   function msg(s, lang) {   // lang 은 시험용(없으면 지금 화면 언어)
     lang = lang || cur;
     if (lang === 'ko' || !s || typeof s !== 'string' || !/[가-힣]/.test(s)) return s;
-    var whole = tr(s, lang); if (whole !== s) return whole;
+    var whole = trSent(s, lang); if (whole !== s) return whole;
     var lines = s.split('\n'); if (lines.length < 2) return s;
     // 첫 줄이 틀에 맞고 뒤에 오는 것이 목록(- 로 시작하는 줄, 이름·제목 같은 남의 글)이나 빈 줄 뒤의 본문이면 그 부분은 그대로 둔다(맞는 줄만 번역)
     var any = false, bad = false, rest = false, out = lines.map(function (l) {
       if (!/[가-힣]/.test(l)) { if (any && !l.trim()) rest = true; return l; }
       if (rest) return l;
-      var m = /^(\s*(?:[-*\u2022]|\d+[.)])\s+)?([\s\S]*?)(\s*)$/.exec(l), t = tr(m[2], lang);
+      var m = /^(\s*(?:[-*\u2022]|\d+[.)])\s+)?([\s\S]*?)(\s*)$/.exec(l), t = trSent(m[2], lang);
       if (t === m[2]) { if (any && m[1]) return l; bad = true; return l; }
       any = true; return (m[1] || '') + t + m[3];
     });
