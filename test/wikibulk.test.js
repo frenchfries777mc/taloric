@@ -39,6 +39,23 @@ const NOW = new Date(Date.UTC(2026, 10, 30));
     assert.notStrictEqual(p.hash, (await plan({ max: 2 })).hash); assert.ok(p.estimate.totalMb >= 0);
     assert.ok(P.summaryMd(p).includes(p.hash));
   });
+  const page = (ti, ns, by, red) => '<page><title>' + ti + '</title><ns>' + ns + '</ns><id>1</id>' + (red ? '<redirect title="x" />' : '') + '<revision><text bytes="' + by + '" /></revision></page>\n';
+  const XML = '<mediawiki>' + page('서울', 0, 90000) + page('부산', 0, 20000) + page('짧은글', 0, 100) + page('대문', 0, 9000, true) + page('분류:가', 14, 9000) + page('한국의 목록', 0, 50000) + page('대구', 0, 7000) + page('AT&amp;T', 0, 8000) + '</mediawiki>';
+  const fakeStream = async () => (async function* () { yield XML.slice(0, 100); yield XML.slice(100, 400); yield XML.slice(400); })();
+  await t('dump: keeps long non-redirect main articles, drops lists, handles split chunks and entities', async () => {
+    const r = await B.dumpCandidates(await fakeStream(), { minBytes: 6000 });
+    assert.deepStrictEqual(r.items.map((x) => x[0]).sort(), ['AT&T', '대구', '부산', '서울'].sort());
+    assert.strictEqual(r.redirects, 1); assert.strictEqual(r.listy, 1); assert.strictEqual(r.short, 1);
+    assert.deepStrictEqual(B.byHash(r.items), B.byHash(r.items.slice().reverse()));
+  });
+  await t('plan with dump: pageview titles first, dump titles after, dedupes and respects max', async () => {
+    const p = await P.run({ days: 2, max: 10, sample: 5, now: NOW, exclude: ['부산'], dayGap: 0, dayWait: 1, dump: true, minBytes: 6000 }, { api, getJson, log: () => {}, dumpChunks: fakeStream });
+    assert.strictEqual(p.titles[0], '서울'); assert.ok(!p.titles.includes('부산')); assert.ok(p.titles.includes('대구') && p.titles.includes('AT&T'));
+    assert.strictEqual(new Set(p.titles).size, p.titles.length); assert.ok(p.params.dump.added >= 1);
+    assert.strictEqual(p.hash, B.titlesHash(p.titles)); assert.ok(P.summaryMd(p).includes('덤프'));
+    const q = await P.run({ days: 2, max: 2, sample: 5, now: NOW, exclude: [], dayGap: 0, dayWait: 1, dump: true }, { api, getJson, log: () => {}, dumpChunks: fakeStream });
+    assert.strictEqual(q.titles.length, 2);
+  });
   await t('plan refuses when too few days could be read', async () => {
     await assert.rejects(() => P.run({ days: 40, max: 5, sample: 2, now: NOW, exclude: [], dayGap: 0, dayWait: 1 }, { api, getJson, log: () => {} }), /읽은 날/);
   });

@@ -40,7 +40,37 @@ async function topDays(getJson, days, o) {
   return { ok, ranked: Array.from(total.entries()).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)) };
 }
 
+// 위키백과 덤프(stub-meta-current: 글마다 본문 바이트 수만 있고 본문은 없다)에서 "충분히 긴 본문 글" 후보를 고른다.
+// 조회수 순위는 하루 상위 1,000개 x 1년으로도 2만 5천 제목뿐이라 대량 수집에는 모자란다. 길이를 품질 대리로 쓴다(짧은 토막 글이 많아서).
+// chunks: 풀린 XML 조각들(문자열 또는 Buffer)을 내놓는 비동기 반복자. 한 글씩 잘라 읽어서 메모리는 작게 쓴다.
+const LIST_LIKE = /(목록|연표|동음이의|둘러보기| 일람|분류)$|^(.*의 )?(목록|역사 연표)/;
+async function dumpCandidates(chunks, o) {
+  const min = (o && o.minBytes) || 6000, out = []; let buf = '', pages = 0, redirects = 0, other = 0, short = 0, listy = 0;
+  const take = (page) => {
+    pages++;
+    const ns = /<ns>(-?\d+)<\/ns>/.exec(page), ti = /<title>([^<]*)<\/title>/.exec(page);
+    if (!ns || !ti || ns[1] !== '0') { other++; return; }
+    if (/<redirect\b/.test(page)) { redirects++; return; }
+    const by = /<text\b[^>]*\bbytes="(\d+)"/.exec(page);
+    if (!by || Number(by[1]) < min) { short++; return; }
+    const title = ti[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#039;/g, "'");
+    if (X.NOT_ARTICLE.test(title)) { other++; return; }
+    if (LIST_LIKE.test(title)) { listy++; return; }
+    out.push([title, Number(by[1])]);
+  };
+  for await (const c of chunks) {
+    buf += typeof c === 'string' ? c : c.toString('utf8');
+    let i;
+    while ((i = buf.indexOf('</page>')) >= 0) { const start = buf.lastIndexOf('<page>', i); if (start >= 0) take(buf.slice(start, i)); buf = buf.slice(i + 7); }
+    if (buf.length > 5e6) buf = buf.slice(-1e6);   // 깨진 조각이 쌓이지 않게
+  }
+  return { pages, redirects, other, short, listy, items: out };
+}
+
+// 덤프에서 고른 후보를 제목 해시 순으로 늘어놓는다(같은 입력이면 같은 순서, 길이·주제에 치우치지 않음)
+const byHash = (items) => items.map(([t]) => [crypto.createHash('sha1').update(t).digest('hex'), t]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((x) => x[1]);
+
 const titlesHash = (titles) => crypto.createHash('sha256').update(JSON.stringify({ kind: 'wikibulk', titles })).digest('hex');
 const idOf = (t) => 'wikipedia/ko/' + t.replace(/ /g, '_');
 
-module.exports = { lastDays, topDays, titlesHash, idOf };
+module.exports = { dumpCandidates, byHash, lastDays, topDays, titlesHash, idOf };

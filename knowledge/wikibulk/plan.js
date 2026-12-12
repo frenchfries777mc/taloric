@@ -10,6 +10,13 @@ const W = require('../wikipedia/lib');
 const B = require('./lib');
 const { chunkDoc } = require('../lib/chunk');
 
+async function openDump(url) {
+  const { Readable } = require('stream'), zlib = require('zlib');
+  const r = await fetch(url || 'https://dumps.wikimedia.org/kowiki/latest/kowiki-latest-stub-meta-current.xml.gz', { headers: { 'user-agent': W.UA } });
+  if (!r.ok) throw new Error('덤프를 못 받았어요: HTTP ' + r.status);
+  return Readable.fromWeb(r.body).pipe(zlib.createGunzip());
+}
+
 async function run(opt, deps) {
   deps = deps || {};
   const log = deps.log || ((s) => console.log(s));
@@ -28,6 +35,21 @@ async function run(opt, deps) {
     titles.push(t);
     if (titles.length >= opt.max) break;
   }
+  let dump = null;
+  if (deps.dumpChunks || opt.dump) {
+    const chunks = deps.dumpChunks ? await deps.dumpChunks() : await openDump(opt.dumpUrl);
+    dump = await B.dumpCandidates(chunks, { minBytes: opt.minBytes });
+    log('덤프: 글 ' + dump.pages + '개 훑음, 긴 본문 후보 ' + dump.items.length + '개 (리다이렉트 ' + dump.redirects + ', 짧아 뺌 ' + dump.short + ', 목록류 ' + dump.listy + ')');
+    for (const t of B.byHash(dump.items)) {
+      if (titles.length >= opt.max) break;
+      const k = X.norm(t);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (have.has(k)) { dump.dup = (dump.dup || 0) + 1; continue; }
+      if (X.isAdult(t, '')) { adultTitle++; continue; }
+      titles.push(t); dump.added = (dump.added || 0) + 1;
+    }
+  }
   if (!titles.length) throw new Error('넣을 제목이 0개예요. 계획을 만들지 않아요');
   // 크기 어림: 일정 간격으로 표본을 받아 실제 조각 수와 글자 수를 잰다. 짧아서 빠지는 글 비율도 같이 본다
   const stride = Math.max(1, Math.floor(titles.length / Math.max(1, opt.sample))), sample = [];
@@ -43,7 +65,7 @@ async function run(opt, deps) {
   const keepRate = sample.length ? kept / sample.length : 0, perDocMb = kept ? (chunks / kept * 1400 + bytes / kept) / 1048576 : 0;
   const estMb = Math.round(titles.length * keepRate * perDocMb);
   const hash = B.titlesHash(titles);
-  const params = { days: opt.days, max: opt.max, daysRead: ok, excluded: have.size, skippedHave: dup, skippedAdult: adultTitle };
+  const params = { days: opt.days, max: opt.max, daysRead: ok, excluded: have.size, skippedHave: dup, skippedAdult: adultTitle, dump: dump ? { pages: dump.pages, long: dump.items.length, added: dump.added || 0, dup: dump.dup || 0, minBytes: opt.minBytes || 6000 } : null };
   return { hash, params, titles, estimate: { sample: sample.length, keepRate: Math.round(keepRate * 100) / 100, chunksPerDoc: kept ? Math.round(chunks / kept * 10) / 10 : 0, perDocKb: Math.round(perDocMb * 1024 * 10) / 10, docs: Math.round(titles.length * keepRate), totalMb: estMb } };
 }
 
@@ -53,6 +75,7 @@ function summaryMd(p) {
     '| 항목 | 값 |', '|---|---|',
     '| 후보 제목 | ' + p.titles.length + ' |', '| 읽은 날 수 | ' + p.params.daysRead + ' / ' + p.params.days + ' |',
     '| 이미 서고에 있어 뺀 제목 | ' + p.params.skippedHave + ' |', '| 성인 제목 뺀 수 | ' + p.params.skippedAdult + ' |',
+    ...(p.params.dump ? ['| 덤프에서 | 글 ' + p.params.dump.pages + '개 중 본문 ' + p.params.dump.minBytes + '바이트 이상 ' + p.params.dump.long + '개, 새로 고른 ' + p.params.dump.added + '개(이미 있어 뺀 ' + p.params.dump.dup + ') |'] : []),
     '| 표본 | ' + e.sample + '개 중 짧아 빠질 비율 ' + Math.round((1 - e.keepRate) * 100) + '% |',
     '| 실제로 들어갈 글(예상) | ' + e.docs + ' |', '| 글 하나 평균 | 조각 ' + e.chunksPerDoc + '개, 약 ' + e.perDocKb + 'KB |',
     '| **크기 예상(벡터·색인 포함)** | **약 ' + e.totalMb + 'MB** |', '',
@@ -67,7 +90,7 @@ if (require.main === module) {
     const ex = arg('--exclude', '');
     const exclude = ex && fs.existsSync(ex) ? JSON.parse(fs.readFileSync(ex, 'utf8')) : [];
     console.log('겹침 확인용 제목 ' + exclude.length + '개');
-    const plan = await run({ days: Number(arg('--days', 365)), max: Number(arg('--max', 100000)), sample: Number(arg('--sample', 60)), exclude });
+    const plan = await run({ days: Number(arg('--days', 365)), max: Number(arg('--max', 100000)), dump: a.includes('--dump'), minBytes: Number(arg('--min-bytes', 6000)), sample: Number(arg('--sample', 60)), exclude });
     const out = arg('--out', 'wb-plan');
     fs.mkdirSync(out, { recursive: true });
     fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify(plan));
