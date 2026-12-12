@@ -78,17 +78,14 @@ jobs:
         run: |
           node test/pdfread.test.js
           node test/pdfread-browser.test.js
-<<<<<<< HEAD
       - name: 사진 읽기 시험 (한 번만 읽기, 읽은 글이 사진 대신 감, 못 읽었을 때 표시, 이어 묻기; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node test/photoread.test.js
           node test/photoread-browser.test.js
-=======
       - name: 워드 엑셀 파워포인트 시험 (zip 읽기 쓰기, 엑셀 수식 계산과 허용 밖 수식 거절, 워드 파워포인트 왕복, zip 폭탄 암호 거절; 화면 시험은 Playwright 가 있을 때만. 올리기 칩, 옛 형식 안내, 표를 엑셀로, 파일 카드 받기)
         run: |
           node test/office.test.js
           node test/office-browser.test.js
->>>>>>> a9422df (워드·엑셀·파워포인트 올리기와 받기: .xlsx .docx .pptx 를 브라우저에서 읽고 만들기)
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)
