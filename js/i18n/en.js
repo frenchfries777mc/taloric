@@ -176,7 +176,6 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "이 브라우저에서는 사진을 줄일 수 없어요": "This browser can't shrink photos",
   "사진을 충분히 줄이지 못했어요": "Couldn't shrink the photo enough",
   "1MB가 넘는 파일은 못 읽어요": "Files over 1 MB can't be read",
-  "사진이나 글자 파일만 붙일 수 있어요 (PDF, 문서, 압축 파일은 아직 안 돼요)": "Only photos and text files can be attached (no PDFs, documents or archives yet)",
   "한 번에 {0}개까지만 붙일 수 있어요": "You can attach up to {0} at a time",
   "사진은 {0}장까지만 붙일 수 있어요": "You can attach up to {0} photos",
   "글자 파일은 {0}개까지만 붙일 수 있어요": "You can attach up to {0} text files",
@@ -830,5 +829,16 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "방이 가득 찼어요. 읽기만 할 수 있어요": "The room is full. You can only read",
   "들어가는 중…": "Joining…",
   "AI가 다른 분 질문에 답하는 중이라 글만 남겼어요.": "The AI is answering someone else’s question, so only your message was posted.",
-  "답하지 못했어요.": "Couldn’t answer."
+  "답하지 못했어요.": "Couldn’t answer.",
+  "사진이나 글자 파일만 붙일 수 있어요 (문서, 압축 파일은 아직 안 돼요)": "Only photos, PDFs and text files can be attached (no other documents or archives yet)",
+  "PDF 읽기 도구가 아직 없어요": "The PDF reader isn’t available yet",
+  "PDF 읽기 도구를 불러오지 못했어요": "Couldn’t load the PDF reader",
+  "30MB가 넘는 PDF는 못 읽어요": "PDFs over 30 MB can’t be read",
+  "글이 없는 PDF예요 (스캔한 그림은 못 읽어요)": "This PDF has no text (scanned images can’t be read)",
+  "암호가 걸린 PDF는 못 읽어요": "Password-protected PDFs can’t be read",
+  "이 PDF는 열 수 없어요": "This PDF can’t be opened",
+  "이 PDF에서 못 찾았어요.": "I couldn’t find that in this PDF.",
+  "답을 만들지 못했어요. 다시 보내 주세요.": "I couldn’t put together an answer. Please send it again.",
+  "앞 {#0}쪽만": "First {#0} pages only",
+  "{#0}쪽": "{#0} pages"
 });

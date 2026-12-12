@@ -175,7 +175,6 @@ Frenchfries777 계정으로 계속하기‖Continue with a Frenchfries777 accoun
 이 브라우저에서는 사진을 줄일 수 없어요‖This browser can't shrink photos‖Este navegador no puede reducir fotos‖このブラウザーでは写真を縮小できません‖Ce navigateur ne peut pas réduire les photos
 사진을 충분히 줄이지 못했어요‖Couldn't shrink the photo enough‖No se pudo reducir lo suficiente la foto‖写真を十分に縮小できませんでした‖Impossible de réduire assez la photo
 1MB가 넘는 파일은 못 읽어요‖Files over 1 MB can't be read‖No se pueden leer archivos de más de 1 MB‖1MBを超えるファイルは読めません‖Les fichiers de plus de 1 Mo ne peuvent pas être lus
-사진이나 글자 파일만 붙일 수 있어요 (PDF, 문서, 압축 파일은 아직 안 돼요)‖Only photos and text files can be attached (no PDFs, documents or archives yet)‖Solo se pueden adjuntar fotos y archivos de texto (aún no PDF, documentos ni archivos comprimidos)‖添付できるのは写真とテキストファイルだけです（PDF、文書、圧縮ファイルはまだ対応していません）‖Seuls les photos et les fichiers texte peuvent être joints (pas encore les PDF, documents ou archives)
 한 번에 {0}개까지만 붙일 수 있어요‖You can attach up to {0} at a time‖Solo puedes adjuntar hasta {0} a la vez‖一度に添付できるのは{0}個までです‖Vous pouvez en joindre {0} au maximum à la fois
 사진은 {0}장까지만 붙일 수 있어요‖You can attach up to {0} photos‖Solo puedes adjuntar hasta {0} fotos‖写真は{0}枚まで添付できます‖Vous pouvez joindre {0} photos au maximum
 글자 파일은 {0}개까지만 붙일 수 있어요‖You can attach up to {0} text files‖Solo puedes adjuntar hasta {0} archivos de texto‖テキストファイルは{0}個まで添付できます‖Vous pouvez joindre {0} fichiers texte au maximum
@@ -831,3 +830,15 @@ Taloric이 {0} 질문에 답하는 중…‖Taloric is answering {0}’s questio
 들어가는 중…‖Joining…‖Entrando…‖入室中…‖Connexion à la salle…
 AI가 다른 분 질문에 답하는 중이라 글만 남겼어요.‖The AI is answering someone else’s question, so only your message was posted.‖La IA está respondiendo a otra persona, así que solo se publicó tu mensaje.‖AIが他の人の質問に答えている最中なので、メッセージだけ残しました。‖L’IA répond à la question de quelqu’un d’autre : seul votre message a été publié.
 답하지 못했어요.‖Couldn’t answer.‖No se pudo responder.‖答えられませんでした。‖Impossible de répondre.
+
+사진이나 글자 파일만 붙일 수 있어요 (문서, 압축 파일은 아직 안 돼요)‖Only photos, PDFs and text files can be attached (no other documents or archives yet)‖Solo se pueden adjuntar fotos, PDF y archivos de texto (aún no otros documentos ni archivos comprimidos)‖添付できるのは写真、PDF、テキストファイルだけです（その他の文書や圧縮ファイルはまだ対応していません）‖Seuls les photos, PDF et fichiers texte peuvent être joints (pas encore d’autres documents ni d’archives)
+PDF 읽기 도구가 아직 없어요‖The PDF reader isn’t available yet‖Aún no está disponible el lector de PDF‖PDFリーダーはまだ使えません‖Le lecteur PDF n’est pas encore disponible
+PDF 읽기 도구를 불러오지 못했어요‖Couldn’t load the PDF reader‖No se pudo cargar el lector de PDF‖PDFリーダーを読み込めませんでした‖Impossible de charger le lecteur PDF
+30MB가 넘는 PDF는 못 읽어요‖PDFs over 30 MB can’t be read‖No se pueden leer PDF de más de 30 MB‖30MBを超えるPDFは読めません‖Les PDF de plus de 30 Mo ne peuvent pas être lus
+글이 없는 PDF예요 (스캔한 그림은 못 읽어요)‖This PDF has no text (scanned images can’t be read)‖Este PDF no tiene texto (no se pueden leer imágenes escaneadas)‖このPDFには文字がありません（スキャンした画像は読めません）‖Ce PDF ne contient pas de texte (les images numérisées ne peuvent pas être lues)
+암호가 걸린 PDF는 못 읽어요‖Password-protected PDFs can’t be read‖No se pueden leer PDF protegidos con contraseña‖パスワード付きのPDFは読めません‖Les PDF protégés par mot de passe ne peuvent pas être lus
+이 PDF는 열 수 없어요‖This PDF can’t be opened‖No se puede abrir este PDF‖このPDFは開けません‖Ce PDF ne peut pas être ouvert
+이 PDF에서 못 찾았어요.‖I couldn’t find that in this PDF.‖No lo encontré en este PDF.‖このPDFからは見つかりませんでした。‖Je n’ai pas trouvé ça dans ce PDF.
+답을 만들지 못했어요. 다시 보내 주세요.‖I couldn’t put together an answer. Please send it again.‖No pude preparar una respuesta. Envíalo de nuevo.‖答えを作れませんでした。もう一度送ってください。‖Je n’ai pas pu préparer de réponse. Renvoyez-la, s’il vous plaît.
+앞 {#0}쪽만‖First {#0} pages only‖Solo las primeras {#0} páginas‖最初の{#0}ページのみ‖{#0} premières pages seulement
+{#0}쪽‖{#0} pages‖{#0} páginas‖{#0}ページ‖{#0} pages

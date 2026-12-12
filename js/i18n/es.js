@@ -176,7 +176,6 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "이 브라우저에서는 사진을 줄일 수 없어요": "Este navegador no puede reducir fotos",
   "사진을 충분히 줄이지 못했어요": "No se pudo reducir lo suficiente la foto",
   "1MB가 넘는 파일은 못 읽어요": "No se pueden leer archivos de más de 1 MB",
-  "사진이나 글자 파일만 붙일 수 있어요 (PDF, 문서, 압축 파일은 아직 안 돼요)": "Solo se pueden adjuntar fotos y archivos de texto (aún no PDF, documentos ni archivos comprimidos)",
   "한 번에 {0}개까지만 붙일 수 있어요": "Solo puedes adjuntar hasta {0} a la vez",
   "사진은 {0}장까지만 붙일 수 있어요": "Solo puedes adjuntar hasta {0} fotos",
   "글자 파일은 {0}개까지만 붙일 수 있어요": "Solo puedes adjuntar hasta {0} archivos de texto",
@@ -830,5 +829,16 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "방이 가득 찼어요. 읽기만 할 수 있어요": "La sala está llena. Solo puedes leer",
   "들어가는 중…": "Entrando…",
   "AI가 다른 분 질문에 답하는 중이라 글만 남겼어요.": "La IA está respondiendo a otra persona, así que solo se publicó tu mensaje.",
-  "답하지 못했어요.": "No se pudo responder."
+  "답하지 못했어요.": "No se pudo responder.",
+  "사진이나 글자 파일만 붙일 수 있어요 (문서, 압축 파일은 아직 안 돼요)": "Solo se pueden adjuntar fotos, PDF y archivos de texto (aún no otros documentos ni archivos comprimidos)",
+  "PDF 읽기 도구가 아직 없어요": "Aún no está disponible el lector de PDF",
+  "PDF 읽기 도구를 불러오지 못했어요": "No se pudo cargar el lector de PDF",
+  "30MB가 넘는 PDF는 못 읽어요": "No se pueden leer PDF de más de 30 MB",
+  "글이 없는 PDF예요 (스캔한 그림은 못 읽어요)": "Este PDF no tiene texto (no se pueden leer imágenes escaneadas)",
+  "암호가 걸린 PDF는 못 읽어요": "No se pueden leer PDF protegidos con contraseña",
+  "이 PDF는 열 수 없어요": "No se puede abrir este PDF",
+  "이 PDF에서 못 찾았어요.": "No lo encontré en este PDF.",
+  "답을 만들지 못했어요. 다시 보내 주세요.": "No pude preparar una respuesta. Envíalo de nuevo.",
+  "앞 {#0}쪽만": "Solo las primeras {#0} páginas",
+  "{#0}쪽": "{#0} páginas"
 });
