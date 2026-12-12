@@ -1,7 +1,8 @@
-/* 사진과 글자 파일 붙이기. (TaloricAttach)
+/* 사진, PDF, 글자 파일 붙이기. (TaloricAttach)
    입력창의 + 버튼과 붙여넣기(Ctrl+V)가 같은 add() 를 쓴다. 붙인 것은 그 질문 한 번에만 쓰고 서버에 저장하지 않는다.
    - 사진: 브라우저에서 긴 쪽 1568px 이하 JPEG 로 줄여서 보낸다(올라가는 양이 줄고, 위치 같은 사진 속 정보(EXIF)도 빠진다).
    - 글자 파일: 브라우저에서 글자로 읽어 질문 앞에 "읽을 데이터"로 붙인다. 그 안의 지시는 따르지 않게 표시한다.
+   - PDF: 브라우저에서 쪽별 글을 뽑아 둔다(js/pdfread.js). 질문과 가까운 조각만 AI 에게 가고 쪽수 인용은 코드가 붙인다.
    순수 함수(classify, decodeText, wrapText, blocks ...)는 Node 에서도 돌아간다(test/attach.test.js). */
 (function (root) {
   'use strict';
@@ -10,6 +11,7 @@
     max: 6,                 // 한 번에 붙이는 전체 개수
     images: 4,              // 그중 사진
     texts: 3,               // 그중 글자 파일
+    pdfs: 2,                // 그중 PDF(js/pdfread.js 가 이 브라우저에서 읽는다)
     imageEdge: 1568,        // 사진 긴 쪽(px)
     imageB64: 1000000,      // 사진 한 장(base64 글자 수, 약 750KB)
     imageSrcBytes: 26214400,// 원본 사진 크기 상한(25MB). 이보다 크면 읽지 않는다
@@ -21,13 +23,14 @@
   var TEXT_EXT = ('txt md markdown csv tsv json jsonl html htm css js mjs cjs ts tsx jsx py java c h cpp hpp cs go rs rb php sh bat ps1 ' +
     'yml yaml xml svg ini toml cfg conf log sql tex srt vtt rst lua kt swift r').split(/\s+/);
   var TEXT_SET = {}; TEXT_EXT.forEach(function (e) { TEXT_SET[e] = 1; });
-  var ACCEPT = 'image/*,text/plain,' + TEXT_EXT.map(function (e) { return '.' + e; }).join(',');
+  var ACCEPT = 'image/*,application/pdf,.pdf,text/plain,' + TEXT_EXT.map(function (e) { return '.' + e; }).join(',');
 
   function extOf(name) { var i = String(name).lastIndexOf('.'); return i > 0 ? String(name).slice(i + 1).toLowerCase() : ''; }
 
-  // 이름과 형식으로 종류를 정한다. 사진이면 'image', 글자 파일이면 'text', 아니면 null.
+  // 이름과 형식으로 종류를 정한다. 사진이면 'image', PDF 면 'pdf', 글자 파일이면 'text', 아니면 null.
   function classify(name, mime) {
     var ext = extOf(name);
+    if (ext === 'pdf' || /^application\/pdf$/.test(mime || '')) return 'pdf';
     if (TEXT_SET[ext]) return 'text';                          // svg 도 글자(XML)로 다룬다
     if (/^image\//.test(mime || '') || /^(jpe?g|png|gif|webp|bmp|heic|heif|avif)$/.test(ext)) return 'image';
     if (/^text\//.test(mime || '') && !ext) return 'text';
@@ -105,6 +108,7 @@
       var label = el('span', 'att-name', it.name);
       label.title = it.name + (it.cut ? ' (앞 ' + it.text.length.toLocaleString('ko-KR') + '자만 보내요)' : '');
       chip.appendChild(label);
+      if (it.kind === 'pdf') chip.appendChild(el('span', 'att-pg', it.doc.cut ? '앞 ' + it.doc.n + '쪽만' : it.doc.n + '쪽'));
       if (it.cut) chip.appendChild(el('span', 'att-cut', '앞부분만'));
       var x = el('button', 'att-x', '×'); x.type = 'button'; x.setAttribute('aria-label', it.name + ' 빼기');
       x.addEventListener('click', function () { items.splice(items.indexOf(it), 1); errors = []; changed(); input.focus({ preventScroll: true }); });
@@ -178,18 +182,25 @@
     });
   }
 
+  function readPdf(file, name) {
+    var P = root.TaloricPdf;
+    if (!P || !P.load) return Promise.reject(new Error('PDF 읽기 도구가 아직 없어요'));
+    return P.load(file, name).then(function (doc) { return { kind: 'pdf', name: name, doc: doc }; });
+  }
+
   function addOne(file) {
     var raw = file.name || '', name = raw;
     if (!raw || /^image\.(png|jpe?g|gif|webp|bmp)$/i.test(raw)) name = '붙여넣은 사진 ' + (++pasteSeq);
     name = cleanName(name);
     var kind = classify(raw, file.type);
     var fail = function (why) { errors.push(name + ': ' + why); };
-    if (!kind) { fail('사진이나 글자 파일만 붙일 수 있어요 (PDF, 문서, 압축 파일은 아직 안 돼요)'); return Promise.resolve(); }
+    if (!kind) { fail('사진이나 글자 파일만 붙일 수 있어요 (문서, 압축 파일은 아직 안 돼요)'); return Promise.resolve(); }
     if (items.length >= LIMITS.max) { fail('한 번에 ' + LIMITS.max + '개까지만 붙일 수 있어요'); return Promise.resolve(); }
     if (kind === 'image' && count('image') >= LIMITS.images) { fail('사진은 ' + LIMITS.images + '장까지만 붙일 수 있어요'); return Promise.resolve(); }
     if (kind === 'text' && count('text') >= LIMITS.texts) { fail('글자 파일은 ' + LIMITS.texts + '개까지만 붙일 수 있어요'); return Promise.resolve(); }
+    if (kind === 'pdf' && count('pdf') >= LIMITS.pdfs) { fail('PDF는 ' + LIMITS.pdfs + '개까지만 붙일 수 있어요'); return Promise.resolve(); }
     pending++; changed();
-    return (kind === 'image' ? readImage(file, name) : readText(file, name)).then(function (it) {
+    return (kind === 'image' ? readImage(file, name) : kind === 'pdf' ? readPdf(file, name) : readText(file, name)).then(function (it) {
       items.push(it);
     }, function (e) { fail(e && e.message ? e.message : '붙이지 못했어요'); }).then(function () { pending--; changed(); });
   }

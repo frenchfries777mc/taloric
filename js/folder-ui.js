@@ -194,7 +194,7 @@
 
   function handle(c) {
     var again = function (q) { return function () { if (App.resend) App.resend(q); }; };   // 연결을 끝낸 뒤 같은 질문을 다시 보내는 함수. 질문은 지금 붙잡아 둔다(이 턴이 끝나면 ...Info 가 비워진다)
-    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, waInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, personaId = "", personaJoke = null;
+    var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, waInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, pdInfo = null, personaId = "", personaJoke = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
     // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
@@ -318,6 +318,10 @@
             if (personaId && saved && App.setPersona) App.setPersona(saved, personaId);
             if (personaId && saved && window.TaloricPersona) TaloricPersona.attachChoices(node);   // 게임 NPC(Jueves): 답 밑에 "-> 수락한다" "-> 거절한다" 글자 두 줄(누를 수 없다)
             if (bsInfo && bsInfo.card && window.TaloricBeacon) TaloricBeacon.attach(node, bsInfo.card);   // BeaconScript 검수: 틀린 줄을 빨갛게 보여 주는 카드(고친 코드는 답 글에 들어 있어 카드는 저장하지 않는다)
+            if (pdInfo) {   // PDF 읽기: 쪽수 인용을 눌러 볼 수 있게 하고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다(내 파일 내용이라 이 기기에만 둔다)
+              if (saved && App.setCoach) App.setCoach(saved, true);
+              if (window.TaloricPdf) { TaloricPdf.attach(node, pdInfo); if (saved && App.setPdf) App.setPdf(saved, pdInfo); }
+            }
             if (crInfo && crInfo.card && window.TaloricCodeReview) TaloricCodeReview.attach(node, crInfo.card);   // 코드 리뷰: 코드 옆에 줄별 지적과 근거(카드는 저장하지 않고, 지적과 근거는 답 글에 들어 있다)
             if (snds.length && saved && App.setSnd) { App.setSnd(saved, null, snds); TaloricSoundUI.sync(node, S.sounds, true, { onChange: function (i, d) { App.setSnd(saved, i, d); } }); }   // 카드에서 고친 데이터도 대화에 저장
             if (found && App.addSources) App.addSources(node, found); if (act && App.addActNote) App.addActNote(node);   // (main 에서 앞 줄 주석에 들어가 버려 안 돌던 두 줄을 되살림)
@@ -329,7 +333,7 @@
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }
-        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; waInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; crInfo = null; personaId = ''; personaJoke = null;
+        node = null; text = ''; found = null; evFound = null; calcCard = null; coachInfo = null; ghInfo = null; ffInfo = null; waInfo = null; dgInfo = null; quizInfo = null; bsInfo = null; crInfo = null; pdInfo = null; personaId = ''; personaJoke = null;
       },
       calc: function (card) { calcCard = card; },
       coach: function (info) { coachInfo = info; },
@@ -339,6 +343,7 @@
       delegate: function (info) { dgInfo = info; },
       beacon: function (info) { bsInfo = info; },
       codereview: function (info) { crInfo = info; },
+      pdf: function (info) { pdInfo = info; },
       quiz: function (z) { quizInfo = z; },
       persona: function (id, joke) { personaId = id; personaJoke = joke || null; },
       sources: function (s) { found = s; },
