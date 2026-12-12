@@ -22,18 +22,18 @@
   function ensure(att, question, ask, signal) {
     var todo = pending(att).slice(0, 4);
     if (!todo.length) return Promise.resolve(0);
-    if (!allowed()) { todo.forEach(function (it) { it.readErr = '사진 읽기를 이 시간에는 더 할 수 없어요'; }); return Promise.resolve(0); }
+    if (!allowed()) { todo.forEach(function (it) { it.readErr = /*i18n-skip*/'사진 읽기를 이 시간에는 더 할 수 없어요'; }); return Promise.resolve(0); }
     calls.push(Date.now());
     var body = { task: 'photo.read', prompt: String(question || '').trim().slice(0, 600), images: todo.map(function (it) { return { media_type: it.mime || 'image/jpeg', data: it.data }; }) };
     return ask(body, signal).then(function (r) {
       var t = cutText(r && r.text);
-      if (!t) { todo.forEach(function (it) { it.readErr = '사진에서 읽은 내용이 없어요'; }); return 0; }
+      if (!t) { todo.forEach(function (it) { it.readErr = /*i18n-skip*/'사진에서 읽은 내용이 없어요'; }); return 0; }
       // 사진이 여러 장이어도 읽기는 한 번이라 글 하나로 오고, 맨 앞 사진 항목에 모아 단다(나머지는 빈 글).
       todo.forEach(function (it, i) { it.read = i === 0 ? t : ''; it.readN = todo.length; });
       return todo.length;
     }, function (e) {
       if (e && e.code === 'stop') throw e;
-      todo.forEach(function (it) { it.readErr = e && e.message ? String(e.message).slice(0, 120) : '사진을 읽지 못했어요'; });
+      todo.forEach(function (it) { it.readErr = e && e.message ? String(e.message).slice(0, 120) : /*i18n-skip*/'사진을 읽지 못했어요'; });
       return 0;
     });
   }
