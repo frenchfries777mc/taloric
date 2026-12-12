@@ -624,6 +624,7 @@
       var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
       if (ba) { runBrowser(c, ba); return; }
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
+      if (r === 'research' && !att.length && window.TaloricResearch) { runResearch(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
@@ -635,6 +636,14 @@
     busyNow = true; autosize();
     TaloricFollow.run(c, text).then(function (reply) {
       busyNow = false; autosize();
+      var m = persist(c, 'bot', reply);
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    });
+  }
+  // ---- 깊게 조사해 오기(js/research.js): 맡겨 두는 일로 돌리고 짧은 답만 바로 한다. 보고서는 끝나면 이 대화에 온다 ----
+  function runResearch(c, text) {
+    TaloricResearch.start(c, text).then(function (reply) {
       var m = persist(c, 'bot', reply);
       if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
       renderHistory();
