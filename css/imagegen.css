@@ -1,0 +1,10 @@
+/* 그림 만들기(js/imagegen.js): 답 아래 그림 카드. 단추는 공통 .btn 을 그대로 쓴다. */
+.gen-card { width: min(420px, 100%); margin: 8px 0 0; background: var(--surface); border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-2); overflow: hidden; }
+.gen-box { position: relative; aspect-ratio: 1 / 1; background: rgba(127, 163, 139, .12); }
+.gen-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gen-box.wait::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(127, 163, 139, .22) 50%, transparent 70%); background-size: 200% 100%; animation: gen-sheen 1.4s linear infinite; }
+.gen-box.gone { aspect-ratio: 3 / 1; }
+.gen-cap { padding: 8px 12px 4px; font-size: .875rem; overflow-wrap: anywhere; }
+.gen-btn { margin: 4px 12px 12px; }
+@keyframes gen-sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .gen-box.wait::after { animation: none; } }

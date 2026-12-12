@@ -65,6 +65,7 @@
             if (m.role === 'bot' && window.TaloricQuiz) { var kq = TaloricQuiz.clean(m.quiz); if (kq) o.quiz = kq; }   // 복습 퀴즈 정답표(js/quiz.js): 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && window.TaloricCalc) { var kc = TaloricCalc.clean(m.calc); if (kc) o.calc = kc; }   // 계산 카드(js/calc.js): 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && m.co === 1) o.co = 1;   // 내 기록 코치의 답(js/coach.js): 기억 후보, AI 회의, 공유, 서버 동기화에서 뺀다
+            if (m.role === 'bot' && m.im && window.TaloricImage) { var kim = TaloricImage.clean(m.im); if (kim) o.im = kim; }   // 만든 그림 카드: 번호·영어 설명·제목만(그림 파일은 안 실린다)
             if (m.ba === 1) o.ba = 1;   // 브라우저 동작 명령의 답(js/browser-actions.js): 기억 후보와 "직전 답"에서 뺀다
             return o;
           })
@@ -269,6 +270,7 @@
       b.hidden = !text;
       TaloricArtifact.sync(m, msg.docs, true);
     }
+    if (role === 'bot' && msg && msg.im && window.TaloricImage) TaloricImage.attach(m, msg.im);   // 만든 그림 카드(그림 파일은 이 브라우저에만 있다)
     if (role === 'bot' && msg && (msg.calc || msg.calcMem) && window.TaloricCalc) TaloricCalc.attach(m, msg.calc || msg.calcMem);   // 저장된 계산 카드
     if (role === 'bot' && msg && msg.pdfMem && window.TaloricPdf) TaloricPdf.attach(m, msg.pdfMem);   // PDF 쪽수 인용(이 탭의 메모리에만 있다. 새로 고치면 (p.12) 글자만 남는다)
     if (role === 'bot' && msg && msg.snd && msg.snd.length && window.TaloricSoundUI) {   // 저장된 소리 카드
@@ -624,6 +626,7 @@
       var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
       if (ba) { runBrowser(c, ba); return; }
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
+      if (r === 'image' && !att.length && window.TaloricImage) { runImage(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
@@ -636,6 +639,21 @@
     TaloricFollow.run(c, text).then(function (reply) {
       busyNow = false; autosize();
       var m = persist(c, 'bot', reply);
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    });
+  }
+  // ---- 그림 만들기(js/imagegen.js): 몇 초 걸리니 기다리는 말풍선을 보이고, 끝나면 그림 카드를 붙인다 ----
+  function runImage(c, text) {
+    busyNow = true; autosize();
+    var wait = activeId === c.id ? addBubble('bot', '') : null;
+    if (wait) { wait.classList.add('typing'); if (wait.firstChild && wait.firstChild.setAttribute) wait.firstChild.setAttribute('data-label', '그리는 중…'); scrollDown(); }
+    TaloricImage.run(c, text).then(function (r) {
+      busyNow = false; autosize();
+      if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
+      var m = persistBA(c, r.text);
+      if (r.im) m.im = r.im;
+      save();
       if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
       renderHistory();
     });

@@ -2478,3 +2478,4 @@ FF777 계정으로 들어와야 내 기록을 볼 수 있어요.‖Sign in with 
 쓴 코인 {#0}‖{#0} coins spent‖{#0} monedas gastadas‖使ったコイン {#0}‖{#0} pièces dépensées
 받은 퀘스트 보상‖Quest rewards received‖Recompensas de misiones recibidas‖受け取ったクエスト報酬‖Récompenses de quêtes reçues
 이미지 저장‖Save image‖Guardar imagen‖画像を保存‖Enregistrer l’image
+그리는 중…‖Drawing…‖Dibujando…‖描いています…‖Dessin en cours…

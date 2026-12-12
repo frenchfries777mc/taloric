@@ -2476,5 +2476,6 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "이어서 논 가장 긴 기록": "Plus longue série",
   "쓴 코인 {#0}": "{#0} pièces dépensées",
   "받은 퀘스트 보상": "Récompenses de quêtes reçues",
-  "이미지 저장": "Enregistrer l’image"
+  "이미지 저장": "Enregistrer l’image",
+  "그리는 중…": "Dessin en cours…"
 });
