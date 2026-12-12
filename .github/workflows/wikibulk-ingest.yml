@@ -16,6 +16,10 @@ on:
       limit_gb:
         description: 'Oracle DB 에 쓸 수 있는 크기 한도(GB). 85% 에서 멈춘다'
         default: '20'
+      identify:
+        description: '위키백과 요청에 이 저장소 주소를 밝힌다(속도 제한이 훨씬 느슨해짐). 사장님이 허락했을 때만'
+        type: boolean
+        default: false
       max_docs:
         description: '시험용: 작업마다 넣을 글 수 제한(0이면 전부)'
         default: '0'
@@ -56,6 +60,7 @@ jobs:
           IN_DRY: ${{ inputs.dry_run }}
           IN_LIMIT: ${{ inputs.limit_gb }}
           IN_MAX: ${{ inputs.max_docs }}
+          WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
         run: |
           args=(--plan planbranch/plan/plan.json --approve "$IN_HASH" --shard "${{ matrix.shard }}/8" --limit-gb "$IN_LIMIT" --max-docs "$IN_MAX")
           if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi

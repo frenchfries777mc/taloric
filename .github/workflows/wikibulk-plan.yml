@@ -11,6 +11,10 @@ on:
       max:
         description: '넣을 제목 최대 수'
         default: '100000'
+      identify:
+        description: '위키백과 요청에 이 저장소 주소를 밝힌다(위키백과 권장, 속도 제한이 훨씬 느슨해짐). 사장님이 허락했을 때만'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -57,6 +61,7 @@ jobs:
         env:
           IN_DAYS: ${{ inputs.days }}
           IN_MAX: ${{ inputs.max }}
+          WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
         run: node knowledge/wikibulk/plan.js --days "$IN_DAYS" --max "$IN_MAX" --exclude have-titles.json --out wb-plan
       - name: 계획 파일을 wikibulk-plan 브랜치에 올리기
         run: |
