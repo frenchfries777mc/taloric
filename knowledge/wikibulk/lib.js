@@ -15,15 +15,18 @@ function lastDays(now, n) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function topDays(getJson, days, o) {
   const gap = o && o.gap != null ? o.gap : 300, wait = o && o.wait != null ? o.wait : 3000;
-  const total = new Map(); let ok = 0;
+  const total = new Map(); let ok = 0, tried = 0, e429 = 0;
+  const t0 = Date.now(), log = (o && o.log) || (() => {}), deadline = o && o.deadlineMs ? t0 + o.deadlineMs : Infinity;
   const p2 = (n) => String(n).padStart(2, '0');
   for (const { y, m, d } of days) {
+    if (Date.now() > deadline) { log('  시간이 다 돼서 ' + tried + '일까지만 읽었어요'); break; }
+    tried++; if (tried % 30 === 0) log('  조회수 ' + tried + '/' + days.length + '일 읽음(성공 ' + ok + ', 429 ' + e429 + '번, ' + Math.round((Date.now() - t0) / 1000) + '초)');
     let j;
     // 위키미디어는 빠르게 부르면 429 를 준다: 간격을 두고, 429·5xx 는 늘려 가며 다시 시도한다. 404(그날 자료 없음)는 건너뛴다
     for (let a = 0; a < 6; a++) {
       if (gap) await sleep(gap);
       try { j = await getJson('https://wikimedia.org/api/rest_v1/metrics/pageviews/top/ko.wikipedia/all-access/' + y + '/' + p2(m) + '/' + p2(d)); break; }
-      catch (e) { j = null; if (!/HTTP (429|5\d\d)/.test(String(e.message))) break; await sleep(wait * Math.pow(2, a)); }
+      catch (e) { j = null; if (!/HTTP (429|5\d\d)/.test(String(e.message))) break; e429++; await sleep(wait * Math.pow(2, a)); }
     }
     if (!j) continue;
     const arts = j && j.items && j.items[0] && j.items[0].articles || [];
