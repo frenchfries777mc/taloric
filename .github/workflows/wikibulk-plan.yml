@@ -1,0 +1,71 @@
+name: wikibulk-plan
+
+# 위키백과 대량 수집 계획: 하루 단위 조회수 상위 제목을 모아 목록(제목만)과 크기 예상을 만든다. 서고에는 읽기만 한다(이미 있는 제목 확인).
+# 결과 표는 실행 화면의 Summary 에 나오고, 계획 파일은 wikibulk-plan 브랜치에 올라간다. 사장님이 Summary 의 지문을 승인해야 넣기(wikibulk-ingest)가 돈다.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: '조회수를 모을 최근 일수'
+        default: '365'
+      max:
+        description: '넣을 제목 최대 수'
+        default: '100000'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wikibulk-plan
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/wikibulk.test.js
+      - name: 서고에 있는 제목 읽기 (겹침 확인용)
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          ORACLE_URL: ${{ secrets.ORACLE_URL || 'https://kb.frenchfries777.com' }}
+          ORACLE_WRITE_TOKEN: ${{ secrets.ORACLE_WRITE_TOKEN }}
+        run: |
+          node -e "
+          const { client } = require('./knowledge/lib/supabase');
+          const sb = client({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY });
+          const or = require('./knowledge/lib/oracle').client({ url: process.env.ORACLE_URL, token: process.env.ORACLE_WRITE_TOKEN });
+          (async () => {
+            const all = new Set();
+            for (const c of ['wikipedia', 'wikimedia']) (await sb.listTitles(c)).forEach((t) => all.add(t));
+            console.log('Supabase 쪽 제목 ' + all.size + '개');
+            for (const c of ['wikipedia', 'wikimedia']) {
+              try { const t = await or.listTitles(c); t.forEach((x) => all.add(x)); console.log('Oracle 쪽 ' + c + ' 제목 ' + t.size + '개'); }
+              catch (e) { console.log('::warning::Oracle 제목 목록을 못 읽었어요(' + String(e.message).slice(0, 80) + '). Supabase 쪽만으로 겹침을 가려요'); }
+            }
+            require('fs').writeFileSync('have-titles.json', JSON.stringify([...all]));
+            console.log('겹침 확인용 제목 합계 ' + all.size + '개');
+          })().catch((e) => { console.error('::error::' + String(e.message).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
+          "
+      - name: 계획 만들기
+        env:
+          IN_DAYS: ${{ inputs.days }}
+          IN_MAX: ${{ inputs.max }}
+        run: node knowledge/wikibulk/plan.js --days "$IN_DAYS" --max "$IN_MAX" --exclude have-titles.json --out wb-plan
+      - name: 계획 파일을 wikibulk-plan 브랜치에 올리기
+        run: |
+          mkdir -p /tmp/planout && cp wb-plan/plan.json wb-plan/summary.md /tmp/planout/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan wikibulk-plan
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p plan && cp /tmp/planout/* plan/
+          git add plan
+          git commit -m "wikibulk plan $(date -u +%F)"
+          git push -f origin wikibulk-plan
