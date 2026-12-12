@@ -468,6 +468,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "실행하니 오류가 났어요 · {0}": "L’exécution a provoqué une erreur · {0}",
   "서고 글": "Articles de la bibliothèque",
   "웹 작업": "Tâche web",
+  "깊은 조사": "Recherche approfondie",
   "맡긴 일": "Tâche déléguée",
   "진행 중": "En cours",
   "끝남": "Terminée",
@@ -2477,6 +2478,10 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "쓴 코인 {#0}": "{#0} pièces dépensées",
   "받은 퀘스트 보상": "Récompenses de quêtes reçues",
   "이미지 저장": "Enregistrer l’image",
+  "서고": "Bibliothèque",
+  "Taloric 서고 연결": "Connecter la bibliothèque Taloric",
+  "서고를 연결하려면 로그인해 주세요.": "Connectez-vous pour connecter la bibliothèque.",
+  "연결하지 못했어요. 앱에서 다시 시작해 주세요.": "Connexion impossible. Recommencez depuis l’application.",
   "HTML 실행 미리보기": "Aperçu HTML",
   "말로 묻기": "Demander à voix haute",
   "멈추기": "Arrêter",
@@ -2510,5 +2515,13 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "표를 엑셀로 받기": "Télécharger le tableau en Excel",
   "표를 찾지 못했어요": "Aucun tableau trouvé",
   "엑셀로 받았어요": "Téléchargé en Excel",
-  "만들지 못했어요": "Impossible de le créer"
+  "만들지 못했어요": "Impossible de le créer",
+  "주제를 나누는 중…": "Découpage du sujet…",
+  "정리하는 중…": "Mise en forme…",
+  "지금은 조사를 맡길 수 없어요. 잠시 뒤에 다시 말해 주세요.": "La recherche n’est pas disponible pour l’instant. Réessayez dans un moment.",
+  "조사가 아직 돌고 있어요. 끝나면 다시 맡겨 주세요.": "Une recherche est encore en cours. Redemandez quand elle sera terminée.",
+  "맡겨 둔 일이 가득 찼어요. 하나가 끝나면 다시 말해 주세요.": "Trop de tâches en arrière-plan. Redemandez quand l’une est terminée.",
+  "조사를 끝내지 못했어요. 잠시 뒤에 다시 맡겨 주세요.": "Impossible de terminer la recherche. Réessayez dans un moment.",
+  "조사를 맡겨 뒀어요. 끝나면 이 대화에 보고서가 와요.": "Recherche lancée. Le rapport arrivera dans ce chat une fois terminé.",
+  "이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.": "Ce projet n’utilise pas les sources de la bibliothèque, il ne peut pas faire de recherche. Demandez dans un chat hors du projet."
 });

@@ -26,7 +26,7 @@ ok(purposes.maskable.includes(512), 'maskable 512');
 ok(pngSize('apple-touch-icon.png')[0] === 180, 'apple-touch-icon 180');
 
 // 페이지 연결 (설치할 수 있는 주요 페이지 전부)
-for (const f of ['index.html', 'api.html', 'connect.html', 'privacy.html', 'terms.html']) {
+for (const f of ['index.html', 'api.html', 'mcp-connect.html', 'connect.html', 'privacy.html', 'terms.html']) {
   const s = read(f);
   ok(/<link rel="manifest" href="manifest\.webmanifest">/.test(s), f + ' 매니페스트 연결');
   ok(/<link rel="apple-touch-icon" href="apple-touch-icon\.png">/.test(s), f + ' apple-touch-icon');
