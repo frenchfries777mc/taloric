@@ -14,6 +14,7 @@ function client(o) {
   return {
     async listHashes(categories) { return new Map(Object.entries(await call('/w/hashes', { categories: categories || null }))); },
     async listIds(category) { return new Set(await call('/w/ids', { category })); },
+    async listTitles(category) { return new Set(await call('/w/titles', { category })); },
     upsertDoc(doc, chunks) {
       const d = { id: doc.id, category: doc.category, title: doc.title, url: doc.url, lang: doc.lang, license: doc.license, content_hash: doc.content_hash };
       return call('/w/upsert', { doc: d, chunks: chunks.map((c) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: c.embedding256 })) });
