@@ -1060,3 +1060,81 @@ Hugging Face에서 「{0}」를 찾았어요.‖Searched Hugging Face for “{0}
 {0} 을 비공개로 바꿨어요.‖Changed {0} to private.‖Cambié {0} a privado.‖{0} を非公開に変更しました。‖{0} est maintenant privé.
 {0} 을 공개로 바꿨어요.‖Changed {0} to public.‖Cambié {0} a público.‖{0} を公開に変更しました。‖{0} est maintenant public.
 {#0}행‖{#0} rows‖{#0} filas‖{#0}行‖{#0} lignes
+보낼 AI 답이 아직 없어요.‖There’s no AI answer to send yet.‖Todavía no hay una respuesta de la IA para enviar.‖送るAIの答えがまだありません。‖Il n’y a pas encore de réponse de l’IA à envoyer.
+보낼 글을 「」 안에 적어 주세요. 대화 공유 링크를 붙여도 돼요.‖Write the message to send inside 「」. You can also paste a chat share link.‖Escribe entre 「」 el mensaje que quieres enviar. También puedes pegar un enlace para compartir la conversación.‖送る文を「」の中に書いてください。会話の共有リンクを貼ってもかまいません。‖Écrivez entre 「」 le message à envoyer. Vous pouvez aussi coller un lien de partage de conversation.
+보낼 글이에요.‖This is the message to send.‖Este es el mensaje que se enviará.‖送る文です。‖Voici le message à envoyer.
+보낼 곳‖Send to‖Enviar a‖送信先‖Destination
+글자 수‖Characters‖Caracteres‖文字数‖Caractères
+{0}에 보냈어요.‖Sent to {0}.‖Enviado a {0}.‖{0} に送りました。‖Envoyé à {0}.
+대기 중‖Queued‖En cola‖待機中‖En attente
+실행 중‖Running‖En ejecución‖実行中‖En cours
+실패‖Failed‖Fallido‖失敗‖Échec
+취소됨‖Cancelled‖Cancelado‖キャンセル済み‖Annulé
+취소 중‖Cancelling‖Cancelando‖キャンセル中‖Annulation
+계정에 노트북이 없어요.‖This account has no notebooks.‖Esta cuenta no tiene cuadernos.‖このアカウントにはノートブックがありません。‖Ce compte n’a aucun notebook.
+Kaggle {0} 계정의 노트북이에요.‖Notebooks of the Kaggle account {0}.‖Cuadernos de la cuenta de Kaggle {0}.‖Kaggle {0} アカウントのノートブックです。‖Notebooks du compte Kaggle {0}.
+「{0}」 노트북을 찾지 못했어요.‖Couldn’t find the notebook “{0}”.‖No encontré el cuaderno «{0}».‖「{0}」ノートブックが見つかりませんでした。‖Le notebook « {0} » est introuvable.
+노트북이 없어요.‖No notebooks.‖No hay cuadernos.‖ノートブックはありません。‖Aucun notebook.
+{0} 노트북은 대기 중.‖The notebook {0} is queued.‖El cuaderno {0} está en cola.‖{0} ノートブックは待機中です。‖Le notebook {0} est en attente.
+{0} 노트북은 실행 중.‖The notebook {0} is running.‖El cuaderno {0} se está ejecutando.‖{0} ノートブックは実行中です。‖Le notebook {0} est en cours d’exécution.
+{0} 노트북은 끝났어요.‖The notebook {0} has finished.‖El cuaderno {0} ha terminado.‖{0} ノートブックは完了しました。‖Le notebook {0} est terminé.
+{0} 노트북은 실패.‖The notebook {0} failed.‖El cuaderno {0} falló.‖{0} ノートブックは失敗しました。‖Le notebook {0} a échoué.
+{0} 노트북은 취소됨.‖The notebook {0} was cancelled.‖El cuaderno {0} se canceló.‖{0} ノートブックはキャンセルされました。‖Le notebook {0} a été annulé.
+{0} 노트북은 취소 중.‖The notebook {0} is being cancelled.‖El cuaderno {0} se está cancelando.‖{0} ノートブックはキャンセル中です。‖Le notebook {0} est en cours d’annulation.
+{0} · 내 노트북‖{0} · my notebooks‖{0} · mis cuadernos‖{0} · マイノートブック‖{0} · mes notebooks
+실행 상태‖Run status‖Estado de ejecución‖実行状態‖État d’exécution
+Slack을 연결해 주세요.‖Please connect Slack.‖Conecta Slack, por favor.‖Slackを連携してください。‖Connectez Slack, s’il vous plaît.
+Slack 연결이 풀려 있어요. 연결 페이지에서 다시 연결해 주세요.‖The Slack connection has lapsed. Please connect again on the connections page.‖La conexión con Slack se ha perdido. Vuelve a conectar en la página de conexiones.‖Slackとの連携が切れています。連携ページでもう一度連携してください。‖La connexion à Slack est interrompue. Reconnectez-vous sur la page des connexions.
+Slack 권한이 모자라요. 연결 페이지에서 다시 연결해 주세요.‖Slack permissions are missing. Please connect again on the connections page.‖Faltan permisos de Slack. Vuelve a conectar en la página de conexiones.‖Slackの権限が足りません。連携ページでもう一度連携してください。‖Il manque des autorisations Slack. Reconnectez-vous sur la page des connexions.
+어느 채널인지 말해 주세요. ({0})‖Tell me which channel. ({0})‖Dime qué canal. ({0})‖どのチャンネルか教えてください。({0})‖Indiquez quel canal. ({0})
+들어가 있는 채널이 없어요.‖You’re not in any channels.‖No estás en ningún canal.‖参加しているチャンネルがありません。‖Vous n’êtes dans aucun canal.
+최근 {#0}시간‖Last {#0} hours‖Últimas {#0} horas‖直近{#0}時間‖{#0} dernières heures
+읽은 글‖Messages read‖Mensajes leídos‖読んだ投稿‖Messages lus
+Spotify를 연결해 주세요.‖Please connect Spotify.‖Conecta Spotify, por favor.‖Spotifyを連携してください。‖Connectez Spotify, s’il vous plaît.
+Spotify 연결이 풀려 있어요. 연결 페이지에서 다시 연결해 주세요.‖The Spotify connection has lapsed. Please connect again on the connections page.‖La conexión con Spotify se ha perdido. Vuelve a conectar en la página de conexiones.‖Spotifyとの連携が切れています。連携ページでもう一度連携してください。‖La connexion à Spotify est interrompue. Reconnectez-vous sur la page des connexions.
+지금 듣고 있는 곡이 없어요. Spotify에서 곡을 틀고 다시 말해 주세요.‖Nothing is playing right now. Start a song in Spotify and ask again.‖No suena nada ahora mismo. Pon una canción en Spotify y vuelve a preguntar.‖いま聞いている曲がありません。Spotifyで曲を再生してからもう一度お願いします。‖Rien n’est en cours de lecture. Lancez un morceau dans Spotify et redemandez.
+최근에 들은 곡이에요.‖Here are your recently played tracks.‖Estas son las canciones que escuchaste recientemente.‖最近聞いた曲です。‖Voici les morceaux écoutés récemment.
+최근에 들은 곡이 없어요.‖No recently played tracks.‖No hay canciones escuchadas recientemente.‖最近聞いた曲はありません。‖Aucun morceau écouté récemment.
+일시정지한 곡이에요.‖This track is paused.‖Esta canción está en pausa.‖一時停止中の曲です。‖Ce morceau est en pause.
+지금 듣고 있는 곡이에요.‖This is what’s playing now.‖Esto es lo que suena ahora.‖いま聞いている曲です。‖Voici le morceau en cours de lecture.
+아티스트‖Artist‖Artista‖アーティスト‖Artiste
+앨범‖Album‖Álbum‖アルバム‖Album
+최근에 들은 곡‖Recently played‖Escuchadas recientemente‖最近聞いた曲‖Écoutés récemment
+프로필의 「게임 세부 정보」가 비공개예요. Steam 프로필의 개인정보 설정에서 공개로 바꾼 뒤 다시 말해 주세요.‖Your profile’s “Game details” are private. Make them public in your Steam profile’s privacy settings, then ask again.‖Los «Detalles del juego» de tu perfil son privados. Hazlos públicos en la configuración de privacidad del perfil de Steam y vuelve a preguntar.‖プロフィールの「ゲームの詳細」が非公開です。Steamプロフィールのプライバシー設定で公開にしてから、もう一度お願いします。‖Les « Détails du jeu » de votre profil sont privés. Rendez-les publics dans les paramètres de confidentialité du profil Steam, puis redemandez.
+Steam 프로필을 찾지 못했어요. 연결 페이지에서 다시 연결해 주세요.‖Couldn’t find the Steam profile. Please connect again on the connections page.‖No encontré el perfil de Steam. Vuelve a conectar en la página de conexiones.‖Steamプロフィールが見つかりませんでした。連携ページでもう一度連携してください。‖Profil Steam introuvable. Reconnectez-vous sur la page des connexions.
+도전과제 공략‖Achievement guide‖Guía de logros‖実績攻略‖Guide des succès
+{0}에는 도전과제가 없어요.‖{0} has no achievements.‖{0} no tiene logros.‖{0} には実績がありません。‖{0} n’a pas de succès.
+도전과제를 모두 땄어요.‖You’ve unlocked all achievements.‖Has conseguido todos los logros.‖実績をすべて解除しました。‖Vous avez débloqué tous les succès.
+게임 세부 정보가 비공개라 내 진행은 못 봐요. {0}에서 달성률이 높은 도전과제예요.‖Game details are private, so I can’t see your progress. These are the most commonly unlocked achievements in {0}.‖Los detalles del juego son privados, así que no veo tu progreso. Estos son los logros más conseguidos en {0}.‖ゲームの詳細が非公開のため、あなたの進行状況は見られません。{0} で達成率が高い実績です。‖Les détails du jeu sont privés, je ne vois donc pas votre progression. Voici les succès les plus souvent débloqués dans {0}.
+{0}에서 못 딴 도전과제를 쉬운 순으로 모았어요.‖Here are the achievements you haven’t unlocked in {0}, easiest first.‖Aquí están los logros que te faltan en {0}, de más fácil a más difícil.‖{0} で未解除の実績を、簡単な順に集めました。‖Voici les succès non débloqués dans {0}, des plus faciles aux plus difficiles.
+플레이 기록이 있는 게임이 없어요.‖No games with play history.‖No hay juegos con historial de juego.‖プレイ履歴のあるゲームがありません。‖Aucun jeu avec un historique de jeu.
+Steam 게임 목록이에요.‖Here’s your Steam game list.‖Esta es tu lista de juegos de Steam.‖Steamのゲーム一覧です。‖Voici votre liste de jeux Steam.
+{#0}/{#1} 달성 · 남은 {#2}개‖{#0}/{#1} unlocked · {#2} left‖{#0}/{#1} logrados · quedan {#2}‖{#0}/{#1} 達成 · 残り{#2}件‖{#0}/{#1} débloqués · {#2} restants
+{#0}/{#1}개 해 봄‖{#0}/{#1} played‖{#0}/{#1} jugados‖{#0}/{#1}本プレイ済み‖{#0}/{#1} joués
+플레이 시간‖Play time‖Tiempo de juego‖プレイ時間‖Temps de jeu
+{#0}시간‖{#0} h‖{#0} h‖{#0}時間‖{#0} h
+{#0}시간 · 최근 2주 {#1}시간‖{#0} h · {#1} h in the last 2 weeks‖{#0} h · {#1} h en las últimas 2 semanas‖{#0}時間 · 直近2週間 {#1}時間‖{#0} h · {#1} h ces 2 dernières semaines
+가장 높음‖Highest‖Máxima‖最高‖Très haute
+높음‖High‖Alta‖高‖Haute
+보통 높음‖Medium‖Media‖やや高‖Moyenne
+Todoist를 연결해 주세요.‖Please connect Todoist.‖Conecta Todoist, por favor.‖Todoistを連携してください。‖Connectez Todoist, s’il vous plaît.
+Todoist 연결이 풀려 있어요. 연결 페이지에서 다시 연결해 주세요.‖The Todoist connection has lapsed. Please connect again on the connections page.‖La conexión con Todoist se ha perdido. Vuelve a conectar en la página de conexiones.‖Todoistとの連携が切れています。連携ページでもう一度連携してください。‖La connexion à Todoist est interrompue. Reconnectez-vous sur la page des connexions.
+찾는 조건을 알아보지 못했어요. 다시 말해 주세요.‖I didn’t understand the filter. Please say it again.‖No entendí el filtro. Dímelo de nuevo.‖探す条件を理解できませんでした。もう一度お願いします。‖Je n’ai pas compris le filtre. Dites-le à nouveau.
+해당하는 할 일이 없어요.‖No matching tasks.‖No hay tareas que coincidan.‖該当するタスクはありません。‖Aucune tâche correspondante.
+추가할 할 일 내용을 말해 주세요.‖Tell me what task to add.‖Dime qué tarea añadir.‖追加するタスクの内容を教えてください。‖Dites-moi quelle tâche ajouter.
+추가할 할 일이에요.‖This is the task to add.‖Esta es la tarea que se añadirá.‖追加するタスクです。‖Voici la tâche à ajouter.
+기한‖Due‖Vencimiento‖期限‖Échéance
+중요도‖Priority‖Prioridad‖重要度‖Priorité
+Todoist에 추가했어요.‖Added to Todoist.‖Añadido a Todoist.‖Todoistに追加しました。‖Ajouté à Todoist.
+Todoist에 추가했어요. ({0})‖Added to Todoist. ({0})‖Añadido a Todoist. ({0})‖Todoistに追加しました。({0})‖Ajouté à Todoist. ({0})
+영상 링크를 알아보지 못했어요.‖I couldn’t recognize the video link.‖No reconocí el enlace del video.‖動画のリンクを認識できませんでした。‖Je n’ai pas reconnu le lien de la vidéo.
+이 영상은 볼 수 없는 영상이에요(비공개이거나 지워졌거나 나이 제한이 있어요).‖This video can’t be viewed (it may be private, deleted or age-restricted).‖Este video no se puede ver (puede ser privado, haber sido eliminado o tener restricción de edad).‖この動画は見られません(非公開、削除済み、または年齢制限があります)。‖Cette vidéo n’est pas accessible (elle peut être privée, supprimée ou soumise à une limite d’âge).
+영상 정보를 가져오지 못했어요. 잠시 뒤에 다시 해 주세요.‖Couldn’t get the video info. Please try again in a moment.‖No se pudo obtener la información del video. Inténtalo de nuevo en un momento.‖動画の情報を取得できませんでした。しばらくしてからもう一度お試しください。‖Impossible d’obtenir les infos de la vidéo. Réessayez dans un instant.
+이 영상에는 자막이 없어서 요약할 수 없어요.‖This video has no captions, so I can’t summarize it.‖Este video no tiene subtítulos, así que no puedo resumirlo.‖この動画には字幕がないため要約できません。‖Cette vidéo n’a pas de sous-titres, je ne peux donc pas la résumer.
+(영상이 길어 앞쪽 자막만 읽었어요)‖(The video is long, so only the first part of the captions was read)‖(El video es largo, así que solo se leyó el principio de los subtítulos)‖(動画が長いため、字幕は最初の部分だけ読みました)‖(La vidéo est longue : seul le début des sous-titres a été lu)
+영상‖Video‖Video‖動画‖Vidéo
+길이‖Length‖Duración‖長さ‖Durée
+자막‖Captions‖Subtítulos‖字幕‖Sous-titres
+없음‖None‖Ninguno‖なし‖Aucun
+{0} (자동 생성)‖{0} (auto-generated)‖{0} (generado automáticamente)‖{0}(自動生成)‖{0} (générés automatiquement)
+{#0}건‖{#0}‖{#0}‖{#0}件‖{#0}
