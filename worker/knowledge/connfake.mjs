@@ -5,7 +5,7 @@ export const db = { taloric_connections: [], taloric_plans: [], taloric_conn_log
 export const env = { SUPABASE_URL: 'https://kebsbuvuutilitwlvxzv.supabase.co', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY' };
 export const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json' } });
 let planSeq = 0;
-const matchRow = (row, q) => { for (const [k, v] of q) { if (['select', 'limit', 'order', 'on_conflict'].includes(k)) continue; const m = /^(eq|gte)\.(.*)$/.exec(v); if (!m) continue; const val = String(row[k]); if (m[1] === 'eq' && val !== m[2]) return false; if (m[1] === 'gte' && !(val >= m[2])) return false; } return true; };
+const matchRow = (row, q) => { for (const [k, v] of q) { if (['select', 'limit', 'order', 'on_conflict'].includes(k)) continue; if (v === 'is.null') { if (row[k] != null) return false; continue; } const inn = /^in\.\((.*)\)$/.exec(v); if (inn) { if (!inn[1].split(',').includes(String(row[k]))) return false; continue; } const m = /^(eq|gte)\.(.*)$/.exec(v); if (!m) continue; const val = String(row[k]); if (m[1] === 'eq' && val !== m[2]) return false; if (m[1] === 'gte' && !(val >= m[2])) return false; } return true; };
 export function install(service) {   // service(url, init, body, headers) → Response | null
   globalThis.fetch = async (url, init) => {
     url = String(url); const method = (init && init.method) || 'GET', h = (init && init.headers) || {};
@@ -22,6 +22,7 @@ export function install(service) {   // service(url, init, body, headers) → Re
         let row = { ...body };
         if (tbl === 'taloric_plans') row = { id: '00000000-0000-4000-8000-' + String(++planSeq).padStart(12, '0'), status: 'new', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 1800000).toISOString(), ...row };
         if (tbl === 'taloric_conn_log') row.created_at = new Date().toISOString();
+        if (tbl === 'taloric_push_subs') row = { id: 'sub-' + (++planSeq), created_at: new Date().toISOString(), fail_count: 0, ...row };
         if (/merge-duplicates/.test(h.prefer || '') && tbl === 'taloric_connections') { const i = rows.findIndex((r) => r.user_id === row.user_id && r.service === row.service); if (i >= 0) rows[i] = { ...rows[i], ...row }; else rows.push(row); } else rows.push(row);
         return rep ? json([row], 201) : new Response(null, { status: 201 });
       }

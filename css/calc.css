@@ -106,3 +106,29 @@
 .st-ach li::before { content: counter(st) ". "; color: var(--muted); font-size: .75rem; }
 /* 서버 브라우저(js/browse.js 의 웹 작업 카드): 지금 보는 화면 사진 */
 .wa-shot { display: block; width: 100%; max-width: 520px; height: auto; border-radius: var(--r-1); border: 1px solid var(--line); }
+
+/* 내 파일 계산 카드의 그림(막대·선·원, js/calc.js). 색은 테마 변수만 쓴다 */
+.cc-chart { margin: 0 0 10px; overflow-x: auto; }
+.cc-chart .ch { display: block; max-width: 100%; height: auto; }
+.cc-chart text { font: 12px/1 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; fill: var(--muted); }
+.cc-chart .ch-v { fill: currentColor; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cc-chart .ch-b { fill: var(--green); }
+.cc-chart .ch-b.hi { fill: var(--lime); }
+.cc-chart .ch-ax { stroke: rgba(127, 163, 139, .55); stroke-width: 1; }
+.cc-chart .ch-ax.dash { stroke-dasharray: 3 3; }
+.cc-chart .ch-ln { fill: none; stroke: var(--lime); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cc-chart .ch-dot { fill: var(--surface); stroke: var(--lime); stroke-width: 2; }
+.cc-chart .ch-dot.hi { fill: var(--lime); }
+.ch-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.ch-pie svg { flex: none; width: 132px; height: 132px; }
+.ch-lg { flex: 1 1 180px; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .8125rem; }
+.ch-lg li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 3.6em; gap: 8px; align-items: center; }
+.ch-lg .ch-ln1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-lg b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ch-lg em { font-style: normal; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-sw { width: 12px; height: 12px; border-radius: 3px; }
+.ch-s { stroke: var(--surface); stroke-width: 2; }
+:root { --ch0: #22b14c; --ch1: #b5e61d; --ch2: #4aa3e8; --ch3: #e8b04a; --ch4: #c77dd9; --ch5: #e8734a; }
+:root[data-theme="light"] { --ch0: #1d8f3d; --ch1: #6f8f00; --ch2: #1f6fb0; --ch3: #a86a00; --ch4: #8e44ad; --ch5: #c0391b; }
+.ch-c0 { fill: var(--ch0); background: var(--ch0); } .ch-c1 { fill: var(--ch1); background: var(--ch1); } .ch-c2 { fill: var(--ch2); background: var(--ch2); }
+.ch-c3 { fill: var(--ch3); background: var(--ch3); } .ch-c4 { fill: var(--ch4); background: var(--ch4); } .ch-c5 { fill: var(--ch5); background: var(--ch5); }

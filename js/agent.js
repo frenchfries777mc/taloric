@@ -63,6 +63,16 @@
     return pump();
   }
   var transport = realTransport;
+  // 사진 읽기(js/photoread.js): 사진은 agent.step 이 아니라 ff-ai 의 photo.read 작업(Haiku 비전)에 보내 글로 받는다. 시험은 setPhotoAsk 로 바꿔 끼운다.
+  function realPhotoAsk(body, signal) {
+    var A = window.TaloricAuth;
+    return (A && A.token ? A.token() : Promise.resolve('')).then(function (t) {
+      var h = { 'content-type': 'application/json' };
+      if (t) h.authorization = 'Bearer ' + t;
+      return fetch(cfg.agentUrl, { method: 'POST', headers: h, signal: signal, body: JSON.stringify(body) });
+    }).then(function (res) { return readStream(res, function () {}); }, function (e) { if (e && e.name === 'AbortError') throw agentError('stop'); if (e && e.code) throw e; throw agentError('net'); });
+  }
+  var photoAsk = realPhotoAsk;
 
   // ---- 라마(taloric) 답 ----
   // 자료를 보고 답하는 평범한 질문은 knowledge Worker 의 /answer 로 보내 taloric 라마(LoRA)가 답하게 한다(어떤 LoRA 인지는 Worker 변수 CHAT_MODEL).
@@ -75,6 +85,7 @@
     var PE = window.TaloricPersona; if (PE && PE.get() !== 'lunes') return false;   // 말투를 고른 답은 Haiku 가 쓴다: 작은 모델(라마, Fledge)은 말투 지시를 무시하고 자료 설명만 늘어놓는다(Domingo 시험)
     if (o.local || o.skill || o.pj || F.connected() || !K || !K.enabled() || !last) return false;
     if ((last.files && last.files.length) || last.quote) return false;
+    if (o.photo) return false;   // 앞서 읽어 둔 사진 내용이 이 대화에 있으면 라마(자료로만 답하는 모델)가 아니라 Haiku 가 그 내용을 보고 답한다
     var f = o.found;
     if (!f || f.failed || !Array.isArray(f.results) || !f.results.length || f.memories > 0 || f.activity > 0) return false;   // 찾은 자료가 없으면 라마(자료로만 답하도록 배운 모델)가 아니라 Haiku 가 맡는다: 일상 질문은 그냥 답하고, 사실 질문은 아는 범위에서 답한다
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
@@ -293,7 +304,12 @@
       if (m.role === 'bot' && (m.pe || 'lunes') !== curPersona()) { var cut = String(m.text || '').split('\n\n덤으로 아재개그 하나!')[0].replace(/\s+/g, ' ').trim(); text = content = '(다른 말투로 한 답, 내용만 참고) ' + cut.slice(0, 160); }
       if (m.files && m.files.length) {
         if (m === last && m.att && m.att.length && A && A.blocks) content = A.blocks(text, m.att);
-        else content = (text ? text + '\n\n' : '') + '[붙였던 파일: ' + m.files.map(function (f) { return f.name; }).join(', ') + ']';
+        else {
+          content = (text ? text + '\n\n' : '') + '[붙였던 파일: ' + m.files.map(function (f) { return f.name; }).join(', ') + ']';
+          // 앞서 붙인 사진을 읽어 둔 글이 이 탭에 있으면(사진 자체는 다시 보내지 않는다) 이어지는 질문에도 쓰게 붙인다
+          var pn = m.att && A && A.photoNotes ? A.photoNotes(m.att, 1500) : [];
+          if (pn.length) content += '\n\n' + pn.join('\n\n');
+        }
       }
       // 앞서 AI가 만든 파일은 카드로만 저장돼 있으니, 고쳐 달라는 부탁에 쓰도록 내용을 다시 붙여 보낸다
       if (m.role === 'bot' && m.docs && m.docs.length && window.TaloricArtifact && typeof content === 'string') content += TaloricArtifact.toBlocks(m.docs);
@@ -353,6 +369,13 @@
   async function run(opts) {
     var ui = opts.ui, ctx = { ui: ui, writes: 0, runs: 0, cost: 0, seen: {}, toolFound: null, signal: opts.signal, cancelled: false, room: !!opts.room };   // room: 같이 쓰기 방의 답(js/room.js). 내 폴더·기억·활동 기록은 쓰지 않는다
     if (opts.signal) opts.signal.addEventListener('abort', function () { ctx.cancelled = true; });
+    // 사진을 붙여 질문했으면 먼저 사진을 Haiku 가 한 번 읽어 글로 옮긴다. 이후 어느 길로 가든 AI 는 사진 대신 그 글을 받는다(js/photoread.js). 사진이 없으면 아무것도 안 한다.
+    var PR = window.TaloricPhotoRead, lastAtt = opts.messages[opts.messages.length - 1];
+    if (PR && !opts.room && lastAtt && lastAtt.role !== 'bot' && lastAtt.att && PR.pending(lastAtt.att).length) {
+      if (ui.wait) ui.wait();
+      await PR.ensure(lastAtt.att, String(lastAtt.text || ''), photoAsk, opts.signal);
+      if (ctx.cancelled) throw agentError('stop');
+    }
     // 지식 서고에서 이 질문과 관련된 자료를 찾아 붙인다(꺼져 있으면 건너뛴다). 찾은 출처는 마지막 답 아래에 보여 준다.
     var K = window.TaloricKnowledge, last = opts.messages[opts.messages.length - 1], found = { block: '', sources: [] }, pj = opts.project || (opts.room ? { name: '', block: '', wiki: true, memory: false, room: true } : null);   // pj: 프로젝트 맥락(js/projects.js forConv). 지침과 자료 글, 위키·기억을 쓸지
     // "내 브라우저에서 실행"(실험)이 켜져 있으면 답은 이 기기의 작은 모델이 만든다. 폴더 도구와 사진이 필요한 요청은 서버 AI 가 맡는다.
@@ -545,7 +568,7 @@
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
-      var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found });
+      var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found, photo: opts.messages.some(function (m) { return m && m.att && window.TaloricAttach && TaloricAttach.photoNotes && TaloricAttach.photoNotes(m.att).length; }) });
       var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
@@ -583,6 +606,7 @@
     COST_CAP: COST_CAP,
     _llamaWanted: llamaWanted, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
+    setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
     _history: history, _prevTurns: prevTurns, _followQ: followQ
   };
 })();

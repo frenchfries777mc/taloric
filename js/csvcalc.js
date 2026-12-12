@@ -273,6 +273,19 @@
   }
   var showVal = function (v, unit, op) { var dp = v.dp, big = v.n < 0n ? -v.n : v.n; if (dp === 4) dp = big >= v.d ? 2 : 4; return fmtFrac(v.n, v.d, dp) + (unit || ''); };
 
+  // 묶음 결과 → 그림 자료. 길이는 계산한 값(분수)에서 나온다. 막대·선·원은 값의 모양으로 코드가 정한다.
+  //  - 날짜(월·연도)별로 3개 이상이고 위 몇 개만 고른 게 아니면 선, 합계·개수가 2~6개 묶음이고 전부 양수면 원, 나머지는 막대
+  function groupChart(shownG, gc, plan, op, unit) {
+    if (shownG.length < 2) return null;
+    var big = shownG.length > 12 && !(plan.group.by && gc.type === 'date' && !plan.top);
+    var list = shownG.slice(0, plan.group.by && gc.type === 'date' && !plan.top ? 24 : 12);
+    var pts = list.map(function (g) { return { l: String(g.label).slice(0, 40), v: showVal(g.val, op === 'count' ? '' : unit), x: Number(g.val.n * 1000000n / g.val.d) / 1e6 }; });
+    var kind = 'bar';
+    if (gc.type === 'date' && plan.group.by && !plan.top && list.length >= 3) kind = 'line';
+    else if (gc.type !== 'date' && !plan.top && (op === 'sum' || op === 'count') && list.length >= 2 && list.length <= 6 && !big && pts.every(function (p) { return p.x > 0; })) kind = 'pie';
+    return { kind: kind, pts: pts, hi: kind === 'bar' && op !== 'count' && !(gc.type === 'date' && plan.group.by && !plan.top) ? 0 : -1 };
+  }
+
   // 계획대로 계산. 못 하면 null. 하면 { status, lead, card }
   function compute(plan, tables, lang) {
     var t = tables[plan.ti]; if (!t) return null;
@@ -365,7 +378,10 @@
       var tail = shownG.length > 1 ? top3.join(', ') + (shownG.length > 3 ? (ko ? ' 외 ' + (shownG.length - 3) + '개' : ', +' + (shownG.length - 3) + ' more') : '') : top3[0];
       lead = ko ? (condKo ? condKo + '행의 ' : '') + gname + josa(gname, '은/는') + ' ' + tail + (shownG.length > 1 ? ' 순이에요.' : josa(tail, '이에요/예요') + '.') : gname + condEn + ': ' + tail + '.';
       var stat = steps.some(function (s) { return s.warn; }) ? 'partial' : 'ok';
-      return { status: stat, lead: lead, skipped: skipped, card: { chip: stat === 'partial' ? chipPart : chipOk, title: title, steps: steps.slice(0, 12), table: tb, source: src, priv: 1 } };
+      var chart = groupChart(shownG, gc, plan, op, unit);
+      var gcard = { chip: stat === 'partial' ? chipPart : chipOk, title: title, steps: steps.slice(0, 12), table: tb, source: src, priv: 1 };
+      if (chart) gcard.chart = chart;
+      return { status: stat, lead: lead, skipped: skipped, card: gcard };
     }
 
     // ── 한 값 ──
