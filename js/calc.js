@@ -131,7 +131,7 @@
   }
   // 카드의 chart → 그림 칸. 글은 textContent 로만 넣는다. 화면 읽기 프로그램에는 값 목록을 글로 준다.
   function chartEl(ch, ko) {
-    var box = el('div', 'cc-chart'), W = chartW(), kn = ch.kind === 'pie' ? (ko ? '원 그래프' : 'Pie chart') : ch.kind === 'line' ? (ko ? '선 그래프' : 'Line chart') : (ko ? '막대 그래프' : 'Bar chart');
+    var box = el('div', 'cc-chart'), W = chartW(), kn = ch.kind === 'pie' ? (ko ? /*i18n-skip*/ '원 그래프' : 'Pie chart') : ch.kind === 'line' ? (ko ? /*i18n-skip*/ '선 그래프' : 'Line chart') : (ko ? /*i18n-skip*/ '막대 그래프' : 'Bar chart');
     box.setAttribute('role', 'img'); box.setAttribute('aria-label', kn + ': ' + ch.pts.map(function (p) { return p.l + ' ' + p.v; }).join(', ').slice(0, 400));
     box.appendChild(ch.kind === 'pie' ? pieChart(ch) : ch.kind === 'line' ? lineChart(ch, W) : barChart(ch, W));
     return box;
