@@ -67,6 +67,9 @@ ok(j.sources.length === 1 && j.sources[0].title === '요금', '출처 목록');
 // 한도 초과
 aiMode = 'day'; r = await call('POST', '/site/ask', { token: GOOD, body: { q: '또 물어요' } }); j = await r.json();
 eq(r.status, 429, '한도 초과 429'); eq(j.error, 'daily_limit', '한도 초과 코드'); eq(j.usage.pct, 0, '남은 0%');
+// 몫이 0 이면 ff-ai 도 라마도 부르지 않고 429
+aiMode = 'ok'; left = 0; llamaCalls = []; calls = []; r = await call('POST', '/site/ask', { token: GOOD, body: { q: '몫 없음' } }); j = await r.json();
+eq(r.status, 429, '몫 0 이면 429'); eq(j.error, 'daily_limit', '몫 0 코드'); eq(llamaCalls.length + calls.filter((c) => c.ai).length, 0, '몫 0 이면 답을 만들지 않는다'); left = 0.84;
 // ff-ai 가 죽으면 무료 라마가 대신 답한다(busy 아님)
 aiMode = 'down'; llamaCalls = []; r = await call('POST', '/site/ask', { token: GOOD, body: { q: '죽었나' } }); j = await r.json(); eq(r.status, 200, 'ff-ai 불통이어도 200'); eq(j.answer, '라마 답이에요.', '라마 대신 답'); eq(j.via, 'taloric', '무료 길 표시');
 // 긴 코드 질문은 지시문 그대로 라마에게, 열린 코드 블록은 닫는다
