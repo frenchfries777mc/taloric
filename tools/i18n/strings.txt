@@ -1438,3 +1438,149 @@ API 키를 다시 연결해 주세요.‖Please connect the API key again.‖Vue
 그 파일이 지금 없어서 되돌릴 게 없어요‖That file doesn’t exist now, so there’s nothing to undo‖Ese archivo ya no existe, así que no hay nada que deshacer‖そのファイルは今ないため、元に戻すものがありません‖Ce fichier n’existe plus : rien à annuler
 그 뒤에 파일이 또 바뀌어서 그대로 두었어요‖Left as is because the file changed again afterwards‖Se dejó como está porque el archivo volvió a cambiar después‖その後ファイルがまた変更されたため、そのままにしました‖Laissé tel quel car le fichier a de nouveau changé depuis
 png, jpg, webp 그림만 고를 수 있어요‖Only png, jpg and webp pictures can be chosen‖Solo se pueden elegir imágenes png, jpg y webp‖png・jpg・webpの画像だけ選べます‖Seules les images png, jpg et webp peuvent être choisies
+인터넷 연결이 끊겼어요. 다시 해 주세요.‖The internet connection was lost. Please try again.‖Se perdió la conexión a internet. Inténtalo de nuevo.‖インターネット接続が切れました。もう一度お試しください。‖La connexion internet a été perdue. Réessayez.
+토큰 권한이 모자라요. 연결 페이지에서 토큰을 다시 만들어 연결해 주세요.‖The token lacks permissions. Create a new token on the connections page and connect it.‖Al token le faltan permisos. Crea un token nuevo en la página de conexiones y conéctalo.‖トークンの権限が足りません。連携ページでトークンを作り直して連携してください。‖Le jeton manque d’autorisations. Créez-en un nouveau sur la page des connexions et connectez-le.
+오늘 한도를 다 썼어요. 내일 다시 해 주세요.‖You’ve used today’s limit. Please try again tomorrow.‖Has agotado el límite de hoy. Inténtalo de nuevo mañana.‖今日の上限を使い切りました。明日もう一度お試しください。‖Vous avez atteint la limite du jour. Réessayez demain.
+(표가 없어요)‖(no tables)‖(sin tablas)‖(テーブルなし)‖(aucune table)
+어느 프로젝트인지 말해 주세요. ({0})‖Tell me which project. ({0})‖Dime qué proyecto. ({0})‖どのプロジェクトか教えてください。({0})‖Indiquez quel projet. ({0})
+이 말은 SQL 로 바꾸지 못했어요. 표 이름이나 조건을 알려 주세요.‖I couldn’t turn that into SQL. Tell me the table name or conditions.‖No pude convertir eso en SQL. Dime el nombre de la tabla o las condiciones.‖この内容はSQLに変換できませんでした。テーブル名か条件を教えてください。‖Je n’ai pas pu en faire du SQL. Indiquez le nom de la table ou les conditions.
+실행할 수 없는 SQL 이에요.‖This SQL can’t be run.‖Este SQL no se puede ejecutar.‖実行できないSQLです。‖Ce SQL ne peut pas être exécuté.
+SQL 오류가 났어요: {0}‖SQL error: {0}‖Error de SQL: {0}‖SQLエラーが出ました: {0}‖Erreur SQL : {0}
+알 수 없는 오류‖Unknown error‖Error desconocido‖不明なエラー‖Erreur inconnue
+{0}에서 읽었어요.‖Read from {0}.‖Leído de {0}.‖{0} から読み取りました。‖Lu depuis {0}.
+{0}에 실행할 SQL 이에요.‖This is the SQL to run on {0}.‖Este es el SQL que se ejecutará en {0}.‖{0} で実行するSQLです。‖Voici le SQL à exécuter sur {0}.
+도메인, 하위 이름, 가리킬 곳(IP 나 도메인)을 같이 말해 주세요.‖Tell me the domain, subdomain and target (IP or domain) together.‖Dime juntos el dominio, el subdominio y el destino (IP o dominio).‖ドメイン、サブドメイン、向け先(IPかドメイン)を一緒に教えてください。‖Indiquez ensemble le domaine, le sous-domaine et la cible (IP ou domaine).
+{0} 은 이미 있어요 ({1} → {2}). 있는 레코드는 바꾸지 않아요.‖{0} already exists ({1} → {2}). Existing records aren’t changed.‖{0} ya existe ({1} → {2}). Los registros existentes no se cambian.‖{0} はすでにあります({1} → {2})。既存のレコードは変更しません。‖{0} existe déjà ({1} → {2}). Les enregistrements existants ne sont pas modifiés.
+만들 하위 도메인이에요.‖This is the subdomain to create.‖Este es el subdominio que se creará.‖作成するサブドメインです。‖Voici le sous-domaine à créer.
+Worker 이름을 말해 주세요.‖Tell me the Worker name.‖Dime el nombre del Worker.‖Workerの名前を教えてください。‖Indiquez le nom du Worker.
+올릴 코드를 코드 블록(```)으로 대화에 붙여 주세요.‖Paste the code to deploy into the chat as a code block (```).‖Pega en el chat el código que quieres subir como bloque de código (```).‖アップロードするコードを、コードブロック(```)で会話に貼ってください。‖Collez dans la conversation le code à déployer sous forme de bloc de code (```).
+Worker 를 찾지 못했어요. 이미 있는 Worker 만 올릴 수 있어요.‖Couldn’t find the Worker. Only existing Workers can be deployed to.‖No encontré el Worker. Solo se puede subir a Workers que ya existen.‖Workerが見つかりませんでした。すでにあるWorkerにだけアップロードできます。‖Worker introuvable. Seuls les Workers existants peuvent recevoir un déploiement.
+{0} 은 파일이 여러 개라서 아직 올릴 수 없어요.‖{0} has multiple files, so it can’t be deployed yet.‖{0} tiene varios archivos, así que aún no se puede subir.‖{0} は複数ファイルのため、まだアップロードできません。‖{0} contient plusieurs fichiers et ne peut pas encore être déployé.
+{0} 의 코드가 너무 커요 (4만 자까지).‖The code of {0} is too big (up to 40,000 characters).‖El código de {0} es demasiado grande (hasta 40 000 caracteres).‖{0} のコードが大きすぎます(4万文字まで)。‖Le code de {0} est trop volumineux (jusqu’à 40 000 caractères).
+올라가 있는 코드와 똑같아요.‖It’s identical to the code already deployed.‖Es idéntico al código ya subido.‖すでにあるコードと全く同じです。‖Identique au code déjà déployé.
+올릴 수 없어요.‖Can’t deploy.‖No se puede subir.‖アップロードできません。‖Déploiement impossible.
+{0} 의 지금 코드예요.‖This is the current code of {0}.‖Este es el código actual de {0}.‖{0} の現在のコードです。‖Voici le code actuel de {0}.
+{0} 에 올릴 코드예요.‖This is the code to deploy to {0}.‖Este es el código que se subirá a {0}.‖{0} にアップロードするコードです。‖Voici le code à déployer sur {0}.
+결과가 없어요.‖No results.‖Sin resultados.‖結果がありません。‖Aucun résultat.
+… {#0}행 더 있어요 (50행까지 보여요) …‖… {#0} more rows (showing up to 50) …‖… {#0} filas más (se muestran hasta 50) …‖… あと{#0}行あります(50行まで表示) …‖… {#0} lignes de plus (50 affichées au maximum) …
+이 카드는 더 쓸 수 없어요. 다시 말해 주세요.‖This card can’t be used anymore. Please say it again.‖Esta tarjeta ya no se puede usar. Dímelo de nuevo.‖このカードはもう使えません。もう一度お願いします。‖Cette carte n’est plus utilisable. Dites-le à nouveau.
+카드를 띄운 뒤 연결이나 대상이 바뀌었어요. 다시 말해 주세요.‖The connection or target changed after the card was shown. Please say it again.‖La conexión o el destino cambió después de mostrar la tarjeta. Dímelo de nuevo.‖カードを表示した後に連携や対象が変わりました。もう一度お願いします。‖La connexion ou la cible a changé après l’affichage de la carte. Dites-le à nouveau.
+프로젝트 이름이 맞지 않아요.‖The project name doesn’t match.‖El nombre del proyecto no coincide.‖プロジェクト名が一致しません。‖Le nom du projet ne correspond pas.
+SQL 오류가 났어요‖An SQL error occurred‖Ocurrió un error de SQL‖SQLエラーが出ました‖Une erreur SQL s’est produite
+추가(INSERT)‖Add (INSERT)‖Añadir (INSERT)‖追加(INSERT)‖Ajout (INSERT)
+수정(UPDATE)‖Edit (UPDATE)‖Editar (UPDATE)‖更新(UPDATE)‖Modification (UPDATE)
+삭제(DELETE)‖Delete (DELETE)‖Eliminar (DELETE)‖削除(DELETE)‖Suppression (DELETE)
+표 구조(CREATE·ALTER)‖Table structure (CREATE·ALTER)‖Estructura de tabla (CREATE·ALTER)‖テーブル構造(CREATE·ALTER)‖Structure de table (CREATE·ALTER)
+{0} · 읽기‖{0} · read‖{0} · lectura‖{0} · 読み取り‖{0} · lecture
+SQL 복사‖Copy SQL‖Copiar SQL‖SQLをコピー‖Copier le SQL
+영향 행‖Rows affected‖Filas afectadas‖影響する行‖Lignes concernées
+WHERE 가 없어서 표 전체가 바뀌어요‖There’s no WHERE, so the whole table changes‖No hay WHERE, así que cambia toda la tabla‖WHEREがないため、テーブル全体が変更されます‖Pas de WHERE : toute la table sera modifiée
+되돌리는 SQL‖Undo SQL‖SQL para deshacer‖元に戻すSQL‖SQL d’annulation
+프로젝트 이름: {0}‖Project name: {0}‖Nombre del proyecto: {0}‖プロジェクト名: {0}‖Nom du projet : {0}
+실행하려면 프로젝트 이름을 입력‖Type the project name to run‖Escribe el nombre del proyecto para ejecutar‖実行するにはプロジェクト名を入力してください‖Saisissez le nom du projet pour exécuter
+실행 중…‖Running…‖Ejecutando…‖実行中…‖Exécution…
+실행했어요.‖Done.‖Ejecutado.‖実行しました。‖Exécuté.
+{0} · 지금 올라간 코드‖{0} · currently deployed code‖{0} · código actualmente subido‖{0} · 現在アップロードされているコード‖{0} · code actuellement déployé
+바로 적용돼요‖Applies immediately‖Se aplica de inmediato‖すぐに反映されます‖S’applique immédiatement
+가리키는 곳‖Points to‖Apunta a‖向け先‖Pointe vers
+프록시‖Proxy‖Proxy‖プロキシ‖Proxy
+{#0}자 → {#1}자‖{#0} chars → {#1} chars‖{#0} caracteres → {#1} caracteres‖{#0}文字 → {#1}文字‖{#0} car. → {#1} car.
+바뀌는 줄‖Changed lines‖Líneas que cambian‖変更される行‖Lignes modifiées
+그대로 두는 설정‖Settings kept as is‖Ajustes que se mantienen‖そのままにする設定‖Paramètres conservés
+{0} 에 올렸어요.‖Deployed to {0}.‖Subido a {0}.‖{0} にアップロードしました。‖Déployé sur {0}.
+올린 뒤 사라진 연결: {0} (Cloudflare 에서 다시 넣어 주세요)‖Connections lost after deploying: {0} (please add them again in Cloudflare)‖Conexiones perdidas tras subir: {0} (vuelve a añadirlas en Cloudflare)‖アップロード後に消えた連携: {0}(Cloudflareでもう一度追加してください)‖Connexions perdues après le déploiement : {0} (réajoutez-les dans Cloudflare)
+입력이 올바르지 않아요.‖The input isn’t valid.‖La entrada no es válida.‖入力が正しくありません。‖L’entrée n’est pas valide.
+language 는 'js' 또는 'python' 이어야 해요.‖language must be 'js' or 'python'.‖language debe ser 'js' o 'python'.‖language は 'js' か 'python' である必要があります。‖language doit être 'js' ou 'python'.
+코드가 비었어요.‖The code is empty.‖El código está vacío.‖コードが空です。‖Le code est vide.
+코드가 너무 길어요({#0}자까지).‖The code is too long (up to {#0} characters).‖El código es demasiado largo (hasta {#0} caracteres).‖コードが長すぎます({#0}文字まで)。‖Le code est trop long ({#0} caractères max.).
+…(잘림)‖…(cut off)‖…(cortado)‖…(省略)‖…(tronqué)
+(출력 없음. console.log 나 return 으로 결과를 내보내야 해요)‖(No output. Use console.log or return to produce a result.)‖(Sin salida. Usa console.log o return para mostrar un resultado.)‖(出力なし。console.log か return で結果を出す必要があります)‖(Aucune sortie. Utilisez console.log ou return pour produire un résultat.)
+계산 샌드박스‖Calculation sandbox‖Entorno de cálculo‖計算サンドボックス‖Bac à sable de calcul
+파이썬을 준비하지 못했어요(시간 초과). 네트워크를 확인해 주세요.‖Couldn’t get Python ready (timed out). Please check your network.‖No se pudo preparar Python (tiempo agotado). Revisa tu red.‖Pythonを準備できませんでした(時間切れ)。ネットワークを確認してください。‖Impossible de préparer Python (délai dépassé). Vérifiez votre réseau.
+샌드박스를 열지 못했어요.‖Couldn’t open the sandbox.‖No se pudo abrir el entorno.‖サンドボックスを開けませんでした。‖Impossible d’ouvrir le bac à sable.
+{0}초 안에 끝나지 않아서 멈췄어요.‖Stopped because it didn’t finish within {0} seconds.‖Se detuvo porque no terminó en {0} segundos.‖{0}秒以内に終わらなかったため停止しました。‖Arrêté car non terminé en {0} secondes.
+코드 실행이 꺼져 있어요.‖Code execution is off.‖La ejecución de código está desactivada.‖コード実行がオフです。‖L’exécution de code est désactivée.
+복사했어요‖Copied‖Copiado‖コピーしました‖Copié
+복사 못 했어요‖Couldn’t copy‖No se pudo copiar‖コピーできませんでした‖Copie impossible
+계산 · {0}‖Calculation · {0}‖Cálculo · {0}‖計算 · {0}‖Calcul · {0}
+계산하는 중…‖Calculating…‖Calculando…‖計算中…‖Calcul en cours…
+코드 보기‖View code‖Ver código‖コードを見る‖Voir le code
+코드 복사‖Copy code‖Copiar código‖コードをコピー‖Copier le code
+파이썬을 준비하는 중… (처음 한 번 10~15MB를 받아요)‖Getting Python ready… (downloads 10–15 MB the first time)‖Preparando Python… (la primera vez descarga 10–15 MB)‖Pythonを準備中… (初回のみ10〜15MBをダウンロードします)‖Préparation de Python… (téléchargement de 10 à 15 Mo la première fois)
+계산했어요‖Calculated‖Calculado‖計算しました‖Calculé
+계산했어요 ({#0}ms)‖Calculated ({#0} ms)‖Calculado ({#0} ms)‖計算しました({#0}ms)‖Calculé ({#0} ms)
+계산하지 못했어요‖Couldn’t calculate‖No se pudo calcular‖計算できませんでした‖Calcul impossible
+켜져 있어요. 계산이 필요하면 AI가 짧은 코드를 써서 이 브라우저 안에서 돌려요.‖On. When a calculation is needed, the AI writes short code and runs it in this browser.‖Activado. Cuando hace falta un cálculo, la IA escribe un código corto y lo ejecuta en este navegador.‖オンです。計算が必要なとき、AIが短いコードを書いてこのブラウザの中で実行します。‖Activé. Quand un calcul est nécessaire, l’IA écrit un court code et l’exécute dans ce navigateur.
+꺼져 있어요. AI가 계산을 글로만 해요.‖Off. The AI does calculations in text only.‖Desactivado. La IA hace los cálculos solo con texto.‖オフです。AIは計算を文章だけで行います。‖Désactivé. L’IA fait les calculs uniquement en texte.
+코드 계산을 켜면 쓸 수 있어요.‖Available when code calculation is turned on.‖Disponible al activar el cálculo con código.‖コード計算をオンにすると使えます。‖Disponible lorsque le calcul par code est activé.
+켜져 있어요. 처음 쓸 때 10~15MB를 받아요.‖On. Downloads 10–15 MB the first time it’s used.‖Activado. Descarga 10–15 MB la primera vez que se usa.‖オンです。初めて使うときに10〜15MBをダウンロードします。‖Activé. Télécharge 10 à 15 Mo à la première utilisation.
+꺼져 있어요. 켜면 처음 쓸 때 10~15MB를 받고 메모리를 200MB쯤 써요(폰에서는 켜지 않기를 권해요).‖Off. If turned on, it downloads 10–15 MB the first time and uses about 200 MB of memory (not recommended on phones).‖Desactivado. Si lo activas, descarga 10–15 MB la primera vez y usa unos 200 MB de memoria (no se recomienda en móviles).‖オフです。オンにすると初回に10〜15MBをダウンロードし、メモリを約200MB使います(スマホではオンにしないことをおすすめします)。‖Désactivé. Une fois activé, télécharge 10 à 15 Mo la première fois et utilise environ 200 Mo de mémoire (déconseillé sur téléphone).
+소리를 만드는 중…‖Making the sound…‖Creando el sonido…‖音を作っています…‖Création du son…
+소리 카드‖Sound card‖Tarjeta de sonido‖サウンドカード‖Carte sonore
+▶ 재생‖▶ Play‖▶ Reproducir‖▶ 再生‖▶ Lecture
+■ 정지‖■ Stop‖■ Detener‖■ 停止‖■ Arrêter
+반복‖Loop‖Repetir‖リピート‖Boucle
+재생 위치‖Playback position‖Posición de reproducción‖再生位置‖Position de lecture
+템포‖Tempo‖Tempo‖テンポ‖Tempo
+볼륨‖Volume‖Volumen‖音量‖Volume
+더 빠르게‖Faster‖Más rápido‖もっと速く‖Plus vite
+더 느리게‖Slower‖Más lento‖もっとゆっくり‖Plus lent
+더 높게‖Higher‖Más agudo‖もっと高く‖Plus aigu
+더 낮게‖Lower‖Más grave‖もっと低く‖Plus grave
+처음으로‖Back to start‖Al principio‖最初に戻る‖Retour au début
+빠른 고치기‖Quick edits‖Ediciones rápidas‖かんたん編集‖Retouches rapides
+숫자를 점검하는 중…‖Checking the numbers…‖Revisando los números…‖数値を確認しています…‖Vérification des chiffres…
+점검 숫자 자세히‖Check numbers in detail‖Detalle de los números‖確認した数値の詳細‖Détail des chiffres vérifiés
+WAV 받기‖Get WAV‖Obtener WAV‖WAVを保存‖Obtenir le WAV
+JSON 복사‖Copy JSON‖Copiar JSON‖JSONをコピー‖Copier le JSON
+JSON 받기‖Get JSON‖Obtener JSON‖JSONを保存‖Obtenir le JSON
+내 게임용 코드 복사‖Copy code for my game‖Copiar código para mi juego‖自分のゲーム用コードをコピー‖Copier le code pour mon jeu
+곡 · {#0} BPM · {#1}마디 · 파트 {#2}개‖Song · {#0} BPM · {#1} bars · {#2} parts‖Canción · {#0} BPM · {#1} compases · {#2} partes‖曲 · {#0} BPM · {#1}小節 · パート{#2}個‖Morceau · {#0} BPM · {#1} mesures · {#2} parties
+곡 · {#0} BPM · {#1}마디 · 파트 {#2}개 · 고쳤어요‖Song · {#0} BPM · {#1} bars · {#2} parts · edited‖Canción · {#0} BPM · {#1} compases · {#2} partes · editada‖曲 · {#0} BPM · {#1}小節 · パート{#2}個 · 編集済み‖Morceau · {#0} BPM · {#1} mesures · {#2} parties · modifié
+효과음 · 소리 층 {#0}개‖Sound effect · {#0} layers‖Efecto de sonido · {#0} capas‖効果音 · 音の層 {#0}個‖Effet sonore · {#0} couches
+효과음 · 소리 층 {#0}개 · 고쳤어요‖Sound effect · {#0} layers · edited‖Efecto de sonido · {#0} capas · editado‖効果音 · 音の層 {#0}個 · 編集済み‖Effet sonore · {#0} couches · modifié
+더 짧고 빠르게‖Shorter and faster‖Más corto y rápido‖もっと短く速く‖Plus court et plus rapide
+더 길고 느리게‖Longer and slower‖Más largo y lento‖もっと長くゆっくり‖Plus long et plus lent
+▶ 처음부터‖▶ From the start‖▶ Desde el principio‖▶ 最初から‖▶ Depuis le début
+▶ 듣기‖▶ Listen‖▶ Escuchar‖▶ 聞く‖▶ Écouter
+소리를 만들지 못했어요‖Couldn’t make the sound‖No se pudo crear el sonido‖音を作れませんでした‖Impossible de créer le son
+소리를 낼 수 없어요‖Can’t play the sound‖No se puede reproducir el sonido‖音を出せません‖Impossible de jouer le son
+⚠ 소리를 만들지 못했어요‖⚠ Couldn’t make the sound‖⚠ No se pudo crear el sonido‖⚠ 音を作れませんでした‖⚠ Impossible de créer le son
+⚠ 소리를 만들지 못했어요: {0}‖⚠ Couldn’t make the sound: {0}‖⚠ No se pudo crear el sonido: {0}‖⚠ 音を作れませんでした: {0}‖⚠ Impossible de créer le son : {0}
+더 바꿀 수 없어요(더 이상 빠르게 못 해요)‖Can’t change further (can’t go any faster)‖No se puede cambiar más (no puede ir más rápido)‖これ以上変えられません(これ以上速くできません)‖Impossible de changer davantage (pas plus vite)
+더 바꿀 수 없어요(더 이상 느리게 못 해요)‖Can’t change further (can’t go any slower)‖No se puede cambiar más (no puede ir más lento)‖これ以上変えられません(これ以上ゆっくりにできません)‖Impossible de changer davantage (pas plus lent)
+더 바꿀 수 없어요(음 범위 끝이에요)‖Can’t change further (end of the note range)‖No se puede cambiar más (límite del rango de notas)‖これ以上変えられません(音域の端です)‖Impossible de changer davantage (fin de la tessiture)
+WAV 를 내려받았어요‖WAV downloaded‖WAV descargado‖WAVをダウンロードしました‖WAV téléchargé
+JSON 을 복사했어요‖JSON copied‖JSON copiado‖JSONをコピーしました‖JSON copié
+JSON 을 내려받았어요‖JSON downloaded‖JSON descargado‖JSONをダウンロードしました‖JSON téléchargé
+코드를 복사했어요‖Code copied‖Código copiado‖コードをコピーしました‖Code copié
+AI가 만든 소리‖Sounds made by AI‖Sonidos hechos por IA‖AIが作った音‖Sons créés par l’IA
+요청한 값‖Requested value‖Valor solicitado‖リクエストした値‖Valeur demandée
+지금 가져오지 못했어요‖Couldn’t fetch it now‖No se pudo obtener ahora‖いまは取得できませんでした‖Impossible de la récupérer maintenant
+아직 준비 중이에요‖Not ready yet‖Aún en preparación‖まだ準備中です‖Pas encore prêt
+쓸 수 있는 공개 출처가 없어요‖No public source available‖No hay una fuente pública disponible‖使える公開ソースがありません‖Aucune source publique disponible
+찾지 못했어요‖Not found‖No encontrado‖見つかりませんでした‖Introuvable
+무슨 값인지 알아듣지 못했어요‖I couldn’t tell which value you mean‖No entendí a qué valor te refieres‖どの値か理解できませんでした‖Je n’ai pas compris de quelle valeur il s’agit
+지금 시세를 가져오지 못했어요.‖Couldn’t fetch the current rates.‖No se pudieron obtener las cotizaciones actuales.‖現在の相場を取得できませんでした。‖Impossible de récupérer les cours actuels.
+지금 시세예요.‖Here are the current rates.‖Estas son las cotizaciones actuales.‖現在の相場です。‖Voici les cours actuels.
+시세‖Rates‖Cotizaciones‖相場‖Cours
+어떤 범위로 퀴즈를 낼지 알려 주세요. 자료에서 확인되는 내용으로만 낼 수 있어서, 주제나 문서 이름을 정해 주시거나 외울 글을 같이 붙여 주세요.‖Tell me what range the quiz should cover. I can only ask what the materials confirm, so name a topic or document, or paste the text to memorize.‖Dime qué alcance debe tener el cuestionario. Solo puedo preguntar lo que confirman los materiales, así que indica un tema o documento, o pega el texto a memorizar.‖クイズの範囲を教えてください。資料で確認できる内容だけ出題できるため、テーマや文書名を決めるか、覚えたい文を一緒に貼ってください。‖Indiquez la portée du quiz. Je ne peux poser que des questions confirmées par les documents : précisez un sujet ou un document, ou collez le texte à mémoriser.
+이 범위에서는 자료로 정답을 확인할 수 있는 문제를 만들지 못했어요. 주제나 문서를 조금 더 구체적으로 알려 주세요.‖I couldn’t make questions whose answers can be checked against the materials in this range. Please be a bit more specific about the topic or document.‖No pude crear preguntas cuyas respuestas se puedan comprobar con los materiales en este alcance. Sé un poco más concreto con el tema o documento.‖この範囲では、資料で正解を確認できる問題を作れませんでした。テーマや文書をもう少し具体的に教えてください。‖Je n’ai pas pu créer de questions dont la réponse se vérifie dans les documents sur cette portée. Précisez un peu plus le sujet ou le document.
+자료 기준 정답이라 확실하지는 않아요‖This is the answer according to the materials, so it isn’t certain‖Es la respuesta según los materiales, así que no es segura‖資料に基づく正解なので、確実ではありません‖Réponse selon les documents : elle n’est pas certaine
+{#0}번 맞아요.‖#{#0} is correct.‖La n.º {#0} es correcta.‖{#0}番 正解です。‖La n° {#0} est correcte.
+{0}번은 아직 답을 안 주셨어요.‖You haven’t answered #{0} yet.‖Aún no has respondido la n.º {0}.‖{0}番はまだ答えていません。‖Vous n’avez pas encore répondu à la n° {0}.
+다시 볼 것:‖To review again:‖Para repasar:‖もう一度見るもの:‖À revoir :
+끝났어요. {#0}개 중 {#1}개 맞혔어요.‖Done. You got {#1} of {#0} right.‖Terminado. Acertaste {#1} de {#0}.‖終わりました。{#0}問中{#1}問正解です。‖Terminé. Vous avez eu {#1} bonne(s) réponse(s) sur {#0}.
+퀴즈 {#0}개예요. 번호와 함께 답해 주세요.‖{#0} quiz questions. Answer with the numbers.‖Cuestionario de {#0} preguntas. Responde con los números.‖クイズは{#0}問です。番号と一緒に答えてください。‖Quiz de {#0} questions. Répondez avec les numéros.
+계정을 찾지 못했어요. 연결 페이지에서 이름을 확인해 주세요.‖Couldn’t find the account. Check the name on the connections page.‖No se encontró la cuenta. Revisa el nombre en la página de conexiones.‖アカウントが見つかりませんでした。連携ページで名前を確認してください。‖Compte introuvable. Vérifiez le nom sur la page des connexions.
+공개된 최근 글이 없어요.‖No recent public posts.‖No hay publicaciones públicas recientes.‖公開されている最近の投稿はありません。‖Aucune publication publique récente.
+최근 글이에요.‖Here are the recent posts.‖Estas son las publicaciones recientes.‖最近の投稿です。‖Voici les publications récentes.
+Hacker News 첫 화면이에요.‖Here’s the Hacker News front page.‖Esta es la portada de Hacker News.‖Hacker Newsのトップページです。‖Voici la page d’accueil de Hacker News.
+팔로워‖Followers‖Seguidores‖フォロワー‖Abonnés
+팔로잉‖Following‖Siguiendo‖フォロー中‖Abonnements
+글‖Posts‖Publicaciones‖投稿‖Publications
+첫 화면‖Front page‖Portada‖トップページ‖Page d’accueil
+어떤 포켓몬인지 말해 주세요.‖Tell me which Pokémon.‖Dime qué Pokémon.‖どのポケモンか教えてください。‖Dites-moi quel Pokémon.
+이름을 알아보지 못했어요. 다시 말해 주세요.‖I didn’t recognize the name. Please say it again.‖No reconocí el nombre. Dímelo de nuevo.‖名前を認識できませんでした。もう一度お願いします。‖Je n’ai pas reconnu le nom. Dites-le à nouveau.
+찾지 못했어요. 이름을 확인해 주세요.‖Couldn’t find it. Please check the name.‖No se encontró. Revisa el nombre.‖見つかりませんでした。名前を確認してください。‖Introuvable. Vérifiez le nom.
+결과예요.‖Here are the results.‖Estos son los resultados.‖結果です。‖Voici les résultats.
