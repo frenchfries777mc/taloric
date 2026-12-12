@@ -74,6 +74,11 @@ async function write(req, res, send) {
       const r = await wpool.query('select d.category, count(distinct d.id)::int docs, count(c.id)::int chunks from kb_docs d left join kb_chunks c on c.doc_id = d.id where $1::text[] is null or d.category = any($1) group by 1', [j.categories]);
       return send(200, Object.fromEntries(r.rows.map((x) => [x.category, { docs: x.docs, chunks: x.chunks }])));
     }
+    if (req.url === '/w/chunkcounts') {
+      if (j.categories != null && !strs(j.categories)) return send(400, { error: 'categories' });
+      const r = await wpool.query('select d.id, count(c.id)::int n from kb_docs d left join kb_chunks c on c.doc_id = d.id where $1::text[] is null or d.category = any($1) group by d.id', [j.categories]);
+      return send(200, Object.fromEntries(r.rows.map((x) => [x.id, x.n])));
+    }
     if (req.url === '/w/match') {
       const vec = parseVec(j.query_embedding);
       if (!vec) return send(400, { error: 'vec' });
