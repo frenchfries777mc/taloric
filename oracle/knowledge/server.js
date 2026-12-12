@@ -56,6 +56,19 @@ async function write(req, res, send) {
       await wpool.query('select kb_upsert_doc($1::jsonb, $2::jsonb)', [JSON.stringify(d), JSON.stringify(ch)]);
       return send(200, { ok: true });
     }
+    // 옮긴 뒤 맞춰 보는 길: 분류별 글·조각 수, 그리고 /match 와 같은 검색(분당 한도 없이, 넣기 비밀 값으로만)
+    if (req.url === '/w/count') {
+      if (j.categories != null && !strs(j.categories)) return send(400, { error: 'categories' });
+      const r = await wpool.query('select d.category, count(distinct d.id)::int docs, count(c.id)::int chunks from kb_docs d left join kb_chunks c on c.doc_id = d.id where $1::text[] is null or d.category = any($1) group by 1', [j.categories]);
+      return send(200, Object.fromEntries(r.rows.map((x) => [x.category, { docs: x.docs, chunks: x.chunks }])));
+    }
+    if (req.url === '/w/match') {
+      const vec = parseVec(j.query_embedding);
+      if (!vec) return send(400, { error: 'vec' });
+      const n = Math.min(Math.max(parseInt(j.match_count, 10) || 8, 1), 50);
+      const r = await wpool.query('select * from kb_match256($1::vector, $2)', [vec, n]);
+      return send(200, r.rows.map((x) => ({ ...x, chunk_id: Number(x.chunk_id) })));
+    }
     return send(404, { error: 'no' });
   } catch (e) { return send(500, { error: 'db' }); }
 }
