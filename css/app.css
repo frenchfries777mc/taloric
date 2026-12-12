@@ -364,7 +364,7 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .x { width: var(--ctl); height: var(--ctl); display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
 .x:hover { background: var(--hover); color: var(--lime); }
 .db { flex: 1; min-height: 0; display: grid; grid-template-columns: 168px minmax(0, 1fr); }
-.tabs { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-right: 1px solid var(--line); overflow-y: auto; }
+.tabs { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-right: 1px solid var(--line); overflow-y: auto; }
 .tabs button { min-height: var(--ctl); padding: 0 10px; background: none; border: 1px solid transparent; border-radius: var(--r-1); text-align: left; font-size: .875rem; cursor: pointer; color: var(--muted); }
 .tabs button:hover { background: var(--hover); }
 .tabs button[aria-selected="true"] { border-color: var(--green); background: var(--hover); color: var(--text); font-weight: 600; }
