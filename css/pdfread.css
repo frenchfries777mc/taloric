@@ -1,0 +1,13 @@
+/* PDF 읽기(js/pdfread.js): 답 속 (p.12) 인용과 그 쪽 보기 */
+.pdf-cite { display: inline; min-height: 0; min-width: 0; padding: 0 1px; margin: 0; background: none; border: 0; border-bottom: 1px dotted var(--lime); border-radius: 0; font: inherit; color: var(--lime); cursor: pointer; }
+.pdf-cite:hover, .pdf-cite:focus-visible { background: var(--hover); outline: none; border-bottom-style: solid; }
+.att-pg { flex: none; font-size: .75rem; color: var(--muted); }
+.pdfv .dlg { width: min(780px, 100%); height: min(88vh, 960px); }
+.pdfv-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--green) transparent; }
+.pdfv-page { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.pdfv-page canvas { display: block; }
+.pdfv-hl { position: absolute; background: rgba(255, 214, 0, .5); mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; }
+.pdfv-wait { padding: 24px; text-align: center; color: var(--muted); font-size: .875rem; }
+.pdfv-text { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9375rem; line-height: 1.7; }
+.pdfv-text mark { background: rgba(255, 214, 0, .45); color: inherit; border-radius: 2px; }
+@media (max-width: 640px) { .pdfv .dlg { height: 100%; } }

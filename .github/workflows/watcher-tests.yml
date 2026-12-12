@@ -71,6 +71,10 @@ jobs:
         run: |
           node worker/knowledge/coderun.test.mjs
           node test/coderun.test.js
+      - name: PDF 읽기 시험 (쪽 글·조각 나누기, 조각 고르기, 쪽수 인용 붙이기와 검증, 칠할 문장; 화면 시험은 Playwright 가 있을 때만: 진짜 PDF 를 만들어 붙이고 인용을 눌러 그 쪽이 그려지고 칠해지는지)
+        run: |
+          node test/pdfread.test.js
+          node test/pdfread-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)
