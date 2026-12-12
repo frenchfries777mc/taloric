@@ -191,7 +191,8 @@
     var p = find(id);
     if (!p) return null;
     var jb = root.TaloricJobs && root.TaloricJobs.overview ? root.TaloricJobs.overview() : '';   // 프로젝트 밖 일반 대화의 제목·마지막 질문·진행 중인 일(js/jobs.js)
-    return { id: p.id, name: p.name, block: [block(p), jb].filter(Boolean).join('\n\n'), wiki: p.use_wiki, memory: p.use_memory, chars: charsOf(p.items) };
+    var fw = root.TaloricFollow && root.TaloricFollow.blockFor ? root.TaloricFollow.blockFor(p.id) : '';   // 이 프로젝트에서 지켜보는 중인 것(js/follow.js)
+    return { id: p.id, name: p.name, block: [block(p), fw, jb].filter(Boolean).join('\n\n'), wiki: p.use_wiki, memory: p.use_memory, chars: charsOf(p.items) };
   }
 
   // 내려받기용 마크다운(지침과 자료 전부)
