@@ -1,6 +1,6 @@
 'use strict';
 // 실행: node test/locked.test.js   (Playwright 크롬이 있어야 한다)
-// 로그인 전 잠긴 메뉴: 프로젝트·감시와 알림에 자물쇠가 보이고, 누르면 이유가 적힌 로그인 창이 뜬다. 로그인하면 잠금이 풀린다.
+// 로그인 전 잠긴 메뉴: 프로젝트·감시와 예약에 자물쇠가 보이고, 누르면 이유가 적힌 로그인 창이 뜬다. 로그인하면 잠금이 풀린다.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
@@ -35,7 +35,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('.lg-sheet').count() === 0, 'Esc로 닫힘');
 
   await page.click('#watchBtn');
-  ok((await page.locator('.lg-back').innerText()).includes('감시와 알림은 로그인하면'), '감시도 이유와 함께 로그인 창');
+  ok((await page.locator('.lg-back').innerText()).includes('감시와 예약은 로그인하면'), '감시도 이유와 함께 로그인 창');
   await page.keyboard.press('Escape');
 
   // 로그인 상태가 되면 잠금이 풀리고 원래 숨김 상태가 돌아온다

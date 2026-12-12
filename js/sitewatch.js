@@ -106,7 +106,7 @@
     msgEl = el('p', 'wp-msg');
     msgEl.setAttribute('role', 'status');
     box.appendChild(countEl); box.appendChild(list); box.appendChild(msgEl);
-    box.appendChild(el('p', 'sw-help', '"감시와 알림" 화면에서 먼저 말 걸기를 켜 둔 분께는, 사이트를 열 때 Taloric이 하루 한 번 먼저 말해 줘요. 기본은 꺼져 있고, 꺼져 있으면 알림함에만 쌓여요.'));
+    box.appendChild(el('p', 'sw-help', '"감시와 예약" 화면에서 먼저 말 걸기를 켜 둔 분께는, 사이트를 열 때 Taloric이 하루 한 번 먼저 말해 줘요. 기본은 꺼져 있고, 꺼져 있으면 알림함에만 쌓여요.'));
     var row = el('div', 'row');
     var t = el('div', 't');
     t.appendChild(el('b', null, '알림함'));

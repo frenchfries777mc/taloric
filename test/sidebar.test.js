@@ -1,8 +1,9 @@
 'use strict';
 // 실행: node test/sidebar.test.js   (Playwright 크롬이 있어야 한다)
-// 왼쪽 메뉴 틀: 메뉴 항목, 접기/펴기(기억), 폰 서랍, 기존 버튼(새 대화, 감시와 알림)이 그대로 동작하는지 진짜 화면에서 본다.
+// 왼쪽 메뉴 틀: 메뉴 항목, 접기/펴기(기억), 폰 서랍, 기존 버튼(새 대화, 감시와 예약)이 그대로 동작하는지 진짜 화면에서 본다.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const { chromium } = require('playwright');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { console.log('sidebar: Playwright 가 없어 건너뜀'); process.exit(0); }
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {
@@ -30,7 +31,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // ---- 컴퓨터 화면 ----
   const page = await open({ viewport: { width: 1100, height: 760 } });
   const names = await page.evaluate(() => [...document.querySelectorAll('#sideNav .ni')].filter((b) => !b.hidden).map((b) => b.textContent.trim()));
-  ok(names.join() === '새 대화,프로젝트,스킬,AI 회의,감시와 알림' && await page.evaluate(() => ['projNav', 'meetNav', 'watchBtn'].every((id) => document.getElementById(id).classList.contains('locked'))), '로그인 전 메뉴: 새 대화, 스킬, 그리고 잠긴 프로젝트·AI 회의·감시와 알림: ' + names);
+  ok(names.join() === '새 대화,프로젝트,스킬,AI 회의,감시와 예약' && await page.evaluate(() => ['projNav', 'meetNav', 'watchBtn'].every((id) => document.getElementById(id).classList.contains('locked'))), '로그인 전 메뉴: 새 대화, 스킬, 그리고 잠긴 프로젝트·AI 회의·감시와 예약: ' + names);
   ok(await page.evaluate(() => !!document.querySelector('#sideScroll #history') && document.getElementById('sideNav').compareDocumentPosition(document.getElementById('sideScroll')) & Node.DOCUMENT_POSITION_FOLLOWING), '메뉴 아래에 지난 대화 영역');
   const w0 = await page.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().width);
   ok(w0 > 150, '펼친 너비 ' + w0);
@@ -58,10 +59,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#history').isVisible() && (await page.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().width)) > 150, '다시 펴면 원래대로');
   ok(await page.evaluate(() => localStorage.getItem('taloric.v1.sidebar') === 'open'), '펼침도 기억');
   await shot(page, 'sidebar-open');
-  // 감시와 알림은 메뉴 안으로 옮겼지만 같은 단추다(로그인 전에는 숨김, watch.js 가 보이게 하면 보인다)
-  ok(await page.evaluate(() => { const b = document.getElementById('watchBtn'); return b.closest('#sideNav') && b.classList.contains('locked') && !!b.querySelector('#watchBadge') && b.getAttribute('aria-controls') === 'watchPanel'; }), '감시와 알림 단추가 메뉴 안에 있다');
+  // 감시와 예약은 메뉴 안으로 옮겼지만 같은 단추다(로그인 전에는 숨김, watch.js 가 보이게 하면 보인다)
+  ok(await page.evaluate(() => { const b = document.getElementById('watchBtn'); return b.closest('#sideNav') && b.classList.contains('locked') && !!b.querySelector('#watchBadge') && b.getAttribute('aria-controls') === 'watchPanel'; }), '감시와 예약 단추가 메뉴 안에 있다');
   await page.evaluate(() => { document.getElementById('watchBtn').hidden = false; document.getElementById('watchBtn').setAttribute('aria-expanded', 'true'); document.getElementById('watchPanel').hidden = false; });
-  ok(await page.locator('#watchBtn').isVisible() && /감시와 알림/.test(await page.locator('#watchBtn').innerText()), '감시와 알림이 보이면 메뉴 글자로 나온다');
+  ok(await page.locator('#watchBtn').isVisible() && /감시와 예약/.test(await page.locator('#watchBtn').innerText()), '감시와 예약이 보이면 메뉴 글자로 나온다');
   await shot(page, 'sidebar-watch');
   await page.click('#newBtn');
   ok(await page.evaluate(() => document.getElementById('watchPanel').hidden), '새 대화를 누르면 감시 화면이 닫힌다');

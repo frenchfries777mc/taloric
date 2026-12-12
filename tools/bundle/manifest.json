@@ -109,6 +109,7 @@
     "js/memory-ui.js",
     "js/activity-ui.js",
     "js/watch.js",
+    "js/schedule.js",
     "js/follow.js",
     "js/goals-ui.js",
     "js/projects-ui.js",

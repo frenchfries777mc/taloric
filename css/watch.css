@@ -51,3 +51,32 @@
 .sw-empty, .sw-help { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
 .sw-help { margin: 14px 0; }
 .sw[disabled] { opacity: .5; cursor: default; }
+
+/* 감시와 예약: 탭 */
+.wp-tabs { display: flex; gap: 6px; margin: 10px 0 14px; border-bottom: 1px solid rgba(34, 177, 76, .5); }
+.wp-tabs button { padding: 8px 16px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.wp-tabs button[aria-selected="true"] { color: var(--lime); border-bottom-color: var(--lime); }
+.wp-tabs button:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+.watch-panel[data-tab="watch"] .wp-sec:not([data-tab="watch"]), .watch-panel[data-tab="sched"] .wp-sec:not([data-tab="sched"]), .watch-panel[data-tab="inbox"] .wp-sec:not([data-tab="inbox"]) { display: none; }
+.watch-panel:not([data-tab="watch"]) .wp-lead { display: none; }
+.wp-kind { margin: 0 0 2px; font-size: .75rem; color: var(--lime); }
+
+/* 예약 */
+.sc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.sc-tx { min-width: 0; }
+.sc-tx .wp-title { margin: 0; }
+.sc-item.off { opacity: .8; }
+.sc-prompt { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-runs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.sc-run { padding: 8px 10px; border: 1px solid rgba(127, 163, 139, .35); border-radius: 10px; }
+.sc-run.failed { border-color: var(--warn); }
+.sc-run .wp-btn { margin-top: 6px; padding: 3px 10px; font-size: .78rem; }
+.sc-result { margin: 4px 0 0; white-space: pre-wrap; }
+.sc-dlg { max-height: 90vh; overflow-y: auto; }
+.sc-dlg label { display: block; margin: 10px 0 4px; font-size: .875rem; color: var(--muted); }
+.sc-dlg .mem-input, .sc-dlg select { width: 100%; flex: none; margin-bottom: 4px; }
+.sc-when { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-when .mem-input { width: auto; flex: 1 1 130px; }
+.sc-when [hidden] { display: none; }
+.sc-dlg .sc-check { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.sc-prev { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--green); border-radius: 10px; }

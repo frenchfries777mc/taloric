@@ -117,20 +117,15 @@
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
-  function openEditor(s) {
-    if (modal) return;
-    if (!s && S.mine().length >= S.LIMITS.custom) { say(S.errText(new Error('taloric_skill_limit')), true); return; }
-    lastFocus = document.activeElement;
-    var color = s ? s.color : S.COLORS[0], avatar = s ? s.avatar : null, L = S.LIMITS;
-    modal = el('div', 'pj-modal');
-    var dlg = el('div', 'pj-dlg sk-dlg'); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', s ? '스킬 고치기' : '새 스킬');
-    dlg.appendChild(el('h2', null, s ? '스킬 고치기' : '새 스킬'));
-    // 프로필 사진
-    dlg.appendChild(el('label', null, '프로필 사진 (선택)'));
+  // 프로필 사진 고르기 한 줄: 내 폴더에서 고르기, 파일 올리기, 글자+색으로. 고른 사진은 96x96 작은 사본(data 주소)이다.
+  // o: {avatar: 처음 사진, getName(), getColor(), by: 오른쪽에 붙는 글(선택), onChange(사진)}   돌려주는 값: {nodes: 붙일 요소들, value(), paint()}
+  function avatarPicker(o) {
+    var avatar = o.avatar || null;
     var prow = el('div', 'sk-prow'), prev = el('span'), pmsg = el('p', 'pj-sub'), pick = el('div', 'sk-pick'); pick.hidden = true;
     var fileIn = el('input'); fileIn.type = 'file'; fileIn.accept = 'image/png,image/jpeg,image/webp'; fileIn.hidden = true; fileIn.tabIndex = -1; fileIn.setAttribute('aria-hidden', 'true');
-    function paintPrev() { var n = avatarEl({ name: name.value || (s && s.name) || '?', avatar: avatar, color: color }, true); prev.replaceWith(n); prev = n; none.hidden = !avatar; }
-    function setAvatar(u) { avatar = u; pmsg.textContent = ''; pmsg.classList.remove('bad'); pick.hidden = true; paintPrev(); }
+    var none;
+    function paint() { var n = avatarEl({ name: o.getName(), avatar: avatar, color: o.getColor() }, true); prev.replaceWith(n); prev = n; none.hidden = !avatar; }
+    function setAvatar(u) { avatar = u; if (o.onChange) o.onChange(u); pmsg.textContent = ''; pmsg.classList.remove('bad'); pick.hidden = true; paint(); }
     function pfail(e) { pmsg.textContent = errMsg(e); pmsg.classList.add('bad'); }
     var F = window.TaloricFolder;
     var fromFolder = btn('내 폴더에서 고르기', 'btn small', function () {
@@ -151,10 +146,27 @@
     });
     var upload = btn('파일 올리기', 'btn small', function () { fileIn.click(); });
     fileIn.addEventListener('change', function () { var f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (f) AV.fromFile(f).then(setAvatar, pfail); });
-    var none = btn('글자+색으로', 'btn small', function () { setAvatar(null); }); none.hidden = !avatar;
-    prev = el('span'); prow.appendChild(prev); prow.appendChild(fromFolder); prow.appendChild(upload); prow.appendChild(none); prow.appendChild(fileIn);
-    prow.appendChild(el('span', 'sk-by', '만든 이 ' + (s ? s.author : S.authorName()) + (s && s.origin && s.origin !== s.author ? ' · 원작 ' + s.origin : '')));
-    dlg.appendChild(prow); dlg.appendChild(pmsg); dlg.appendChild(pick);
+    none = btn('글자+색으로', 'btn small', function () { setAvatar(null); }); none.hidden = !avatar;
+    prow.appendChild(prev); prow.appendChild(fromFolder); prow.appendChild(upload); prow.appendChild(none); prow.appendChild(fileIn);
+    if (o.by) prow.appendChild(el('span', 'sk-by', o.by));
+    paint();
+    return { nodes: [prow, pmsg, pick], value: function () { return avatar; }, paint: paint };
+  }
+
+  function openEditor(s) {
+    if (modal) return;
+    if (!s && S.mine().length >= S.LIMITS.custom) { say(S.errText(new Error('taloric_skill_limit')), true); return; }
+    lastFocus = document.activeElement;
+    var color = s ? s.color : S.COLORS[0], avatar = s ? s.avatar : null, L = S.LIMITS;
+    modal = el('div', 'pj-modal');
+    var dlg = el('div', 'pj-dlg sk-dlg'); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', s ? '스킬 고치기' : '새 스킬');
+    dlg.appendChild(el('h2', null, s ? '스킬 고치기' : '새 스킬'));
+    // 프로필 사진 (스킬과 예약이 같은 고르기 줄을 쓴다)
+    dlg.appendChild(el('label', null, '프로필 사진 (선택)'));
+    var picker = avatarPicker({ avatar: avatar, getName: function () { return (name && name.value) || (s && s.name) || '?'; }, getColor: function () { return color; },
+      by: '만든 이 ' + (s ? s.author : S.authorName()) + (s && s.origin && s.origin !== s.author ? ' · 원작 ' + s.origin : ''), onChange: function (u) { avatar = u; } });
+    picker.nodes.forEach(function (n) { dlg.appendChild(n); });
+    function paintPrev() { picker.paint(); }
     dlg.appendChild(el('label', null, '색(사진이 없을 때)'));
     var swc = el('div', 'pj-sw'); swc.setAttribute('role', 'radiogroup'); swc.setAttribute('aria-label', '스킬 색');
     var swb = S.COLORS.map(function (c) {
@@ -283,5 +295,5 @@
   if (A && S.signedIn()) start();
   renderChips(); frame();
 
-  window.TaloricSkillsUI = { attach: attach, avatarEl: avatarEl, open: open, leave: leave, isOpen: function () { return isOpen; }, openEditor: openEditor };
+  window.TaloricSkillsUI = { attach: attach, avatarEl: avatarEl, avatarPicker: avatarPicker, open: open, leave: leave, isOpen: function () { return isOpen; }, openEditor: openEditor };
 })();

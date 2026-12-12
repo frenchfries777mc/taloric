@@ -74,14 +74,14 @@ export function parseSiteSummary(text) {
 }
 
 // 돌려주는 값: {ok:true, verdict, micro} | {ok:false, reason, micro?}   (verdict 는 parse 가 돌려준 값. 기본은 감시 판정)
-export async function callHaiku({ apiKey, fetch: f = globalThis.fetch, system, user, timeoutMs = 30_000, parse = parseVerdict }) {
+export async function callHaiku({ apiKey, fetch: f = globalThis.fetch, system, user, timeoutMs = 30_000, parse = parseVerdict, maxTokens = MAX_TOKENS }) {
   let res;
   try {
     res = await f('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       signal: AbortSignal.timeout(timeoutMs),
-      body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: user }] })
+      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, output_config: { effort: 'low' }, system, messages: [{ role: 'user', content: user }] })
     });
   } catch (e) { return { ok: false, reason: 'net' }; }
   if (!res.ok) {

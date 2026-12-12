@@ -217,7 +217,7 @@
   }
 
   window.TaloricAuth = {
-    init: init, login: login, loginFF: loginFF, loginFFTab: loginFFTab, recheck: recheck, logout: logout, token: token, client: getClient,
+    init: init, login: login, loginFF: loginFF, loginFFTab: loginFFTab, recheck: recheck, logout: logout, token: token, client: getClient, fnUrl: function (n) { return SB_URL + '/functions/v1/' + n; },
     state: function () { return state; },
     onChange: function (f) { listeners.push(f); }
   };

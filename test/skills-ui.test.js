@@ -3,7 +3,8 @@
 // 스킬을 진짜 화면에서 확인한다: 기본 꺼짐, 켜기, 기본 스킬 목록, 입력창 / 목록과 칩, AI에 붙는 글, 자동 고르기와 답 밑 표시,
 // 만들기와 프로필 사진(파일 올리기), 계정 저장과 기기→계정 옮기기, 폰 화면.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const { chromium } = require('playwright');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { console.log('skills-ui: Playwright 가 없어 건너뜀'); process.exit(0); }
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {

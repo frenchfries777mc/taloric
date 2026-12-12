@@ -36,6 +36,7 @@
           id: c.id,
           title: typeof c.title === 'string' ? c.title : '새 대화',
           meeting: c.meeting === true ? true : undefined,   // AI 회의 대화(js/meeting-ui.js)
+          runId: typeof c.runId === 'string' && GOAL_ID.test(c.runId) ? c.runId : undefined,   // 예약 결과로 만든 대화(같은 결과를 두 번 만들지 않게 실행 번호만 붙는다, js/schedule.js)
           projectId: typeof c.projectId === 'string' && GOAL_ID.test(c.projectId) ? c.projectId : undefined,   // 프로젝트 안의 대화(프로젝트 id 만 붙는다. 자료 글은 대화에 없다)
           updated: Number(c.updated) || 0,
           memN: Number(c.memN) || 0,   // 기억 추출을 마친 메시지 수
@@ -660,7 +661,7 @@
     if (name === 'look') return tab('화면');
     if (name === 'memory') { if (window.TaloricMemoryUI && TaloricMemoryUI.open) { closeMenu(); closeDrawer(); TaloricMemoryUI.open(); return true; } return tab('기억'); }
     var btn = name === 'watch' ? watchBtnEl : name === 'folder' ? folderBtnEl : null;
-    if (!btn || btn.hidden) return false;
+    if (!btn || btn.hidden || btn.classList.contains('locked')) return false;   // locked: 로그인 전 자물쇠 메뉴
     closeMenu(); closeDrawer(); btn.click();
     return true;
   }
@@ -1026,6 +1027,23 @@
     return c.id;
   };
   window.TaloricChat = {
+    // 예약 결과(js/schedule.js)를 대화로 연다: 같은 실행 번호의 대화가 이미 있으면 그걸 열고, 없으면 첫 답변으로 만든다. 기억 자동 저장에서는 뺀다.
+    openResult: function (o) {
+      var key = String(o && o.key || '');
+      if (!GOAL_ID.test(key)) return false;
+      var c = null;
+      for (var i = 0; i < convos.length; i++) if (convos[i].runId === key) { c = convos[i]; break; }
+      if (!c) {
+        var m = { role: 'bot', text: String(o.text || '').slice(0, MAX_TEXT), ts: Date.now(), ba: 1 };
+        var src = (Array.isArray(o.sources) ? o.sources : []).filter(function (x) { return x && typeof x.title === 'string' && SRC_URL.test(String(x.url)); }).slice(0, 5)
+          .map(function (x) { return { title: x.title.slice(0, 120), url: String(x.url).slice(0, 300) }; });
+        if (src.length) m.sources = src;
+        c = { id: uid(), title: String(o.title || '예약 결과').slice(0, 30), updated: Date.now(), messages: [m], runId: key };
+        convos.unshift(c); save();
+      }
+      openConvo(c.id);
+      return true;
+    },
     botSay: function (title, text) {
       var c = { id: uid(), title: String(title || '감시 알림').slice(0, 30), updated: Date.now(), messages: [{ role: 'bot', text: String(text || '').slice(0, MAX_TEXT), ts: Date.now() }] };
       convos.unshift(c);
