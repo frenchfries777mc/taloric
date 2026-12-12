@@ -2509,6 +2509,10 @@ MCP 서버는 3개까지 붙일 수 있어요.‖You can attach up to 3 MCP serv
 취소했어요. 도구를 부르지 않았어요.‖Cancelled. The tool wasn’t called.‖Cancelado. No se llamó a la herramienta.‖キャンセルしました。ツールは呼び出していません。‖Annulé. L’outil n’a pas été appelé.
 돌려준 글이 없어요.‖It returned no text.‖No devolvió ningún texto.‖返ってきたテキストはありません。‖Aucun texte renvoyé.
 정리하는 중…‖Summarizing…‖Resumiendo…‖まとめています…‖Synthèse en cours…
+서고‖Library‖Biblioteca‖ライブラリ‖Bibliothèque
+Taloric 서고 연결‖Connect the Taloric library‖Conectar la biblioteca de Taloric‖Taloric ライブラリを接続‖Connecter la bibliothèque Taloric
+서고를 연결하려면 로그인해 주세요.‖Sign in to connect the library.‖Inicia sesión para conectar la biblioteca.‖ライブラリを接続するにはログインしてください。‖Connectez-vous pour connecter la bibliothèque.
+연결하지 못했어요. 앱에서 다시 시작해 주세요.‖Couldn’t connect. Please start again from the app.‖No se pudo conectar. Vuelve a empezar desde la app.‖接続できませんでした。アプリからやり直してください。‖Connexion impossible. Recommencez depuis l’application.
 HTML 실행 미리보기‖HTML preview‖Vista previa HTML‖HTMLプレビュー‖Aperçu HTML
 말로 묻기‖Ask by voice‖Preguntar con la voz‖声で聞く‖Demander à voix haute
 멈추기‖Stop‖Detener‖止める‖Arrêter
