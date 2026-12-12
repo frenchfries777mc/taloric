@@ -67,7 +67,7 @@ if (require.main === module) {
     const ex = arg('--exclude', '');
     const exclude = ex && fs.existsSync(ex) ? JSON.parse(fs.readFileSync(ex, 'utf8')) : [];
     console.log('겹침 확인용 제목 ' + exclude.length + '개');
-    const plan = await run({ days: Number(arg('--days', 365)), max: Number(arg('--max', 100000)), sample: Number(arg('--sample', 200)), exclude });
+    const plan = await run({ days: Number(arg('--days', 365)), max: Number(arg('--max', 100000)), sample: Number(arg('--sample', 60)), exclude });
     const out = arg('--out', 'wb-plan');
     fs.mkdirSync(out, { recursive: true });
     fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify(plan));
