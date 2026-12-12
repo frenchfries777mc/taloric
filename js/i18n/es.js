@@ -317,5 +317,11 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "뛰는 인간 위에 나는 Taloric": "Sobre el que corre, vuela Taloric",
   "오늘은 어떤 걸 해볼까요?": "¿Qué hacemos hoy?",
   "오늘도 함께해봐요": "Pasemos hoy juntos otra vez",
-  "또 찾아오셨네요": "Has vuelto otra vez"
+  "또 찾아오셨네요": "Has vuelto otra vez",
+  "대화 검색": "Buscar chats",
+  "찾은 대화가 없어요.": "No se encontró ningún chat.",
+  "이름 바꾸기": "Cambiar nombre",
+  "내보내기": "Exportar",
+  "다시 만들기": "Regenerar",
+  "대화 이름": "Nombre del chat"
 });
