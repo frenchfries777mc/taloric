@@ -64,6 +64,11 @@ jobs:
         run: |
           node test/jobs.test.js
           node test/jobs-browser.test.js
+      - name: 웹 검색·링크 읽기 시험 (주소 거르기, robots, 이동 검사, 검색 키·로그인·하루 한도, 출처와 근거 보기의 웹 표시, 라우터 후보)
+        run: |
+          node worker/knowledge/webread.test.mjs
+          node test/web.test.js
+          node test/web-browser.test.js
       - name: 서버 브라우저 시험 (주소·사설 주소 거르기, 서명된 표, 한도, 위험 승인, 비밀 칸; Playwright 와 openssl 이 있으면 진짜 크롬 CDP 로 끝에서 끝까지)
         run: node worker/knowledge/webrun.test.mjs
       - name: Oracle 도구 서버 시험 (인증·사람 번호·한도·시간 제한, 내부 주소 차단 프록시; 크롬이 있으면 browser 도구를 진짜 크롬으로)

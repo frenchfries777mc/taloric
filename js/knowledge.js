@@ -35,6 +35,7 @@
   // 출처 종류(카드의 아이콘): wp 위키백과, doc 코딩 문서(MDN·React), game 게임 소개·게임 위키 글, tool 도구 소개, site 그 밖의 사이트 위키·안내
   var GAME_IDS = /^wiki\/(stickseum|crownenvoy|tumblecrown|vowkeep|isleport|dummyparty|gatecrash|beaconfall|seumarena)\//;
   function kindOf(r, url) {
+    if (r && r.web) return 'web';   // 웹에서 읽은 글(js/web.js)
     if (/^https:\/\/ko\.wikipedia\.org\//.test(url)) return 'wp';
     if (/^https:\/\/opendict\.korean\.go\.kr\//.test(url)) return 'dict';
     if (/^https:\/\/(developer\.mozilla\.org|ko\.react\.dev)\//.test(url)) return 'doc';

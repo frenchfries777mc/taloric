@@ -76,6 +76,7 @@
     if (o.local || o.skill || o.pj || F.connected() || !K || !K.enabled() || !last) return false;
     if ((last.files && last.files.length) || last.quote) return false;
     var f = o.found;
+    if (f && f.web) return false;   // 웹 글이 붙은 답은 Haiku 가 쓴다(라마는 서고 자료만 보고 답하도록 배운 모델이라 [웹] 블록을 못 쓴다)
     if (!f || f.failed || !Array.isArray(f.results) || !f.results.length || f.memories > 0 || f.activity > 0) return false;   // 찾은 자료가 없으면 라마(자료로만 답하도록 배운 모델)가 아니라 Haiku 가 맡는다: 일상 질문은 그냥 답하고, 사실 질문은 아는 범위에서 답한다
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
     return true;
@@ -490,6 +491,14 @@
       found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length) }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
+    }
+    // 웹 검색·링크 읽기: 하이쿠가 'web' 으로 고른 말(최신 소식이나 말 속의 주소)만. 서고 검색은 그대로 하고, 웹 글은 [웹] 블록으로 따로 붙는다(js/web.js). 같이 쓰기 방·내 폴더·프로젝트·스킬·고른 글·파일이 낀 말은 건너뛴다.
+    var WB = window.TaloricWeb;
+    if (WB && RT && route === 'web' && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
+      if (ui.wait) ui.wait();
+      var wres = await WB.lookup(String(last.text || ''), opts.signal);
+      if (ctx.cancelled) throw agentError('stop');
+      if (wres) found = WB.merge(found, wres);
     }
     if (calcP) {
       var cr = await calcP;

@@ -13,6 +13,7 @@
   --err-border: #d9674f;
   --err-text: #ffb4a4;
   --warn: #e8b04a;
+  --web: #6cb8ff;   /* 웹에서 읽은 글(js/web.js): 서고 초록과 구분되는 파랑 */
   --code-bg: rgba(255, 255, 255, .09);
   --pre-bg: rgba(255, 255, 255, .07);
   --chip-bg: rgba(0, 0, 0, .25);
@@ -38,6 +39,7 @@
   --err-border: #b3321b;
   --err-text: #9c2b17;
   --warn: #8a5a00;
+  --web: #1566b8;
   --code-bg: rgba(0, 0, 0, .07);
   --pre-bg: rgba(0, 0, 0, .05);
   --chip-bg: rgba(255, 255, 255, .7);
@@ -297,6 +299,8 @@ button { font: inherit; color: inherit; }
 .sources.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; width: 100%; max-width: 640px; margin-top: 10px; }
 .card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid color-mix(in srgb, var(--green) 38%, transparent); border-radius: var(--r-2); color: inherit; text-decoration: none; }
 .card:hover, .card:focus-visible { background: rgba(34, 177, 76, .14); }
+.card.t-web { border-color: color-mix(in srgb, var(--web) 55%, transparent); }
+.card.t-web:hover, .card.t-web:focus-visible { background: color-mix(in srgb, var(--web) 14%, transparent); }
 .card .top { display: flex; align-items: center; gap: 8px; }
 .card .ic { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-1); color: var(--tc, var(--lime)); background: color-mix(in srgb, var(--tc, var(--lime)) 16%, transparent); }
 .card .ic svg { display: block; }
@@ -305,7 +309,7 @@ button { font: inherit; color: inherit; }
 .card .lic { margin-top: auto; display: flex; justify-content: space-between; gap: 6px; font: .75rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .card .lic span:first-child { padding: 2px 6px; border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-1); }
 .card .lic .none { padding-left: 0; border-color: transparent; }
-.t-site { --tc: var(--lime); } .t-game { --tc: var(--green); } .t-tool { --tc: var(--warn); } .t-wp { --tc: var(--muted); } .t-dict { --tc: var(--lime); } .t-doc { --tc: var(--green); } .t-wm { --tc: var(--muted); } .t-help { --tc: var(--lime); }
+.t-site { --tc: var(--lime); } .t-game { --tc: var(--green); } .t-tool { --tc: var(--warn); } .t-wp { --tc: var(--muted); } .t-dict { --tc: var(--lime); } .t-doc { --tc: var(--green); } .t-wm { --tc: var(--muted); } .t-help { --tc: var(--lime); } .t-web { --tc: var(--web); }
 /* 말풍선 옆 작은 캐릭터(js/sprite.js). 말풍선은 그대로 두고 왼쪽 칸에 얹는다 */
 .msg.bot.has-spr { position: relative; padding-left: 54px; min-height: 47px; }
 .msg.bot.has-spr > .spr { position: absolute; left: 0; top: 0; }
@@ -491,6 +495,8 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .ev-note { margin: 10px 0 0; color: var(--muted); }
 .ev-s { border-bottom: 1px dotted var(--green); cursor: help; }
 .ev-s.on, .ev-s:focus-visible { background: rgba(34, 177, 76, .16); outline: 0; }
+.ev-s[data-k="web"] { border-bottom-color: var(--web); }
+.ev-s[data-k="web"].on, .ev-s[data-k="web"]:focus-visible { background: color-mix(in srgb, var(--web) 18%, transparent); }
 .ev-pop { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 3px; width: min(360px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--green); border-radius: var(--r-1); background: var(--surface); color: var(--text); font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; pointer-events: none; overflow-wrap: anywhere; }
 .ev-pop b { color: var(--lime); font-weight: 700; }
 .ev-pop-meta { color: var(--muted); }
