@@ -139,10 +139,12 @@ export async function siteApi(req, env, parts, deps) {
     if (w) return out({ error: 'rate_limited' }, 429, { 'retry-after': String(w) });
   }
 
+  // 계정 몫이 이미 0 이면 어떤 길로도(무료 라마·자료 폴백 포함) 답하지 않고 한도 응답만 준다.
+  if (uid && !admin) { const l0 = await leftNow(); if (l0 != null && l0 <= 0) return out({ error: 'daily_limit', usage: usage(0) }, 429); }
   let results = [];
   try { results = await deps.search(env, q); } catch (e) { results = []; }
   let text = '', via = 'taloric';
-  // 항상 답한다: 어느 길이 막히면 다음 길로 간다(계정 Haiku → 서고+무료 라마 → 라마 한 번 더 → 찾은 자료 그대로). busy 는 이 모두가 비었을 때만.
+  // 항상 답한다(계정 몫이 다 떨어진 때는 빼고, 그때는 위에서 429 로 끝난다): 어느 길이 막히면 다음 길로 간다(계정 Haiku → 서고+무료 라마 → 라마 한 번 더 → 찾은 자료 그대로). busy 는 이 모두가 비었을 때만.
   const free = async () => {
     for (let i = 0; i < 2; i++) {
       try {
@@ -160,7 +162,7 @@ export async function siteApi(req, env, parts, deps) {
       const res = await fetch(aiBase, { method: 'POST', headers: { 'content-type': 'application/json', authorization: authz, origin }, signal: ctl.signal, body: JSON.stringify({ task: 'agent.step', messages: [{ role: 'user', content: sitePrompt(q, ctxText, results, tool) }] }) });
       r = await readAiStream(res); clearTimeout(t);
     } catch (e) { r = { err: 'busy' }; }
-    if (r.err === 'day') return out({ error: 'daily_limit', usage: usage(0) }, 429);
+    if (/^(day|limit|quota|credit)/.test(r.err || '')) return out({ error: 'daily_limit', usage: usage(0) }, 429);
     if (r.err === 'rate') return out({ error: 'rate_limited' }, 429, { 'retry-after': '30' });
     if (r.err === 'auth') return out({ error: 'auth' }, 401);
     text = r.text || ''; via = 'account';
