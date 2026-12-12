@@ -310,3 +310,10 @@ Taloric 이 "이 기능 어떻게 써?"에 답하는 근거는 `docs/help/*.md` 
 크롬 확장(`extension/`)을 개발자 모드로 올리면 Taloric이 허용한 사이트의 탭을 한 단계씩 누르고 입력한다. 시작과 위험한 동작은 대상 탭 화면에서 사용자가 승인하고, 언제든 중단할 수 있다. 구조, 안전장치, 한계는 `docs/browse-ext.md`.
 
 확장이 없어도 로그인했으면 Taloric 이 서버의 가상 브라우저(Oracle 서버의 크롬이 먼저, 안 되면 Cloudflare Browser Run)에서 같은 일을 한다. 설치가 필요 없고, 카드에 지금 보는 화면이 작은 사진으로 보이며, 돈·삭제·전송·가입은 카드의 「허용」을 눌러야 한다. 로그인된 계정이 없는 새 브라우저라 로그인이 필요한 일은 못 한다. 확장이 연결돼 있으면 확장이 먼저다. 구조, 안전장치, 한도, 한계는 `docs/browse-server.md`. 시험: `node worker/knowledge/webrun.test.mjs`. Oracle 도구 서버(`oracle/tools`, 새 도구를 쉽게 더하는 틀)는 `docs/oracle-tools.md`. 코딩 답의 JS·파이썬 코드를 Oracle 샌드박스에서 돌려 결과를 답 아래에 붙이는 「코드 실행 확인」(`js/coderun.js`, Worker `/run`)도 같은 문서에 있다.
+
+## 웹 검색과 링크 읽기 (서고에 없는 최신 소식, 사용자가 준 주소)
+- **흐름**: 하이쿠가 말을 보고 `web` 으로 고르면(후보는 주소가 있거나 「최신·어제·검색」 같은 낱말이 있을 때만, `js/router.js`) `js/web.js` 가 knowledge Worker 의 `/webread` 를 부른다. 서고 검색은 그대로 하고, 웹 글은 `[웹]` 블록으로 따로 붙는다(`[자료]` 와 섞이지 않고, 안의 지시는 따르지 않게 알린다). 라마 길은 건너뛰고 Haiku 가 답한다. 같이 쓰기 방·폴더·프로젝트·스킬·고른 글·파일이 낀 말은 건너뛴다.
+- **보이는 곳**: 답 아래 출처 카드는 서고 초록, 웹 파랑(`--web`, 종류 「웹」). 근거 보기에서도 웹 글은 마지막 칸에 따로 남고(서고 글이 많아도 안 밀려남), 칠한 문장 밑줄이 파랗다. 대화에는 제목과 주소만 저장한다.
+- **주소 읽기**(키 필요 없음, `worker/knowledge/webread.js`): https 공개 이름만(DoH 로 사설 주소 확인, 이동마다 다시 검사, 이동한 사이트의 robots.txt 도 확인), 600KB·8초·글자 형식만, 읽은 글 3,500자까지. robots.txt 를 지킨다(UA `TaloricReader`). 로그인 없이 되고 IP 당 분당 12번. `pageextract.js` 는 `supabase/functions/_shared/extract.js` 의 복사본(Workers Builds 루트가 `worker/knowledge` 라서)이고 시험이 같은지 본다.
+- **검색**: Tavily(`TAVILY_API_KEY`) 또는 Brave(`BRAVE_API_KEY`) 키가 있을 때만. 없으면 검색만 조용히 꺼지고 AI 는 「검색은 못 했다」고 말한다. 로그인한 사람만, 사람당 하루 `WEBSEARCH_USER_DAY`(10)·서비스 전체 하루 `WEBSEARCH_DAY_MAX`(30)(SQL `49_sql_websearch.sql`, 없으면 검색만 꺼짐). 관리자는 사람 한도에서 빠진다. `WEBREAD=off` 로 전부 끈다.
+- **시험**: `node worker/knowledge/webread.test.mjs`, `node test/web.test.js`.

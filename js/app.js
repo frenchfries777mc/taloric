@@ -52,7 +52,7 @@
             // AI가 만든 소리 카드(8비트 소리 데이터). 불러올 때 다시 엄격하게 검사한다
             if (m.role === 'bot' && Array.isArray(m.snd) && window.TaloricChiptune) { var sn = TaloricChiptune.sanitizeSaved(m.snd); if (sn.length) o.snd = sn; }
             // 답 아래 출처(제목과 이 사이트 주소만 다시 불러온다)
-            if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && SRC_URL.test(x.url); }).slice(0, 5)
+            if (m.role === 'bot' && Array.isArray(m.sources)) o.sources = m.sources.filter(function (x) { return x && typeof x.title === 'string' && typeof x.url === 'string' && srcUrlOk(x); }).slice(0, 5)
               .map(function (x) { var y = { title: x.title.slice(0, 120), url: x.url.slice(0, 300) }; if (typeof x.license === 'string' && SRC_LIC.test(x.license)) y.license = x.license; if (SRC_KINDS.indexOf(x.kind) >= 0) y.kind = x.kind; return y; });
             // 답의 근거(읽은 자료 조각과 점수). 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && m.evidence && window.TaloricEvidence) { var ev = TaloricEvidence.sanitize(m.evidence); if (ev) o.evidence = ev; }
@@ -322,7 +322,9 @@
 
   // 답 아래 출처 카드. 이 사이트와 한국어 위키백과 글의 주소만 링크로 만든다. 카드에는 종류 아이콘과 종류 이름, 제목, 라이선스(위키백과는 CC BY-SA 4.0)가 보인다.
   var SRC_URL = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|ko\.(wikibooks|wikiversity|wikisource)\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/, SRC_LIC = /^[A-Za-z0-9가-힣 .,\-]{1,40}$/;
-  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc', 'help'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서', wm: '위키 자료', help: '사용 안내' };
+  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc', 'help', 'web'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서', wm: '위키 자료', help: '사용 안내', web: '웹' };
+  // 출처 주소: 서고 글은 허용된 주소만, 웹에서 읽은 글(kind web)은 https 공개 이름이면 된다(js/web.js 가 같은 검사를 한다)
+  function srcUrlOk(x) { var u = String(x && x.url || ''); return SRC_URL.test(u) || (x && x.kind === 'web' && !!window.TaloricWeb && !!TaloricWeb.safeUrl(u)); }
   var KIND_ICON = {
     site: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
     game: '<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".9" fill="currentColor"/><circle cx="18.3" cy="14" r=".9" fill="currentColor"/>',
@@ -331,8 +333,10 @@
     doc: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
     wm: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 17h.01"/>',
+    web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/><path d="M16.5 16.5l4 4"/>',
     wp: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'
   };
+  function webHost(u) { try { return new URL(String(u)).hostname.replace(/^www\./, '').slice(0, 40); } catch (e) { return '웹'; } }
   function srcKind(s) {
     if (SRC_KINDS.indexOf(s.kind) >= 0) return s.kind;
     return /^https:\/\/ko\.wikipedia\.org\//.test(String(s.url)) ? 'wp' : /^https:\/\/opendict\.korean\.go\.kr\//.test(String(s.url)) ? 'dict' : /^https:\/\/(developer\.mozilla\.org|ko\.react\.dev)\//.test(String(s.url)) ? 'doc' : /^https:\/\/ko\.(wikibooks|wikiversity|wikisource)\.org\//.test(String(s.url)) ? 'wm' : 'site';   // 종류가 안 적힌 옛 기록은 주소로 가린다
@@ -357,7 +361,7 @@
     var row = document.createElement('div');
     row.className = 'sources cards';
     sources.forEach(function (s) {
-      if (!s || !SRC_URL.test(String(s.url))) return;
+      if (!s || !srcUrlOk(s)) return;
       var kind = srcKind(s), a;
       if (kind === 'site' || kind === 'game' || kind === 'tool' || kind === 'help') return;   // 내장 자료(사용 안내, 이 사이트, 게임 공략)는 출처로 안 보인다. 예전에 저장된 답도 같다
       a = document.createElement('a');
@@ -372,7 +376,7 @@
       top.appendChild(kindIcon(kind)); top.appendChild(kn);
       tt.className = 'ttl'; tt.textContent = String(s.title || s.url).slice(0, 60);
       ft.className = 'lic';
-      if (lic) l1.textContent = lic; else { l1.className = 'none'; l1.textContent = '자체 자료'; }
+      if (lic) l1.textContent = lic; else { l1.className = 'none'; l1.textContent = kind === 'web' ? webHost(s.url) : '자체 자료'; }
       l2.textContent = '↗'; l2.setAttribute('aria-hidden', 'true');
       ft.appendChild(l1); ft.appendChild(l2);
       a.appendChild(top); a.appendChild(tt); a.appendChild(ft);
@@ -1045,8 +1049,8 @@
       for (var i = 0; i < convos.length; i++) if (convos[i].runId === key) { c = convos[i]; break; }
       if (!c) {
         var m = { role: 'bot', text: String(o.text || '').slice(0, MAX_TEXT), ts: Date.now(), ba: 1 };
-        var src = (Array.isArray(o.sources) ? o.sources : []).filter(function (x) { return x && typeof x.title === 'string' && SRC_URL.test(String(x.url)); }).slice(0, 5)
-          .map(function (x) { return { title: x.title.slice(0, 120), url: String(x.url).slice(0, 300) }; });
+        var src = (Array.isArray(o.sources) ? o.sources : []).filter(function (x) { return x && typeof x.title === 'string' && srcUrlOk(x); }).slice(0, 5)
+          .map(function (x) { var y = { title: x.title.slice(0, 120), url: String(x.url).slice(0, 300) }; if (x.kind === 'web') y.kind = 'web'; return y; });
         if (src.length) m.sources = src;
         c = { id: uid(), title: String(o.title || '예약 결과').slice(0, 30), updated: Date.now(), messages: [m], runId: key };
         convos.unshift(c); save();
