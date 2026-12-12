@@ -2476,5 +2476,9 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "이어서 논 가장 긴 기록": "Plus longue série",
   "쓴 코인 {#0}": "{#0} pièces dépensées",
   "받은 퀘스트 보상": "Récompenses de quêtes reçues",
-  "이미지 저장": "Enregistrer l’image"
+  "이미지 저장": "Enregistrer l’image",
+  "서고": "Bibliothèque",
+  "Taloric 서고 연결": "Connecter la bibliothèque Taloric",
+  "서고를 연결하려면 로그인해 주세요.": "Connectez-vous pour connecter la bibliothèque.",
+  "연결하지 못했어요. 앱에서 다시 시작해 주세요.": "Connexion impossible. Recommencez depuis l’application."
 });

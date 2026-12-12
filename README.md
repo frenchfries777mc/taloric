@@ -237,6 +237,15 @@ node test/browser.test.js               # 크롬에서 출처 표시, 저장, �
 - **서버**: 지식 Worker 의 `/apikeys`(관리, 로그인 토큰, 사이트에서만)와 `/v1/*`(키로 부르기, 어느 앱에서든). SQL 은 `supabase/migrations/20261130000000_taloric_apikeys.sql` 이고 사장님이 직접 돌릴 일은 없다(코디네이터가 적용).
 - **시험**: `node worker/knowledge/apikey.test.mjs`, `node test/api-page.test.js`, SQL 은 `supabase/tests/apikeys.test.sql`(auth_stub 와 마이그레이션을 먼저 넣고 돌린다).
 
+## 서고 MCP 커넥터 (Claude·ChatGPT 에서 Taloric 서고 부르기)
+
+지식 Worker 의 `/mcp`(`worker/knowledge/mcp.js`)가 원격 MCP 서버(Streamable HTTP, JSON 답, 상태 없음)다. 도구는 읽기 전용 둘: `search_library`(공개 자료 조각과 출처 주소, AI 안 씀), `calculate`(`/v1/calc` 와 같은 표 계산). 새 비밀 값과 SQL 은 없다.
+
+- **인증 둘**: ① `Authorization: Bearer tlrc_…`(api.html 의 API 키) ② 허브 계정 로그인(OAuth 2.1 + PKCE, 앱 등록은 자동). 앱에 주소만 넣으면 `/.well-known/oauth-*` 로 길을 찾고 `mcp-connect.html`(허용 화면, `js/mcp-connect.js`)이 열린다. 코드·토큰·앱 번호는 서명된 글이라 표에 저장하지 않는다(서명 열쇠는 `MCP_SECRET`, 없으면 서비스 키에서 이름을 붙여 만든 값). 접근 토큰 1시간, 갱신 토큰 60일. 폐기 목록은 없고 전체를 막으려면 `MCP=off` 나 `MCP_SECRET` 변경.
+- **공개 범위**: 검색 SQL 은 `visibility = 'public'` 만 주고, Worker 가 한 번 더 `kb_docs.visibility` 를 확인해 공개가 아닌 글은 버린다(확인 실패면 아무것도 안 줌). 계산은 `/v1/calc` 와 같이 표 원본이 아니라 계산 단계와 쓴 행만 준다.
+- **한도**: 계산 몫(`calc_n`)을 MCP 전용 숫자로 센다: `MCP_DAY_MIN`(100)·`MCP_DAY_MAX`(300)·`MCP_MIN_MIN`(20)·`MCP_MIN_MAX`(40)·`MCP_TOTAL_DAY`(6000). 관리자는 제한 없음.
+- **시험**: `node worker/knowledge/mcp.test.mjs`, `node test/mcp-connect.test.js`(Playwright 가 있을 때).
+
 ## 설정 창
 
 사이드바의 톱니를 누르면 화면 위에 설정 창이 따로 뜬다(폰에서는 전체 화면). 닫기 버튼, Esc, 바깥 누르기로 닫는다. 탭은 계정이 맨 위고, 처음 열리는 탭은 화면(테마: 어둡게/밝게/기기 설정 따라, 글자 크기: 작게/보통/크게/아주 크게)이다. 고른 값은 이 브라우저에만 저장된다. 기본은 어둡게·보통이다.

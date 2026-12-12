@@ -46,6 +46,7 @@ import './marketconn.js';   // 경제 실시간 시세(환율·코인·금리·�
 import './translateconn.js';   // DeepL·Papago 번역
 import { siteApi } from './siteask.js';   // 도구 속 질문창(/site/ask, /site/usage): 허브 계정 몫으로 묻기
 import './googleconn.js';   // Google 연결(Gmail·Drive·Docs·Sheets)
+import { mcpApi, isMcpPath } from './mcp.js';   // 서고 MCP 커넥터(/mcp): Claude·ChatGPT 가 서고를 도구로 부른다
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },
   gemma256: { model: '@cf/google/embeddinggemma-2', rpc: 'kb_match256', dim: 256 }
@@ -1672,6 +1673,26 @@ const siteDeps = {
     return aiText(await runLlama(env, CHAT_BASE, { raw: true, prompt: p, max_tokens: 1800 }, 40000)).replace(/<\|[^|>]{0,40}\|>/g, '').trim();
   }
 };
+// 서고 MCP 커넥터(mcp.js)가 쓰는 것들. 검색 결과는 서고 SQL 이 이미 공개 글만 주지만, 그래도 한 번 더 kb_docs 의 visibility 를 확인해 공개가 아닌 글은 버린다.
+// kb_docs 에 없는 글(Oracle 로 옮긴 위키)은 Oracle 서고가 공개 글만 갖고 있어 그대로 둔다. 확인이 안 되면(오류) 아무것도 주지 않는다.
+export async function publicRows(env, rows) {
+  const ids = [...new Set((rows || []).map((r) => String(r.doc_id)))];
+  if (!ids.length) return [];
+  const docs = await rest(env, 'kb_docs?select=id,visibility&id=in.(' + ids.map((x) => '"' + x.replace(/"/g, '') + '"').join(',') + ')');
+  const vis = new Map((docs || []).map((d) => [String(d.id), d.visibility]));
+  return rows.filter((r) => !vis.has(String(r.doc_id)) || vis.get(String(r.doc_id)) === 'public');
+}
+const mcpDeps = {
+  apiKeyAuth: (req, env, ctx) => apiKeyAuth(req, env, ctx), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid),
+  rest: (env, path, init) => rest(env, path, init), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env),
+  search: async (env, q, limit) => {
+    const rows = await publicRows(env, await match(env, await embed(env, q), FETCH_ROWS));
+    const minScore = engineOf(env) === 'gemma256' ? num(env.MIN_SCORE_256, 0.8) : num(env.MIN_SCORE, 0.45);
+    return pick(rows, { minScore, lang: detectLang(q), k: limit, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
+  },
+  calc: async (env, q) => { if (String(env.CALC_MODE || '').toLowerCase() === 'off') return { status: 'none' }; return calcAnswer(env, q); },
+  date: (iso) => kstDate(iso) || ''
+};
 const githubDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env) };
 
 export default {
@@ -1685,6 +1706,9 @@ export default {
     if (parts[0] === 'v1') {   // 키로 부르는 길: 누구의 앱에서든 오므로 origin 검사 대신 키로 확인한다(위 「API 키」)
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: apiCors() });
       try { return await v1Api(req, env, ctx, parts); } catch (e) { return apiReply({ error: 'busy' }, 503); }
+    }
+    if (isMcpPath(parts)) {   // 서고 MCP 커넥터: 누구의 앱에서든 오므로 origin 검사 대신 키 또는 허브 로그인으로 확인한다(mcp.js)
+      try { return await mcpApi(req, env, ctx, parts, mcpDeps); } catch (e) { return new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } }); }
     }
     if (parts[0] === 'github' && isNavigation(req, parts)) {   // GitHub 가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });

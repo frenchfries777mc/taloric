@@ -2476,5 +2476,9 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "이어서 논 가장 긴 기록": "Longest streak",
   "쓴 코인 {#0}": "{#0} coins spent",
   "받은 퀘스트 보상": "Quest rewards received",
-  "이미지 저장": "Save image"
+  "이미지 저장": "Save image",
+  "서고": "Library",
+  "Taloric 서고 연결": "Connect the Taloric library",
+  "서고를 연결하려면 로그인해 주세요.": "Sign in to connect the library.",
+  "연결하지 못했어요. 앱에서 다시 시작해 주세요.": "Couldn’t connect. Please start again from the app."
 });
