@@ -59,7 +59,7 @@
     out.push({ title: 'DB 크기', progress: { value: db.pct || 0, level: db.level || 'ok' }, rows: [
       ['사용', nf(db.mb) + ' MB / ' + nf(db.limitMb) + ' MB (' + (db.pct || 0) + '%)'],
       ['상태', LEVEL[db.level] || LEVEL.ok],
-      ['가입한 사용자', nf(d.users) + '명']] });
+      ['탈로릭 쓴 사용자', nf(d.users) + '명']] });
     var lib = d.library || { categories: [] };
     out.push({ title: '지식 라이브러리', rows: [['전체', nf(lib.docs) + '개 글 · ' + nf(lib.chunks) + '개 조각 · 벡터 대기 ' + nf(lib.pending) + '개']].concat((lib.categories || []).map(function (c) {
       return [c.category, nf(c.docs) + '글 · ' + nf(c.chunks) + '조각' + (c.pending ? ' · 대기 ' + nf(c.pending) : '') + ' · 마지막 ' + when(c.lastSync)];
