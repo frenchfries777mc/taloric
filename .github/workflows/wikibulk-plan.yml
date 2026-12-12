@@ -11,6 +11,13 @@ on:
       max:
         description: '넣을 제목 최대 수'
         default: '100000'
+      dump:
+        description: '조회수 상위만으로 모자라면 위키백과 덤프(본문 길이 정보)에서 긴 글을 더 고른다'
+        type: boolean
+        default: true
+      min_bytes:
+        description: '덤프에서 고를 글의 최소 본문 바이트 수(짧은 토막 글 거르기)'
+        default: '6000'
       identify:
         description: '위키백과 요청에 이 저장소 주소를 밝힌다(위키백과 권장, 속도 제한이 훨씬 느슨해짐). 사장님이 허락했을 때만'
         type: boolean
@@ -61,8 +68,10 @@ jobs:
         env:
           IN_DAYS: ${{ inputs.days }}
           IN_MAX: ${{ inputs.max }}
+          IN_DUMP: ${{ inputs.dump }}
+          IN_MINB: ${{ inputs.min_bytes }}
           WIKI_CONTACT: ${{ inputs.identify && format('https://github.com/{0}', github.repository) || '' }}
-        run: node knowledge/wikibulk/plan.js --days "$IN_DAYS" --max "$IN_MAX" --exclude have-titles.json --out wb-plan
+        run: node knowledge/wikibulk/plan.js --days "$IN_DAYS" --max "$IN_MAX" --min-bytes "$IN_MINB" $([ "$IN_DUMP" = "true" ] && echo --dump) --exclude have-titles.json --out wb-plan
       - name: 계획 파일을 wikibulk-plan 브랜치에 올리기
         run: |
           mkdir -p /tmp/planout && cp wb-plan/plan.json wb-plan/summary.md /tmp/planout/
