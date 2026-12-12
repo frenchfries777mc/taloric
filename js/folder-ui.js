@@ -274,6 +274,7 @@
             var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
             var skillSum = skillPlan && window.TaloricSkills ? TaloricSkills.summary(skillPlan) : null; skillPlan = null;   // 쓴 스킬 표시(첫 말풍선에만)
             var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta, skillSum);
+            if (window.TaloricCodeRun && fbMeta && text) TaloricCodeRun.attach(node, text);   // 코딩 답이면 그 코드를 샌드박스에서 돌려 결과를 답 아래에 붙인다(답은 이미 보인다, 늦거나 안 되면 아무것도 안 붙임)
             if (calcCard && window.TaloricCalc) { TaloricCalc.attach(node, calcCard); if (saved && App.setCalc) App.setCalc(saved, calcCard); }   // 계산 카드: 말풍선 밑에 붙이고 대화에 같이 저장
             if (quizInfo && saved && App.setQuiz) App.setQuiz(saved, quizInfo);   // 복습 퀴즈: 정답표를 답 말풍선에 같이 저장한다(화면에는 안 보인다)
             if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다

@@ -16,6 +16,7 @@ cp "$HERE/server.js" "$HERE/netguard.js" "$HERE/package.json" "$HERE/package-loc
 cp "$HERE"/tools/*.js "$DIR/tools/"
 (cd "$DIR" && npm ci --omit=dev --silent)
 
+command -v python3 >/dev/null && command -v unshare >/dev/null && command -v prlimit >/dev/null || apt-get install -y -qq python3 util-linux   # 코드 실행 확인(run 도구)에 필요
 echo "== 2/4 크롬 (처음 한 번 수백 MB 내려받아요)"
 export PLAYWRIGHT_BROWSERS_PATH="$DIR/browsers"
 (cd "$DIR" && npx playwright-core install --with-deps chromium)
@@ -56,5 +57,6 @@ ProtectSystem=full
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload; systemctl enable taloric-tools; systemctl restart taloric-tools
+sudo -u taloric-tools unshare -U -n true 2>/dev/null && echo "코드 실행 샌드박스 사용 가능" || echo "(이 서버는 새 네트워크 공간을 못 만들어 코드 실행 확인은 꺼진 채로 둡니다. 서버 브라우저는 영향 없음)"
 sleep 2; curl -fsS http://127.0.0.1:8792/health && echo
 echo "완료. 터널의 공개 호스트 이름 tools 를 http://localhost:8792 로 연결하고, Worker 변수 ORACLE_TOOLS_URL 을 넣어 주세요(taloric-handoff/46 안내). 새 비밀 값은 없어요."
