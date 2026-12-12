@@ -406,7 +406,7 @@
     if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('coach') && CO.wants(String(last.text || ''))) {
       var cres = await CO.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
-      if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
+      if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', extra: cres.extra || null, q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
     }
     // 내 크롬 탭 조작: "쿠팡에서 생수 찾아서 담아 줘"는 확장(Taloric 손)이 허용한 사이트의 탭을 한 단계씩 누르고 입력한다(js/browse.js). 하이쿠가 고른 경우에만, 시작과 위험한 동작은 확장 화면에서 사용자가 승인한다.
     var WA = window.TaloricBrowse;

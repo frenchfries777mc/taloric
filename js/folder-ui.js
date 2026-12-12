@@ -293,7 +293,8 @@
             if (quizInfo && saved && App.setQuiz) App.setQuiz(saved, quizInfo);   // 복습 퀴즈: 정답표를 답 말풍선에 같이 저장한다(화면에는 안 보인다)
             if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다
               if (coachInfo.card && window.TaloricCalc) { TaloricCalc.attach(node, coachInfo.card); if (saved && App.setCalc) App.setCalc(saved, coachInfo.card); }
-              if (saved && App.setCoach) App.setCoach(saved, !!coachInfo.card);
+              if (saved && App.setCoach) App.setCoach(saved, !!(coachInfo.card || coachInfo.extra));   // 포스터·패치 카드도 코치 답과 같이 다룬다(카드는 저장하지 않는다)
+              if (coachInfo.extra && window.TaloricCoach && TaloricCoach.attachExtra) TaloricCoach.attachExtra(node, coachInfo.extra, again(coachInfo.q));
               if (coachInfo.action && window.TaloricCoach) TaloricCoach.attachAction(node, coachInfo.action, again(coachInfo.q));
             }
             if (ghInfo) {   // GitHub: 카드는 저장하지 않고(비공개 코드가 섞일 수 있다), 답에 코치와 같은 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다

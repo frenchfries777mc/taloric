@@ -62,7 +62,8 @@
   // ---------- 질문 알아보기와 답 ----------
   var OTHER = /(친구|형|누나|언니|오빠|동생|걔|그\s*사람|남의|다른\s*사람|상대)(의|가|는|은)?\s*[^?]{0,10}(기록|랭크|계급|퀘스트|전적|몇\s*판)|[가-힣A-Za-z0-9_]{2,12}\s*(님|씨)(의|이|가)?\s*(기록|랭크|계급|퀘스트)/;
   function rankClass(q) { return RK && CC ? RK.classify(q, CC.findModes) : null; }
-  function wants(q) { return !!(rankClass(q) || (CC && CC.classify(q))); }
+  function extras() { return [root.TaloricPatchFx, root.TaloricRecap].filter(Boolean); }   // 내 기록 포스터, 패치 영향 카드(js/recap.js, js/patchfx.js)
+  function wants(q) { return !!(rankClass(q) || (CC && CC.classify(q)) || extras().some(function (x) { return x.wants(q); })); }
 
   var LINE_LINK = 'Frenchfries777 계정을 연동해 주세요.', LINE_ON = '내 기록으로 계산하려면 내 활동을 켜야 해요.', LINE_NONE = '아직 기록이 없어요. 한 판 하면 내 숫자로 답해요.', LINE_OTHER = '내 기록만 볼 수 있어요.', LINE_FAIL = '지금은 내 기록을 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.';
 
@@ -90,7 +91,10 @@
     var rc = rankClass(q);
     if (rc) return OTHER.test(q) ? Promise.resolve({ lead: LINE_OTHER }) : rankAnswer(rc, signal);
     var c = CC && CC.classify(q);
-    if (!c) return Promise.resolve(null);
+    if (!c) {   // 코치 계산이 아니면 포스터·패치 영향 카드가 맡는다
+      var ex = extras().filter(function (x) { return x.wants(q); })[0];
+      return ex ? ex.answer(q, signal) : Promise.resolve(null);
+    }
     if (OTHER.test(q)) return Promise.resolve({ lead: LINE_OTHER });
     if (!signedIn()) return Promise.resolve({ lead: LINE_LINK, action: 'login' });
     return status(false).then(function (s) {
@@ -193,6 +197,20 @@
     }).then(function (r) { if (!r.ok) throw new Error('http'); forget(); return true; });
   }
 
+  // 내가 쓴 캐릭터별 판 수(Stickseum 판 기록). 연동하고 내 활동을 켠 사람만. 못 얻으면 null(패치 카드는 표시만 빠진 채로 나온다)
+  function myChars() {
+    if (!signedIn() || !CC) return Promise.resolve(null);
+    return status(false).then(function (s) {
+      if (!s || !s.linked) return null;
+      return rpc('taloric_coach_data').then(function (d) {
+        if (!d || d.linked === false || d.off) return null;
+        var st = CC.cleanStats(d.stats), chars = {};
+        st.rows.forEach(function (r) { chars[r.w] = (chars[r.w] || 0) + r.m; });
+        return { chars: chars };
+      });
+    }).catch(function () { return null; });
+  }
+
   // ---------- 말풍선 아래 단추 ----------
   function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   // action: 'link' | 'login' | 'activity'. again: 끝난 뒤 같은 질문을 다시 보내는 함수
@@ -229,6 +247,14 @@
     if (after && after.nextSibling) node.insertBefore(row, after.nextSibling); else node.appendChild(row);
     return row;
   }
+  // 포스터·패치 영향 카드 붙이기. ex: { kind:'recap'|'patch', data } 또는 { kind:'action', action:'login'|'link' }(FF777 계정 로그인 단추)
+  function attachExtra(node, ex, again) {
+    if (!node || !ex) return null;
+    if (ex.kind === 'recap' && root.TaloricRecap) return root.TaloricRecap.attach(node, ex.data);
+    if (ex.kind === 'patch' && root.TaloricPatchFx) return root.TaloricPatchFx.attach(node, ex.data);
+    if (ex.kind === 'action' && root.TaloricFF777 && root.TaloricFF777.attachAction) return root.TaloricFF777.attachAction(node, ex.action, again);
+    return null;
+  }
   // 새 탭에서 사이트 계정으로 로그인하는 동안(기존 로그인 흐름) 끝나면 한 번 부른다
   function waitLogin(cb) {
     var n = 0;
@@ -261,7 +287,7 @@
   }
   if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', initAccount); else initAccount(); }
 
-  var api = { wants: wants, answer: answer, startLink: startLink, claim: claim, finishLink: finishLink, onDone: onDone, unlink: unlink, status: status, attachAction: attachAction, paintAccount: paintAccount, unpack: unpack, LINES: { link: LINE_LINK, on: LINE_ON, none: LINE_NONE, other: LINE_OTHER } };
+  var api = { wants: wants, answer: answer, startLink: startLink, claim: claim, finishLink: finishLink, onDone: onDone, unlink: unlink, status: status, attachAction: attachAction, attachExtra: attachExtra, myChars: myChars, paintAccount: paintAccount, unpack: unpack, LINES: { link: LINE_LINK, on: LINE_ON, none: LINE_NONE, other: LINE_OTHER } };
   root.TaloricCoach = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

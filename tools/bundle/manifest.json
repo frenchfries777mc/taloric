@@ -37,6 +37,8 @@
     "js/coach-calc.js",
     "js/rank-calc.js",
     "js/coach.js",
+    "js/patchfx.js",
+    "js/recap.js",
     "js/github.js",
     "js/wikisearch.js",
     "js/music.js",
