@@ -468,6 +468,7 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "실행하니 오류가 났어요 · {0}": "Al ejecutarlo hubo un error · {0}",
   "서고 글": "Entradas de la biblioteca",
   "웹 작업": "Tarea web",
+  "깊은 조사": "Investigación a fondo",
   "맡긴 일": "Tarea delegada",
   "진행 중": "En curso",
   "끝남": "Terminada",
@@ -2481,5 +2482,13 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "말로 묻기": "Preguntar con la voz",
   "멈추기": "Detener",
   "듣고 있어요…": "Escuchando…",
-  "마이크를 쓸 수 없어요": "No se puede usar el micrófono"
+  "마이크를 쓸 수 없어요": "No se puede usar el micrófono",
+  "주제를 나누는 중…": "Dividiendo el tema…",
+  "정리하는 중…": "Reuniendo todo…",
+  "지금은 조사를 맡길 수 없어요. 잠시 뒤에 다시 말해 주세요.": "Ahora no se puede encargar la investigación. Inténtalo de nuevo en un momento.",
+  "조사가 아직 돌고 있어요. 끝나면 다시 맡겨 주세요.": "Todavía hay una investigación en curso. Pídela de nuevo cuando termine.",
+  "맡겨 둔 일이 가득 찼어요. 하나가 끝나면 다시 말해 주세요.": "Hay demasiadas tareas en segundo plano. Pídelo de nuevo cuando termine una.",
+  "조사를 끝내지 못했어요. 잠시 뒤에 다시 맡겨 주세요.": "No se pudo terminar la investigación. Inténtalo de nuevo en un momento.",
+  "조사를 맡겨 뒀어요. 끝나면 이 대화에 보고서가 와요.": "Investigación en marcha. El informe llegará a este chat cuando termine.",
+  "이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.": "Este proyecto no usa fuentes de la biblioteca, así que no puede investigar. Pídelo en un chat fuera del proyecto."
 });
