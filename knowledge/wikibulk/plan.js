@@ -16,7 +16,7 @@ async function run(opt, deps) {
   const api = deps.api || W.apiClient({ fetch: deps.fetch, gap: opt.gap == null ? 250 : opt.gap, wait: opt.wait });
   const getJson = deps.getJson || (async (u) => { const r = await (deps.fetch || fetch)(u, { headers: { 'user-agent': W.UA } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   const have = new Set((opt.exclude || []).map(X.norm));
-  const { ok, ranked } = await B.topDays(getJson, B.lastDays(opt.now || new Date(), opt.days));
+  const { ok, ranked } = await B.topDays(getJson, B.lastDays(opt.now || new Date(), opt.days), { gap: opt.dayGap, wait: opt.dayWait });
   if (ok < Math.min(opt.days, 20)) throw new Error('조회수 목록을 읽은 날이 ' + ok + '일뿐이에요(위키미디어 응답 문제). 계획을 만들지 않아요');
   const titles = [], seen = new Set(); let dup = 0, adultTitle = 0;
   for (const [t] of ranked) {

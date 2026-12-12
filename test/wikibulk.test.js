@@ -11,6 +11,7 @@ const PAGES = { 서울: BODY, 부산: BODY, 대구: BODY, 이미있는글: BODY,
 const DAYS = { '2026/11/29': [['대문', 9e6], ['서울', 500], ['특수:검색', 400], ['이미있는글', 300], ['짧은글', 200], ['성인영화', 150], ['본문성인', 100]], '2026/11/28': [['서울', 400], ['부산', 350], ['대구', 20]] };
 const getJson = async (u) => { const m = /\/(\d{4})\/(\d{2})\/(\d{2})$/.exec(u); const k = m[1] + '/' + m[2] + '/' + m[3]; if (!DAYS[k]) throw new Error('HTTP 404'); return { items: [{ articles: DAYS[k].map(([a, v]) => ({ article: a.replace(/ /g, '_'), views: v })) }] }; };
 const api = async (base, p) => { if (p.prop === 'extracts') return { query: { pages: [{ title: p.titles, extract: PAGES[p.titles] ? '== 개요 ==\n' + PAGES[p.titles] : '' }] } }; throw new Error('모르는 호출'); };
+let flaky = 0; const getJsonRaw = getJson;
 const NOW = new Date(Date.UTC(2026, 10, 30));
 
 (async () => {
@@ -18,11 +19,18 @@ const NOW = new Date(Date.UTC(2026, 10, 30));
     assert.deepStrictEqual(B.lastDays(new Date(Date.UTC(2026, 2, 1)), 2), [{ y: 2026, m: 2, d: 28 }, { y: 2026, m: 2, d: 27 }]);
   });
   await t('topDays sums days, drops main page and namespaces, skips missing days', async () => {
-    const r = await B.topDays(getJson, B.lastDays(NOW, 5));
+    const r = await B.topDays(getJson, B.lastDays(NOW, 5), { gap: 0 });
     const m = new Map(r.ranked); assert.strictEqual(r.ok, 2);
     assert.strictEqual(m.get('서울'), 900); assert.ok(!m.has('대문') && !m.has('특수:검색')); assert.strictEqual(r.ranked[0][0], '서울');
   });
-  const plan = (o) => P.run({ days: 2, max: 10, sample: 5, now: NOW, exclude: ['이미있는글'], ...o }, { api, getJson, log: () => {} });
+  const plan = (o) => P.run({ days: 2, max: 10, sample: 5, now: NOW, exclude: ['이미있는글'], dayGap: 0, dayWait: 1, ...o }, { api, getJson, log: () => {} });
+  await t('topDays retries 429 and then succeeds, but gives up quickly on 404', async () => {
+    let calls = 0; const gj = async (u) => { calls++; if (calls <= 2) throw new Error('HTTP 429'); return getJson(u); };
+    const r = await B.topDays(gj, B.lastDays(NOW, 1), { gap: 0, wait: 1 });
+    assert.strictEqual(r.ok, 1); assert.ok(calls >= 3);
+    let c404 = 0; await B.topDays(async () => { c404++; throw new Error('HTTP 404'); }, B.lastDays(NOW, 1), { gap: 0, wait: 1 });
+    assert.strictEqual(c404, 1);
+  });
   await t('plan: dedupes existing titles, drops adult titles, hash binds titles', async () => {
     const p = await plan({ days: 2 });
     assert.ok(!p.titles.includes('이미있는글') && !p.titles.includes('성인영화'));
@@ -32,7 +40,7 @@ const NOW = new Date(Date.UTC(2026, 10, 30));
     assert.ok(P.summaryMd(p).includes(p.hash));
   });
   await t('plan refuses when too few days could be read', async () => {
-    await assert.rejects(() => P.run({ days: 40, max: 5, sample: 2, now: NOW, exclude: [] }, { api, getJson, log: () => {} }), /읽은 날/);
+    await assert.rejects(() => P.run({ days: 40, max: 5, sample: 2, now: NOW, exclude: [], dayGap: 0, dayWait: 1 }, { api, getJson, log: () => {} }), /읽은 날/);
   });
   const mkDeps = (extra) => {
     const upserts = []; let bytes = 1000;

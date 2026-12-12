@@ -12,12 +12,20 @@ function lastDays(now, n) {
 }
 
 // 하루 상위 목록을 날마다 합친다. 못 읽는 날(404 등)은 건너뛴다. 합계 조회수 큰 순
-async function topDays(getJson, days) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function topDays(getJson, days, o) {
+  const gap = o && o.gap != null ? o.gap : 300, wait = o && o.wait != null ? o.wait : 3000;
   const total = new Map(); let ok = 0;
   const p2 = (n) => String(n).padStart(2, '0');
   for (const { y, m, d } of days) {
     let j;
-    try { j = await getJson('https://wikimedia.org/api/rest_v1/metrics/pageviews/top/ko.wikipedia/all-access/' + y + '/' + p2(m) + '/' + p2(d)); } catch (e) { continue; }
+    // 위키미디어는 빠르게 부르면 429 를 준다: 간격을 두고, 429·5xx 는 늘려 가며 다시 시도한다. 404(그날 자료 없음)는 건너뛴다
+    for (let a = 0; a < 6; a++) {
+      if (gap) await sleep(gap);
+      try { j = await getJson('https://wikimedia.org/api/rest_v1/metrics/pageviews/top/ko.wikipedia/all-access/' + y + '/' + p2(m) + '/' + p2(d)); break; }
+      catch (e) { j = null; if (!/HTTP (429|5\d\d)/.test(String(e.message))) break; await sleep(wait * Math.pow(2, a)); }
+    }
+    if (!j) continue;
     const arts = j && j.items && j.items[0] && j.items[0].articles || [];
     if (arts.length) ok++;
     arts.forEach((a) => {
