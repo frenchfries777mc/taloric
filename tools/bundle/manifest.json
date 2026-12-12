@@ -92,6 +92,7 @@
     "js/model-pick.js",
     "js/agent.js",
     "js/attach.js",
+    "js/photoread.js",
     "js/gamebuddy-core.js",
     "js/gamebuddy.js",
     "js/spinner.js",
