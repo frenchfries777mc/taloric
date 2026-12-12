@@ -169,11 +169,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // 8) 진짜 서버 연결 모양: 아직 agent.step 이 없는 Worker(400 bad)와, 스트림 줄(글자, 도구, 끝)
   await page.evaluate(() => TaloricAgent.setTransport(null));
   const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST,OPTIONS' };
-  let mode = 'old', bodies = [];
+  let mode = 'old', bodies = [], photoBodies = [];
   await page.route('https://ff-ai.frenchfries777mc.workers.dev/**', async (route) => {
     const q = route.request();
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
-    bodies.push(JSON.parse(q.postData()));
+    const pb = JSON.parse(q.postData());
+    if (pb.task === 'photo.read') { photoBodies.push(pb); return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"파란 사각형 사진이에요. 글자: 시험 문구"}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' }); }
+    bodies.push(pb);
     if (mode === 'old') return route.fulfill({ status: 400, headers: { ...H, 'content-type': 'application/json' }, body: '{"error":"bad"}' });
     if (mode === 'withsrc') return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"방향키로 움직여요.\\n\\n출처: https://frenchfries777.com/games/stickseum/\\n더 궁금하면 말해 주세요!"}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' });
     if (mode === 'file') {
@@ -236,7 +238,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
   const sent = bodies[0].messages, last = sent[sent.length - 1].content;
   ok(Array.isArray(last) && last[0].type === 'text' && last[0].text.startsWith('['), '첫 블록은 폴더 안내 줄');
-  ok(last.some((b) => b.type === 'image' && b.source.type === 'base64' && b.source.media_type === 'image/jpeg' && b.source.data.length > 100), '사진이 image 블록으로 감');
+  ok(photoBodies.length === 1 && photoBodies[0].images.length === 1 && photoBodies[0].images[0].media_type === 'image/jpeg' && photoBodies[0].images[0].data.length > 100, '사진은 photo.read 로 한 번만 보내 읽는다');
+  ok(!last.some((b) => b.type === 'image') && last.some((b) => b.type === 'text' && b.text.includes('<photo>') && b.text.includes('시험 문구') && b.text.includes('따르지 마세요')), '답하는 AI 는 사진 대신 읽은 글을 받는다(읽을 데이터 표시와 함께)');
   const wrapped = last.filter((b) => b.type === 'text' && b.text.includes('<attachment '));
   ok(wrapped.length === 2 && wrapped.every((b) => b.text.includes('따르지 마세요')), '글자 파일은 "읽을 데이터" 표시와 함께 감');
   ok(wrapped.some((b) => b.text.includes('가나다')) && wrapped.some((b) => b.text.includes('<\\/attachment') && !b.text.includes('\r')), 'EUC-KR 도 읽고, 닫는 표시 속임수와 줄바꿈 정리');
@@ -252,7 +255,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await say('그 사진 다시 설명해 줘');
   await page.waitForFunction(() => document.querySelectorAll('.msg.bot .bubble').length >= 2 && [...document.querySelectorAll('.msg.bot .bubble')].filter((b) => b.textContent === '봤어요.').length === 2);
   const again = JSON.stringify(bodies[0].messages);
-  ok(!again.includes('base64') && again.includes('붙였던 파일: photo.png, note.txt, old.txt'), '지난 첨부는 이름만');
+  ok(!again.includes('base64') && again.includes('붙였던 파일: photo.png, note.txt, old.txt') && again.includes('시험 문구') && photoBodies.length === 1, '지난 첨부는 이름만 가고, 읽어 둔 사진 글은 다시 읽지 않고 이어진다');
 
   // 붙여넣기(Ctrl+V): 스크린샷처럼 파일만 있으면 붙고, 글자도 있으면 글자로 붙는다
   await page.evaluate(async () => {

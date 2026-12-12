@@ -2476,5 +2476,10 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "이어서 논 가장 긴 기록": "Plus longue série",
   "쓴 코인 {#0}": "{#0} pièces dépensées",
   "받은 퀘스트 보상": "Récompenses de quêtes reçues",
-  "이미지 저장": "Enregistrer l’image"
+  "이미지 저장": "Enregistrer l’image",
+  "HTML 실행 미리보기": "Aperçu HTML",
+  "말로 묻기": "Demander à voix haute",
+  "멈추기": "Arrêter",
+  "듣고 있어요…": "J’écoute…",
+  "마이크를 쓸 수 없어요": "Le micro n’est pas disponible"
 });
