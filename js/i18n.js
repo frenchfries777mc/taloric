@@ -70,10 +70,12 @@
     if (lang === 'ko' || !s || typeof s !== 'string' || !/[가-힣]/.test(s)) return s;
     var whole = tr(s, lang); if (whole !== s) return whole;
     var lines = s.split('\n'); if (lines.length < 2) return s;
-    var any = false, bad = false, out = lines.map(function (l) {
-      if (!/[가-힣]/.test(l)) return l;
+    // 첫 줄이 틀에 맞고 뒤에 오는 것이 목록(- 로 시작하는 줄, 이름·제목 같은 남의 글)이나 빈 줄 뒤의 본문이면 그 부분은 그대로 둔다(맞는 줄만 번역)
+    var any = false, bad = false, rest = false, out = lines.map(function (l) {
+      if (!/[가-힣]/.test(l)) { if (any && !l.trim()) rest = true; return l; }
+      if (rest) return l;
       var m = /^(\s*(?:[-*\u2022]|\d+[.)])\s+)?([\s\S]*?)(\s*)$/.exec(l), t = tr(m[2], lang);
-      if (t === m[2]) { bad = true; return l; }
+      if (t === m[2]) { if (any && m[1]) return l; bad = true; return l; }
       any = true; return (m[1] || '') + t + m[3];
     });
     return bad || !any ? s : out.join('\n');

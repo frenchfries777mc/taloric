@@ -842,3 +842,221 @@ PDF 읽기 도구를 불러오지 못했어요‖Couldn’t load the PDF reader�
 답을 만들지 못했어요. 다시 보내 주세요.‖I couldn’t put together an answer. Please send it again.‖No pude preparar una respuesta. Envíalo de nuevo.‖答えを作れませんでした。もう一度送ってください。‖Je n’ai pas pu préparer de réponse. Renvoyez-la, s’il vous plaît.
 앞 {#0}쪽만‖First {#0} pages only‖Solo las primeras {#0} páginas‖最初の{#0}ページのみ‖{#0} premières pages seulement
 {#0}쪽‖{#0} pages‖{#0} páginas‖{#0}ページ‖{#0} pages
+GitHub를 연결해 주세요.‖Please connect GitHub.‖Conecta GitHub, por favor.‖GitHubを連携してください。‖Connectez GitHub, s’il vous plaît.
+GitHub 연결은 아직 준비되지 않았어요.‖The GitHub connection isn’t ready yet.‖La conexión con GitHub aún no está lista.‖GitHub連携はまだ準備できていません。‖La connexion à GitHub n’est pas encore prête.
+GitHub 앱을 먼저 만들어야 해요.‖You need to create the GitHub app first.‖Primero hay que crear la app de GitHub.‖先にGitHubアプリを作る必要があります。‖Il faut d’abord créer l’application GitHub.
+GitHub 연결이 끊어졌어요. 다시 연결해 주세요.‖The GitHub connection was lost. Please connect again.‖Se perdió la conexión con GitHub. Vuelve a conectarla.‖GitHubとの連携が切れました。もう一度連携してください。‖La connexion à GitHub a été perdue. Reconnectez-la, s’il vous plaît.
+GitHub 작업을 하지 못했어요. 잠시 뒤에 다시 해 주세요.‖Couldn’t do the GitHub task. Please try again in a moment.‖No se pudo hacer la tarea de GitHub. Inténtalo de nuevo en un momento.‖GitHubの作業ができませんでした。しばらくしてからもう一度お試しください。‖Impossible d’effectuer la tâche GitHub. Réessayez dans un instant.
+GitHub가 지금 응답하지 않아요. 잠시 뒤에 다시 해 주세요.‖GitHub isn’t responding right now. Please try again in a moment.‖GitHub no responde ahora mismo. Inténtalo de nuevo en un momento.‖GitHubがいま応答しません。しばらくしてからもう一度お試しください。‖GitHub ne répond pas pour le moment. Réessayez dans un instant.
+이 저장소는 연결에 없어요. GitHub에서 저장소를 추가해 주세요.‖This repository isn’t in the connection. Add it on GitHub.‖Este repositorio no está en la conexión. Añádelo en GitHub.‖このリポジトリは連携に含まれていません。GitHubでリポジトリを追加してください。‖Ce dépôt n’est pas dans la connexion. Ajoutez-le sur GitHub.
+이 저장소는 쓰기 권한이 없어요. GitHub에서 권한을 확인해 주세요.‖No write access to this repository. Check the permissions on GitHub.‖No hay permiso de escritura en este repositorio. Revisa los permisos en GitHub.‖このリポジトリには書き込み権限がありません。GitHubで権限を確認してください。‖Pas d’accès en écriture à ce dépôt. Vérifiez les autorisations sur GitHub.
+이 저장소에 쓸 수 있는 권한이 없어요.‖No permission to write to this repository.‖No hay permiso para escribir en este repositorio.‖このリポジトリに書き込む権限がありません。‖Pas d’autorisation d’écrire dans ce dépôt.
+오늘 PR 만들기를 다 썼어요. 내일 다시 해 주세요.‖You’ve used up today’s PRs. Please try again tomorrow.‖Has agotado los PR de hoy. Inténtalo de nuevo mañana.‖今日のPR作成回数を使い切りました。明日もう一度お試しください。‖Vous avez utilisé toutes les PR du jour. Réessayez demain.
+오늘 GitHub 작업을 다 썼어요. 내일 다시 해 주세요.‖You’ve used up today’s GitHub tasks. Please try again tomorrow.‖Has agotado las tareas de GitHub de hoy. Inténtalo de nuevo mañana.‖今日のGitHub作業回数を使い切りました。明日もう一度お試しください。‖Vous avez utilisé toutes les tâches GitHub du jour. Réessayez demain.
+파일이 너무 커서 읽지 못했어요. 더 작은 파일이나 폴더를 말해 주세요.‖The file is too big to read. Tell me a smaller file or folder.‖El archivo es demasiado grande para leerlo. Indícame un archivo o carpeta más pequeño.‖ファイルが大きすぎて読めませんでした。もっと小さいファイルかフォルダを指定してください。‖Le fichier est trop volumineux pour être lu. Indiquez un fichier ou dossier plus petit.
+고칠 파일을 정하지 못했어요. 어느 파일인지 말해 주세요.‖I couldn’t decide which file to change. Tell me which file.‖No pude decidir qué archivo cambiar. Dime cuál es.‖直すファイルを決められませんでした。どのファイルか教えてください。‖Je n’ai pas pu choisir le fichier à modifier. Dites-moi lequel.
+저장소에 읽을 수 있는 파일이 없어요.‖There are no readable files in the repository.‖No hay archivos legibles en el repositorio.‖リポジトリに読めるファイルがありません。‖Le dépôt ne contient aucun fichier lisible.
+AI 답을 읽지 못했어요. 다시 말해 주세요.‖I couldn’t read the AI’s answer. Please say it again.‖No pude leer la respuesta de la IA. Dímelo de nuevo.‖AIの答えを読み取れませんでした。もう一度お願いします。‖Je n’ai pas pu lire la réponse de l’IA. Dites-le à nouveau.
+요청대로 고칠 곳을 정하지 못했어요.‖I couldn’t pin down where to make the change you asked for.‖No pude decidir dónde hacer el cambio que pediste.‖ご要望どおりに直す場所を決められませんでした。‖Je n’ai pas pu déterminer où appliquer la modification demandée.
+저장소 이름을 영어와 숫자로 알려 주세요. 예: notes-2027‖Give the repository name in English letters and numbers. Example: notes-2027‖Indica el nombre del repositorio con letras inglesas y números. Ejemplo: notes-2027‖リポジトリ名を英数字で教えてください。例: notes-2027‖Indiquez le nom du dépôt en lettres latines et chiffres. Exemple : notes-2027
+Taloric이 연 PR만 합칠 수 있어요.‖Only PRs opened by Taloric can be merged.‖Solo se pueden fusionar los PR abiertos por Taloric.‖マージできるのはTaloricが開いたPRだけです。‖Seules les PR ouvertes par Taloric peuvent être fusionnées.
+열린 Taloric PR이 없어요.‖There are no open Taloric PRs.‖No hay PR de Taloric abiertos.‖開いているTaloricのPRはありません。‖Aucune PR Taloric ouverte.
+그 PR을 찾지 못했어요.‖I couldn’t find that PR.‖No encontré ese PR.‖そのPRは見つかりませんでした。‖Je n’ai pas trouvé cette PR.
+아직 합치지 않은 PR이에요.‖This PR hasn’t been merged yet.‖Este PR aún no se ha fusionado.‖まだマージされていないPRです。‖Cette PR n’a pas encore été fusionnée.
+어느 저장소인가요?‖Which repository?‖¿Qué repositorio?‖どのリポジトリですか?‖Quel dépôt ?
+이렇게 고칠게요. 아직 GitHub에는 아무것도 올리지 않았어요.‖Here’s what I’ll change. Nothing has been sent to GitHub yet.‖Esto es lo que cambiaré. Todavía no se ha subido nada a GitHub.‖このように直します。まだGitHubには何も反映していません。‖Voici ce que je vais modifier. Rien n’a encore été envoyé à GitHub.
+PR 번호를 말해 주세요. ({0})‖Tell me the PR number. ({0})‖Dime el número del PR. ({0})‖PR番号を教えてください。({0})‖Indiquez le numéro de la PR. ({0})
+PR #{#0} 은 이미 합쳐졌어요.‖PR #{#0} is already merged.‖El PR #{#0} ya está fusionado.‖PR #{#0} はすでにマージされています。‖La PR #{#0} est déjà fusionnée.
+PR #{#0} 은 이미 닫혀 있어요.‖PR #{#0} is already closed.‖El PR #{#0} ya está cerrado.‖PR #{#0} はすでに閉じられています。‖La PR #{#0} est déjà fermée.
+PR #{#0} 은 닫혀 있어요.‖PR #{#0} is closed.‖El PR #{#0} está cerrado.‖PR #{#0} は閉じられています。‖La PR #{#0} est fermée.
+PR #{#0} 을 닫았어요.‖Closed PR #{#0}.‖Cerré el PR #{#0}.‖PR #{#0} を閉じました。‖PR #{#0} fermée.
+PR #{#0} 은 아직 합칠 수 없어요.‖PR #{#0} can’t be merged yet.‖El PR #{#0} aún no se puede fusionar.‖PR #{#0} はまだマージできません。‖La PR #{#0} ne peut pas encore être fusionnée.
+되돌리는 PR #{#0} 을 초안으로 열었어요.‖Opened revert PR #{#0} as a draft.‖Abrí el PR de reversión #{#0} como borrador.‖取り消しのPR #{#0} をドラフトで開きました。‖PR d’annulation #{#0} ouverte en brouillon.
+PR #{#0} 을 열었어요.‖Opened PR #{#0}.‖Abrí el PR #{#0}.‖PR #{#0} を開きました。‖PR #{#0} ouverte.
+PR #{#0} 을 {1}에 합쳤어요 ({2}).‖Merged PR #{#0} into {1} ({2}).‖Fusioné el PR #{#0} en {1} ({2}).‖PR #{#0} を {1} にマージしました({2})。‖PR #{#0} fusionnée dans {1} ({2}).
+합치기 전에 확인해 주세요.‖Please check before merging.‖Revisa antes de fusionar.‖マージする前に確認してください。‖Vérifiez avant de fusionner.
+저장소를 만들기 전에 확인해 주세요.‖Please check before creating the repository.‖Revisa antes de crear el repositorio.‖リポジトリを作る前に確認してください。‖Vérifiez avant de créer le dépôt.
+이미 만들어져 있어요.‖It already exists.‖Ya existe.‖すでに作られています。‖Il existe déjà.
+GitHub에서 저장소를 하나 이상 골라 설치해 주세요.‖Pick and install at least one repository on GitHub.‖Elige e instala al menos un repositorio en GitHub.‖GitHubでリポジトリを1つ以上選んでインストールしてください。‖Choisissez et installez au moins un dépôt sur GitHub.
+GitHub를 연결했어요: {0}‖GitHub connected: {0}‖GitHub conectado: {0}‖GitHubを連携しました: {0}‖GitHub connecté : {0}
+GitHub를 연결했어요‖GitHub connected‖GitHub conectado‖GitHubを連携しました‖GitHub connecté
+GitHub 앱을 만들었어요.‖Created the GitHub app.‖Creé la app de GitHub.‖GitHubアプリを作りました。‖Application GitHub créée.
+GitHub 앱을 만들지 못했어요.‖Couldn’t create the GitHub app.‖No se pudo crear la app de GitHub.‖GitHubアプリを作れませんでした。‖Impossible de créer l’application GitHub.
+GitHub 앱 만들기‖Create GitHub app‖Crear app de GitHub‖GitHubアプリを作る‖Créer l’application GitHub
+저장소 바꾸기‖Change repository‖Cambiar repositorio‖リポジトリを変更‖Changer de dépôt
+새 탭에서 로그인을 끝내 주세요.‖Finish signing in in the new tab.‖Termina el inicio de sesión en la nueva pestaña.‖新しいタブでログインを完了してください。‖Terminez la connexion dans le nouvel onglet.
+GitHub 설정을 열지 못했어요.‖Couldn’t open the GitHub settings.‖No se pudo abrir la configuración de GitHub.‖GitHubの設定を開けませんでした。‖Impossible d’ouvrir les paramètres GitHub.
+새 탭에서 GitHub 앱 만들기를 끝내 주세요.‖Finish creating the GitHub app in the new tab.‖Termina de crear la app de GitHub en la nueva pestaña.‖新しいタブでGitHubアプリの作成を完了してください。‖Terminez la création de l’application GitHub dans le nouvel onglet.
+새 탭에서 GitHub 승인을 끝내 주세요.‖Finish the GitHub approval in the new tab.‖Termina la aprobación de GitHub en la nueva pestaña.‖新しいタブでGitHubの承認を完了してください。‖Terminez l’autorisation GitHub dans le nouvel onglet.
+검사 없음‖No checks‖Sin comprobaciones‖チェックなし‖Aucune vérification
+실패 {#0}개 ({1})‖{#0} failed ({1})‖{#0} fallidas ({1})‖失敗 {#0}件({1})‖{#0} échouées ({1})
+{#0}개 진행 중‖{#0} running‖{#0} en curso‖{#0}件 実行中‖{#0} en cours
+{#0}개 모두 통과‖All {#0} passed‖Las {#0} pasaron‖{#0}件すべて成功‖Les {#0} ont réussi
+시간이 지났어요. 다시 말해 주세요.‖Timed out. Please say it again.‖Se acabó el tiempo. Dímelo de nuevo.‖時間が過ぎました。もう一度お願いします。‖Délai dépassé. Dites-le à nouveau.
+이미 처리했어요.‖Already handled.‖Ya está hecho.‖すでに処理しました。‖Déjà traité.
+카드를 띄운 뒤 PR이 바뀌었어요. 다시 말해 주세요.‖The PR changed after the card was shown. Please say it again.‖El PR cambió después de mostrar la tarjeta. Dímelo de nuevo.‖カードを表示した後にPRが変わりました。もう一度お願いします。‖La PR a changé après l’affichage de la carte. Dites-le à nouveau.
+합칠 수 없어요.‖Can’t be merged.‖No se puede fusionar.‖マージできません。‖Ne peut pas être fusionnée.
+같은 이름의 저장소가 이미 있어요.‖A repository with the same name already exists.‖Ya existe un repositorio con el mismo nombre.‖同じ名前のリポジトリがすでにあります。‖Un dépôt du même nom existe déjà.
+새 가지‖New branch‖Rama nueva‖新しいブランチ‖Nouvelle branche
+초안(draft)으로 열어요‖Opens as a draft‖Se abre como borrador‖ドラフトで開きます‖S’ouvre en brouillon
+바뀌는 파일‖Files to change‖Archivos que cambian‖変更するファイル‖Fichiers modifiés
+{#0}개 ({1})‖{#0} files ({1})‖{#0} archivos ({1})‖{#0}件({1})‖{#0} fichiers ({1})
+새 파일‖New file‖Archivo nuevo‖新しいファイル‖Nouveau fichier
+이 저장소의 검사(CI)는 PR을 열면 저장소가 알아서 돌려요. Taloric은 코드를 실행하지 않아요.‖The repository runs its own checks (CI) once the PR is open. Taloric doesn’t run any code.‖El repositorio ejecuta sus propias comprobaciones (CI) al abrir el PR. Taloric no ejecuta código.‖このリポジトリのチェック(CI)は、PRを開くとリポジトリ側で自動的に実行されます。Taloricはコードを実行しません。‖Le dépôt lance ses propres vérifications (CI) à l’ouverture de la PR. Taloric n’exécute aucun code.
+가지 만들고 PR 열기‖Create branch and open PR‖Crear rama y abrir PR‖ブランチを作ってPRを開く‖Créer la branche et ouvrir la PR
+여는 중…‖Opening…‖Abriendo…‖開いています…‖Ouverture…
+열어 보기‖View‖Ver‖開く‖Voir
+PR 닫기‖Close PR‖Cerrar PR‖PRを閉じる‖Fermer la PR
+main이 바뀌어요‖main will change‖main cambiará‖mainが変更されます‖main sera modifiée
+합치는 곳‖Merges into‖Se fusiona en‖マージ先‖Fusionne dans
+하나로 합치기(squash) · 가지는 그대로 둬요‖Squash merge · the branch is kept‖Fusión squash · la rama se conserva‖スカッシュマージ · ブランチはそのまま残します‖Fusion squash · la branche est conservée
+검사‖Checks‖Comprobaciones‖チェック‖Vérifications
+초안‖Draft‖Borrador‖ドラフト‖Brouillon
+초안이라 합치기 전에 준비 상태로 바꿔요‖It’s a draft, so it’s marked ready before merging‖Es un borrador, así que se marca como listo antes de fusionar‖ドラフトなので、マージ前に準備完了にします‖C’est un brouillon : il est marqué prêt avant la fusion
+확인한 상태‖State you reviewed‖Estado revisado‖確認した状態‖État vérifié
+(카드를 띄운 뒤 바뀌면 합치지 않아요)‖(Won’t merge if it changes after the card is shown)‖(No se fusiona si cambia después de mostrar la tarjeta)‖(カードを表示した後に変わった場合はマージしません)‖(Pas de fusion si elle change après l’affichage de la carte)
+합친 뒤 되돌리려면 “되돌리는 PR”을 새로 만들어요. main을 직접 되돌리지는 않아요.‖To undo after merging, create a new “revert PR”. main is never rolled back directly.‖Para deshacer tras fusionar, crea un nuevo «PR de reversión». main nunca se revierte directamente.‖マージ後に元に戻すには「取り消しのPR」を新しく作ります。mainを直接戻すことはしません。‖Pour annuler après la fusion, créez une « PR d’annulation ». main n’est jamais annulée directement.
+합치는 중…‖Merging…‖Fusionando…‖マージ中…‖Fusion…
+되돌리는 PR 만들기‖Create revert PR‖Crear PR de reversión‖取り消しのPRを作る‖Créer la PR d’annulation
+GitHub에 새로 생겨요‖Will be created on GitHub‖Se creará en GitHub‖GitHubに新しく作られます‖Sera créé sur GitHub
+비공개 (나만 볼 수 있어요)‖Private (only you can see it)‖Privado (solo tú lo ves)‖非公開(自分だけ見られます)‖Privé (visible par vous seul)
+공개 (누구나 볼 수 있어요)‖Public (anyone can see it)‖Público (cualquiera puede verlo)‖公開(誰でも見られます)‖Public (visible par tous)
+처음 파일‖First file‖Primer archivo‖最初のファイル‖Premier fichier
+README.md 하나‖One README.md‖Un README.md‖README.md 1つ‖Un README.md
+만든 뒤 Taloric이 이 저장소를 볼 수 있게 돼요‖After creating it, Taloric can see this repository‖Tras crearlo, Taloric podrá ver este repositorio‖作成後、Taloricがこのリポジトリを見られるようになります‖Une fois créé, Taloric pourra voir ce dépôt
+만드는 중…‖Creating…‖Creando…‖作成中…‖Création…
+저장소를 만들었어요: {0}‖Created the repository: {0}‖Creé el repositorio: {0}‖リポジトリを作りました: {0}‖Dépôt créé : {0}
+저장소를 만들었어요:‖Created the repository:‖Creé el repositorio:‖リポジトリを作りました:‖Dépôt créé :
+이 저장소를 Taloric에서 쓰려면 GitHub에서 저장소를 추가해 주세요.‖To use this repository in Taloric, add it on GitHub.‖Para usar este repositorio en Taloric, añádelo en GitHub.‖このリポジトリをTaloricで使うには、GitHubでリポジトリを追加してください。‖Pour utiliser ce dépôt dans Taloric, ajoutez-le sur GitHub.
+GitHub 앱으로는 저장소를 만들 수 없어요. GitHub에서 만든 뒤 연결해 주세요.‖The GitHub app can’t create repositories. Create it on GitHub, then connect it.‖La app de GitHub no puede crear repositorios. Créalo en GitHub y luego conéctalo.‖GitHubアプリではリポジトリを作れません。GitHubで作ってから連携してください。‖L’application GitHub ne peut pas créer de dépôt. Créez-le sur GitHub, puis connectez-le.
+GitHub에서 만들기‖Create on GitHub‖Crear en GitHub‖GitHubで作る‖Créer sur GitHub
+합쳐졌어요‖Merged‖Fusionado‖マージ済み‖Fusionnée
+열려 있어요‖Open‖Abierto‖オープン‖Ouverte
+닫혔어요‖Closed‖Cerrado‖クローズ済み‖Fermée
+바뀐 파일‖Changed files‖Archivos cambiados‖変更されたファイル‖Fichiers modifiés
+{#0}개 · +{#1} −{#2}‖{#0} files · +{#1} −{#2}‖{#0} archivos · +{#1} −{#2}‖{#0}件 · +{#1} −{#2}‖{#0} fichiers · +{#1} −{#2}
+GitHub에서 열기‖Open on GitHub‖Abrir en GitHub‖GitHubで開く‖Ouvrir sur GitHub
+PR #{#0} 상태예요.‖Here’s the status of PR #{#0}.‖Este es el estado del PR #{#0}.‖PR #{#0} の状態です。‖Voici l’état de la PR #{#0}.
+Google 을 연결해 주세요.‖Please connect Google.‖Conecta Google, por favor.‖Googleを連携してください。‖Connectez Google, s’il vous plaît.
+지금은 메일을 읽지 못해요.‖I can’t read email right now.‖Ahora mismo no puedo leer correos.‖いまはメールを読めません。‖Je ne peux pas lire les e-mails pour le moment.
+드라이브에서 이름으로 파일을 찾거나 읽는 건 지금 못 해요. 문서·시트·슬라이드는 주소를 주시면 읽어요.‖I can’t search or read Drive files by name right now. Give me the link and I can read Docs, Sheets and Slides.‖Ahora no puedo buscar ni leer archivos de Drive por nombre. Si me das el enlace, leo documentos, hojas y presentaciones.‖いまはドライブのファイルを名前で探したり読んだりできません。ドキュメント・スプレッドシート・スライドはURLをもらえば読めます。‖Je ne peux pas chercher ni lire les fichiers Drive par leur nom pour le moment. Donnez-moi le lien et je lis les documents, feuilles et présentations.
+이 연결에는 {0} 권한이 없어요. 연결 페이지에서 그 권한을 더해 다시 연결해 주세요.‖This connection doesn’t have {0} permission. Add it on the connections page and connect again.‖Esta conexión no tiene permiso de {0}. Añádelo en la página de conexiones y vuelve a conectar.‖この連携には{0}の権限がありません。連携ページで権限を追加して、もう一度連携してください。‖Cette connexion n’a pas l’autorisation {0}. Ajoutez-la sur la page des connexions et reconnectez-vous.
+찾지 못했어요. 주소나 이름을 다시 확인해 주세요.‖Couldn’t find it. Please check the link or name again.‖No lo encontré. Revisa de nuevo el enlace o el nombre.‖見つかりませんでした。URLか名前をもう一度確認してください。‖Introuvable. Vérifiez à nouveau le lien ou le nom.
+「{0}」은 글로 읽을 수 없는 형식이에요.‖“{0}” is in a format that can’t be read as text.‖«{0}» tiene un formato que no se puede leer como texto.‖「{0}」はテキストとして読めない形式です。‖« {0} » est dans un format illisible en texte.
+파일이 너무 커서 읽지 못해요.‖The file is too big to read.‖El archivo es demasiado grande para leerlo.‖ファイルが大きすぎて読めません。‖Le fichier est trop volumineux pour être lu.
+Google 에서 거절했어요. 연결 페이지에서 다시 연결해 주세요.‖Google refused. Please connect again on the connections page.‖Google lo rechazó. Vuelve a conectar en la página de conexiones.‖Googleに拒否されました。連携ページでもう一度連携してください。‖Google a refusé. Reconnectez-vous sur la page des connexions.
+어느 시트인지 이름이나 주소를 알려 주세요.‖Tell me the name or link of the sheet.‖Dime el nombre o el enlace de la hoja.‖どのスプレッドシートか、名前かURLを教えてください。‖Indiquez le nom ou le lien de la feuille.
+어느 문서인지 이름이나 주소를 알려 주세요.‖Tell me the name or link of the document.‖Dime el nombre o el enlace del documento.‖どのドキュメントか、名前かURLを教えてください。‖Indiquez le nom ou le lien du document.
+어느 발표 자료인지 이름이나 주소를 알려 주세요.‖Tell me the name or link of the presentation.‖Dime el nombre o el enlace de la presentación.‖どのスライドか、名前かURLを教えてください。‖Indiquez le nom ou le lien de la présentation.
+어느 파일인지 이름이나 주소를 알려 주세요.‖Tell me the name or link of the file.‖Dime el nombre o el enlace del archivo.‖どのファイルか、名前かURLを教えてください。‖Indiquez le nom ou le lien du fichier.
+「{0}」을 찾지 못했어요.‖Couldn’t find “{0}”.‖No encontré «{0}».‖「{0}」が見つかりませんでした。‖« {0} » est introuvable.
+이 일은 아직 못 해요. 문서·시트는 읽기와 덧붙이기만, 일정은 보기와 추가만, 드라이브는 새 글 파일 만들기만 해요.‖I can’t do that yet. For Docs and Sheets I can only read and append, for the calendar only view and add, and for Drive only create new text files.‖Todavía no puedo hacer eso. En documentos y hojas solo leo y añado, en el calendario solo veo y añado, y en Drive solo creo archivos de texto nuevos.‖これはまだできません。ドキュメントとスプレッドシートは読み取りと追記、予定は表示と追加、ドライブは新しいテキストファイルの作成だけです。‖Je ne peux pas encore faire ça. Pour les documents et feuilles, seulement lire et ajouter ; pour l’agenda, seulement voir et ajouter ; pour Drive, seulement créer de nouveaux fichiers texte.
+조건에 맞는 메일이 없어요.‖No emails match.‖No hay correos que coincidan.‖条件に合うメールはありません。‖Aucun e-mail ne correspond.
+메일 {#0}통이에요.‖{#0} emails.‖{#0} correos.‖メールが{#0}通あります。‖{#0} e-mails.
+메일 내용이에요.‖Here’s the email.‖Este es el contenido del correo.‖メールの内容です。‖Voici le contenu de l’e-mail.
+요약하지 못했어요. 메일 목록만 보여 드려요.‖Couldn’t summarize. Here’s just the email list.‖No pude resumir. Te muestro solo la lista de correos.‖要約できませんでした。メール一覧だけ表示します。‖Impossible de résumer. Voici seulement la liste des e-mails.
+메일 {#0}통을 요약했어요.‖Summarized {#0} emails.‖Resumí {#0} correos.‖メール{#0}通を要約しました。‖{#0} e-mails résumés.
+Gmail 요약‖Gmail summary‖Resumen de Gmail‖Gmailの要約‖Résumé Gmail
+파일을 만들 수 없어요. {0}‖Can’t create the file. {0}‖No se puede crear el archivo. {0}‖ファイルを作れません。{0}‖Impossible de créer le fichier. {0}
+이 파일을 Drive 에 만들까요?‖Create this file in Drive?‖¿Crear este archivo en Drive?‖このファイルをドライブに作りますか?‖Créer ce fichier dans Drive ?
+찾을 파일 이름이나 낱말을 알려 주세요.‖Tell me a file name or word to look for.‖Dime el nombre del archivo o una palabra para buscar.‖探すファイル名か言葉を教えてください。‖Indiquez un nom de fichier ou un mot à chercher.
+「{0}」에 맞는 파일이 없어요.‖No files match “{0}”.‖No hay archivos que coincidan con «{0}».‖「{0}」に合うファイルはありません。‖Aucun fichier ne correspond à « {0} ».
+파일 {#0}개를 찾았어요.‖Found {#0} files.‖Encontré {#0} archivos.‖ファイルが{#0}件見つかりました。‖{#0} fichiers trouvés.
+(이름 없음)‖(no name)‖(sin nombre)‖(名前なし)‖(sans nom)
+「{0}」 내용이에요.‖Here’s “{0}”.‖Este es el contenido de «{0}».‖「{0}」の内容です。‖Voici le contenu de « {0} ».
+「{0}」을 요약했어요.‖Summarized “{0}”.‖Resumí «{0}».‖「{0}」を要約しました。‖« {0} » résumé.
+요약하지 못했어요. 내용을 그대로 보여 드려요.‖Couldn’t summarize. Showing the content as is.‖No pude resumir. Te muestro el contenido tal cual.‖要約できませんでした。内容をそのまま表示します。‖Impossible de résumer. Voici le contenu tel quel.
+덧붙일 글을 「」 안에 적어 주세요.‖Write the text to append inside 「」.‖Escribe el texto que quieres añadir entre 「」.‖追記する文を「」の中に書いてください。‖Écrivez le texte à ajouter entre 「」.
+덧붙일 수 없어요. {0}‖Can’t append. {0}‖No se puede añadir. {0}‖追記できません。{0}‖Impossible d’ajouter. {0}
+문서 맨 끝에 덧붙일 글이에요.‖This is the text to add at the end of the document.‖Este es el texto que se añadirá al final del documento.‖ドキュメントの末尾に追記する文です。‖Voici le texte à ajouter à la fin du document.
+{0} 하루 종일‖{0} all day‖{0} todo el día‖{0} 終日‖{0} toute la journée
+일정을 만들 수 없어요. {0}‖Can’t create the event. {0}‖No se puede crear el evento. {0}‖予定を作れません。{0}‖Impossible de créer l’événement. {0}
+이 일정을 기본 캘린더에 추가할까요?‖Add this event to your default calendar?‖¿Añadir este evento a tu calendario principal?‖この予定を標準のカレンダーに追加しますか?‖Ajouter cet événement à votre agenda par défaut ?
+그 기간에는 일정이 없어요.‖No events in that period.‖No hay eventos en ese período.‖その期間に予定はありません。‖Aucun événement sur cette période.
+일정 {#0}개예요.‖{#0} events.‖{#0} eventos.‖予定が{#0}件あります。‖{#0} événements.
+덧붙일 값을 알려 주세요. (예: 「사과, 3」)‖Tell me the values to append. (e.g. “apple, 3”)‖Dime los valores que quieres añadir. (p. ej. «manzana, 3»)‖追記する値を教えてください。(例: 「りんご, 3」)‖Indiquez les valeurs à ajouter. (ex. « pomme, 3 »)
+시트 맨 아래에 덧붙일 행이에요.‖This is the row to add at the bottom of the sheet.‖Esta es la fila que se añadirá al final de la hoja.‖シートの一番下に追記する行です。‖Voici la ligne à ajouter en bas de la feuille.
+「{0}」 {1} 은 비어 있어요.‖“{0}” {1} is empty.‖«{0}» {1} está vacío.‖「{0}」の{1}は空です。‖« {0} » {1} est vide.
+「{0}」 {1} 이에요.‖“{0}” {1}.‖«{0}» {1}.‖「{0}」の{1}です。‖« {0} » {1}.
+{0} · 만들기‖{0} · create‖{0} · crear‖{0} · 作成‖{0} · créer
+{0} · 덧붙이기‖{0} · append‖{0} · añadir‖{0} · 追記‖{0} · ajouter
+일정 추가‖Add event‖Añadir evento‖予定を追加‖Ajouter l’événement
+파일 만들기‖Create file‖Crear archivo‖ファイルを作る‖Créer le fichier
+덧붙이기‖Append‖Añadir‖追記する‖Ajouter
+추가하는 중…‖Adding…‖Añadiendo…‖追加中…‖Ajout…
+덧붙이는 중…‖Appending…‖Añadiendo…‖追記中…‖Ajout…
+일정을 추가했어요.‖Event added.‖Evento añadido.‖予定を追加しました。‖Événement ajouté.
+파일을 만들었어요.‖File created.‖Archivo creado.‖ファイルを作りました。‖Fichier créé.
+덧붙였어요.‖Appended.‖Añadido.‖追記しました。‖Ajouté.
+Dropbox를 연결해 주세요.‖Please connect Dropbox.‖Conecta Dropbox, por favor.‖Dropboxを連携してください。‖Connectez Dropbox, s’il vous plaît.
+「{0}」 폴더를 찾지 못했어요.‖Couldn’t find the “{0}” folder.‖No encontré la carpeta «{0}».‖「{0}」フォルダが見つかりませんでした。‖Le dossier « {0} » est introuvable.
+{0} 폴더가 비어 있어요.‖The {0} folder is empty.‖La carpeta {0} está vacía.‖{0} フォルダは空です。‖Le dossier {0} est vide.
+Dropbox {0} 폴더예요.‖Dropbox folder {0}.‖Carpeta {0} de Dropbox.‖Dropbox の {0} フォルダです。‖Dossier Dropbox {0}.
+올릴 파일 이름을 말해 주세요.‖Tell me the name of the file to upload.‖Dime el nombre del archivo que quieres subir.‖アップロードするファイル名を教えてください。‖Indiquez le nom du fichier à envoyer.
+올릴 내용을 말해 주세요.‖Tell me what to upload.‖Dime qué quieres subir.‖アップロードする内容を教えてください。‖Dites-moi ce qu’il faut envoyer.
+할 수 없어요. {0}‖Can’t do that. {0}‖No se puede hacer. {0}‖できません。{0}‖Impossible. {0}
+올릴 파일이에요.‖This is the file to upload.‖Este es el archivo que se subirá.‖アップロードするファイルです。‖Voici le fichier à envoyer.
+더 있어요. 폴더를 좁혀 말해 주세요.‖There’s more. Narrow down the folder.‖Hay más. Indica una carpeta más concreta.‖まだあります。フォルダを絞って教えてください。‖Il y en a d’autres. Précisez le dossier.
+파일 올리기‖Upload file‖Subir archivo‖ファイルをアップロード‖Envoyer un fichier
+올리기‖Upload‖Subir‖アップロード‖Envoyer
+올리는 중…‖Uploading…‖Subiendo…‖アップロード中…‖Envoi…
+같은 이름이 있어서 {0} 로 올렸어요.‖A file with that name exists, so it was uploaded as {0}.‖Ya había un archivo con ese nombre, así que se subió como {0}.‖同じ名前があるため {0} としてアップロードしました。‖Un fichier du même nom existe, il a donc été envoyé sous {0}.
+{0} 로 올렸어요.‖Uploaded as {0}.‖Subido como {0}.‖{0} としてアップロードしました。‖Envoyé sous {0}.
+어떤 페이지를 찾을지 제목이나 낱말을 말해 주세요.‖Tell me a title or word to search pages for.‖Dime un título o una palabra para buscar páginas.‖探すページのタイトルか言葉を教えてください。‖Indiquez un titre ou un mot pour chercher des pages.
+「{0}」로 찾은 페이지가 없어요. 통합에 공유한 페이지만 보여요.‖No pages found for “{0}”. Only pages shared with the integration are visible.‖No hay páginas para «{0}». Solo se ven las páginas compartidas con la integración.‖「{0}」で見つかったページはありません。連携に共有したページだけが表示されます。‖Aucune page trouvée pour « {0} ». Seules les pages partagées avec l’intégration sont visibles.
+Notion에서 「{0}」를 찾았어요.‖Searched Notion for “{0}”.‖Busqué «{0}» en Notion.‖Notionで「{0}」を検索しました。‖Recherche de « {0} » dans Notion.
+어떤 페이지를 읽을지 제목을 말해 주세요.‖Tell me the title of the page to read.‖Dime el título de la página que quieres leer.‖読むページのタイトルを教えてください。‖Indiquez le titre de la page à lire.
+「{0}」 페이지를 찾지 못했어요. 통합에 공유한 페이지만 보여요.‖Couldn’t find the page “{0}”. Only pages shared with the integration are visible.‖No encontré la página «{0}». Solo se ven las páginas compartidas con la integración.‖「{0}」ページが見つかりませんでした。連携に共有したページだけが表示されます。‖La page « {0} » est introuvable. Seules les pages partagées avec l’intégration sont visibles.
+{0} 페이지예요.‖Here’s the page {0}.‖Esta es la página {0}.‖{0} ページです。‖Voici la page {0}.
+어느 페이지인지 제목을 말해 주세요. (예: 노션 회의록 페이지에 「오늘 결정」 추가해 줘)‖Tell me the page title. (e.g. “add ‘today’s decision’ to the Notion meeting notes page”)‖Dime el título de la página. (p. ej. «añade “decisión de hoy” a la página de actas de Notion»)‖どのページか、タイトルを教えてください。(例: 「Notionの議事録ページに『今日の決定』を追加して」)‖Indiquez le titre de la page. (ex. « ajoute “décision du jour” à la page de comptes rendus Notion »)
+어느 페이지 아래에 만들지 말해 주세요. (예: 노션 회의록 아래에 「12월 계획」 페이지 만들어 줘 「할 일」)‖Tell me which page to create it under. (e.g. “create a ‘December plan’ page under Notion meeting notes ‘to do’”)‖Dime bajo qué página crearla. (p. ej. «crea una página “Plan de diciembre” bajo las actas de Notion “tareas”»)‖どのページの下に作るか教えてください。(例: 「Notionの議事録の下に『12月の計画』ページを作って 『やること』」)‖Indiquez sous quelle page la créer. (ex. « crée une page “Plan de décembre” sous les comptes rendus Notion “à faire” »)
+새 페이지 제목을 「」 안에 적어 주세요.‖Write the new page title inside 「」.‖Escribe el título de la nueva página entre 「」.‖新しいページのタイトルを「」の中に書いてください。‖Écrivez le titre de la nouvelle page entre 「」.
+쓸 내용을 「」 안에 적어 주세요.‖Write the content inside 「」.‖Escribe el contenido entre 「」.‖書く内容を「」の中に書いてください。‖Écrivez le contenu entre 「」.
+덧붙일 글이에요.‖This is the text to append.‖Este es el texto que se añadirá.‖追記する文です。‖Voici le texte à ajouter.
+만들 페이지예요.‖This is the page to create.‖Esta es la página que se creará.‖作成するページです。‖Voici la page à créer.
+페이지 검색 · {0}‖Page search · {0}‖Búsqueda de páginas · {0}‖ページ検索 · {0}‖Recherche de pages · {0}
+(글이 없어요)‖(no text)‖(sin texto)‖(文章なし)‖(pas de texte)
+길어서 앞부분만 보여요.‖It’s long, so only the beginning is shown.‖Es largo, así que solo se muestra el principio.‖長いので最初の部分だけ表示しています。‖C’est long, seul le début est affiché.
+새 페이지 만들기‖Create new page‖Crear página nueva‖新しいページを作る‖Créer une nouvelle page
+페이지에 덧붙이기‖Append to page‖Añadir a la página‖ページに追記‖Ajouter à la page
+{0} 아래‖Under {0}‖Bajo {0}‖{0} の下‖Sous {0}
+쓰는 중…‖Writing…‖Escribiendo…‖書き込み中…‖Écriture…
+페이지를 만들었어요.‖Page created.‖Página creada.‖ページを作りました。‖Page créée.
+어떤 모델을 찾을지 말해 주세요. (예: 한국어 요약 모델)‖Tell me which model to look for. (e.g. a Korean summarization model)‖Dime qué modelo buscar. (p. ej. un modelo de resumen en coreano)‖探すモデルを教えてください。(例: 韓国語の要約モデル)‖Dites-moi quel modèle chercher. (ex. un modèle de résumé en coréen)
+「{0}」로 찾은 데이터셋이 없어요.‖No datasets found for “{0}”.‖No hay conjuntos de datos para «{0}».‖「{0}」で見つかったデータセットはありません。‖Aucun jeu de données trouvé pour « {0} ».
+「{0}」로 찾은 모델이 없어요.‖No models found for “{0}”.‖No hay modelos para «{0}».‖「{0}」で見つかったモデルはありません。‖Aucun modèle trouvé pour « {0} ».
+Hugging Face에서 「{0}」를 찾았어요.‖Searched Hugging Face for “{0}”.‖Busqué «{0}» en Hugging Face.‖Hugging Faceで「{0}」を検索しました。‖Recherche de « {0} » sur Hugging Face.
+{0} 계정의 저장소예요.‖Repositories of the account {0}.‖Repositorios de la cuenta {0}.‖{0} アカウントのリポジトリです。‖Dépôts du compte {0}.
+저장소 이름을 말해 주세요. (예: my-model 이라는 이름으로 만들어 줘)‖Tell me the repository name. (e.g. “create one named my-model”)‖Dime el nombre del repositorio. (p. ej. «créalo con el nombre my-model»)‖リポジトリ名を教えてください。(例: 「my-modelという名前で作って」)‖Indiquez le nom du dépôt. (ex. « crée-le sous le nom my-model »)
+{0} 은 이미 있어요.‖{0} already exists.‖{0} ya existe.‖{0} はすでにあります。‖{0} existe déjà.
+{0} 저장소를 찾지 못했어요.‖Couldn’t find the repository {0}.‖No encontré el repositorio {0}.‖リポジトリ {0} が見つかりませんでした。‖Le dépôt {0} est introuvable.
+{0} 은 이미 비공개예요.‖{0} is already private.‖{0} ya es privado.‖{0} はすでに非公開です。‖{0} est déjà privé.
+{0} 은 이미 공개예요.‖{0} is already public.‖{0} ya es público.‖{0} はすでに公開です。‖{0} est déjà public.
+만들 저장소예요.‖This is the repository to create.‖Este es el repositorio que se creará.‖作成するリポジトリです。‖Voici le dépôt à créer.
+바꿀 공개 범위예요.‖This is the visibility to change.‖Esta es la visibilidad que se cambiará.‖変更する公開範囲です。‖Voici la visibilité à modifier.
+비공개‖Private‖Privado‖非公開‖Privé
+다운로드 {0}‖{0} downloads‖{0} descargas‖ダウンロード {0}‖{0} téléchargements
+좋아요 {0}‖{0} likes‖{0} me gusta‖いいね {0}‖{0} j’aime
+데이터셋 검색 · {0}‖Dataset search · {0}‖Búsqueda de conjuntos de datos · {0}‖データセット検索 · {0}‖Recherche de jeux de données · {0}
+모델 검색 · {0}‖Model search · {0}‖Búsqueda de modelos · {0}‖モデル検索 · {0}‖Recherche de modèles · {0}
+{0} · 내 저장소‖{0} · my repositories‖{0} · mis repositorios‖{0} · マイリポジトリ‖{0} · mes dépôts
+모델 {#0}개‖{#0} models‖{#0} modelos‖モデル {#0}件‖{#0} modèles
+데이터셋 {#0}개‖{#0} datasets‖{#0} conjuntos de datos‖データセット {#0}件‖{#0} jeux de données
+스페이스 {#0}개‖{#0} Spaces‖{#0} Spaces‖スペース {#0}件‖{#0} Spaces
+저장소가 없어요.‖No repositories.‖No hay repositorios.‖リポジトリはありません。‖Aucun dépôt.
+저장소 만들기‖Create repository‖Crear repositorio‖リポジトリを作る‖Créer un dépôt
+공개 범위 바꾸기‖Change visibility‖Cambiar visibilidad‖公開範囲を変更‖Modifier la visibilité
+모두가 볼 수 있어요‖Everyone can see it‖Todos pueden verlo‖誰でも見られます‖Visible par tous
+종류‖Type‖Tipo‖種類‖Type
+데이터셋‖Dataset‖Conjunto de datos‖データセット‖Jeu de données
+바뀌는 값‖Changes‖Cambia‖変更内容‖Modifications
+공개 → 비공개‖Public → private‖Público → privado‖公開 → 非公開‖Public → privé
+비공개 → 공개 (누구나 볼 수 있어요)‖Private → public (anyone can see it)‖Privado → público (cualquiera puede verlo)‖非公開 → 公開(誰でも見られます)‖Privé → public (visible par tous)
+저장소 이름: {0}‖Repository name: {0}‖Nombre del repositorio: {0}‖リポジトリ名: {0}‖Nom du dépôt : {0}
+실행하려면 저장소 이름을 입력‖Type the repository name to proceed‖Escribe el nombre del repositorio para continuar‖実行するにはリポジトリ名を入力してください‖Saisissez le nom du dépôt pour continuer
+바꾸기‖Change‖Cambiar‖変更‖Modifier
+바꾸는 중…‖Changing…‖Cambiando…‖変更中…‖Modification…
+{0} 을 만들었어요.‖Created {0}.‖Creé {0}.‖{0} を作りました。‖{0} créé.
+{0} 을 비공개로 바꿨어요.‖Changed {0} to private.‖Cambié {0} a privado.‖{0} を非公開に変更しました。‖{0} est maintenant privé.
+{0} 을 공개로 바꿨어요.‖Changed {0} to public.‖Cambié {0} a público.‖{0} を公開に変更しました。‖{0} est maintenant public.
+{#0}행‖{#0} rows‖{#0} filas‖{#0}行‖{#0} lignes

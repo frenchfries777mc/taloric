@@ -32,6 +32,8 @@ ok(I._tr('한 번에 6개까지만 붙일 수 있어요', 'es') === 'Solo puedes
 ok(I.msg('「Steam 찜 목록 세일」 지켜보기를 멈췄어요.', 'en') === 'Stopped watching “Steam wishlist sales”.', '봇 말 한 줄(끼워 넣은 글도 번역)');
 ok(I.msg('지켜보는 것 2개:\n- Steam 찜 목록 세일 · 일반 대화 · 마지막 확인 5분 전\n- GitHub 새 릴리스 · 프로젝트 「A」', 'fr').indexOf('Soldes de la liste de souhaits Steam · Conversations générales · dernière vérification il y a 5 min') > 0, '봇 말 여러 줄(목록 기호를 떼고 줄마다)');
 ok(I.msg('안녕하세요 반가워요\n- Steam 찜 목록 세일 · 일반 대화', 'en') === '안녕하세요 반가워요\n- Steam 찜 목록 세일 · 일반 대화', '한 줄이라도 표에 없으면 통째로 그대로(AI 답을 건드리지 않는다)');
+ok(I.msg('파일 2개를 찾았어요.\n- [메모](https://x.y) · 2026-12-01\n- 노트', 'en') === 'Found 2 files.\n- [메모](https://x.y) · 2026-12-01\n- 노트', '첫 줄이 틀에 맞으면 뒤의 목록(남의 이름)은 그대로');
+ok(I.msg('「메모.txt」을 요약했어요.\n\n안녕하세요 요약이에요', 'en') === 'Summarized “메모.txt”.\n\n안녕하세요 요약이에요', '빈 줄 뒤 본문은 그대로');
 ok(I.msg('지켜보는 게 없어요', 'en') === '지켜보는 게 없어요' && I.msg('새 대화', 'ko') === '새 대화', '표에 없는 글과 한국어는 그대로');
 ok(I._tr('질문 3번 · 마지막 2일 전', 'en') === 'Questions: 3 · last asked 2 d ago' && I._tr('질문 3번 · 게임', 'en') === 'Questions: 3 · Games', '고정 글이 긴 틀이 먼저(짧은 틀이 가로채지 않는다)');
 ok(I._tr('3개', 'en') === '3개' && I._tr('코인 125 · 연속 7일', 'ja') === 'コイン 125 · 連続7日', '숫자 자리({#0})에는 숫자만, 단어는 안 잘린다');
