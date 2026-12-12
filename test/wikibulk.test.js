@@ -1,0 +1,59 @@
+'use strict';
+// node test/wikibulk.test.js  (바깥에 접속하지 않는다)
+const assert = require('assert');
+const B = require('../knowledge/wikibulk/lib');
+const P = require('../knowledge/wikibulk/plan');
+const G = require('../knowledge/wikibulk/ingest');
+let n = 0;
+const t = async (name, f) => { try { await f(); n++; } catch (e) { console.error('FAIL', name); throw e; } };
+const BODY = '이 글은 충분히 길게 쓴 설명입니다. '.repeat(40);
+const PAGES = { 서울: BODY, 부산: BODY, 대구: BODY, 이미있는글: BODY, 짧은글: '짧다', 성인영화: BODY, 본문성인: '야동 이야기. ' + BODY };
+const DAYS = { '2026/11/29': [['대문', 9e6], ['서울', 500], ['특수:검색', 400], ['이미있는글', 300], ['짧은글', 200], ['성인영화', 150], ['본문성인', 100]], '2026/11/28': [['서울', 400], ['부산', 350], ['대구', 20]] };
+const getJson = async (u) => { const m = /\/(\d{4})\/(\d{2})\/(\d{2})$/.exec(u); const k = m[1] + '/' + m[2] + '/' + m[3]; if (!DAYS[k]) throw new Error('HTTP 404'); return { items: [{ articles: DAYS[k].map(([a, v]) => ({ article: a.replace(/ /g, '_'), views: v })) }] }; };
+const api = async (base, p) => { if (p.prop === 'extracts') return { query: { pages: [{ title: p.titles, extract: PAGES[p.titles] ? '== 개요 ==\n' + PAGES[p.titles] : '' }] } }; throw new Error('모르는 호출'); };
+const NOW = new Date(Date.UTC(2026, 10, 30));
+
+(async () => {
+  await t('lastDays counts back from yesterday across month edge', () => {
+    assert.deepStrictEqual(B.lastDays(new Date(Date.UTC(2026, 2, 1)), 2), [{ y: 2026, m: 2, d: 28 }, { y: 2026, m: 2, d: 27 }]);
+  });
+  await t('topDays sums days, drops main page and namespaces, skips missing days', async () => {
+    const r = await B.topDays(getJson, B.lastDays(NOW, 5));
+    const m = new Map(r.ranked); assert.strictEqual(r.ok, 2);
+    assert.strictEqual(m.get('서울'), 900); assert.ok(!m.has('대문') && !m.has('특수:검색')); assert.strictEqual(r.ranked[0][0], '서울');
+  });
+  const plan = (o) => P.run({ days: 2, max: 10, sample: 5, now: NOW, exclude: ['이미있는글'], ...o }, { api, getJson, log: () => {} });
+  await t('plan: dedupes existing titles, drops adult titles, hash binds titles', async () => {
+    const p = await plan({ days: 2 });
+    assert.ok(!p.titles.includes('이미있는글') && !p.titles.includes('성인영화'));
+    assert.deepStrictEqual(p.titles, ['서울', '부산', '짧은글', '본문성인', '대구'].filter((x) => p.titles.includes(x)));
+    assert.strictEqual(p.hash, B.titlesHash(p.titles)); assert.strictEqual((await plan({ max: 2 })).titles.length, 2);
+    assert.notStrictEqual(p.hash, (await plan({ max: 2 })).hash); assert.ok(p.estimate.totalMb >= 0);
+    assert.ok(P.summaryMd(p).includes(p.hash));
+  });
+  await t('plan refuses when too few days could be read', async () => {
+    await assert.rejects(() => P.run({ days: 40, max: 5, sample: 2, now: NOW, exclude: [] }, { api, getJson, log: () => {} }), /읽은 날/);
+  });
+  const mkDeps = (extra) => {
+    const upserts = []; let bytes = 1000;
+    return { upserts, deps: { existing: new Set(), api, remove: null, embed256: async (a) => a.map(() => new Array(256).fill(0.1)), upsert: async (d, c) => { upserts.push([d, c]); bytes += 5000; }, limitBytes: 1e9, dbBytes: async () => bytes, ...extra } };
+  };
+  await t('ingest: fetches text, drops short and adult, writes wikipedia docs with license and url', async () => {
+    const { upserts, deps } = mkDeps();
+    const s = await G.ingestTitles(['서울', '부산', '짧은글', '본문성인', '없는글'], deps, {});
+    assert.strictEqual(s.added, 2); assert.strictEqual(s.short, 2); assert.strictEqual(s.adult, 1); assert.strictEqual(s.errors.length, 0);
+    const d = upserts.find((u) => u[0].title === '서울')[0];
+    assert.strictEqual(d.id, 'wikipedia/ko/서울'); assert.strictEqual(d.category, 'wikipedia'); assert.strictEqual(d.license, 'Wikipedia, CC BY-SA 4.0'); assert.ok(d.url.startsWith('https://ko.wikipedia.org/wiki/'));
+  });
+  await t('ingest: resumes (skips ids already in the library) and respects max docs', async () => {
+    const { deps } = mkDeps(); deps.existing.add('wikipedia/ko/서울');
+    const s = await G.ingestTitles(['서울', '부산', '대구'], deps, { maxDocs: 1 });
+    assert.strictEqual(s.skippedExisting, 1); assert.strictEqual(s.added, 1);
+  });
+  await t('ingest: stops when the library is past the size line', async () => {
+    const { upserts, deps } = mkDeps({ limitBytes: 1000 });
+    const s = await G.ingestTitles(['서울', '부산'], deps, {});
+    assert.strictEqual(upserts.length, 0); assert.ok(s.aborted);
+  });
+  console.log('wikibulk tests passed: ' + n);
+})().catch((e) => { console.error(e); process.exit(1); });

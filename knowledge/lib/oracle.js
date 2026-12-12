@@ -19,6 +19,8 @@ function client(o) {
       return call('/w/upsert', { doc: d, chunks: chunks.map((c) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: c.embedding256 })) });
     },
     async deleteDocs(ids) { let n = 0; for (let i = 0; i < ids.length; i += 100) n += Number(await call('/w/delete', { ids: ids.slice(i, i + 100) })) || 0; return n; },
+    async listTitles(category) { return new Set(await call('/w/titles', { category })); },
+    async disk() { return call('/w/disk'); },
     async dbBytes() { const n = Number(await call('/w/size')); if (!Number.isFinite(n) || n <= 0) throw new Error('Oracle DB 크기를 못 읽었어요'); return n; }
   };
 }

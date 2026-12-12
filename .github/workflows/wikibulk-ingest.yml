@@ -1,0 +1,62 @@
+name: wikibulk-ingest
+
+# 사장님이 승인한 대량 수집 계획(wikibulk-plan 브랜치의 plan.json)을 Oracle 서고에 넣는다(Supabase 에는 넣지 않는다).
+# 8개 작업이 제목을 나눠 맡는다. 지문이 계획과 다르면 시작하지 않는다. 이어 돌려도 안전하다(이미 넣은 글은 건너뛴다).
+# 디스크 한도(limit_gb)는 oracle-ping 이 알려 주는 실제 디스크 값 안에서 정한다. 85% 에 닿으면 멈춘다.
+on:
+  workflow_dispatch:
+    inputs:
+      plan_hash:
+        description: '승인한 계획 지문(wikibulk-plan 결과 표의 값)'
+        required: true
+      dry_run:
+        description: '시험 실행: 연결과 크기만 확인하고 아무것도 안 넣는다'
+        type: boolean
+        default: true
+      limit_gb:
+        description: 'Oracle DB 에 쓸 수 있는 크기 한도(GB). 85% 에서 멈춘다'
+        default: '20'
+      max_docs:
+        description: '시험용: 작업마다 넣을 글 수 제한(0이면 전부)'
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wikibulk-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: wikibulk-plan
+          path: planbranch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/wikibulk.test.js && node test/oracle.test.js && node test/codedocs.test.js
+      - name: 넣기
+        env:
+          ORACLE_URL: ${{ secrets.ORACLE_URL || 'https://kb.frenchfries777.com' }}
+          ORACLE_WRITE_TOKEN: ${{ secrets.ORACLE_WRITE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          IN_HASH: ${{ inputs.plan_hash }}
+          IN_DRY: ${{ inputs.dry_run }}
+          IN_LIMIT: ${{ inputs.limit_gb }}
+          IN_MAX: ${{ inputs.max_docs }}
+        run: |
+          args=(--plan planbranch/plan/plan.json --approve "$IN_HASH" --shard "${{ matrix.shard }}/8" --limit-gb "$IN_LIMIT" --max-docs "$IN_MAX")
+          if [ "$IN_DRY" = "true" ]; then args+=(--dry-run); fi
+          node knowledge/wikibulk/ingest.js "${args[@]}"
