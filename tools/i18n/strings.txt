@@ -1752,3 +1752,231 @@ Frenchfries777 계정 연동‖Link Frenchfries777 account‖Vincular cuenta de 
 조용히‖Quiet‖En silencio‖静かに‖Silencieux
 본 장면‖Scenes seen‖Escenas vistas‖見た場面‖Scènes vues
 게임 곁 AI는 로그인하면 쓸 수 있어요.‖The game companion AI is available after you sign in.‖La IA compañera de juego está disponible tras iniciar sesión.‖ゲームのそばのAIはログインすると使えます。‖L’IA compagnon de jeu est disponible après connexion.
+기간‖Period‖Período‖期間‖Période
+{#0}일‖{#0} days‖{#0} días‖{#0}日‖{#0} jours
+{#0}일째부터‖From day {#0}‖Desde el día {#0}‖{#0}日目から‖À partir du jour {#0}
+받는 코인‖Coins you get‖Monedas que recibes‖もらえるコイン‖Pièces reçues
+{#0}코인‖{#0} coins‖{#0} monedas‖{#0}コイン‖{#0} pièces
+{#0}일 연속으로 출석하면 {#1}코인이에요.‖Checking in {#0} days in a row gives {#1} coins.‖Asistir {#0} días seguidos da {#1} monedas.‖{#0}日連続で出席すると{#1}コインです。‖{#0} jours de présence d’affilée donnent {#1} pièces.
+코인‖Coins‖Monedas‖コイン‖Pièces
+바꾸면‖Exchanges to‖Se cambia por‖交換すると‖Échange contre
+비율‖Rate‖Tasa‖レート‖Taux
+1코인 = {#0} {1}‖1 coin = {#0} {1}‖1 moneda = {#0} {1}‖1コイン = {#0} {1}‖1 pièce = {#0} {1}
+{#0}코인은 {#1} {2}로 바꿀 수 있어요.‖{#0} coins can be exchanged for {#1} {2}.‖{#0} monedas se pueden cambiar por {#1} {2}.‖{#0}コインは{#1} {2}に交換できます。‖{#0} pièces peuvent être échangées contre {#1} {2}.
+남는 것‖Left over‖Sobrante‖余り‖Reste
+{#0} {1}는 {#2}코인이에요.‖{#0} {1} is {#2} coins.‖{#0} {1} son {#2} monedas.‖{#0} {1}は{#2}コインです。‖{#0} {1} font {#2} pièces.
+{#0} {1}는 {#2}코인이에요. ({#3} {1} 남아요)‖{#0} {1} is {#2} coins. ({#3} {1} left over)‖{#0} {1} son {#2} monedas. (sobran {#3} {1})‖{#0} {1}は{#2}コインです。({#3} {1}余ります)‖{#0} {1} font {#2} pièces. ({#3} {1} restent)
+{#0}코인으로 바꿀 수 있는 양이에요.‖This is what {#0} coins can be exchanged for.‖Esto es lo que se puede obtener con {#0} monedas.‖{#0}コインで交換できる量です。‖Voici ce que {#0} pièces permettent d’obtenir.
+코인 바꾸는 비율이에요. 하루 출석은 10코인, 연속 7일째마다 20코인을 더 줘요.‖These are the coin exchange rates. Daily check-in gives 10 coins, plus 20 more every 7th day in a row.‖Estas son las tasas de cambio de monedas. La asistencia diaria da 10 monedas y 20 más cada 7.º día seguido.‖コインの交換レートです。毎日の出席で10コイン、連続7日目ごとにさらに20コインもらえます。‖Voici les taux d’échange des pièces. La présence quotidienne donne 10 pièces, plus 20 tous les 7 jours d’affilée.
+아주 오래‖A very long time‖Mucho tiempo‖とても長い間‖Très longtemps
+{#0}일 뒤‖In {#0} days‖En {#0} días‖{#0}日後‖Dans {#0} jours
+오늘 출석‖Today’s check-in‖Asistencia de hoy‖今日の出席‖Présence du jour
++{#0}코인 · 바로 받아요‖+{#0} coins · get now‖+{#0} monedas · recíbelas ya‖+{#0}コイン · すぐ受け取れます‖+{#0} pièces · à récupérer maintenant
+끝난 퀘스트‖Completed quests‖Misiones completadas‖終わったクエスト‖Quêtes terminées
+남은 퀘스트‖Remaining quests‖Misiones restantes‖残りのクエスト‖Quêtes restantes
++{#0}코인 · 오늘 하면‖+{#0} coins · if done today‖+{#0} monedas · si lo haces hoy‖+{#0}コイン · 今日やれば‖+{#0} pièces · si fait aujourd’hui
+{#0}코인 · 지금 살 수 있어요 · 본전 {#1}일‖{#0} coins · can buy now · pays back in {#1} days‖{#0} monedas · se puede comprar ya · se amortiza en {#1} días‖{#0}コイン · 今買えます · 元が取れるまで{#1}日‖{#0} pièces · achetable maintenant · rentabilisé en {#1} jours
+{#0}코인 · {1} · 본전 {#2}일‖{#0} coins · {1} · pays back in {#2} days‖{#0} monedas · {1} · se amortiza en {#2} días‖{#0}コイン · {1} · 元が取れるまで{#2}日‖{#0} pièces · {1} · rentabilisé en {#2} jours
+출석만 {0}, 퀘스트까지 {1}‖With check-in only {0}, with quests {1}‖Solo con asistencia {0}, con misiones {1}‖出席だけなら{0}、クエストまでなら{1}‖Avec la présence seule {0}, avec les quêtes {1}
+게임 재화로‖In game currency‖En moneda del juego‖ゲーム内通貨で‖En monnaie du jeu
+{0} (1코인당)‖{0} (per coin)‖{0} (por moneda)‖{0}(1コインあたり)‖{0} (par pièce)
+먼저 오늘 받을 {#0}코인부터 받으면 {#1}코인이 돼요.‖Claim today’s {#0} coins first and you’ll have {#1} coins.‖Si primero recibes las {#0} monedas de hoy, tendrás {#1} monedas.‖まず今日もらえる{#0}コインを受け取ると、{#1}コインになります。‖Récupérez d’abord les {#0} pièces du jour et vous aurez {#1} pièces.
+지금 {#0}코인이에요. 하루에 출석과 퀘스트로 평균 {#1}코인쯤 벌어요.‖You have {#0} coins now. You earn about {#1} coins a day on average from check-ins and quests.‖Ahora tienes {#0} monedas. Ganas unas {#1} monedas al día de media con asistencia y misiones.‖いま{#0}コインです。出席とクエストで1日平均{#1}コインほど稼げます。‖Vous avez {#0} pièces. Vous gagnez en moyenne environ {#1} pièces par jour avec la présence et les quêtes.
+먼저 오늘 받을 {#0}코인부터 받으면 {#1}코인이 돼요. 가장 싼 건 {2}({#3}코인)이에요.‖Claim today’s {#0} coins first and you’ll have {#1} coins. The cheapest is {2} ({#3} coins).‖Si primero recibes las {#0} monedas de hoy, tendrás {#1} monedas. Lo más barato es {2} ({#3} monedas).‖まず今日もらえる{#0}コインを受け取ると、{#1}コインになります。いちばん安いのは{2}({#3}コイン)です。‖Récupérez d’abord les {#0} pièces du jour et vous aurez {#1} pièces. Le moins cher est {2} ({#3} pièces).
+먼저 오늘 받을 {#0}코인부터 받으면 {#1}코인이 돼요. 가장 가까운 건 {2}({#3}코인)이에요.‖Claim today’s {#0} coins first and you’ll have {#1} coins. The closest is {2} ({#3} coins).‖Si primero recibes las {#0} monedas de hoy, tendrás {#1} monedas. Lo más cercano es {2} ({#3} monedas).‖まず今日もらえる{#0}コインを受け取ると、{#1}コインになります。いちばん近いのは{2}({#3}コイン)です。‖Récupérez d’abord les {#0} pièces du jour et vous aurez {#1} pièces. Le plus proche est {2} ({#3} pièces).
+지금 {#0}코인이에요. 하루에 출석과 퀘스트로 평균 {#1}코인쯤 벌어요. 가장 싼 건 {2}({#3}코인)이에요.‖You have {#0} coins now. You earn about {#1} coins a day on average. The cheapest is {2} ({#3} coins).‖Ahora tienes {#0} monedas. Ganas unas {#1} monedas al día de media. Lo más barato es {2} ({#3} monedas).‖いま{#0}コインです。1日平均{#1}コインほど稼げます。いちばん安いのは{2}({#3}コイン)です。‖Vous avez {#0} pièces. Vous gagnez en moyenne environ {#1} pièces par jour. Le moins cher est {2} ({#3} pièces).
+지금 {#0}코인이에요. 하루에 출석과 퀘스트로 평균 {#1}코인쯤 벌어요. 가장 가까운 건 {2}({#3}코인)이에요.‖You have {#0} coins now. You earn about {#1} coins a day on average. The closest is {2} ({#3} coins).‖Ahora tienes {#0} monedas. Ganas unas {#1} monedas al día de media. Lo más cercano es {2} ({#3} monedas).‖いま{#0}コインです。1日平均{#1}コインほど稼げます。いちばん近いのは{2}({#3}コイン)です。‖Vous avez {#0} pièces. Vous gagnez en moyenne environ {#1} pièces par jour. Le plus proche est {2} ({#3} pièces).
+먼저 오늘 받을 {#0}코인부터 받으면 {#1}코인이 돼요. 지금 코인으로 살 만한 상점 물건은 없어요.‖Claim today’s {#0} coins first and you’ll have {#1} coins. There’s nothing in the shop worth buying with coins right now.‖Si primero recibes las {#0} monedas de hoy, tendrás {#1} monedas. Ahora no hay nada en la tienda que valga la pena comprar con monedas.‖まず今日もらえる{#0}コインを受け取ると、{#1}コインになります。いまコインで買う価値のあるショップの品はありません。‖Récupérez d’abord les {#0} pièces du jour et vous aurez {#1} pièces. Rien dans la boutique ne vaut l’achat pour le moment.
+지금 {#0}코인이에요. 하루에 출석과 퀘스트로 평균 {#1}코인쯤 벌어요. 지금 코인으로 살 만한 상점 물건은 없어요.‖You have {#0} coins now. You earn about {#1} coins a day on average. There’s nothing in the shop worth buying with coins right now.‖Ahora tienes {#0} monedas. Ganas unas {#1} monedas al día de media. Ahora no hay nada en la tienda que valga la pena comprar.‖いま{#0}コインです。1日平均{#1}コインほど稼げます。いまコインで買う価値のあるショップの品はありません。‖Vous avez {#0} pièces. Vous gagnez en moyenne environ {#1} pièces par jour. Rien dans la boutique ne vaut l’achat pour le moment.
+친구에게만 할 수 있어요.‖Only possible with friends.‖Solo se puede con amigos.‖友だちにだけできます。‖Possible uniquement avec des amis.
+코인이 모자라요.‖Not enough coins.‖No tienes suficientes monedas.‖コインが足りません。‖Pas assez de pièces.
+오늘 선물 한도(100코인)를 다 썼어요.‖You’ve used today’s gift limit (100 coins).‖Has agotado el límite de regalos de hoy (100 monedas).‖今日のプレゼント上限(100コイン)を使い切りました。‖Vous avez atteint la limite de cadeaux du jour (100 pièces).
+이 계정에는 이 일을 할 권한이 없어요.‖This account doesn’t have permission to do this.‖Esta cuenta no tiene permiso para hacer esto.‖このアカウントにはこの操作の権限がありません。‖Ce compte n’a pas l’autorisation de faire cela.
+그런 사용자가 없어요.‖No such user.‖No existe ese usuario.‖そのユーザーはいません。‖Cet utilisateur n’existe pas.
+코인 수가 맞지 않아요.‖The coin amount isn’t valid.‖La cantidad de monedas no es válida.‖コインの数が正しくありません。‖Le nombre de pièces n’est pas valide.
+글자 수나 형식이 맞지 않아요.‖The length or format isn’t valid.‖La longitud o el formato no es válido.‖文字数か形式が正しくありません。‖La longueur ou le format n’est pas valide.
+FF777에 닿지 못했어요. 잠시 뒤에 다시 해 주세요.‖Couldn’t reach FF777. Please try again in a moment.‖No se pudo llegar a FF777. Inténtalo de nuevo en un momento.‖FF777に接続できませんでした。しばらくしてからもう一度お試しください。‖Impossible de joindre FF777. Réessayez dans un instant.
+FF777 일을 하지 못했어요. 잠시 뒤에 다시 해 주세요.‖Couldn’t do the FF777 task. Please try again in a moment.‖No se pudo hacer la tarea de FF777. Inténtalo de nuevo en un momento.‖FF777の作業ができませんでした。しばらくしてからもう一度お試しください。‖Impossible d’effectuer la tâche FF777. Réessayez dans un instant.
+FF777 계정을 연결해 주세요.‖Please connect your FF777 account.‖Conecta tu cuenta de FF777, por favor.‖FF777アカウントを連携してください。‖Connectez votre compte FF777, s’il vous plaît.
+오늘 FF777 쓰기를 다 썼어요. 내일 다시 해 주세요.‖You’ve used up today’s FF777 writes. Please try again tomorrow.‖Has agotado las escrituras de FF777 de hoy. Inténtalo de nuevo mañana.‖今日のFF777書き込み回数を使い切りました。明日もう一度お試しください。‖Vous avez utilisé toutes les écritures FF777 du jour. Réessayez demain.
+관리자 계정에서만 할 수 있어요.‖Only possible with an admin account.‖Solo se puede con una cuenta de administrador.‖管理者アカウントでのみ可能です。‖Possible uniquement avec un compte administrateur.
+누구에게 하는 일인지 말해 주세요. 예: 다혜한테‖Tell me who it’s for. Example: to Dahye‖Dime para quién es. Ejemplo: para Dahye‖誰に対する操作か教えてください。例: ダヘに‖Dites-moi pour qui. Exemple : pour Dahye
+어느 이름인지 말해 주세요.‖Tell me which name.‖Dime a qué nombre te refieres.‖どの名前か教えてください。‖Dites-moi de quel nom il s’agit.
+1:1 대화‖1:1 chat‖Chat 1:1‖1対1の会話‖Conversation 1:1
+단체방‖Group room‖Sala de grupo‖グループルーム‖Salon de groupe
+{0} (1:1 대화)‖{0} (1:1 chat)‖{0} (chat 1:1)‖{0}(1対1の会話)‖{0} (conversation 1:1)
+{0} (단체방)‖{0} (group room)‖{0} (sala de grupo)‖{0}(グループルーム)‖{0} (salon de groupe)
+어느 친구인가요? {0}‖Which friend? {0}‖¿Qué amigo? {0}‖どの友だちですか?{0}‖Quel ami ? {0}
+어느 방인가요? {0}‖Which room? {0}‖¿Qué sala? {0}‖どのルームですか?{0}‖Quel salon ? {0}
+어느 분인가요? {0}‖Which person? {0}‖¿Qué persona? {0}‖どなたですか?{0}‖Quelle personne ? {0}
+"{0}" 이름의 친구나 단체방을 찾지 못했어요.‖Couldn’t find a friend or group room named “{0}”.‖No encontré un amigo ni una sala de grupo llamada «{0}».‖「{0}」という名前の友だちやグループルームが見つかりませんでした。‖Aucun ami ni salon de groupe nommé « {0} » n’a été trouvé.
+"{0}" 이름의 사용자를 찾지 못했어요.‖Couldn’t find a user named “{0}”.‖No encontré un usuario llamado «{0}».‖「{0}」という名前のユーザーが見つかりませんでした。‖Aucun utilisateur nommé « {0} » n’a été trouvé.
+FF777 소식‖FF777 news‖Noticias de FF777‖FF777のお知らせ‖Actualités FF777
+닉네임‖Nickname‖Apodo‖ニックネーム‖Pseudo
+지금까지 번 코인‖Total coins earned‖Monedas ganadas en total‖これまでに稼いだコイン‖Total de pièces gagnées
+연속 출석‖Check-in streak‖Racha de asistencia‖連続出席‖Série de présences
+{#0}일 (오늘 받음)‖{#0} days (claimed today)‖{#0} días (recibido hoy)‖{#0}日(今日受け取り済み)‖{#0} jours (récupéré aujourd’hui)
+예‖Yes‖Sí‖はい‖Oui
+내 FF777 계정‖My FF777 account‖Mi cuenta de FF777‖自分のFF777アカウント‖Mon compte FF777
+{0} 님은 지금 {#1}코인이 있어요.‖{0} has {#1} coins right now.‖{0} tiene {#1} monedas ahora.‖{0}さんはいま{#1}コインあります。‖{0} a {#1} pièces en ce moment.
+내 님은 지금 {#0}코인이 있어요.‖You have {#0} coins right now.‖Ahora tienes {#0} monedas.‖いま{#0}コインあります。‖Vous avez {#0} pièces en ce moment.
+받은 친구 신청‖Friend requests received‖Solicitudes de amistad recibidas‖受け取った友だち申請‖Demandes d’ami reçues
+아직 친구가 없어요.‖No friends yet.‖Aún no tienes amigos.‖まだ友だちがいません。‖Pas encore d’amis.
+친구 {#0}명‖{#0} friends‖{#0} amigos‖友だち{#0}人‖{#0} amis
+친구는 {#0}명이에요.‖You have {#0} friends.‖Tienes {#0} amigos.‖友だちは{#0}人です。‖Vous avez {#0} amis.
+친구는 {#0}명이에요. 받은 신청이 {#1}개 있어요.‖You have {#0} friends. There are {#1} requests received.‖Tienes {#0} amigos. Hay {#1} solicitudes recibidas.‖友だちは{#0}人です。受け取った申請が{#1}件あります。‖Vous avez {#0} amis. {#1} demandes reçues.
+안 읽은 채팅이 없어요.‖No unread chats.‖No hay chats sin leer.‖未読のチャットはありません。‖Aucun chat non lu.
+안 읽은 채팅 {#0}개‖{#0} unread chats‖{#0} chats sin leer‖未読チャット{#0}件‖{#0} chats non lus
+안 읽은 채팅이 {#0}개 있어요.‖You have {#0} unread chats.‖Tienes {#0} chats sin leer.‖未読のチャットが{#0}件あります。‖Vous avez {#0} chats non lus.
+어느 친구나 방의 채팅인가요? 이름을 말해 주세요.‖Which friend’s or room’s chat? Tell me the name.‖¿El chat de qué amigo o sala? Dime el nombre.‖どの友だちやルームのチャットですか?名前を教えてください。‖Le chat de quel ami ou salon ? Dites-moi le nom.
+{0} 님과는 아직 나눈 대화가 없어요.‖You haven’t chatted with {0} yet.‖Aún no has hablado con {0}.‖{0}さんとはまだ会話がありません。‖Vous n’avez pas encore discuté avec {0}.
+대화가 비어 있어요.‖The conversation is empty.‖La conversación está vacía.‖会話が空です。‖La conversation est vide.
+상대‖Them‖Otro‖相手‖Interlocuteur
+[사진]‖[photo]‖[foto]‖[写真]‖[photo]
+[스티커]‖[sticker]‖[sticker]‖[スタンプ]‖[sticker]
+쓴 게시물이 없어요.‖You haven’t written any posts.‖No has escrito ninguna publicación.‖書いた投稿がありません。‖Vous n’avez écrit aucune publication.
+내 게시물‖My posts‖Mis publicaciones‖自分の投稿‖Mes publications
+게시물을 {#0}개 찾았어요(최근 10개까지).‖Found {#0} posts (up to the latest 10).‖Encontré {#0} publicaciones (hasta las 10 más recientes).‖投稿が{#0}件見つかりました(最近の10件まで)。‖{#0} publications trouvées (10 dernières au maximum).
+게임 한 판‖One game‖Una partida‖ゲーム1戦‖Une partie
+프로토타입 한 판‖One prototype game‖Una partida de prototipo‖プロトタイプ1戦‖Une partie de prototype
+게임 3종류 하기‖Play 3 kinds of games‖Jugar 3 tipos de juegos‖ゲームを3種類遊ぶ‖Jouer à 3 types de jeux
+게시물 쓰기‖Write a post‖Escribir una publicación‖投稿を書く‖Écrire une publication
+투표하기‖Vote‖Votar‖投票する‖Voter
+위키 보기‖View the wiki‖Ver la wiki‖Wikiを見る‖Voir le wiki
+출석‖Check-in‖Asistencia‖出席‖Présence
+연속 출석 보너스‖Streak bonus‖Bono de racha‖連続出席ボーナス‖Bonus de série
+퀘스트‖Quests‖Misiones‖クエスト‖Quêtes
+게임 재화로 바꿈‖Exchanged for game currency‖Cambiado por moneda del juego‖ゲーム内通貨に交換‖Échangé contre monnaie du jeu
+운영자가 줌‖Given by the operator‖Dado por el operador‖運営からの付与‖Donné par l’opérateur
+내기 이김‖Won a bet‖Apuesta ganada‖賭けに勝利‖Pari gagné
+내기 건 코인‖Coins bet‖Monedas apostadas‖賭けたコイン‖Pièces misées
+내기 돌려받음‖Bet refunded‖Apuesta devuelta‖賭けの返金‖Pari remboursé
+이모티콘 샀음‖Bought an emoticon‖Compró un emoticono‖スタンプを購入‖A acheté un émoticône
+이모티콘 팔았음‖Sold an emoticon‖Vendió un emoticono‖スタンプを販売‖A vendu un émoticône
+선물 받음‖Received a gift‖Regalo recibido‖プレゼントを受け取り‖Cadeau reçu
+선물 줌‖Gave a gift‖Regalo enviado‖プレゼントを贈り‖Cadeau offert
+오늘 FF777‖FF777 today‖FF777 hoy‖今日のFF777‖FF777 aujourd’hui
+{#0}코인 · 연속 출석 {#1}일‖{#0} coins · {#1}-day check-in streak‖{#0} monedas · racha de asistencia de {#1} días‖{#0}コイン · 連続出席{#1}日‖{#0} pièces · série de présences de {#1} jours
+오늘 받았어요‖Claimed today‖Recibido hoy‖今日受け取りました‖Récupéré aujourd’hui
+아직 안 받았어요 (+{#0}코인)‖Not claimed yet (+{#0} coins)‖Aún no recibido (+{#0} monedas)‖まだ受け取っていません(+{#0}コイン)‖Pas encore récupéré (+{#0} pièces)
+받았어요‖Claimed‖Recibido‖受け取りました‖Récupéré
+끝! 보상 받기 +{#0}코인‖Done! Claim reward +{#0} coins‖¡Listo! Recibir recompensa +{#0} monedas‖完了!報酬を受け取る +{#0}コイン‖Terminé ! Récupérer la récompense +{#0} pièces
+아직 · +{#0}코인‖Not yet · +{#0} coins‖Aún no · +{#0} monedas‖まだ · +{#0}コイン‖Pas encore · +{#0} pièces
+안 읽은 알림‖Unread notifications‖Notificaciones sin leer‖未読の通知‖Notifications non lues
+받을 선물 코인‖Gift coins to receive‖Monedas de regalo por recibir‖受け取れるプレゼントコイン‖Pièces cadeaux à recevoir
+{0} 바꾼 재화 안 받음‖{0} exchanged currency not received‖{0} moneda cambiada sin recibir‖{0} 交換した通貨が未受け取り‖{0} monnaie échangée non récupérée
+이번 주 논 날‖Days played this week‖Días jugados esta semana‖今週遊んだ日‖Jours joués cette semaine
+많이 한 게임(전체)‖Most played games (overall)‖Juegos más jugados (total)‖よく遊んだゲーム(全体)‖Jeux les plus joués (total)
+도전과제 가장 가까운 것‖Closest achievements‖Logros más cercanos‖達成に最も近い実績‖Succès les plus proches
+퀘스트 보상 {#0}개‖{#0} quest rewards‖{#0} recompensas de misión‖クエスト報酬{#0}件‖{#0} récompenses de quête
+오늘 받을 게 있어요: {0}.‖There’s something to claim today: {0}.‖Hoy hay algo que recibir: {0}.‖今日受け取れるものがあります: {0}。‖Il y a quelque chose à récupérer aujourd’hui : {0}.
+받을 건 다 받았어요. 퀘스트 {#0}개가 남았어요.‖You’ve claimed everything. {#0} quests remain.‖Ya recibiste todo. Quedan {#0} misiones.‖受け取れるものはすべて受け取りました。クエストが{#0}件残っています。‖Tout est récupéré. Il reste {#0} quêtes.
+오늘 할 일은 다 했어요.‖You’ve done everything for today.‖Ya hiciste todo por hoy.‖今日やることはすべて終わりました。‖Tout est fait pour aujourd’hui.
+코인 내역 (30일)‖Coin history (30 days)‖Historial de monedas (30 días)‖コイン履歴(30日)‖Historique des pièces (30 jours)
+지금 코인‖Current coins‖Monedas actuales‖現在のコイン‖Pièces actuelles
+30일 동안 {#0}코인이 들어오고 {#1}코인이 나갔어요.‖Over 30 days, {#0} coins came in and {#1} went out.‖En 30 días entraron {#0} monedas y salieron {#1}.‖30日間で{#0}コインが入り、{#1}コインが出ました。‖Sur 30 jours, {#0} pièces sont entrées et {#1} sorties.
+30일 동안 코인 움직임이 없어요.‖No coin movement in 30 days.‖Sin movimiento de monedas en 30 días.‖30日間コインの動きがありません。‖Aucun mouvement de pièces en 30 jours.
+내 앱 심사‖My app reviews‖Revisión de mis apps‖自分のアプリ審査‖Examen de mes applications
+심사 중‖In review‖En revisión‖審査中‖En cours d’examen
+승인됨‖Approved‖Aprobada‖承認済み‖Approuvée
+거절됨‖Rejected‖Rechazada‖却下‖Refusée
+철회함‖Withdrawn‖Retirada‖取り下げ‖Retirée
+올린 앱이 {#0}개예요.‖You’ve submitted {#0} apps.‖Has enviado {#0} apps.‖投稿したアプリは{#0}個です。‖Vous avez soumis {#0} applications.
+올린 앱이 없어요.‖You haven’t submitted any apps.‖No has enviado ninguna app.‖投稿したアプリはありません。‖Vous n’avez soumis aucune application.
+지금 FF777‖FF777 now‖FF777 ahora‖いまのFF777‖FF777 en ce moment
+접속자‖Online‖Conectados‖接続者‖Connectés
+소식‖News‖Noticias‖お知らせ‖Actualités
+투표‖Poll‖Votación‖投票‖Sondage
+{#0}명이 접속해 있어요.‖{#0} people are online.‖Hay {#0} personas conectadas.‖{#0}人が接続しています。‖{#0} personnes sont connectées.
+계산할 값을 못 찾았어요. 예: 스틱시움 골드 1000은 몇 코인?‖Couldn’t find a value to calculate. Example: how many coins is 1000 Stickseum gold?‖No encontré un valor para calcular. Ejemplo: ¿cuántas monedas son 1000 de oro de Stickseum?‖計算する値が見つかりませんでした。例: スティックシウムのゴールド1000は何コイン?‖Je n’ai pas trouvé de valeur à calculer. Exemple : 1000 d’or Stickseum, c’est combien de pièces ?
+코인 계산‖Coin calculation‖Cálculo de monedas‖コイン計算‖Calcul des pièces
+이모티콘‖Emoticon‖Emoticono‖スタンプ‖Émoticône
+꾸러미‖Bundle‖Paquete‖パック‖Pack
+아바타‖Avatar‖Avatar‖アバター‖Avatar
+코인 쓰는 법‖How to spend coins‖Cómo gastar monedas‖コインの使い方‖Comment dépenser les pièces
+오늘 출석은 이미 받았어요. 코인은 {#0}코인이에요.‖Today’s check-in is already claimed. You have {#0} coins.‖La asistencia de hoy ya está recibida. Tienes {#0} monedas.‖今日の出席はすでに受け取りました。コインは{#0}コインです。‖La présence du jour est déjà récupérée. Vous avez {#0} pièces.
+이렇게 받을게요.‖I’ll claim it like this.‖Lo recibiré así.‖このように受け取ります。‖Je vais le récupérer ainsi.
+출석 받기‖Claim check-in‖Recibir asistencia‖出席を受け取る‖Récupérer la présence
+연속‖Streak‖Racha‖連続‖Série
+{#0}일째‖Day {#0}‖Día {#0}‖{#0}日目‖Jour {#0}
+받기‖Claim‖Recibir‖受け取る‖Récupérer
+{#0}코인을 받았어요. 코인은 {#1}코인이에요.‖Claimed {#0} coins. You have {#1} coins.‖Recibiste {#0} monedas. Tienes {#1} monedas.‖{#0}コインを受け取りました。コインは{#1}コインです。‖{#0} pièces récupérées. Vous avez {#1} pièces.
+오늘 출석은 이미 받았어요.‖Today’s check-in is already claimed.‖La asistencia de hoy ya está recibida.‖今日の出席はすでに受け取りました。‖La présence du jour est déjà récupérée.
+받을 퀘스트 보상이 없어요.‖No quest rewards to claim.‖No hay recompensas de misión por recibir.‖受け取れるクエスト報酬がありません。‖Aucune récompense de quête à récupérer.
+퀘스트 보상 받기‖Claim quest rewards‖Recibir recompensas de misión‖クエスト報酬を受け取る‖Récupérer les récompenses de quête
+합계‖Total‖Total‖合計‖Total
+{#0}코인을 받았어요.‖Claimed {#0} coins.‖Recibiste {#0} monedas.‖{#0}コインを受け取りました。‖{#0} pièces récupérées.
+무슨 글을 보낼까요? 따옴표 안에 적어 주세요.‖What should I send? Write it inside quotation marks.‖¿Qué envío? Escríbelo entre comillas.‖どんな内容を送りますか?引用符の中に書いてください。‖Que dois-je envoyer ? Écrivez-le entre guillemets.
+이렇게 보낼게요. 아직 아무에게도 보내지 않았어요.‖I’ll send it like this. Nothing has been sent to anyone yet.‖Lo enviaré así. Todavía no se ha enviado a nadie.‖このように送ります。まだ誰にも送っていません。‖Je l’enverrai ainsi. Rien n’a encore été envoyé.
+챗 보내기‖Send chat‖Enviar chat‖チャットを送る‖Envoyer un chat
+받는 곳‖To‖Para‖送信先‖Destinataire
+보내는 사람‖From‖De‖送信者‖Expéditeur
+{0} 방에 보냈어요.‖Sent to the {0} room.‖Enviado a la sala {0}.‖{0} ルームに送りました。‖Envoyé dans le salon {0}.
+{0} 님에게 보냈어요.‖Sent to {0}.‖Enviado a {0}.‖{0}さんに送りました。‖Envoyé à {0}.
+{0} 님과는 이미 친구예요.‖You’re already friends with {0}.‖Ya eres amigo de {0}.‖{0}さんとはすでに友だちです。‖Vous êtes déjà ami avec {0}.
+이미 신청을 보냈어요.‖You’ve already sent a request.‖Ya enviaste una solicitud.‖すでに申請を送りました。‖Vous avez déjà envoyé une demande.
+{0} 님이 보낸 신청이 있어요. "친구 신청 수락해 줘"라고 말해 주세요.‖{0} has sent you a request. Say “accept the friend request”.‖{0} te envió una solicitud. Di «acepta la solicitud de amistad».‖{0}さんから申請が届いています。「友だち申請を承認して」と言ってください。‖{0} vous a envoyé une demande. Dites « accepte la demande d’ami ».
+이렇게 신청할게요.‖I’ll send the request like this.‖Enviaré la solicitud así.‖このように申請します。‖J’enverrai la demande ainsi.
+친구 신청‖Friend request‖Solicitud de amistad‖友だち申請‖Demande d’ami
+받는 사람‖Recipient‖Destinatario‖宛先‖Destinataire
+신청하기‖Send request‖Enviar solicitud‖申請する‖Envoyer la demande
+{0} 님에게 친구 신청을 보냈어요.‖Sent a friend request to {0}.‖Envié una solicitud de amistad a {0}.‖{0}さんに友だち申請を送りました。‖Demande d’ami envoyée à {0}.
+받은 친구 신청이 없어요.‖No friend requests received.‖No hay solicitudes de amistad recibidas.‖受け取った友だち申請はありません。‖Aucune demande d’ami reçue.
+누구의 신청을 받을까요? {0}‖Whose request should I accept? {0}‖¿De quién acepto la solicitud? {0}‖誰の申請を承認しますか?{0}‖Quelle demande accepter ? {0}
+친구 신청 받기‖Accept friend request‖Aceptar solicitud de amistad‖友だち申請を承認‖Accepter la demande d’ami
+보낸 사람‖Sender‖Remitente‖送信者‖Expéditeur
+{0} 님과 친구가 됐어요.‖You’re now friends with {0}.‖Ahora eres amigo de {0}.‖{0}さんと友だちになりました。‖Vous êtes maintenant ami avec {0}.
+게시물 글을 따옴표 안에 적어 주세요. 제목과 글을 따옴표 둘로 적으면 나눠서 올려요.‖Write the post text inside quotation marks. If you write the title and text in two quotation marks, I’ll post them separately.‖Escribe el texto de la publicación entre comillas. Si escribes el título y el texto entre dos comillas, los publico por separado.‖投稿の文を引用符の中に書いてください。タイトルと本文を2つの引用符で書くと、分けて投稿します。‖Écrivez le texte de la publication entre guillemets. Si vous écrivez le titre et le texte entre deux guillemets, je les publierai séparément.
+이렇게 올릴게요. 아직 올리지 않았어요.‖I’ll post it like this. It hasn’t been posted yet.‖Lo publicaré así. Todavía no se ha publicado.‖このように投稿します。まだ投稿していません。‖Je le publierai ainsi. Rien n’a encore été publié.
+게시물 올리기‖Post‖Publicar‖投稿する‖Publier
+게시판‖Board‖Foro‖掲示板‖Forum
+자유‖Free‖Libre‖自由‖Libre
+게시물을 올렸어요.‖Posted.‖Publicado.‖投稿しました。‖Publié.
+바꿀 닉네임을 따옴표 안에 적어 주세요.‖Write the new nickname inside quotation marks.‖Escribe el nuevo apodo entre comillas.‖変更するニックネームを引用符の中に書いてください。‖Écrivez le nouveau pseudo entre guillemets.
+닉네임은 15자까지예요.‖Nicknames can be up to 15 characters.‖Los apodos pueden tener hasta 15 caracteres.‖ニックネームは15文字までです。‖Les pseudos font 15 caractères au maximum.
+이미 그 닉네임이에요.‖That’s already your nickname.‖Ya es ese apodo.‖すでにそのニックネームです。‖C’est déjà votre pseudo.
+이렇게 바꿀게요.‖I’ll change it like this.‖Lo cambiaré así.‖このように変更します。‖Je le changerai ainsi.
+닉네임 바꾸기‖Change nickname‖Cambiar apodo‖ニックネームを変更‖Changer de pseudo
+되돌릴 수 있어요‖Can be undone‖Se puede deshacer‖元に戻せます‖Annulable
+지금‖Now‖Ahora‖いま‖Actuel
+(없음)‖(none)‖(ninguno)‖(なし)‖(aucun)
+바꿀 것‖New value‖Nuevo valor‖変更後‖Nouvelle valeur
+"{0}"으로 바꿨어요.‖Changed to “{0}”.‖Cambiado a «{0}».‖「{0}」に変更しました。‖Changé en « {0} ».
+닉네임을 "{0}"으로 바꿨어요.‖Changed your nickname to “{0}”.‖Cambié tu apodo a «{0}».‖ニックネームを「{0}」に変更しました。‖Pseudo changé en « {0} ».
+어느 친구나 방의 알림인가요?‖Which friend’s or room’s notifications?‖¿Las notificaciones de qué amigo o sala?‖どの友だちやルームの通知ですか?‖Les notifications de quel ami ou salon ?
+아직 나눈 대화가 없어요.‖No conversation yet.‖Aún no hay conversación.‖まだ会話がありません。‖Pas encore de conversation.
+알림 끄기‖Turn off notifications‖Desactivar notificaciones‖通知をオフにする‖Désactiver les notifications
+알림 켜기‖Turn on notifications‖Activar notificaciones‖通知をオンにする‖Activer les notifications
+대상‖Target‖Destino‖対象‖Cible
+끄기‖Turn off‖Desactivar‖オフにする‖Désactiver
+켜기‖Turn on‖Activar‖オンにする‖Activer
+{0} 알림을 껐어요.‖Turned off notifications for {0}.‖Desactivé las notificaciones de {0}.‖{0} の通知をオフにしました。‖Notifications de {0} désactivées.
+{0} 알림을 켰어요.‖Turned on notifications for {0}.‖Activé las notificaciones de {0}.‖{0} の通知をオンにしました。‖Notifications de {0} activées.
+선물은 한 번에 1~100코인까지예요.‖Gifts are 1 to 100 coins at a time.‖Los regalos son de 1 a 100 monedas cada vez.‖プレゼントは一度に1〜100コインまでです。‖Les cadeaux vont de 1 à 100 pièces à la fois.
+친구 중에 "{0}"을 찾지 못했어요. 코인 선물은 친구에게만 할 수 있어요.‖Couldn’t find “{0}” among your friends. Coin gifts can only go to friends.‖No encontré a «{0}» entre tus amigos. Los regalos de monedas solo se pueden hacer a amigos.‖友だちの中に「{0}」が見つかりませんでした。コインのプレゼントは友だちにだけできます。‖« {0} » est introuvable parmi vos amis. Les cadeaux de pièces ne vont qu’aux amis.
+이렇게 선물할게요. 보낸 코인은 돌려받을 수 없어요.‖I’ll gift it like this. Coins sent can’t be returned.‖Lo regalaré así. Las monedas enviadas no se pueden devolver.‖このようにプレゼントします。送ったコインは戻せません。‖Je l’offrirai ainsi. Les pièces envoyées ne peuvent pas être rendues.
+코인 선물‖Gift coins‖Regalar monedas‖コインをプレゼント‖Offrir des pièces
+되돌릴 수 없어요‖Can’t be undone‖No se puede deshacer‖元に戻せません‖Non annulable
+받는 친구‖Friend receiving‖Amigo que recibe‖受け取る友だち‖Ami destinataire
+선물하기‖Send gift‖Regalar‖プレゼントする‖Offrir
+{0} 님에게 {#1}코인을 선물했어요. 남은 코인은 {#2}코인이에요.‖Gifted {#1} coins to {0}. You have {#2} coins left.‖Regalé {#1} monedas a {0}. Te quedan {#2} monedas.‖{0}さんに{#1}コインをプレゼントしました。残りは{#2}コインです。‖{#1} pièces offertes à {0}. Il vous reste {#2} pièces.
+올릴 소식 글을 따옴표 안에 적어 주세요.‖Write the news text inside quotation marks.‖Escribe el texto de la noticia entre comillas.‖投稿するお知らせの文を引用符の中に書いてください。‖Écrivez le texte de l’actualité entre guillemets.
+이렇게 올릴게요. 올리면 모든 이용자의 소식방에 들어가요.‖I’ll post it like this. Once posted, it goes to every user’s news room.‖Lo publicaré así. Al publicarlo, llega a la sala de noticias de todos los usuarios.‖このように投稿します。投稿すると、すべての利用者のお知らせルームに入ります。‖Je le publierai ainsi. Une fois publié, il arrive dans le salon d’actualités de tous les utilisateurs.
+소식 올리기‖Post news‖Publicar noticia‖お知らせを投稿‖Publier une actualité
+모든 FF777 이용자의 소식방‖Every FF777 user’s news room‖Sala de noticias de todos los usuarios de FF777‖FF777の全利用者のお知らせルーム‖Salon d’actualités de tous les utilisateurs FF777
+소식을 {#0}개 방에 올렸어요.‖Posted the news to {#0} rooms.‖Publiqué la noticia en {#0} salas.‖お知らせを{#0}個のルームに投稿しました。‖Actualité publiée dans {#0} salons.
+코인은 한 번에 1~100000까지 줄 수 있어요.‖You can give 1 to 100000 coins at a time.‖Puedes dar de 1 a 100000 monedas cada vez.‖コインは一度に1〜100000まで付与できます。‖Vous pouvez donner de 1 à 100000 pièces à la fois.
+이렇게 줄게요. 준 코인은 되돌릴 수 없어요.‖I’ll give it like this. Coins given can’t be taken back.‖Lo daré así. Las monedas dadas no se pueden recuperar.‖このように付与します。付与したコインは戻せません。‖Je les donnerai ainsi. Les pièces données ne peuvent pas être reprises.
+코인 주기 (관리자)‖Give coins (admin)‖Dar monedas (administrador)‖コインを付与(管理者)‖Donner des pièces (admin)
+코인 주기‖Give coins‖Dar monedas‖コインを付与‖Donner des pièces
+{0} 님에게 {#1}코인을 줬어요. 그분의 코인은 {#2}코인이에요.‖Gave {#1} coins to {0}. They now have {#2} coins.‖Di {#1} monedas a {0}. Ahora tiene {#2} monedas.‖{0}さんに{#1}コインを付与しました。その方のコインは{#2}コインです。‖{#1} pièces données à {0}. Elle a maintenant {#2} pièces.
+줄 칭호를 따옴표 안에 적어 주세요(12자까지).‖Write the title to give inside quotation marks (up to 12 characters).‖Escribe el título que quieres dar entre comillas (hasta 12 caracteres).‖付与する称号を引用符の中に書いてください(12文字まで)。‖Écrivez le titre à donner entre guillemets (12 caractères max.).
+이렇게 지울게요.‖I’ll remove it like this.‖Lo eliminaré así.‖このように削除します。‖Je le supprimerai ainsi.
+칭호 주기 (관리자)‖Give title (admin)‖Dar título (administrador)‖称号を付与(管理者)‖Donner un titre (admin)
+칭호‖Title‖Título‖称号‖Titre
+(지움)‖(removed)‖(eliminado)‖(削除)‖(supprimé)
+칭호 지우기‖Remove title‖Eliminar título‖称号を削除‖Supprimer le titre
+칭호 주기‖Give title‖Dar título‖称号を付与‖Donner un titre
+{0} 님의 칭호를 지웠어요.‖Removed {0}’s title.‖Eliminé el título de {0}.‖{0}さんの称号を削除しました。‖Titre de {0} supprimé.
+{0} 님에게 칭호 "{1}"를 줬어요.‖Gave {0} the title “{1}”.‖Di a {0} el título «{1}».‖{0}さんに称号「{1}」を付与しました。‖Titre « {1} » donné à {0}.
+FF777 계정으로 로그인하면 쓸 수 있어요.‖Available once you sign in with an FF777 account.‖Disponible al iniciar sesión con una cuenta de FF777.‖FF777アカウントでログインすると使えます。‖Disponible après connexion avec un compte FF777.
