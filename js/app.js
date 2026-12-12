@@ -836,6 +836,11 @@
   });
 
   // 폴더 도구(folder-ui.js)가 쓰는 창구
+  // 대화에서 사용자가 마지막으로 한 말(프로젝트가 일반 대화의 진행을 알 때 쓴다). 파일을 붙인 말은 뺀다.
+  function lastAsk(c) {
+    for (var i = c.messages.length - 1; i >= 0; i--) { var m = c.messages[i]; if (m.role === 'user' && m.text && !(m.files && m.files.length)) return String(m.text).replace(/\s+/g, ' ').slice(0, 80); }
+    return '';
+  }
   function persist(c, role, text, sources, docs, evidence, act, goalId, meta, skills) {
     if (c.messages.length >= MAX_MSGS) c.messages.splice(0, 2);
     var m = { role: role, text: String(text).slice(0, MAX_TEXT), ts: Date.now() };
@@ -884,7 +889,26 @@
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
     // 프로젝트 화면이 쓰는 창구: 대화 목록(내용 없이), 열린 대화, 대화 열기, 프로젝트 페이지에서 새 대화 자리 만들기
-    convs: function () { return convos.map(function (c) { return { id: c.id, title: c.title, updated: c.updated, projectId: c.projectId || '', n: c.messages.length }; }); },
+    convs: function () { return convos.map(function (c) { return { id: c.id, title: c.title, updated: c.updated, projectId: c.projectId || '', n: c.messages.length, meeting: !!c.meeting, last: lastAsk(c) }; }); },
+    // 맡겨 둔 일(js/jobs.js)과 프로젝트 화면이 쓰는 창구: 대화 하나에 결과 글 붙이기, 일반 대화를 프로젝트로 옮기기(또는 꺼내기), 프로젝트 밖에 새 일반 대화 만들기
+    persistTo: function (convId, text) { var c = find(convId); return c ? persist(c, 'bot', text) : null; },
+    moveConv: function (id, pid) {
+      var c = find(id), P = window.TaloricProjects;
+      if (!c || c.meeting) return false;   // 회의 대화는 프로젝트 자료를 쓰지 않아서 옮기지 않는다
+      if (pid) { if (!P || !P.on() || !P.find(pid)) return false; c.projectId = pid; } else delete c.projectId;
+      c.updated = Date.now(); save(); renderHistory();
+      if (window.TaloricProjectsUI) TaloricProjectsUI.sync();
+      return true;
+    },
+    addGeneral: function (o) {
+      var u = String((o && o.user) || '').trim().slice(0, MAX_TEXT), b = String((o && o.bot) || '').trim().slice(0, MAX_TEXT);
+      if (!u && !b) return '';
+      var now = Date.now(), c = { id: uid(), title: (u || b).replace(/\s+/g, ' ').slice(0, 30), updated: now, messages: [] };
+      if (u) c.messages.push({ role: 'user', text: u, ts: now });
+      if (b) c.messages.push({ role: 'bot', text: b, ts: now + 1 });
+      convos.unshift(c); save(); renderHistory();
+      return c.id;
+    },
     activeId: function () { return activeId; }, activeConv: function () { return activeId ? find(activeId) : null; },
     openConv: function (id) { if (find(id)) { openConvo(id); } },
     // 공유 링크로 읽은 대화를 이 브라우저에 새 대화로 복사해 이어 쓴다(js/share.js). 남의 글이라 기억으로 뽑지 않는다.

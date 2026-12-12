@@ -57,6 +57,10 @@ jobs:
         run: |
           node test/browse.test.js
           node test/browse-browser.test.js
+      - name: 맡겨 두는 일 시험 (시작·끝·저장, 동시 3개, 멈춘 일은 조용히, 프로젝트가 읽는 일반 대화 현황; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/jobs.test.js
+          node test/jobs-browser.test.js
       - name: 서버 브라우저 시험 (주소·사설 주소 거르기, 서명된 표, 한도, 위험 승인, 비밀 칸; Playwright 와 openssl 이 있으면 진짜 크롬 CDP 로 끝에서 끝까지)
         run: node worker/knowledge/webrun.test.mjs
       - name: Oracle 도구 서버 시험 (인증·사람 번호·한도·시간 제한, 내부 주소 차단 프록시; 크롬이 있으면 browser 도구를 진짜 크롬으로)

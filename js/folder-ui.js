@@ -202,10 +202,24 @@
     if (c.meeting && window.TaloricPanel && TaloricPanel.enabled() && !(window.TaloricCoach && TaloricCoach.wants(lq)) && !(window.TaloricGitHub && TaloricGitHub.wants(lq)) && !(window.TaloricFF777 && TaloricFF777.wants(lq)) && !(window.TaloricDelegate && TaloricDelegate.wants(lq))) {   // 내 기록 코치, GitHub, FF777, 프롬프트 대행 질문은 회의가 아니라 원래대로 답한다
       var done, finish = new Promise(function (r) { done = r; }), host = document.createElement('div');
       host.className = 'msg bot panel-host'; App.thread.appendChild(host);
+      var jobBox = null, detached = false, resultText = '';
       var box = TaloricPanel.attach(host, { q: lq, live: true, signal: ac.signal, history: c.messages.slice(0, -1).filter(function (m) { return m && (m.role === 'user' || m.role === 'bot') && m.text; }),
-        onResult: function (t) { App.persistBot(c, t, null, null, null, false, null, null); },
-        onEnd: function () { running = null; App.setBusy(false); App.renderHistory(); done(); } });
-      if (box) { App.scrollDown(); return finish; }
+        onResult: function (t) {
+          var m = App.persistBot(c, t, null, null, null, false, null, null); resultText = t;
+          if (detached && !host.isConnected && App.isActive(c) && App.addBubble) { App.addBubble('bot', m.text, m); App.scrollDown(); }   // 화면이 다시 그려진 뒤에 끝났으면 결과를 새 말풍선으로
+        },
+        onEnd: function () {
+          if (!detached) running = null; if (!detached) App.setBusy(false);   // 맡겨 둔 뒤에는 지금 도는 다른 대화의 상태를 건드리지 않는다
+          App.renderHistory(); done();
+          if (jobBox) jobBox.finish(!!resultText, resultText || '회의를 끝내지 못했어요.', { persisted: true, silent: ac.signal.aborted, visible: !!(host.isConnected && !document.hidden) });
+        } });
+      if (box) {
+        App.scrollDown();
+        // 맡겨 두는 일(js/jobs.js): 회의가 도는 동안에도 채팅을 쓸 수 있다. 회의는 이 대화의 일로 따로 돌고, 결과는 끝나면 이 대화에 저장된다(onResult). 3개째 넘게 맡길 수 없으면 예전처럼 끝날 때까지 기다린다.
+        jobBox = window.TaloricJobs ? TaloricJobs.start({ kind: 'meeting', title: lq, convId: c.id, prompt: lq, stop: function () { ac.abort(); } }) : null;
+        if (jobBox) { detached = true; running = null; App.setBusy(false); done(); }
+        return finish;
+      }
       host.remove();
     }
     // 기본 스킬로 답하면 말풍선 옆 캐릭터가 그 스킬 의상을 입는다(js/sprite.js COSTUME)
@@ -294,7 +308,7 @@
             }
             if (waInfo) {   // 내 크롬 탭 조작: 카드(진행 기록)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 카드가 붙으면 바로 시작한다(승인은 확장 화면에서)
               if (saved && App.setCoach) App.setCoach(saved, true);
-              if (waInfo.card && window.TaloricBrowse) TaloricBrowse.attach(node, waInfo.card);
+              if (waInfo.card && window.TaloricBrowse) TaloricBrowse.attach(node, Object.assign({}, waInfo.card, { convId: c.id }));
             }
             if (dgInfo) {   // 프롬프트 대행: 카드(보낼 프롬프트)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
               if (saved && App.setCoach) App.setCoach(saved, true);
