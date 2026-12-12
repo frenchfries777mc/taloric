@@ -2482,3 +2482,8 @@ FF777 계정으로 들어와야 내 기록을 볼 수 있어요.‖Sign in with 
 Taloric 서고 연결‖Connect the Taloric library‖Conectar la biblioteca de Taloric‖Taloric ライブラリを接続‖Connecter la bibliothèque Taloric
 서고를 연결하려면 로그인해 주세요.‖Sign in to connect the library.‖Inicia sesión para conectar la biblioteca.‖ライブラリを接続するにはログインしてください。‖Connectez-vous pour connecter la bibliothèque.
 연결하지 못했어요. 앱에서 다시 시작해 주세요.‖Couldn’t connect. Please start again from the app.‖No se pudo conectar. Vuelve a empezar desde la app.‖接続できませんでした。アプリからやり直してください。‖Connexion impossible. Recommencez depuis l’application.
+HTML 실행 미리보기‖HTML preview‖Vista previa HTML‖HTMLプレビュー‖Aperçu HTML
+말로 묻기‖Ask by voice‖Preguntar con la voz‖声で聞く‖Demander à voix haute
+멈추기‖Stop‖Detener‖止める‖Arrêter
+듣고 있어요…‖Listening…‖Escuchando…‖聞いています…‖J’écoute…
+마이크를 쓸 수 없어요‖The microphone isn’t available‖No se puede usar el micrófono‖マイクを使えません‖Le micro n’est pas disponible

@@ -315,6 +315,7 @@
         if (r.cancelled) { say(''); return; }
         urlIn.value = ''; intentIn.value = '';
         say('만들었어요. 5분 안에 첫 확인을 하고 알림함에 알려 드려요.');
+        if (window.TaloricPush) window.TaloricPush.ensure();   // 앱을 닫아도 알림이 오게(브라우저 허용 창)
         load();
       }, function (er) { submit.disabled = false; say(errText(er), true); });
   });

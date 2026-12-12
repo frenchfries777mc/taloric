@@ -85,6 +85,41 @@ r = C.compute(plan({ op: 'sum', col: '금액', groupBy: '분류' }), [T], 'en');
 // 음수/빈 칸
 { const t = C.parse('a,b\nx,10\ny,\nz,-4\n', 'f'); const x = C.compute(C.cleanPlan({ op: 'sum', col: 'b' }, [t]), [t], 'ko'); ok(/6이에요/.test(x.lead) && x.card.steps.some((s) => /빈 칸/.test(s.f)), '빈 칸은 빼고 알려 줌: ' + x.lead); }
 
+// 그림: 모양은 값에서 코드가 정하고, 길이는 계산한 값에서 나온다
+r = run({ op: 'sum', col: '금액', groupBy: '분류' });
+ok(r.card.chart && r.card.chart.kind === 'pie' && r.card.chart.pts.length === 3 && r.card.chart.pts[0].x === 45900 && r.card.chart.pts[0].v === '45,900원', '분류별 합계는 원: ' + JSON.stringify(r.card.chart));
+r = run({ op: 'sum', col: '금액', groupBy: '날짜', by: 'month' });
+ok(r.card.chart && r.card.chart.kind === 'bar' && r.card.chart.pts.length === 2, '월 2개는 선이 아니라 막대(선은 3개부터)');
+r = run({ op: 'avg', col: '금액', groupBy: '분류' });
+ok(r.card.chart && r.card.chart.kind === 'bar' && r.card.chart.hi === 0, '평균은 막대, 가장 큰 막대 강조');
+r = run({ op: 'sum', col: '금액', groupBy: '분류', top: 2 });
+ok(r.card.chart && r.card.chart.kind === 'bar' && r.card.chart.pts.length === 2, '위 몇 개만 고르면 막대');
+r = run({ op: 'sum', col: '금액' });
+ok(r.card.chart === undefined, '한 값은 그림 없음');
+{ // 월별 선(3개 이상) 과 음수 섞인 막대, 원이 못 되는 경우
+  const t = C.parse('날짜,분류,금액\n2026-01-05,a,100\n2026-02-05,b,-40\n2026-03-05,a,250\n2026-04-05,c,120\n', 'm.csv');
+  const x = C.compute(C.cleanPlan({ op: 'sum', col: '금액', groupBy: '날짜', by: 'month' }, [t]), [t], 'ko');
+  ok(x.card.chart.kind === 'line' && x.card.chart.pts.map((q) => q.x).join() === '100,-40,250,120' && x.card.chart.pts[0].l === '2026-01', '월별은 선, 날짜순');
+  const y = C.compute(C.cleanPlan({ op: 'sum', col: '금액', groupBy: '분류' }, [t]), [t], 'ko');
+  ok(y.card.chart.kind === 'bar', '분류 b 합이 음수라 원이 아니라 막대');
+  const t2 = C.parse('분류,금액\na,5\nb,-3\nc,2\n', 'n.csv');
+  const z = C.compute(C.cleanPlan({ op: 'sum', col: '금액', groupBy: '분류' }, [t2]), [t2], 'ko');
+  ok(z.card.chart.kind === 'bar', '음수가 있으면 원 대신 막대');
+  const t3 = C.parse('분류,금액\n' + Array.from({ length: 9 }, (_, i) => 'g' + i + ',' + (i + 1)).join('\n') + '\n', 'o.csv');
+  const w = C.compute(C.cleanPlan({ op: 'sum', col: '금액', groupBy: '분류' }, [t3]), [t3], 'ko');
+  ok(w.card.chart.kind === 'bar' && w.card.chart.pts.length === 9, '묶음 7개 이상이면 막대');
+}
+// 카드 걸러내기: 이상한 그림 자료는 버린다
+{ const base = { chip: '내 파일 계산', title: 't', steps: [{ f: 'a', r: 'b' }] };
+  const mk = (ch) => Calc.clean(Object.assign({}, base, { chart: ch }));
+  ok(mk({ kind: 'bar', pts: [{ l: 'a', v: '1', x: 1 }, { l: 'b', v: '2', x: 2 }] }).chart.pts.length === 2, '정상');
+  ok(mk({ kind: 'bar', pts: [{ l: 'a', v: '1', x: 1 }] }).chart === undefined, '1개는 버림');
+  ok(mk({ kind: 'pie', pts: [{ l: 'a', v: '1', x: 1 }, { l: 'b', v: '2', x: -2 }] }).chart === undefined, '원에 음수는 버림');
+  ok(mk({ kind: 'cube', pts: [{ l: 'a', v: '1', x: 1 }, { l: 'b', v: '2', x: 2 }] }).chart === undefined, '모르는 종류');
+  ok(mk({ kind: 'bar', pts: [{ l: 'a', v: '1', x: 'NaN' }, { l: 'b', v: '2', x: Infinity }] }).chart === undefined, '숫자 아닌 값은 버림');
+  ok(mk({ kind: 'line', pts: Array.from({ length: 40 }, (_, i) => ({ l: 'm' + i, v: String(i), x: i })) }).chart.pts.length === 24, '24개까지');
+}
+
 // 대화에서 찾기
 const item = (name, full) => ({ kind: 'text', name, text: String(full).slice(0, 50), full });
 const m1 = { role: 'user', text: '합계', att: [item('가계부.csv', CSV), item('메모.txt', 'x'), { kind: 'image', name: 'a.jpg' }] };

@@ -456,7 +456,9 @@ a.btn { color: inherit; text-decoration: none; }
 .fc-prev.more::after { content: "…"; position: absolute; right: 12px; bottom: 4px; color: var(--muted); }
 .file-card.open .fc-prev { max-height: min(60vh, 520px); }
 .msg.bot .bubble.fc-md { max-width: none; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid rgba(34, 177, 76, .45); border-radius: 0; max-height: min(60vh, 520px); overflow: auto; }
-.fc-md[hidden], .fc-prev[hidden] { display: none; }
+.fc-md[hidden], .fc-prev[hidden], .fc-run[hidden] { display: none; }
+.fc-run { border-top: 1px solid rgba(34, 177, 76, .45); background: #fff; }
+.fc-frame { display: block; width: 100%; height: min(60vh, 420px); border: 0; background: #fff; }
 
 /* 근거 보기: 답 아래 접이식 (js/evidence.js). 움직임 없이 바로 펼친다. */
 .evidence { width: min(640px, 100%); margin-top: 8px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
@@ -691,3 +693,11 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
   .cv-mi { min-height: 44px; }
   .side-search { height: 44px; }
 }
+
+/* 말로 묻기(js/voice.js): 보내기 자리가 마이크·멈춤으로 바뀐다. 크기는 그대로 */
+.pill .send .ic-mic, .pill .send .ic-stop { display: none; }
+.pill .send.mic .ic-mic, .pill .send.stop .ic-stop { display: block; }
+.pill .send.mic > svg:not(.ic-mic), .pill .send.stop > svg:not(.ic-stop) { display: none; }
+.pill .send.listening { animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(181, 230, 29, .55); } 50% { box-shadow: 0 0 0 8px rgba(181, 230, 29, 0); } }
+@media (prefers-reduced-motion: reduce) { .pill .send.listening { animation: none; box-shadow: 0 0 0 3px rgba(181, 230, 29, .55); } }

@@ -747,6 +747,7 @@
     input.style.height = Math.min(input.scrollHeight, 168) + 'px';
     var A = window.TaloricAttach;
     sendBtn.disabled = (!input.value.trim() && !(A && A.count())) || busyNow || !!(A && A.busy());
+    if (window.TaloricVoice && TaloricVoice.sync) TaloricVoice.sync();   // 입력이 비면 보내기 자리가 마이크가 된다(js/voice.js)
   }
 
   input.addEventListener('input', autosize);
@@ -756,7 +757,7 @@
       send();
     }
   });
-  composer.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+  composer.addEventListener('submit', function (e) { e.preventDefault(); if (window.TaloricVoice && TaloricVoice.tap && TaloricVoice.tap()) return; send(); });
   newBtn.addEventListener('click', function () { newConvo(); closeDrawer(); });
 
   // ---- 사이드바 접기/펴기(컴퓨터 화면): 접은 상태는 이 브라우저에 기억한다. 폰은 서랍이라 접기 버튼이 없다 ----

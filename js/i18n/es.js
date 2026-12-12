@@ -2480,5 +2480,10 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "서고": "Biblioteca",
   "Taloric 서고 연결": "Conectar la biblioteca de Taloric",
   "서고를 연결하려면 로그인해 주세요.": "Inicia sesión para conectar la biblioteca.",
-  "연결하지 못했어요. 앱에서 다시 시작해 주세요.": "No se pudo conectar. Vuelve a empezar desde la app."
+  "연결하지 못했어요. 앱에서 다시 시작해 주세요.": "No se pudo conectar. Vuelve a empezar desde la app.",
+  "HTML 실행 미리보기": "Vista previa HTML",
+  "말로 묻기": "Preguntar con la voz",
+  "멈추기": "Detener",
+  "듣고 있어요…": "Escuchando…",
+  "마이크를 쓸 수 없어요": "No se puede usar el micrófono"
 });

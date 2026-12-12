@@ -37,6 +37,7 @@ import './slackconn.js';   // Slack 연결(채널 읽기)
 import './todoistconn.js';   // Todoist 연결(할 일 보기·추가)
 import './nameconn.js';   // Chess.com·Lichess 연결(계정 이름만, 등록 필요 없음)
 import { followTick } from './follow.js';   // 지켜보기(채팅으로 건 알림): 길(/connections/follow*)과 10분 크론 확인
+import { pushTick } from './push.js';   // 앱을 닫아도 오는 알림(웹 푸시): 길(/connections/push*)과 10분 크론에서 안 보낸 알림 보내기
 import './pubconn.js';   // solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy·Lobsters·PokeAPI(공개 정보, 등록 필요 없음)
 import './oauthconn.js';   // 로그인+허용(OAuth)으로 연결(Notion, Dropbox, Discord, Steam)
 import { isOAuthNav, oauthNav } from './oauthconn.js';
@@ -1700,6 +1701,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(trainAdvance(env, githubDeps).catch(() => null));
     if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(followTick(env, githubDeps).catch((e) => console.log(JSON.stringify({ follow: 'tick', msg: String((e && e.message) || e).slice(0, 120) }))));   // 지켜보기: 때가 된 것만(표가 아직 없으면 조용히 실패)
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(pushTick(env, githubDeps).catch((e) => console.log(JSON.stringify({ push: 'tick', msg: String((e && e.message) || e).slice(0, 120) }))));   // 지켜보기·예약·감시 알림을 잠금화면으로(지켜보기 확인이 방금 만든 알림도 다음 10분에 나간다)
   },
   async fetch(req, env, ctx) {
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);

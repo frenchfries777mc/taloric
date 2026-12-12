@@ -69,6 +69,43 @@ const sse = (t) => 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n
   const lead2 = await page.locator('.msg.bot .bubble').last().innerText();
   ok(/쇼핑 45,900원, 식비 36,500원, 교통 1,500원/.test(lead2), '분류별: ' + lead2);
   ok(/56\.|%/.test(await page.locator('.calc-card').last().innerText()) && /✓/.test(await page.locator('.calc-card').last().innerText()), '비율과 합 대조 ✓');
+  // 3-1) 그림: 분류별 합계는 원(조각 3개, 범례에 값과 %), 값은 카드 표와 같다
+  const pie = page.locator('.calc-card').last();
+  ok(await pie.locator('.ch-pie path.ch-s').count() === 3, '원 조각 3개');
+  const lg = await pie.locator('.ch-lg li').allInnerTexts();
+  ok(lg.length === 3 && /쇼핑[\s\S]*45,900원[\s\S]*54\.7%/.test(lg[0]), '범례: ' + lg.join(' / '));
+  // 3-2) 막대와 선: 카드 자료만 주면 그리고, 가로로 넘치지 않는다(어두운·밝은 테마, 폰 너비)
+  await page.evaluate(() => {
+    const host = document.createElement('div'); host.id = 'chartLab'; host.style.cssText = 'position:fixed;left:0;top:0;width:100%;z-index:99;background:var(--surface);padding:8px;overflow:auto;';
+    const base = { chip: '내 파일 계산', title: '가계부.csv · 금액', steps: [{ f: '금액 합계', r: '1' }], priv: 1 };
+    const bars = { kind: 'bar', hi: 0, pts: [['쇼핑', '45,900원', 45900], ['식비', '36,500원', 36500], ['아주아주 긴 이름의 분류 항목입니다', '12,000원', 12000], ['교통', '1,500원', 1500]].map((a) => ({ l: a[0], v: a[1], x: a[2] })) };
+    const line = { kind: 'line', hi: -1, pts: [['2026-01', '100원', 100], ['2026-02', '-40원', -40], ['2026-03', '250원', 250], ['2026-04', '120원', 120], ['2026-05', '300원', 300], ['2026-06', '280원', 280]].map((a) => ({ l: a[0], v: a[1], x: a[2] })) };
+    const neg = { kind: 'bar', hi: 0, pts: [['a', '5', 5], ['b', '-3', -3], ['c', '2', 2]].map((a) => ({ l: a[0], v: a[1], x: a[2] })) };
+    [bars, line, neg].forEach((chart) => { const e = TaloricCalc.build(Object.assign({}, base, { chart })); host.appendChild(e); });
+    document.body.appendChild(host);
+  });
+  ok(await page.locator('#chartLab svg.ch-bar').count() === 2 && await page.locator('#chartLab svg.ch-line circle').count() === 6, '막대 2개, 선 점 6개');
+  ok(await page.locator('#chartLab svg.ch-bar').first().locator('rect').count() === 4, '막대 4개');
+  const wd = async () => page.evaluate(() => { const h = document.getElementById('chartLab'); return h.scrollWidth <= h.clientWidth + 1 && [...h.querySelectorAll('.cc-chart')].every((c) => c.scrollWidth <= c.clientWidth + 1); });
+  ok(await wd(), '데스크톱에서 그림이 넘치지 않음');
+  if (process.env.SHOTS) {
+    fs.mkdirSync(process.env.SHOTS, { recursive: true });
+    await page.locator('#chartLab').screenshot({ path: path.join(process.env.SHOTS, 'chart-dark-desk.png') });
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light')); await page.locator('#chartLab').screenshot({ path: path.join(process.env.SHOTS, 'chart-light-desk.png') });
+  }
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.evaluate(() => { const h = document.getElementById('chartLab'); h.innerHTML = ''; });
+  await page.evaluate(() => {
+    const h = document.getElementById('chartLab'); const base = { chip: '내 파일 계산', title: '가계부.csv · 금액', steps: [{ f: '금액 합계', r: '1' }], priv: 1 };
+    const L = [['2026-01', 100], ['2026-02', -40], ['2026-03', 250], ['2026-04', 120], ['2026-05', 300], ['2026-06', 280], ['2026-07', 150], ['2026-08', 90], ['2026-09', 310], ['2026-10', 200], ['2026-11', 260], ['2026-12', 330]];
+    h.appendChild(TaloricCalc.build(Object.assign({}, base, { chart: { kind: 'line', hi: -1, pts: L.map((a) => ({ l: a[0], v: a[1] + '원', x: a[1] })) } })));
+    h.appendChild(TaloricCalc.build(Object.assign({}, base, { chart: { kind: 'bar', hi: 0, pts: [['쇼핑', '45,900원', 45900], ['식비', '36,500원', 36500], ['아주아주 긴 이름의 분류 항목입니다', '12,000원', 12000], ['교통', '1,500원', 1500]].map((a) => ({ l: a[0], v: a[1], x: a[2] })) } })));
+    h.appendChild(TaloricCalc.build(Object.assign({}, base, { chart: { kind: 'pie', hi: -1, pts: [['쇼핑', '45,900원', 45900], ['식비', '36,500원', 36500], ['교통', '1,500원', 1500]].map((a) => ({ l: a[0], v: a[1], x: a[2] })) } })));
+  });
+  ok(await wd(), '폰 너비에서 그림이 넘치지 않음');
+  if (process.env.SHOTS) { await page.locator('#chartLab').screenshot({ path: path.join(process.env.SHOTS, 'chart-light-phone.png') }); await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')); await page.locator('#chartLab').screenshot({ path: path.join(process.env.SHOTS, 'chart-dark-phone.png') }); }
+  await page.evaluate(() => { document.getElementById('chartLab').remove(); document.documentElement.setAttribute('data-theme', 'dark'); });
+  await page.setViewportSize({ width: 1000, height: 900 });
   // 4) 계산 질문이 아니면(AI 가 none) 평소 답
   await say('고마워요 이건 어떻게 쓰는 거야');
   await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
