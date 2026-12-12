@@ -1,6 +1,6 @@
 /* 답 중간의 게임 그림(js/art.js): 모서리 둥근 큰 그림 한 장과 작은 캡션. */
 .bubble figure.art-fig { margin: 14px auto; padding: 0; text-align: center; max-width: 100%; }
-.bubble figure.art-fig img { display: block; margin: 0 auto; max-width: 100%; height: auto; border-radius: 22px; background: var(--code-bg); object-fit: cover; }
+.bubble figure.art-fig img { display: block; margin: 0 auto; max-width: 100%; height: auto; border-radius: var(--r-2); background: var(--code-bg); object-fit: cover; }
 .bubble figure.art-fig.scene img { width: min(100%, 480px); aspect-ratio: 16 / 9; }
 .bubble figure.art-fig.char img { width: min(100%, 220px); aspect-ratio: 1 / 1; }
 .bubble figure.art-fig.item img { width: min(100%, 220px); aspect-ratio: 1 / 1; object-fit: contain; padding: 18px; box-sizing: border-box; image-rendering: pixelated; }

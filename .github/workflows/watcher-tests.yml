@@ -5,6 +5,9 @@ on:
     paths:
       - 'supabase/**'
       - 'js/**'
+      - 'index.html'
+      - 'css/**'
+      - 'tools/bundle/**'
       - 'worker/knowledge/**'
       - 'knowledge/**'
       - 'test/**'
@@ -40,7 +43,7 @@ jobs:
       - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
         run: node test/match-review.test.js
       - name: 사용 안내(docs/help) 시험 (글 나누기, 아직 없는 기능 표시, 새로 고침 넣기)
-        run: node test/helpdocs.test.js && node test/factdocs.test.js && node test/oracle.test.js && node test/wikiextra.test.js
+        run: node test/helpdocs.test.js && node test/factdocs.test.js && node test/oracle.test.js && node test/wikiextra.test.js && node test/wikibulk.test.js
       - name: 게임 그림 답변 시험 (게임 정하기, 이름 찾는 규칙, 그림 표와 파일 점검, 화면은 Playwright 가 있을 때만)
         run: |
           node test/art.test.js
@@ -57,6 +60,10 @@ jobs:
         run: |
           node test/browse.test.js
           node test/browse-browser.test.js
+      - name: 맡겨 두는 일 시험 (시작·끝·저장, 동시 3개, 멈춘 일은 조용히, 프로젝트가 읽는 일반 대화 현황; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/jobs.test.js
+          node test/jobs-browser.test.js
       - name: 서버 브라우저 시험 (주소·사설 주소 거르기, 서명된 표, 한도, 위험 승인, 비밀 칸; Playwright 와 openssl 이 있으면 진짜 크롬 CDP 로 끝에서 끝까지)
         run: node worker/knowledge/webrun.test.mjs
       - name: Oracle 도구 서버 시험 (인증·사람 번호·한도·시간 제한, 내부 주소 차단 프록시; 크롬이 있으면 browser 도구를 진짜 크롬으로)
@@ -67,6 +74,10 @@ jobs:
         run: |
           node worker/knowledge/coderun.test.mjs
           node test/coderun.test.js
+      - name: PDF 읽기 시험 (쪽 글·조각 나누기, 조각 고르기, 쪽수 인용 붙이기와 검증, 칠할 문장; 화면 시험은 Playwright 가 있을 때만. 진짜 PDF 를 만들어 붙이고 인용을 눌러 그 쪽이 그려지고 칠해지는지)
+        run: |
+          node test/pdfread.test.js
+          node test/pdfread-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)
@@ -190,7 +201,13 @@ jobs:
           node test/hf.test.js
           node test/aikey.test.js
           node test/pwa.test.js
+          node test/bundle.test.js
+          node test/design-measure.test.js
           node test/connections-page.test.js
+      - name: 대화 검색·이름 바꾸기·내보내기·다시 만들기 시험 (검색 맞춤, 마크다운 글, 파일 이름; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/convtools.test.js
+          node test/convtools-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 

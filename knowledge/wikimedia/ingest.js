@@ -5,4 +5,4 @@
 const L = require('./lib');
 const I = require('../codedocs/ingest');
 module.exports = { ingest: I.ingest, summaryMd: I.summaryMd };
-if (require.main === module) I.cli(L, '위키 자매 사이트');
+if (require.main === module) { console.error('::error::위키백과·위키미디어 자료는 Oracle 서고로 옮겨졌어요. 새로 넣을 때는 wikiextra-ingest 를 쓰세요(Supabase 에 다시 넣지 않아요).'); process.exit(1); }

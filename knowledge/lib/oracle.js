@@ -14,11 +14,14 @@ function client(o) {
   return {
     async listHashes(categories) { return new Map(Object.entries(await call('/w/hashes', { categories: categories || null }))); },
     async listIds(category) { return new Set(await call('/w/ids', { category })); },
+    async listTitles(category) { return new Set(await call('/w/titles', { category })); },
     upsertDoc(doc, chunks) {
       const d = { id: doc.id, category: doc.category, title: doc.title, url: doc.url, lang: doc.lang, license: doc.license, content_hash: doc.content_hash };
       return call('/w/upsert', { doc: d, chunks: chunks.map((c) => ({ idx: c.idx, heading: c.heading, text: c.text, embedding: c.embedding256 })) });
     },
     async deleteDocs(ids) { let n = 0; for (let i = 0; i < ids.length; i += 100) n += Number(await call('/w/delete', { ids: ids.slice(i, i + 100) })) || 0; return n; },
+    async listTitles(category) { return new Set(await call('/w/titles', { category })); },
+    async disk() { return call('/w/disk'); },
     async dbBytes() { const n = Number(await call('/w/size')); if (!Number.isFinite(n) || n <= 0) throw new Error('Oracle DB 크기를 못 읽었어요'); return n; }
   };
 }

@@ -1,17 +1,17 @@
 /* 소리 카드: AI가 만든 8비트 배경음악과 효과음 (js/chiptune-ui.js) */
 .snds { display: flex; flex-direction: column; gap: 8px; width: min(640px, 100%); margin-top: 10px; }
 .msg.bot > .bubble[hidden] + .snds, .msg.bot > .bubble[hidden] + .files + .snds { margin-top: 0; }
-.snd-card { min-width: 0; border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; background: var(--chip-bg); overflow: hidden; }
+.snd-card { min-width: 0; border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-2); background: var(--chip-bg); overflow: hidden; }
 .snd-card.playing { border-color: var(--lime); }
 .snd-card[data-check="warn"] .sc-line { color: var(--warn); }
 .sc-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
-.sc-ic { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--lime); background: color-mix(in srgb, var(--lime) 16%, transparent); }
+.sc-ic { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-1); color: var(--lime); background: color-mix(in srgb, var(--lime) 16%, transparent); }
 .sc-ic svg { display: block; }
 .sc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: .875rem; }
 .sc-name { overflow-wrap: anywhere; }
 .sc-meta { font: .75rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; color: var(--muted); }
 .sc-ctl, .sc-sl, .sc-quick, .sc-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(34, 177, 76, .35); }
-.sc-btn { padding: 4px 12px; background: none; border: 1px solid var(--green); border-radius: 8px; color: inherit; font-size: .8125rem; cursor: pointer; }
+.sc-btn { padding: 4px 12px; background: none; border: 1px solid var(--green); border-radius: var(--r-1); color: inherit; font-size: .8125rem; cursor: pointer; }
 .sc-btn:hover:not([disabled]) { background: rgba(34, 177, 76, .16); }
 .sc-btn[disabled] { opacity: .45; cursor: default; }
 .sc-btn.pri { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
