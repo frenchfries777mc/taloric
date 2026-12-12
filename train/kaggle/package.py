@@ -26,7 +26,7 @@ mb = os.path.getsize(os.path.join(DST, "adapter_model.safetensors")) / 1e6
 print("rank %s, 크기 %.1fMB" % (cfg.get("r"), mb))
 assert cfg.get("r", 99) <= 32, "rank가 32를 넘어요"
 assert mb < 300, "300MB를 넘어요"
-sample = json.loads(open(lib.find_file("eval.jsonl", json.load(open("config.json")).get("data_dir", ""))).readline())
+sample = json.loads(open(lib.find_file("eval.jsonl", json.load(open("config.json")).get("data_dir", ""), json.load(open("config.json")).get("data", ""))).readline())
 from transformers import AutoTokenizer
 tok = AutoTokenizer.from_pretrained(json.load(open("config.json"))["model"])
 open(os.path.join(OUT, "prompt_example.txt"), "w").write(lib.render_prompt(tok, sample["messages"]))

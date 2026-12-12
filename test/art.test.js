@@ -1,0 +1,102 @@
+'use strict';
+// 실행: node test/art.test.js   (게임 그림 답변: 게임 정하기, 이름 찾는 규칙(조사, "기사단", 두 게임 겹침), 그림 표 점검)
+const assert = require('assert'), fs = require('fs'), path = require('path');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+globalThis.window = undefined;
+const A = require('../js/art.js');
+
+const IDX = { v: 1, g: {
+  stickseum: [{ n: '기사', f: 'stickseum/characters/sword.webp' }, { n: '사무라이', f: 'stickseum/characters/samurai.webp' }, { n: '칸', f: 'stickseum/characters/khan.webp' }, { n: '빌헬름 텔', f: 'stickseum/characters/wilhelm.webp', a: ['빌헬름텔'] }],
+  seumarena: [{ n: '사무라이', f: 'seumarena/characters/samurai.webp' }, { n: '네온', f: 'seumarena/characters/shade.webp' }],
+  tumblecrown: [{ n: '기사', f: 'tumblecrown/classes/knight.webp' }, { n: '석궁병', f: 'tumblecrown/classes/crossbow.webp' }],
+  beaconfall: [{ n: '가죽', f: 'beaconfall/items/gajuk.webp' }, { n: '가죽 각반', f: 'beaconfall/items/gajuk-gakban.webp' }, { n: '시작섬', f: 'beaconfall/scenes/sijak.webp', s: 1 }]
+} };
+const ev = (ids, extra) => ({ state: 'ok', items: ids.map((id) => Object.assign({ id, title: 't' }, extra || {})) });
+
+// 게임 정하기
+ok(JSON.stringify(A.gamesOf(ev(['wiki/stickseum/a', 'gamesrc/stickseum/b']))) === '["stickseum"]', '같은 게임 자료는 한 번');
+ok(JSON.stringify(A.gamesOf(ev(['wiki/stickseum/a', 'gamesrc/seumarena/b']))) === '["stickseum","seumarena"]', '두 게임');
+ok(A.gamesOf({ state: 'ok', items: [{ url: 'https://frenchfries777.com/games/tumblecrown/', title: 'x' }] })[0] === 'tumblecrown', '주소에서도 읽음');
+ok(A.gamesOf(ev(['wp/기사', 'site/abc'])).length === 0, '게임 자료가 아니면 없음');
+ok(A.gamesOf(ev(['wiki/stickseum/a'], { sent: false })).length === 0, 'AI 에게 전달 안 된 자료는 안 셈');
+ok(A.gamesOf(ev(['wiki/hacker/a']), { stickseum: 1 }).length === 0 && A.gamesOf(null).length === 0 && A.gamesOf({}).length === 0, '표에 없는 게임, 이상한 값');
+
+// 이름 표: 두 게임에 같은 이름이 있으면 뺀다
+const t1 = A.termsFor(IDX, ['stickseum']);
+ok(t1.some((k) => k.t === '기사') && t1[0].t.length >= t1[t1.length - 1].t.length, '한 게임이면 기사도 씀, 긴 이름이 먼저');
+const t2 = A.termsFor(IDX, ['stickseum', 'seumarena']);
+ok(!t2.some((k) => k.t === '사무라이') && t2.some((k) => k.t === '기사') && t2.some((k) => k.t === '네온'), '두 게임에 다 있는 사무라이는 뺌');
+const t3 = A.termsFor(IDX, ['stickseum', 'tumblecrown']);
+ok(!t3.some((k) => k.t === '기사') && t3.some((k) => k.t === '사무라이'), '스틱시움·텀블크라운: 기사는 뺌');
+
+// 찾기 규칙
+const P = (texts, terms, max) => A.plan(Array.isArray(texts) ? texts : [texts], terms || t1, max);
+let h = P('기사는 빠르고 기사단은 느려요. 사무라이의 공격은 강해요.');
+ok(h.length === 2 && h[0].e.f.endsWith('sword.webp') && h[0].at === 0 && h[1].e.f.endsWith('samurai.webp'), '기사(조사 는)와 사무라이(의)만, 기사단은 안 붙음: ' + JSON.stringify(h.map((x) => x.at)));
+ok(P('기사단과 대기사와 기사들').length === 0, '앞뒤가 한글이면 안 붙음(기사단, 대기사, 기사들)');
+ok(P('이 기사를 고르세요').length === 1 && P('기사에게는 좋아요').length === 1 && P('기사입니다').length === 1, '조사: 를, 에게+는, 입니다');
+ok(P('기사가 강해요 기사가 또').length === 1, '같은 이름은 첫 번째만');
+ok(P('Knight기사').length === 0 && P('2기사').length === 0, '앞이 영문·숫자면 안 붙음');
+ok(P('기사, 기사. (기사)').length === 1, '문장부호 옆은 붙음');
+ok(P('칸의 독침이 강해요').length === 1 && P('빈 칸에 넣어요').length === 0 && P('빈칸이 있어요').length === 0 && P('칸이 강해요')[0].g === 'stickseum', '한 글자 이름: 칸의, 칸이는 붙고 칸에, 빈칸은 안 붙음');
+ok(P('빌헬름 텔은 석궁을 써요').length === 1 && P('빌헬름텔은 석궁을 써요').length === 1, '별칭도 붙음');
+// 긴 이름 우선: 가죽 각반 안의 가죽은 따로 붙지 않음
+const tb = A.termsFor(IDX, ['beaconfall']);
+h = P('가죽 각반을 만들려면 가죽이 필요해요', tb);
+ok(h.length === 2 && h[0].len === 5 && h[1].len === 2 && h[1].at > h[0].at, '가죽 각반이 먼저, 따로 나온 가죽도 붙음: ' + JSON.stringify(h.map((x) => [x.at, x.len])));
+h = P('가죽 각반만 있어요', tb);
+ok(h.length === 1 && h[0].len === 5, '가죽 각반만 있으면 하나');
+// 글 조각이 여러 개: 문서 순서, 최대 개수
+h = P(['첫 줄 사무라이는', '둘째 줄 기사가', '셋째 줄 칸이'], t1, 2);
+ok(h.length === 2 && h[0].i === 0 && h[1].i === 1, '문서 순서로 최대 2개');
+const many = A.termsFor({ g: { x: Array.from({ length: 9 }, (_, i) => ({ n: '이름' + '가나다라마바사아자'[i] + '타', f: 'x/y/a' + i + '.webp' })) } }, ['x']);
+ok(P(many.map((k) => k.t + '는').join(' '), many).length === A.MAX && A.MAX === 6, '한 답에 최대 6개');
+ok(P('').length === 0 && P('그림이 없는 글이에요').length === 0, '없으면 빈 목록');
+
+// 중심 대상 고르기
+const F = (t, terms) => A.focus(Array.isArray(t) ? t : [t], terms || t1);
+let f = F(['스틱시움의 칸은 독침을 써요.', '칸의 독침은 빠르고 기사는 느려요. 칸이 강해요.']);
+ok(f && f.e.f.endsWith('khan.webp') && f.n === 3 && f.i === 0, '가장 많이 나온 칸이 중심: ' + JSON.stringify(f));
+ok(F('사무라이는 칼을 써요.') && F('사무라이는 칼을 써요.').e.f.endsWith('samurai.webp'), '첫 글 조각에 한 번만 나와도 중심');
+ok(F(['사무라이 이야기예요.', '자세한 내용은 아래에 있어요. 기사단은 따로예요. 사무라이는 칼을 써요.']).n === 2, '여러 번 나오면 중심(기사단은 안 셈)');
+ok(F(['설명이에요.', '그 아래 문단에서 사무라이는 칼을 써요.']) === null, '한 번뿐인데 첫 글 조각 밖이면 없음');
+ok(F('칸, 기사, 사무라이, 빌헬름 텔은 모두 캐릭터예요.') === null, '서로 다른 대상이 4개 이상(목록·비교)이면 없음');
+ok(F('칸과 기사와 사무라이를 비교해요.') === null && F('칸과 기사와 사무라이를 비교해요. 칸이 가장 강해요.').e.f.endsWith('khan.webp'), '비슷하게 나온 대상이 둘 이상이면 없음, 하나가 더 많이 나오면 그것');
+ok(F('그림이 없는 글이에요.') === null && F('') === null, '없으면 null');
+ok(F('가죽 각반을 만들려면 가죽 각반 재료와 가죽이 필요해요.', tb).e.f.endsWith('gajuk-gakban.webp'), '긴 이름이 차지한 자리의 가죽은 세지 않음');
+
+// 그림 표 점검(저장소의 실제 파일)
+const root = path.join(__dirname, '..', 'assets', 'art'), idx = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
+ok(idx.v === 1 && idx.g.seumarena && idx.g.stickseum && idx.g.tumblecrown && idx.g.beaconfall && idx.g.isleport && idx.g.boxtown, '표에 게임 6개');
+let files = 0, bytes = 0; const names = {};
+Object.keys(idx.g).forEach((g) => idx.g[g].forEach((e) => {
+  ok(typeof e.n === 'string' && e.n.trim() === e.n && e.n.length >= 1 && e.n.length <= 30, '이름 모양: ' + e.n);
+  ok(/^[a-z0-9]+\/[a-z]+\/[a-z0-9-]+\.webp$/.test(e.f) && e.f.split('/')[0] === g, '파일 이름 규칙(게임/종류/영문id.webp): ' + e.f);
+  ok(fs.existsSync(path.join(root, e.f)), '파일이 있음: ' + e.f);
+  const st = fs.statSync(path.join(root, e.f)); files++; bytes += st.size;
+  ok(st.size < (e.s ? 80000 : 16000), '파일이 너무 큼: ' + e.f + ' ' + st.size);
+  if (e.p) { ok(/^[a-z0-9]+\/[a-z]+\/[a-z0-9-]+\.webp$/.test(e.p) && e.p.split('/')[0] === g && fs.existsSync(path.join(root, e.p)), '사진 파일 규칙·있음: ' + e.p); const sp = fs.statSync(path.join(root, e.p)); files++; bytes += sp.size; ok(sp.size < 80000, '사진이 너무 큼: ' + e.p); }
+  ok(!names[g + '/' + e.n] && !names[g + '/' + e.f], '같은 게임에 같은 이름·파일 없음: ' + e.n); names[g + '/' + e.n] = names[g + '/' + e.f] = 1;
+  if (e.n.replace(/ /g, '').length < 2) ok(e.n === '칸' || e.n === '펠' || e.n === '봄', '한 글자 이름은 칸·펠·봄만: ' + e.n);
+  (e.a || []).forEach((a) => ok(typeof a === 'string' && a.length >= 2, '별칭 모양'));
+}));
+ok(files >= 500 && bytes < 5 * 1024 * 1024, '그림 ' + files + '장, ' + Math.round(bytes / 1024) + 'KB: 저장소가 부풀지 않게 5MB 아래');
+ok(idx.g.seumarena.length === 21 && idx.g.stickseum.length === 40 && idx.g.tumblecrown.length === 19, '캐릭터·직업 수');
+ok(idx.g.stickseum.some((e) => e.f === 'stickseum/characters/khan.webp' && e.n === '칸') && idx.g.seumarena.some((e) => e.f === 'seumarena/characters/samurai.webp'), '필요 목록의 id 로 맞춤');
+ok(idx.g.boxtown.length === 9 && idx.g.boxtown.every((e) => e.s && /^boxtown\/scenes\//.test(e.f)), '박스타운 장소 9장(장면)');
+const bfs = idx.g.beaconfall.filter((e) => e.s && /photos\//.test(e.f + (e.p || '')));
+ok(bfs.length === 15 && idx.g.beaconfall.filter((e) => e.p).length === 10, '비콘폴 사진 15장: 섬·딥 보이드 10장은 지도 옆, 계절 4와 하늘 요새는 단독');
+const tbb = A.termsFor(idx, ['beaconfall']), FB = (t) => A.focus([t], tbb);
+ok(FB('하늘 요새는 하늘 수호자가 지키는 곳이에요.').e.f === 'beaconfall/photos/sky-fortress.webp', '하늘 요새 사진');
+ok(FB('겨울에는 눈이 내려요. 겨울 동안 작물이 안 자라요.').e.f === 'beaconfall/photos/season-winter.webp', '겨울 사진');
+ok(FB('봄철에는 꽃이 펴요.').e.f === 'beaconfall/photos/season-spring.webp', '봄철 별칭 사진');
+ok(FB('봄에 씨앗을 심어요.').e.f === 'beaconfall/photos/season-spring.webp' && FB('봄이 오면 꽃이 펴요.').e.f.endsWith('season-spring.webp') && FB('봄에는 비가 와요.').e.f.endsWith('season-spring.webp'), '봄은 w 표시가 있어서 "봄에", "봄이", "봄에는"도 잡음');
+ok(FB('봄바람이 불어요.') === null, '붙은 한글이 있으면("봄바람") 안 잡음');
+ok(A.focus(['빈 칸에 넣어요.'], A.termsFor(IDX, ['stickseum'])) === null, 'w 표시가 없는 한 글자 이름(칸)은 그대로 "칸에"를 안 잡음');
+ok(FB('봄, 여름, 가을, 겨울이 있어요.') === null, '계절 4개 나열은 그림 없음');
+ok(FB('시작섬에서 출발해요. 시작섬은 평화로워요.').e.p === 'beaconfall/photos/sijagseom.webp', '섬은 지도와 사진을 함께');
+const tbx = A.termsFor(idx, ['boxtown']);
+ok(A.focus(['서쪽 농장에서 밀을 길러요. 농장은 마을 서쪽에 있어요.'], tbx).e.f === 'boxtown/scenes/farm.webp', '박스타운: 농장 별칭도 중심 대상');
+ok(A.focus(['중심가와 항구 마을과 교도소와 투기장을 돌아요.'], tbx) === null, '박스타운: 장소 4개 이상 나열이면 그림 없음');
+ok(!fs.readdirSync(root).some((f) => /[^a-z.]/.test(f)), 'assets/art 아래 폴더는 영문 소문자');
+console.log('art: ' + n + ' checks ok (' + files + ' files, ' + Math.round(bytes / 1024) + 'KB)');

@@ -12,6 +12,7 @@ const BASE = 'https://frenchfries777.com/';
 // 파일 이름 → 게임. 같은 이름이 여러 폴더에 있으면 먼저 나온 것만 쓴다(내용이 같은 파일은 지문으로 한 번만).
 const GAMES = {
   'characters-ai.md': { game: 'seumarena', name: '스움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
+  'seumarena-characters-ai.md': { game: 'seumarena', name: '스움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
   'beaconscript-ai-reference-2026-11-29.md': { game: 'beaconscript', name: '비콘스크립트(BeaconScript .bs 모드 언어)', url: BASE + 'games/beaconfall/' },
   'beaconfall-balance.md': { game: 'beaconfall', name: '비콘폴(Beaconfall)', url: BASE + 'games/beaconfall/' },
   'crownenvoy-guide.md': { game: 'crownenvoy', name: '크라운 엔보이(Crown Envoy)', url: BASE + 'games/crownenvoy/' },
@@ -23,6 +24,7 @@ const GAMES = {
   'tumblecrown-roles-b323.md': { game: 'tumblecrown', name: '텀블크라운(Tumble Crown)', url: BASE + 'games/tumblecrown/' },
   'AI_REFERENCE.md': { game: 'lodestar', name: '로드스타(Lodestar)', url: BASE + 'prototypes/' },
   'kitchendefense-guide-2026-11-29.md': { game: 'kitchendefense', name: '주방 사수대(Kitchen Defense)', url: BASE + 'prototypes/' },
+  'IRONLINE_AI_REFERENCE.md': { game: 'ironline', name: '아이언라인(Ironline)', url: BASE + 'prototypes/' },
   'GAME_REFERENCE.md': { game: 'boxtown', name: '박스타운(Boxtown)', url: BASE + 'prototypes/' }
 };
 const MAXDOC = 8000, MINDOC = 120;
@@ -86,10 +88,22 @@ function fromFile(file, meta) {
   return items;
 }
 
+// 목록에 없는 파일 이름이라도 이름에 게임 이름이 들어 있으면 그 게임 자료로 본다(매일 올라오는 공략: seumarena-guide.md, guides/<게임>.md 등)
+const squash = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, '');
+function metaFor(file) {
+  const base = path.basename(file);
+  if (GAMES[base]) return GAMES[base];
+  if (!/\.md$/i.test(base)) return null;
+  const b = squash(base.replace(/\.md$/i, ''));
+  const ids = [...new Set(Object.values(GAMES).map((g) => g.game))].sort((a, c) => c.length - a.length);
+  const hit = ids.find((g) => b.includes(g));
+  return hit ? Object.values(GAMES).find((g) => g.game === hit) : null;
+}
+
 function fromDir(dir) {
   const items = []; const seen = new Set(); const files = [];
   for (const f of walk(dir)) {
-    const meta = GAMES[path.basename(f)]; if (!meta) continue;
+    const meta = metaFor(f); if (!meta) continue;
     const h = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
     if (seen.has(meta.game + h) || seen.has(path.basename(f))) continue;   // 같은 파일이 다른 폴더에 또 있으면 한 번만
     seen.add(meta.game + h); seen.add(path.basename(f));
@@ -102,4 +116,4 @@ function planHash(items, chunk) {
   return crypto.createHash('sha256').update(JSON.stringify({ chunk: chunk || 500, items: items.map((x) => [x.id, x.title, x.text]) })).digest('hex');
 }
 
-module.exports = { CATEGORY, LICENSE, GAMES, MAXDOC, sections, fromFile, fromDir, planHash, estimate: CD.estimate };
+module.exports = { CATEGORY, LICENSE, GAMES, metaFor, MAXDOC, sections, fromFile, fromDir, planHash, estimate: CD.estimate };

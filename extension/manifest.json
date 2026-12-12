@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Taloric 손",
+  "version": "1.0.0",
+  "description": "Taloric이 내가 허용한 사이트의 탭에서 한 단계씩 클릭하고 입력해요.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icon.png", "48": "icon.png", "128": "icon.png" },
+  "permissions": ["tabs", "scripting", "storage"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Taloric 손", "default_popup": "popup.html", "default_icon": "icon.png" },
+  "content_scripts": [
+    {
+      "matches": ["https://taloric.frenchfries777.com/*", "https://tlrc.frenchfries777.com/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

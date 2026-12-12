@@ -1,12 +1,11 @@
 /* 목표 프로젝트 (js/goals-ui.js): 설정의 "목표" 탭과 대화 안의 체크리스트 카드 */
-.btn.small { padding: 3px 10px; font-size: .78rem; border-radius: 8px; }
 .btn[disabled] { opacity: .5; cursor: default; }
 
 .g-main { margin-top: 4px; }
 .g-new { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 4px; }
 .g-new .mem-input { flex: none; width: 100%; }
 .g-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
-.g-note { margin: 6px 0; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.g-note { margin: 6px 0; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
 .g-note.bad { color: var(--err); }
 .g-list { display: grid; gap: 10px; margin-top: 10px; }
 .g-wipe { margin-top: 18px; }
@@ -19,7 +18,7 @@
 .g-toggle:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 6px; }
 .g-caret { flex: none; color: var(--lime); }
 .g-title { font-weight: 600; overflow-wrap: anywhere; }
-.g-prog { flex: none; font-size: .78rem; color: var(--lime); }
+.g-prog { flex: none; font-size: .75rem; color: var(--lime); }
 .g-body { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
 
 .g-steps, .g-linklist { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
@@ -33,7 +32,7 @@
 .g-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
 .g-add .mem-input { flex: 1 1 160px; }
 
-.g-links h5 { margin: 12px 0 2px; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.g-links h5 { margin: 12px 0 2px; font-size: .75rem; color: var(--muted); font-weight: 600; }
 .g-link { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8125rem; }
 .g-link-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .g-link-st { font-size: .75rem; color: var(--muted); }

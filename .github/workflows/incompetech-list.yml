@@ -1,0 +1,43 @@
+name: incompetech-list
+
+# Incompetech(Kevin MacLeod) 곡 목록을 한 번 만들어 data/incompetech.json 으로 둔다(js/music.js 가 읽는 파일).
+#   full_list.html 을 브라우저로 한 번 열어 곡 정보를 읽는다(robots.txt 가 허용하는 곳, 요청 한 번). 곡 파일은 받지 않는다.
+#   결과는 가지 incompetech-list 로 올라가고, 합치는 건 PR 로 한다. 읽은 과정은 debug 묶음(artifact)으로 남는다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: incompetech-list
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/music.test.js
+      - name: 브라우저 설치
+        run: npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: 곡 목록 만들기
+        run: node tools/incompetech/list.mjs --out data/incompetech.json --debug debug
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: incompetech-debug
+          path: debug
+      - name: 가지에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B incompetech-list
+          git add data/incompetech.json
+          git commit -m "Incompetech 곡 목록 만들기"
+          git push -f origin incompetech-list

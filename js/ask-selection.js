@@ -91,13 +91,13 @@
     var composer = doc.getElementById('composer'), pill = composer && composer.querySelector('.pill');
     if (!composer || !pill || !pending) return;
     card = el('div', 'ask-card'); card.setAttribute('role', 'group'); card.setAttribute('aria-label', '선택한 글');
-    var head = el('div', 'ask-card-h'), title = el('span', 'ask-card-title', '선택한 글' + (pending.title ? ' · ' + pending.title : ''));
+    if (pending.title) card.title = pending.title;
+    var t = pending.t.replace(/\s+/g, ' ');
     var x = el('button', 'ask-card-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '선택한 글 빼기'); x.title = '선택한 글 빼기';
     x.addEventListener('click', function () { drop(); var i = doc.getElementById('input'); if (i) i.focus(); });
-    head.appendChild(title); head.appendChild(x);
-    card.appendChild(head);
-    card.appendChild(el('div', 'ask-card-t', pending.t.length > 300 ? pending.t.slice(0, 300) + '…' : pending.t));
-    card.appendChild(el('div', 'ask-card-n', '이 글을 먼저 읽고 답해요. 질문을 확인하고 보내기를 눌러 주세요.'));
+    card.appendChild(el('span', 'ask-card-k', '선택'));
+    card.appendChild(el('span', 'ask-card-t', t.length > 300 ? t.slice(0, 300) + '…' : t));
+    card.appendChild(x);
     composer.insertBefore(card, pill);
   }
 

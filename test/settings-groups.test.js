@@ -31,16 +31,16 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const page = await open({ viewport: { width: 1100, height: 800 } });
   await page.click('#settingsBtn');
   const t = await tabs(page);
-  ok(t[0] === '화면' && t.includes('답변') && t.includes('도구') && t.includes('기억·활동') && t.includes('계정') && t.length <= 7, '탭은 몇 개의 묶음뿐: ' + t.join(','));
+  ok(t[0] === '계정' && t[1] === '화면' && t.includes('답변') && t.includes('기억·활동') && t.includes('계정') && t.length <= 7, '탭은 몇 개의 묶음뿐: ' + t.join(','));
   ok(!t.includes('관리자'), '관리자는 주인이 아니면 탭도 없다');
-  ok((await shown(page)).join() === '화면', '처음에는 화면 묶음');
+  ok((await shown(page)).join() === '화면', '계정이 맨 위 탭이어도 처음에는 화면 묶음');
 
-  await page.click('#tab-g-tools');
+  await page.click('#tab-g-answer');
   const sh = await shown(page);
-  ok(sh.length >= 3 && sh.includes('폴더') && sh.includes('파일 만들기') && !sh.includes('근거 보기'), '도구 탭에는 도구 항목들이 이어서 보인다: ' + sh.join(','));
+  ok(sh.includes('답변 평가') && !sh.includes('폴더') && !sh.includes('사이트 소식'), '답변 탭: 설정을 줄여서 평가만 남는다: ' + sh.join(','));
   ok(await page.evaluate(() => document.querySelectorAll('#settingsPanes .pane.sub:not([hidden])').length === document.querySelectorAll('#settingsPanes .pane:not([hidden])').length - 1), '첫 항목 빼고 구분선');
-  ok(await page.evaluate(() => !document.getElementById('filesSw') && !document.getElementById('evSw') && !document.getElementById('askSw')), '없앤 스위치 3개가 없다');
-  ok(await page.getAttribute('#tab-g-tools', 'aria-selected') === 'true' && await page.getAttribute('#tab-g-look', 'aria-selected') === 'false', '고른 탭만 선택됨');
+  ok(await page.evaluate(() => !document.getElementById('filesSw') && !document.getElementById('intentSw') && !document.getElementById('baSw') && !document.getElementById('codeSw') && !document.getElementById('confSw')), '없앤 스위치가 없다');
+  ok(await page.getAttribute('#tab-g-answer', 'aria-selected') === 'true' && await page.getAttribute('#tab-g-look', 'aria-selected') === 'false', '고른 탭만 선택됨');
 
   // 묶음 안 순서: 기억 → 목표 → … 가 정해 둔 순서로, 나중에 더한 항목도 그 자리로
   await page.evaluate(() => { window.__box = TaloricSettings.addSection('프로젝트'); window.__g = TaloricSettings.addSection('목표'); });
@@ -59,8 +59,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
   // 다른 곳에서 항목으로 바로 이동
   await page.keyboard.press('Escape');
-  ok(await page.evaluate(() => TaloricSettings.go('근거 보기')), 'go: 근거 보기');
-  ok(await page.locator('#settingsModal').isVisible() && (await shown(page)).includes('근거 보기') && await page.getAttribute('#tab-g-answer', 'aria-selected') === 'true', 'go 가 창을 열고 그 항목의 묶음을 고른다');
+  ok(await page.evaluate(() => TaloricSettings.go('답변 평가')), 'go: 답변 평가');
+  ok(await page.locator('#settingsModal').isVisible() && (await shown(page)).includes('답변 평가') && await page.getAttribute('#tab-g-answer', 'aria-selected') === 'true', 'go 가 창을 열고 그 항목의 묶음을 고른다');
   ok(!(await page.evaluate(() => TaloricSettings.go('없는 항목'))), '없는 제목은 false');
 
   // 키보드: 화살표, Home/End, Esc, 포커스는 창 안에서만
@@ -68,7 +68,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.evaluate(() => document.activeElement.id === 'tab-g-answer'), '아래 화살표');
   await page.keyboard.press('End'); const last = await page.evaluate(() => document.activeElement.id);
   await page.keyboard.press('Home');
-  ok(last !== 'tab-g-look' && await page.evaluate(() => document.activeElement.id === 'tab-g-look'), 'End 와 Home');
+  ok(last !== 'tab-g-account' && await page.evaluate(() => document.activeElement.id === 'tab-g-account'), 'End 와 Home(맨 위는 계정)');
   await page.keyboard.press('Escape');
   ok(await page.locator('#settingsModal').isHidden(), 'Esc 로 닫힘');
 

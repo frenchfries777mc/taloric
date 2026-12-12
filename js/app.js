@@ -60,7 +60,11 @@
             if (m.role === 'bot' && typeof m.goalId === 'string' && GOAL_ID.test(m.goalId)) o.goalId = m.goalId;
             // 답 평가(👍/👎): 답 번호와 누른 표. 불러올 때 다시 걸러낸다
             if (m.role === 'bot' && typeof m.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(m.id) && m.fb && window.TaloricFeedback) { var fb = TaloricFeedback.sanitize(m.fb); if (fb) { o.id = m.id; o.fb = fb; } }
+            if (m.role === 'bot' && typeof m.st === 'string' && /^[0-9a-f-]{36}$/i.test(m.st)) o.st = m.st;   // 내 별자리에 단 별 번호(js/stars.js)
             if (m.role === 'bot' && window.TaloricSkills) { var sk = TaloricSkills.cleanSummary(m.skills); if (sk) o.skills = sk; }   // 이 답에 쓴 스킬 표시
+            if (m.role === 'bot' && window.TaloricQuiz) { var kq = TaloricQuiz.clean(m.quiz); if (kq) o.quiz = kq; }   // 복습 퀴즈 정답표(js/quiz.js): 불러올 때 다시 걸러낸다
+            if (m.role === 'bot' && window.TaloricCalc) { var kc = TaloricCalc.clean(m.calc); if (kc) o.calc = kc; }   // 계산 카드(js/calc.js): 불러올 때 다시 걸러낸다
+            if (m.role === 'bot' && m.co === 1) o.co = 1;   // 내 기록 코치의 답(js/coach.js): 기억 후보, AI 회의, 공유, 서버 동기화에서 뺀다
             if (m.ba === 1) o.ba = 1;   // 브라우저 동작 명령의 답(js/browser-actions.js): 기억 후보와 "직전 답"에서 뺀다
             return o;
           })
@@ -223,6 +227,7 @@
       b.hidden = !text;
       TaloricArtifact.sync(m, msg.docs, true);
     }
+    if (role === 'bot' && msg && (msg.calc || msg.calcMem) && window.TaloricCalc) TaloricCalc.attach(m, msg.calc || msg.calcMem);   // 저장된 계산 카드
     if (role === 'bot' && msg && msg.snd && msg.snd.length && window.TaloricSoundUI) {   // 저장된 소리 카드
       b.hidden = !text;
       TaloricSoundUI.sync(m, msg.snd.map(function (d) { return { doc: d, done: true }; }), true, { onChange: function (i, d) { setSnd(msg, i, d); } });
@@ -273,7 +278,7 @@
 
   // 답 아래 출처 카드. 이 사이트와 한국어 위키백과 글의 주소만 링크로 만든다. 카드에는 종류 아이콘과 종류 이름, 제목, 라이선스(위키백과는 CC BY-SA 4.0)가 보인다.
   var SRC_URL = /^https:\/\/((www\.)?frenchfries777\.com\/|ko\.wikipedia\.org\/wiki\/|ko\.(wikibooks|wikiversity|wikisource)\.org\/wiki\/|opendict\.korean\.go\.kr\/dictionary\/view\?sense_no=\d+$|developer\.mozilla\.org\/ko\/docs\/[A-Za-z0-9_\-\/.:%()*]{1,200}$|ko\.react\.dev\/[A-Za-z0-9_\-\/]{0,200}$)/, SRC_LIC = /^[A-Za-z0-9가-힣 .,\-]{1,40}$/;
-  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서', wm: '위키 자료' };
+  var SRC_KINDS = ['site', 'game', 'tool', 'wp', 'dict', 'doc', 'help'], KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', dict: '국어사전', doc: '개발 문서', wm: '위키 자료', help: '사용 안내' };
   var KIND_ICON = {
     site: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
     game: '<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".9" fill="currentColor"/><circle cx="18.3" cy="14" r=".9" fill="currentColor"/>',
@@ -281,6 +286,7 @@
     dict: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 12.5h4"/>',
     doc: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
     wm: '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 17h.01"/>',
     wp: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'
   };
   function srcKind(s) {
@@ -308,9 +314,11 @@
     row.className = 'sources cards';
     sources.forEach(function (s) {
       if (!s || !SRC_URL.test(String(s.url))) return;
-      var kind = srcKind(s), a = document.createElement('a');
+      var kind = srcKind(s), a;
+      if (kind === 'site' || kind === 'game' || kind === 'tool' || kind === 'help') return;   // 내장 자료(사용 안내, 이 사이트, 게임 공략)는 출처로 안 보인다. 예전에 저장된 답도 같다
+      a = document.createElement('a');
       a.className = 'source-chip card t-' + kind;
-      a.href = s.url;
+      a.href = window.TaloricHost ? window.TaloricHost.map(s.url) : s.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       var lic = typeof s.license === 'string' && SRC_LIC.test(s.license) ? s.license : '';
@@ -346,6 +354,17 @@
   function renderBot(b, t) { if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
 
+  // 빈 화면 캐릭터 밑 한 줄: 고른 말투(인격)의 문구 중 무작위 하나. 대화가 시작되면 빈 화면째 숨겨진다.
+  function paintHello() {
+    var el = $('emptyHello'), P = window.TaloricPersona;
+    if (!el || !P) return;
+    el.textContent = P.hello();
+    el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise');   // 열 때와 바뀔 때마다 아래에서 위로 올라온다
+  }
+  if (window.TaloricPersona) {
+    window.addEventListener('taloric:persona', function () { if (!empty.hidden) paintHello(); });
+    TaloricPersona.ready().then(function () { if (!empty.hidden) paintHello(); });
+  }
   function showThread() {
     if (window.TaloricProjectsUI) TaloricProjectsUI.sync();   // 프로젝트 머리띠와 입력창 칩
     if (window.TaloricMeeting) TaloricMeeting.sync();   // AI 회의 머리띠와 입력창 칩
@@ -357,6 +376,7 @@
     var c = activeId && find(activeId);
     if (!c || !c.messages.length) {
       empty.hidden = false;
+      paintHello();
       thread.hidden = true;
       return;
     }
@@ -450,7 +470,7 @@
     var pc = window.TaloricProjects && TaloricProjects.forConv(c);
     if (pc && !pc.memory) return;   // 기억을 안 쓰기로 한 프로젝트의 대화는 기억으로 저장하지 않는다
     // 내 활동 기록을 쓴 답과 그 질문은 기억 후보에서 뺀다(게임 기록이 "사실"로 굳지 않게)
-    var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba)); });
+    var fresh = c.messages.slice(c.memN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.co) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba || a[i + 1].co)); });
     var from = c.memN || 0, users = fresh.filter(function (m) { return m.role === 'user'; }).length;
     if (users < 2) return;
     c.memN = c.messages.length; save();   // 같은 말을 두 번 보내지 않게 먼저 표시한다
@@ -467,6 +487,9 @@
     var text = input.value.replace(/\s+$/, '');
     if ((!text.trim() && !att.length) || busyNow || (A && A.busy())) return;
     text = text.slice(0, MAX_TEXT);
+    // "게임 곁에서 훈수해 줘" 같은 말은 AI 를 부르지 않고 게임 곁 판을 연다(js/gamebuddy.js)
+    var GB = window.TaloricGameBuddy;
+    if (GB && GB.enabled() && !att.length && GB.intent(text)) { input.value = ''; autosize(); GB.open(GB.gameOf(text)); return; }
     var c = activeId && find(activeId);
     if (!c) {
       c = { id: uid(), title: '', updated: Date.now(), messages: [] };
@@ -511,22 +534,31 @@
     scrollDown();
     renderHistory();
     // 폴더가 연결됐거나 사진·파일을 붙였으면 진짜 AI 요청(agent.step)으로 보낸다
-    var jokeAsk = !!(window.TaloricJokes && TaloricJokes.isRequest(text));
+    // 지식 검색(AI 길)이 켜져 있으면 개그 부탁인지는 AI 가 정한다(개그 은행 개그를 재료로 건넨다). AI 길이 꺼졌을 때만 코드가 짧은 부탁을 잡아 은행에서 바로 답한다.
+    var jokeAsk = !!(window.TaloricJokes && TaloricJokes.isRequest(text)) && !(window.TaloricKnowledge && TaloricKnowledge.enabled());
     // 지식 검색이 켜져 있으면 개그 부탁이 아닌 질문도 진짜 AI 요청으로 보낸다(자료를 찾아 붙인다)
     var useKnowledge = !!(window.TaloricKnowledge && TaloricKnowledge.enabled() && !jokeAsk);
     var inProject = !!(window.TaloricProjects && TaloricProjects.forConv(c));   // 프로젝트 안의 대화는 지침과 자료를 붙여 진짜 AI 요청으로 보낸다
-    var useSkill = !!(window.TaloricSkills && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 질문과 딱 맞으면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
     var go = function () {
-      if (window.TaloricFolderUI && (att.length || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
+      var useSkill = !!(window.TaloricSkills && !(window.TaloricOps && TaloricOps.wants(text)) && TaloricSkills.wants(c, text));   // 스킬을 골랐거나 하이쿠가 질문에 맞다고 고르면 진짜 AI 요청으로 보낸다(꺼져 있으면 항상 false)
+      if (window.TaloricFolderUI && (att.length || (window.TaloricCsv && TaloricCsv.has(c)) || TaloricFolderUI.active() || useKnowledge || inProject || useSkill || c.meeting)) { TaloricFolderUI.handle(c); return; }
       replyWithJoke(c, jokeAsk);
     };
+    // 어느 기능으로 갈지는 하이쿠가 고른다(js/router.js). 글자 규칙은 후보만 모은다: 브라우저 동작("다크 모드로 바꿔 줘", "답 파일로 내려받아 줘"), 큰 부탁 확인("이렇게 이해했어요" 카드), 내 스킬 자동 붙이기, 그 밖의 기능들.
+    // 하이쿠가 거절하거나 실패하면 'chat' 이라 평소 대화로 간다. 라우터가 없으면(시험) 예전 규칙 그대로.
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
-    // 브라우저 동작 명령("다크 모드로 바꿔 줘", "새 탭에서 열어 줘")은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
-    var ba = !att.length && !jokeAsk ? browserPlan(c, msg, text) : null;
-    if (ba) { runBrowser(c, ba); return; }
-    var plan = !att.length && !jokeAsk ? planOf(text) : null;
-    if (plan) { confirmPlan(c, msg, text, plan, go); return; }
-    go();
+    // 브라우저 동작 명령은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
+    var RT = window.TaloricRouter, skipRoute = !!(att.length || jokeAsk);
+    var decide = RT ? (skipRoute ? Promise.resolve('chat') : RT.route(text, c.messages, null, { mode: 'new', conv: c })) : Promise.resolve(null);
+    decide.then(function (r) { return r; }, function () { return 'chat'; }).then(function (r) {
+      var legacy = r === null;
+      if (window.TaloricSkills && TaloricSkills.decide && RT) TaloricSkills.decide(text, RT.skillId(r));
+      var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
+      if (ba) { runBrowser(c, ba); return; }
+      var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
+      if (plan) { confirmPlan(c, msg, text, plan, go); return; }
+      go();
+    });
   }
 
   // ---- 브라우저 동작 명령(js/browser-actions.js) ----
@@ -580,11 +612,15 @@
   // ---- 큰 부탁 확인(js/intent.js) ----
   var pendingAsk = null;
   function cancelAsk() { if (pendingAsk) { var p = pendingAsk; pendingAsk = null; p.cancel(); } }
-  function planOf(text) {
+  function prevUserText(c) {   // 방금 말 바로 앞의 사용자 말(방금 말은 맨 끝에 이미 들어 있다)
+    for (var i = c.messages.length - 2; i >= 0; i--) if (c.messages[i].role === 'user' && c.messages[i].text) return c.messages[i].text;
+    return '';
+  }
+  function planOf(text, c) {
     var G = window.TaloricGoalsUI, I = window.TaloricIntent, g = G && G.detect(text);
     if (g) return g;   // 목표 만들기는 AI를 한 번 부르니 끄는 스위치와 상관없이 항상 먼저 묻는다
     if (!I || !I.enabled()) return null;
-    return I.check(text, { folder: !!(window.TaloricFolderUI && TaloricFolderUI.active()), watch: watchReady() });
+    return I.check(text, { folder: !!(window.TaloricFolderUI && TaloricFolderUI.active()), watch: watchReady(), prev: c ? prevUserText(c) : '' });
   }
   function confirmPlan(c, msg, text, plan, go) {
     var h = TaloricIntent.ask({ thread: thread, scroll: scrollDown }, plan);
@@ -665,14 +701,7 @@
   function closeMenu() { if (window.TaloricSettings) TaloricSettings.close(); }   // 내 기억 화면이 열기 전에 설정 창을 닫는 창구
   document.addEventListener('settings:open', function () { closeDrawer(); });   // 폰에서는 서랍을 먼저 닫는다
   document.addEventListener('settings:close', resetConfirms);
-  // 알림 감시와 폴더는 원래 자리(사이드바, 입력창)에 있는 화면을 설정 창에서 대신 열어 준다
-  var watchOpen = $('watchOpen'), folderOpen = $('folderOpen'), watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');
-  document.addEventListener('settings:open', function () {
-    watchOpen.disabled = !watchReady();
-    $('watchOpenNote').textContent = watchOpen.disabled ? '지금은 쓸 수 없어요.' : '한 번 확인하는 간격은 최소 6시간이에요.';
-  });
-  watchOpen.addEventListener('click', function () { closeMenu(); if (watchBtnEl) watchBtnEl.click(); });
-  folderOpen.addEventListener('click', function () { closeMenu(); if (folderBtnEl) folderBtnEl.click(); });
+  var watchBtnEl = $('watchBtn'), folderBtnEl = $('folderBtn');   // 감시와 폴더 화면을 여는 단추(글로 부르는 열기에서 쓴다)
   clearAll.addEventListener('click', function () {
     if (!clearAll.classList.contains('confirm')) {
       resetConfirms();
@@ -837,6 +866,11 @@
     closeMenu: closeMenu, thread: thread, empty: empty, addBubble: addBubble, addSources: addSources, renderBot: renderBot, unknownLike: unknownLike, markUnknown: markUnknown, scrollDown: scrollDown, renderHistory: renderHistory,
     setBusy: function (b) { busyNow = !!b; autosize(); },
     persistBot: function (c, text, sources, docs, evidence, act, meta, skills) { return persist(c, 'bot', text, sources, docs, evidence, act, null, meta, skills); }, removeDoc: removeDoc, setSnd: setSnd,
+    setPersona: function (msg, id) { if (msg && id && id !== 'lunes') { msg.pe = id; save(); } },   // 어느 말투로 한 답인지 표시(다른 말투로 바꾼 뒤 그 말투가 이어지지 않게 agent.history 가 쓴다)
+    setCoach: function (msg, on) { if (msg && on) { msg.co = 1; save(); } },   // 코치 카드가 붙은 답에 표시(기억·회의·공유·동기화에서 뺀다)
+    resend: function (t) { if (busyNow || !t) return false; input.value = String(t).slice(0, MAX_TEXT); send(); return true; },   // 연동·켜기를 마친 뒤 같은 질문을 다시 보낸다
+    setQuiz: function (msg, z) { var k = window.TaloricQuiz && TaloricQuiz.clean(z); if (msg && k) { msg.quiz = k; save(); } },   // 복습 퀴즈 정답표를 저장된 답에 붙인다
+    setCalc: function (msg, card) { var k = window.TaloricCalc && TaloricCalc.clean(card); if (!msg || !k) return; if (k.priv) { Object.defineProperty(msg, 'calcMem', { value: k, writable: true, enumerable: false }); return; } msg.calc = k; save(); },   // 계산 카드를 저장된 답에 붙인다
     persistGoal: function (c, text, goalId) { return persist(c, 'bot', text, null, null, null, null, goalId); },   // 목표 체크리스트 카드가 붙는 답
     isActive: function (c) { return !!c && c.id === activeId; },
     // 프로젝트 화면이 쓰는 창구: 대화 목록(내용 없이), 열린 대화, 대화 열기, 프로젝트 페이지에서 새 대화 자리 만들기

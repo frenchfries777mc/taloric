@@ -12,7 +12,7 @@ import lib
 
 cfg = json.load(open("config.json"))
 OUT = "/kaggle/working/taloric" if os.path.isdir("/kaggle/working") else "./taloric-out"
-rows = lib.read_jsonl(lib.find_file("eval.jsonl", cfg.get("data_dir", "")))
+rows = lib.read_jsonl(lib.find_file("eval.jsonl", cfg.get("data_dir", ""), cfg.get("data", "")))
 random.seed(3)
 by = defaultdict(list)
 for r in rows:
@@ -26,7 +26,7 @@ for t, rs in by.items():
 tok = AutoTokenizer.from_pretrained(cfg["model"])
 bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                          bnb_4bit_compute_dtype=torch.float16, llm_int8_skip_modules=["vision_model", "multi_modal_projector"])
-model = MllamaForConditionalGeneration.from_pretrained(cfg["model"], quantization_config=bnb, torch_dtype=torch.float16, device_map={"": 0})
+model = MllamaForConditionalGeneration.from_pretrained(cfg["model"], quantization_config=bnb, torch_dtype=torch.float16, device_map={"": "cuda:0"})
 model = PeftModel.from_pretrained(model, os.path.join(OUT, "adapter"))
 model.eval()
 stop = [tok.convert_tokens_to_ids(lib.EOT), tok.eos_token_id]

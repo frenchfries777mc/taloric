@@ -1,13 +1,23 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<meta name="naver-site-verification" content="6ff701b83a6cd792ca6a162e79a73d40d1f5596e" />
+<meta name="naver-site-verification" content="62497dc2f64fc53e713def47034f879703c9c925" />
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Taloric</title>
-<meta name="description" content="Taloric 채팅">
+<meta name="description" content="Taloric은 나를 기억하고 일을 끝내 주는 AI 채팅이에요. 대화, 계산, 문서와 일정 정리, 게임 곁 도우미까지 한곳에서 해요.">
+<link rel="canonical" href="https://taloric.frenchfries777.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Taloric">
+<meta property="og:title" content="Taloric — 나를 기억하고 일을 끝내 주는 AI">
+<meta property="og:description" content="나를 기억하고 일을 끝내 주는 AI 채팅.">
+<meta property="og:url" content="https://taloric.frenchfries777.com/">
+<meta property="og:image" content="https://taloric.frenchfries777.com/assets/landing.png">
 <meta name="theme-color" content="#000000">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://frenchfries777.com; style-src 'self'; script-src 'self'; connect-src 'self' https://kebsbuvuutilitwlvxzv.supabase.co https://ff-ai.frenchfries777mc.workers.dev https://taloric-backup.frenchfries777mc.workers.dev https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://frenchfries777.com https://frenchfries777mc.github.io; style-src 'self'; script-src 'self'; connect-src 'self' https://api.anthropic.com https://kebsbuvuutilitwlvxzv.supabase.co https://ff-ai.frenchfries777mc.workers.dev https://taloric-backup.frenchfries777mc.workers.dev https://taloric-knowledge.frenchfries777mc.workers.dev; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/watch.css">
@@ -18,14 +28,34 @@
 <link rel="stylesheet" href="css/login.css">
 <link rel="stylesheet" href="css/sound.css">
 <link rel="stylesheet" href="css/share.css">
+<link rel="stylesheet" href="css/usage.css">
+<link rel="stylesheet" href="css/calc.css">
+<link rel="stylesheet" href="css/art.css">
+<link rel="stylesheet" href="css/stars.css">
+<link rel="stylesheet" href="css/gamebuddy.css">
+<link rel="stylesheet" href="css/live.css">
+<link rel="stylesheet" href="css/landing.css">
 <script src="js/theme.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/landing-gate.js"></script>
+<script src="js/pwa.js" defer></script>
 </head>
 <body>
+<section class="landing" id="landing" lang="en" aria-label="Taloric">
+  <div class="ld-stage">
+    <img class="ld-img" src="assets/landing.png" width="1366" height="768" alt="TALORIC: THE AI THAT REMEMBERS YOU AND GETS IT DONE.">
+    <button class="ld-go" id="landingGo" type="button" aria-label="SIGN IN / SIGN UP"></button>
+    <button class="ld-no" id="landingNo" type="button" aria-label="NO THANKS"></button>
+    <a class="ld-pv" href="privacy.html">Privacy Policy</a>
+    <a class="ld-pv ld-tm" href="terms.html">Terms of Service</a>
+  </div>
+</section>
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar" aria-label="사이드바">
     <div class="sb-top">
       <div class="brand">
-        <img src="assets/logo-green-360.png" srcset="assets/logo-green-360.png 1x, assets/logo-green-720.png 2x" width="168" height="52" alt="Taloric">
+        <img class="logo-d" src="assets/logo-dark-360.png" srcset="assets/logo-dark-360.png 1x, assets/logo-dark-720.png 2x" width="168" height="38" alt="Taloric">
+        <img class="logo-l" src="assets/logo-light-360.png" srcset="assets/logo-light-360.png 1x, assets/logo-light-720.png 2x" width="168" height="38" alt="Taloric">
       </div>
       <button class="icon-btn fold" id="foldBtn" type="button" aria-label="사이드바 접기" aria-expanded="true" aria-controls="sidebar" title="사이드바 접기">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14"/></svg>
@@ -52,7 +82,7 @@
     </div>
     <div class="side-foot">
       <button class="btn pri side-login" id="sideLogin" type="button" hidden>로그인</button>
-      <button class="who" id="sideWho" type="button" aria-label="내 계정 설정" hidden><span class="av" id="sideAv" aria-hidden="true"></span><span class="who-name" id="sideName"></span></button>
+      <button class="who" id="sideWho" type="button" aria-label="내 계정 설정" hidden><span class="av" id="sideAv" aria-hidden="true"></span><span class="who-t"><span class="who-name" id="sideName"></span><span class="who-sub" id="sideCoin" hidden></span></span></button>
       <button class="icon-btn gear" id="settingsBtn" type="button" aria-label="설정" aria-haspopup="dialog" aria-controls="settingsModal" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>
       </button>
@@ -73,6 +103,7 @@
     <section class="stage" id="stage" aria-live="polite" aria-label="대화">
       <div class="empty" id="empty">
         <span class="spr big" id="emptyChar" data-fluid role="img" aria-label="Taloric 캐릭터"><img src="assets/character-512.png" width="320" height="320" alt=""></span>
+        <p class="empty-hello" id="emptyHello"></p>
       </div>
       <div class="thread" id="thread" hidden></div>
     </section>
@@ -153,15 +184,22 @@
       <div class="attach-bar" id="attachBar" aria-label="붙인 사진과 파일" hidden></div>
       <div class="folder-bar" id="folderBar" hidden><button class="folder-chip" id="folderChip" type="button" aria-haspopup="true"></button></div>
       <div class="folder-panel" id="folderPanel" role="dialog" aria-label="폴더 설정" hidden></div>
+      <div class="folder-panel model-panel" id="modelPanel" role="menu" aria-label="모델 고르기" hidden></div>
       <div class="folder-panel mem-panel" id="memPanel" role="dialog" aria-label="내 기억" hidden></div>
       <div class="mem-toast" id="memToast" role="status" hidden></div>
       <div class="pill">
+        <button class="icon-btn model" id="modelBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="모델 고르기" title="모델 고르기">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>
+        </button>
         <button class="icon-btn plus" id="attachBtn" type="button" aria-label="사진이나 파일 추가" title="사진이나 파일 추가">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M9.5 3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V9.5h6a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-6v6a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5v-6h-6A1.5 1.5 0 0 1 2 13v-2a1.5 1.5 0 0 1 1.5-1.5h6z"/></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg>
         </button>
         <input type="file" id="attachInput" multiple hidden tabindex="-1" aria-hidden="true">
         <button class="icon-btn folder" id="folderBtn" type="button" aria-label="폴더 연결" title="폴더 연결">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </button>
+        <button class="icon-btn gb" id="gbBtn" type="button" aria-label="게임 곁에 두기" title="게임 곁에 두기" hidden>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2"/></svg>
         </button>
         <label class="sr-only" for="input">메시지</label>
         <textarea id="input" rows="1" maxlength="4000" placeholder="메시지를 입력하세요"></textarea>
@@ -172,6 +210,8 @@
     </form>
   </main>
 </div>
+<!-- 오래된 app.js 가 브라우저 캐시에 남아 있어도 죽지 않게 남겨 둔 빈 자리(설정에서 뺀 열기 단추들). 지우지 말 것 -->
+<div hidden aria-hidden="true"><button id="watchOpen" type="button" tabindex="-1"></button><button id="folderOpen" type="button" tabindex="-1"></button><span id="watchOpenNote"></span></div>
 <div class="modal" id="settingsModal" hidden>
   <div class="dlg" id="settingsCard" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
     <header class="dh">
@@ -186,7 +226,6 @@
       <div class="panes" id="settingsPanes">
         <section class="pane" id="paneLook" data-title="화면" role="tabpanel">
           <h4>화면</h4>
-          <p>이 브라우저에만 저장돼요.</p>
           <fieldset class="set-field">
             <legend>테마</legend>
             <div class="seg">
@@ -204,60 +243,29 @@
               <label class="seg-opt"><input type="radio" name="fontsize" value="xl"><span>아주 크게</span></label>
             </div>
           </fieldset>
+          <fieldset class="set-field">
+            <legend>언어</legend>
+            <div class="seg">
+              <label class="seg-opt"><input type="radio" name="lang" value="ko" checked><span>한국어</span></label>
+              <label class="seg-opt"><input type="radio" name="lang" value="en"><span>English</span></label>
+              <label class="seg-opt"><input type="radio" name="lang" value="es"><span>Español</span></label>
+              <label class="seg-opt"><input type="radio" name="lang" value="ja"><span>日本語</span></label>
+              <label class="seg-opt"><input type="radio" name="lang" value="fr"><span>Français</span></label>
+            </div>
+          </fieldset>
         </section>
         <section class="pane" id="paneAcct" data-title="계정과 대화" role="tabpanel">
           <h4>계정</h4>
           <div class="row acct-who" id="acctWho" hidden><span class="av" id="acctAv" aria-hidden="true"></span><div class="t"><b id="acctName"></b><span id="acctKind"></span></div></div>
+          <div class="row" id="acctCoach" hidden><div class="t"><b id="acctCoachName">Frenchfries777 연동</b></div><button class="btn" id="acctCoachBtn" type="button">해제</button></div>
           <div class="row"><div class="t"><b id="loginTitle">로그인</b><span id="acctNote">로그인하면 다른 기기에서도 이어서 쓸 수 있어요.</span></div><button class="btn pri" id="loginBtn" type="button">로그인</button></div>
+          <div class="row"><div class="t"><b>API 키</b><span>내 앱에서 Taloric 쓰기</span></div><a class="btn" id="apiOpen" href="api.html">열기</a></div>
+          <div class="row"><div class="t"><b>연결</b><span>GitHub, AI 키</span></div><a class="btn" id="connOpen" href="connect.html">열기</a></div>
           <div class="row"><div class="t"><b>지난 대화 모두 지우기</b><span>저장된 대화가 사라져요. 되돌릴 수 없어요.</span></div><button class="btn danger" id="clearAll" type="button">지우기</button></div>
         </section>
         <section class="pane" id="paneMem" data-title="기억" role="tabpanel">
           <h4>대화 기억</h4>
-          <p>켜면 이전 대화에서 알게 된 내용을 다음 대화에서도 기억해요. 기본은 꺼짐이에요.</p>
           <div class="row"><div class="t"><b>내 기억</b><span>켜고 끄기, 기억한 내용 보기·고치기·지우기</span></div><button class="btn" id="memBtn" type="button" aria-controls="memPanel">열기</button></div>
-        </section>
-        <section class="pane" id="paneWatch" data-title="알림 감시" role="tabpanel">
-          <h4>알림 감시</h4>
-          <p>가격·재고·마감 같은 조건을 정해 두면 바뀔 때 알려 줘요.</p>
-          <div class="row"><div class="t"><b>내 감시</b><span id="watchOpenNote">한 번 확인하는 간격은 최소 6시간이에요.</span></div><button class="btn" id="watchOpen" type="button">열기</button></div>
-        </section>
-        <section class="pane" id="paneFolder" data-title="폴더" role="tabpanel">
-          <h4>폴더 연결</h4>
-          <p>연결한 폴더의 파일만 읽고, 고치기 전에는 항상 물어봐요.</p>
-          <div class="row"><div class="t"><b>연결된 폴더</b><span>폴더를 고르거나 연결을 바꿔요.</span></div><button class="btn" id="folderOpen" type="button">열기</button></div>
-        </section>
-        <section class="pane" id="paneFiles" data-title="파일 만들기" role="tabpanel">
-          <h4>파일 만들기</h4>
-          <p>문서, 코드, 표를 부탁하면 AI가 대화 안에 파일 카드로 만들어 줘요. 카드에서 내용을 보고, 복사하고, 내려받을 수 있어요. 자동으로 내려받지는 않아요.</p>
-        </section>
-        <section class="pane" id="paneCode" data-title="코드 계산" role="tabpanel">
-          <h4>코드 계산</h4>
-          <p>정확한 계산이 필요하면 AI가 짧은 코드를 써서 이 브라우저 안의 격리된 곳에서 돌려요. 인터넷, 내 파일, 로그인 정보에는 닿지 못하고 5초가 지나면 멈춰요. 대화에는 계산 결과가 카드로 뜨고, "코드 보기"를 누르면 코드가 보여요.</p>
-          <div class="row"><div class="t"><b>코드로 계산하기</b><span id="codeNote"></span></div><button class="sw" id="codeSw" type="button" role="switch" aria-checked="true" aria-label="코드로 계산하기"></button></div>
-          <div class="row"><div class="t"><b>파이썬도 쓰기</b><span id="codePyNote"></span></div><button class="sw" id="codePySw" type="button" role="switch" aria-checked="false" aria-label="파이썬도 쓰기"></button></div>
-        </section>
-        <section class="pane" id="paneEvidence" data-title="근거 보기" role="tabpanel">
-          <h4>근거 보기</h4>
-          <p>답 아래 "근거 보기"를 누르면 AI가 읽은 자료 조각, 비슷한 정도 점수, 라이선스를 볼 수 있어요. 자료를 못 찾았을 때는 "자료 없이 답함"으로 알려 줘요.</p>
-          <div class="row"><div class="t"><b>답 신뢰도 표시</b><span id="confNote"></span></div><button class="sw" id="confSw" type="button" role="switch" aria-checked="true" aria-label="답 신뢰도 표시"></button></div>
-          <div class="row"><div class="t"><b>신뢰도를 캐릭터 표정으로 보기</b><span id="faceNote"></span></div><button class="sw" id="faceSw" type="button" role="switch" aria-checked="true" aria-label="신뢰도를 캐릭터 표정으로 보기"></button></div>
-          <div class="row"><div class="t"><b>이전 답과 달라요 알림</b><span id="diffNote"></span></div><button class="sw" id="diffSw" type="button" role="switch" aria-checked="true" aria-label="이전 답과 달라요 알림"></button></div>
-          <div class="row"><div class="t"><b>근거 약한 문장 점검</b><span id="chkNote"></span></div><button class="sw" id="chkSw" type="button" role="switch" aria-checked="false" aria-label="근거 약한 문장 점검"></button></div>
-        </section>
-        <section class="pane" id="paneIntent" data-title="큰 작업 확인" role="tabpanel">
-          <h4>큰 작업 확인</h4>
-          <p>폴더를 고치거나 파일을 만드는 것처럼 큰 부탁은, 시작하기 전에 "이렇게 이해했어요"를 먼저 보여 드리고 [맞아요]를 받아요. 짧은 질문과 대화에는 나오지 않아요. 이 확인은 AI를 부르지 않는 간단한 규칙으로 해서 돈이 들지 않아요.</p>
-          <div class="row"><div class="t"><b>큰 부탁은 먼저 확인하기</b><span id="intentNote"></span></div><button class="sw" id="intentSw" type="button" role="switch" aria-checked="true" aria-label="큰 부탁은 먼저 확인하기"></button></div>
-        </section>
-        <section class="pane" id="paneBrowser" data-title="브라우저 동작" role="tabpanel">
-          <h4>브라우저 동작</h4>
-          <p>"다크 모드로 바꿔 줘", "이 링크 새 탭에서 열어 줘", "답 복사해 줘"처럼 말하면, 무엇을 할지 카드로 먼저 보여 드리고 <b>[실행]을 눌러야만</b> 해요. AI를 부르지 않는 간단한 규칙이라 돈이 들지 않아요. "브라우저에서 뭐 할 수 있어?"라고 물어보면 전체 목록이 나와요.</p>
-          <p class="sw-help">웹 페이지는 브라우저 규칙상 다른 탭을 닫거나 탭 목록을 보거나 다른 사이트를 조작하거나 클릭 없이 팝업을 띄울 수 없어요. 이런 건 시도하지 않아요. 화면 모양(테마, 글자 크기)을 바꾼 일은 "활동 기록"에서 되돌릴 수 있어요.</p>
-          <div class="row"><div class="t"><b>브라우저 동작 카드 쓰기</b><span id="baNote"></span></div><button class="sw" id="baSw" type="button" role="switch" aria-checked="true" aria-label="브라우저 동작 카드 쓰기"></button></div>
-        </section>
-        <section class="pane" id="paneAsk" data-title="선택한 글 묻기" role="tabpanel">
-          <h4>선택한 글 묻기</h4>
-          <p>사이트 글에서 글을 고르고 "Taloric에게 묻기"를 누르면, 고른 글이 입력창 위에 카드로 나와요. 질문을 확인하고 <b>보내기를 눌러야만</b> 가요. 고른 글은 1,000자까지고, 읽을 글로만 쓰이며, 대화 기록에는 저장하지 않아요. AI를 더 부르지 않고 평소 질문과 같아요.</p>
         </section>
         <section class="pane" id="paneFeedback" data-title="답변 평가" role="tabpanel">
           <h4>답변 평가</h4>
@@ -274,10 +282,12 @@
 <script src="js/runner.js" defer></script>
 <script src="js/settings.js" defer></script>
 <script src="js/jokes.js" defer></script>
+<script src="js/hostmap.js" defer></script>
 <script src="js/ffaccount.js" defer></script>
 <script src="js/auth.js" defer></script>
 <script src="js/chatsync.js" defer></script>
 <script src="js/login-ui.js" defer></script>
+<script src="js/landing.js" defer></script>
 <script src="js/actions.js" defer></script>
 <script src="js/folder-core.js" defer></script>
 <script src="js/folder.js" defer></script>
@@ -288,9 +298,47 @@
 <script src="js/chiptune-ui.js" defer></script>
 <script src="js/knowledge.js" defer></script>
 <script src="js/evidence.js" defer></script>
+<script src="js/art.js" defer></script>
+<script src="js/calc.js" defer></script>
+<script src="js/csvcalc.js" defer></script>
+<script src="js/beacon.js" defer></script>
+<script src="js/codereview.js" defer></script>
+<script src="js/coach-calc.js" defer></script>
+<script src="js/rank-calc.js" defer></script>
+<script src="js/coach.js" defer></script>
+<script src="js/github.js" defer></script>
+<script src="js/wikisearch.js" defer></script>
+<script src="js/music.js" defer></script>
+<script src="js/links.js" defer></script>
+<script src="js/ff777.js" defer></script>
+<script src="js/aikey.js" defer></script>
+<script src="js/delegate.js" defer></script>
+<script src="js/ops.js" defer></script>
+<script src="js/hf.js" defer></script>
+<script src="js/notion.js" defer></script>
+<script src="js/kaggle.js" defer></script>
+<script src="js/dropbox.js" defer></script>
+<script src="js/steam.js" defer></script>
+<script src="js/youtube.js" defer></script>
+<script src="js/discord.js" defer></script>
+<script src="js/spotify.js" defer></script>
+<script src="js/slack.js" defer></script>
+<script src="js/todoist.js" defer></script>
+<script src="js/chess.js" defer></script>
+<script src="js/social.js" defer></script>
+<script src="js/pubapps.js" defer></script>
+<script src="js/weather.js" defer></script>
+<script src="js/market.js" defer></script>
+<script src="js/translate.js" defer></script>
+<script src="js/google.js" defer></script>
 <script src="js/panel.js" defer></script>
+<script src="js/stars.js" defer></script>
+<script src="js/coderun.js" defer></script>
+<script src="js/suggest.js" defer></script>
 <script src="js/feedback.js" defer></script>
 <script src="js/activity.js" defer></script>
+<script src="js/live.js" defer></script>
+<script src="js/attend.js" defer></script>
 <script src="js/local-model.js" defer></script>
 <script src="js/memory.js" defer></script>
 <script src="js/intent.js" defer></script>
@@ -299,21 +347,34 @@
 <script src="js/projects.js" defer></script>
 <script src="js/skills.js" defer></script>
 <script src="js/skills-avatar.js" defer></script>
+<script src="js/quiz.js" defer></script>
+<script src="js/brand.js" defer></script>
+<script src="js/aiguard.js" defer></script>
+<script src="js/wordchain.js" defer></script>
+<script src="js/asof.js" defer></script>
+<script src="js/browse.js" defer></script>
+<script src="js/router.js" defer></script>
+<script src="js/persona.js" defer></script>
+<script src="js/model-pick.js" defer></script>
 <script src="js/agent.js" defer></script>
 <script src="js/attach.js" defer></script>
+<script src="js/gamebuddy-core.js" defer></script>
+<script src="js/gamebuddy.js" defer></script>
 <script src="js/spinner.js" defer></script>
 <script src="js/status-phrases.js" defer></script>
 <script src="js/sprite-frames.js" defer></script>
 <script src="js/sprite.js" defer></script>
 <script src="js/app.js" defer></script>
+<script src="js/usage.js" defer></script>
 <script src="js/share.js" defer></script>
+<script src="js/room.js" defer></script>
 <script src="js/ask-selection.js" defer></script>
+<script src="js/copytail.js" defer></script>
 <script src="js/folder-ui.js" defer></script>
 <script src="js/memory-ui.js" defer></script>
 <script src="js/activity-ui.js" defer></script>
 <script src="js/watch.js" defer></script>
 <script src="js/schedule.js" defer></script>
-<script src="js/sitewatch.js" defer></script>
 <script src="js/goals-ui.js" defer></script>
 <script src="js/projects-ui.js" defer></script>
 <script src="js/skills-ui.js" defer></script>

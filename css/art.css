@@ -1,0 +1,10 @@
+/* 답 중간의 게임 그림(js/art.js): 모서리 둥근 큰 그림 한 장과 작은 캡션. */
+.bubble figure.art-fig { margin: 14px auto; padding: 0; text-align: center; max-width: 100%; }
+.bubble figure.art-fig img { display: block; margin: 0 auto; max-width: 100%; height: auto; border-radius: 22px; background: var(--code-bg); object-fit: cover; }
+.bubble figure.art-fig.scene img { width: min(100%, 480px); aspect-ratio: 16 / 9; }
+.bubble figure.art-fig.char img { width: min(100%, 220px); aspect-ratio: 1 / 1; }
+.bubble figure.art-fig.item img { width: min(100%, 220px); aspect-ratio: 1 / 1; object-fit: contain; padding: 18px; box-sizing: border-box; image-rendering: pixelated; }
+.bubble figure.art-fig figcaption { margin-top: 6px; font-size: .78em; font-style: italic; color: var(--muted); }
+.bubble figure.art-fig.pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bubble figure.art-fig.pair img { margin: 0; flex: 1 1 200px; width: auto; max-width: 300px; }
+.bubble figure.art-fig.pair figcaption { flex: 0 0 100%; }

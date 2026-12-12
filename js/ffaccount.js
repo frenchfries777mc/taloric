@@ -55,7 +55,7 @@
   function avatarUrl(pick) {
     var id = String(pick || '');
     if (!/^[A-Za-z0-9_]{1,40}$/.test(id)) return '';   // 주소에 넣어도 되는 글자만
-    return AVATAR_BASE + id + (/^(stk|ce|bf|ip|dp|vk)_/.test(id) ? '.png' : '.svg');
+    return (root.TaloricHost ? root.TaloricHost.map(AVATAR_BASE) : AVATAR_BASE) + id + (/^(stk|ce|bf|ip|dp|vk)_/.test(id) ? '.png' : '.svg');
   }
   function color(c, dflt) { return /^#[0-9a-fA-F]{3,8}$/.test(String(c || '')) ? String(c) : dflt; }
   function isFFId(user) { return /@(frenchfries777\.com|arenaclash\.local|dumbduck\.local)$/i.test(String((user && user.email) || '')); }

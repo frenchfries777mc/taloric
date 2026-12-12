@@ -1,0 +1,174 @@
+11111111-2222-3333-4444-555555555555
+mod "My Mod"
+mod_description: Count stones and win iron
+use_mod_uuid: 11111111-2222-3333-4444-555555555555
+
+on world load:
+    set recipe sword_iron to iron 2, stick 1
+    set sword_iron damage 12
+    set sword_iron name "Big Sword"
+    disable collision of tree
+on join:
+    say "Hello" to player
+    title "\cDanger!" for 2 seconds
+    play sound "my_song"
+    play sound click
+    give 1 axe_log to Bob
+    give 3 iron to player inventory 2
+    give effect speed 30 seconds
+    teleport wolf to player
+    teleport player to 100 -50
+    travel to world "Deep Void"
+    spawn "Big Slime"
+    kill all wolf in 30 blocks of player
+    kill all monster
+    set wolf hp 20 in 30 blocks of player
+    set "Big Slime" hp 80
+    remove trees in 20 blocks of player
+    hud "Coins: {coins}" at top right
+    hud clear at top right
+    set variable {rolled} to random 1 to 6
+    set variable {t} to ""
+    {:score::5:}
+    append "Hero " to variable {tag}
+    set variable {size} to length of variable {tag}
+on eat bread or egg:
+    say "Yum"
+on key "Q" or "E" press cooldown 0.5 seconds:
+    if weather is clear and time is night and has 1 bread:
+        remove 1 bread from player inventory
+    else if player hp < variable {limit}:
+        say "a"
+    else:
+        say "b"
+    if {coins} is not set or 0:
+        say "none"
+    if key "F" press:
+        cancel event
+    if not axe_log in player_hand:
+        stop
+    if world day >= 3:
+        wait 1 second
+    if has 1 iron or has 1 gold:
+        say "x"
+    chance 30%:
+        say "y"
+    else:
+        say "z"
+on damage of player by slime:
+    chat "A slime hit you!"
+on kill "Big Slime":
+    say "k"
+on biome enter desert:
+    say "d"
+on command "home":
+    say "h"
+on signal "greet":
+    say "g"
+on interaction of mailbox:
+    say "m"
+every %{n}% seconds:
+    say "t"
+every 1 seconds:
+    add 1 to variable {sec}
+    if variable {sec} >= 60:
+        reset variable {sec}
+    ui "Help":
+        text "WASD to move"
+    button "Hi" at top right:
+        say "x"
+defined window "Mode":
+    text "Choose a mode"
+    input "Amount" into {amount}
+    button "Simple" at center:
+        remove input "Percent"
+        add input "Percent" into {pct}
+        add button "Extra" at center color "#ffffff":
+            say "q"
+        remove button "Extra"
+        close window
+on world generate:
+    fill ~-20 ~-20 ~20 ~20 to ocean
+    fill ~-30 ~-30 ~30 ~30 to hills chance 25% replace land
+    fill 0 0 9 9 to log
+    fill 0 0 100 100 to paint "road"
+    fill %{pos1}% %{pos2}% to land
+    generate iron ~0 ~0 ~100 ~100 50
+    generate tree 200
+    generate island
+    generate village
+    generate ruin_forest
+    generate "My House"
+    generate biome "Swamp" 3 times
+    build "My House" at 100 ~20
+    build "My House" near player
+    remove all trees
+    load 0 0 100 100
+publish_aliases:
+    aliases_name: "%my_value%"
+    use_command:
+        set variable {_got_} to ""
+        signal send "%my_value%" to mod "My Alias"
+        signal send "hello" "value" to mod "Other"
+        signal send "hello" to mod back
+        every 1 second:
+            if signal receive "%my_value%" into {_got_} run text replace "%my_value%" to {_got_}
+rename:
+    log = "Wood"
+define mob "Big Slime":
+    base slime
+    image: "slime"
+    hp 60
+    dmg 8
+    speed 0.8
+    color "#55aa55"
+    drop iron 1 3
+    hostile: player, wolf
+    spawn:
+        natural_spawnable: true
+        biome: forest, jungle
+        max_spawn_count: 10
+define item "Magic Wand":
+    base stick
+    image: "magic_wand"
+    recipe iron 2, stick 1
+    eatable: true
+    heal 4
+    wearable: head
+    weapon:
+        weaponable: true
+        item_damage: 14
+        item_attack_speed: 0.4
+        rune: fire
+    place:
+        placeable: true
+        placed_image: "x"
+        destroy_time: 1
+        interaction:
+            say "hi"
+    tool:
+        toolable: true
+        max_damage: 100
+        quick_destroy_blocks: -axe, -pickaxe
+define ore "Ruby":
+    base gold
+    color "#c0392b"
+    drop gold 1 2
+    biome desert, mesa
+    chance 30
+define structure "Pillar":
+    block stone 0 0
+    block stone 0 1
+define world "W":
+    seed: 123
+define biome "Cherry Land":
+    base forest
+    ground "#ffb7c5"
+    sand "#f5e6c8"
+    rock "#8a8a8a"
+    trees forest
+    music: spring
+    mob wolf max 4 rate 6
+    effect speed
+    structure "Pillar" 2
+    size 800

@@ -1,0 +1,8 @@
+:root { color-scheme: dark; --bg: #000; --text: #e6f4ea; --muted: #7fa38b; }
+:root[data-theme="light"] { color-scheme: light; --bg: #f6faf6; --text: #12261a; --muted: #4d6a57; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; text-align: center; }
+.logo-l { display: none; }
+:root[data-theme="light"] .logo-d { display: none; }
+:root[data-theme="light"] .logo-l { display: block; }
+p { margin: 0; color: var(--muted); }

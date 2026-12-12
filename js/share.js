@@ -1,9 +1,9 @@
-/* 대화 공유 링크 (TaloricShare, 1단계: 보기만).
+/* 대화 공유 링크 (TaloricShare). 보기만(1단계)과 같이 쓰기 방(2단계, js/room.js) 두 가지.
    - 로그인한 사람이 지금 보는 대화를 링크로 내보낸다. 링크를 아는 사람은 로그인 없이도 읽을 수 있고, 버튼 하나로 자기 브라우저 안에 복사해서 이어 쓴다(서버에는 아무것도 안 쌓인다).
    - 공유되는 글은 브라우저가 보낸 것이 아니라 서버(taloric_chats 의 내 행)에서 읽어 서버가 다시 비밀 값을 가려 사본으로 저장한다(supabase/migrations/20261129600000_taloric_shares.sql).
      여기 미리보기의 가리기(redact)는 서버와 같은 규칙으로 "무엇이 가려질지" 보여 줄 뿐이고, 보내는 글은 아니다. 사진·파일·기억은 원래 저장되지 않아서 공유에도 없다.
    - 링크는 주소의 # 뒤에 둔다(#/s/토큰): 서버 접속 기록과 Referer 로 새지 않는다.
-   - 설정 스위치 없음. 로그인 전에는 공유 버튼이 잠긴 모양이고 누르면 로그인 창이 뜬다.
+   - 설정 스위치 없음. 로그인 전에는 공유 버튼이 잠긴 모양이고 누르면 로그인 창이 뜬다. 공유 창에서 「같이 쓰기」를 고르면 같은 링크가 방이 된다.
    순수 함수(redact, rowsOf, parseHash, cleanOpen, errText)는 Node 에서도 돈다(test/share.test.js). */
 (function (root) {
   'use strict';
@@ -41,6 +41,7 @@
     ((conv && conv.messages) || []).slice(-MAX_MSGS).forEach(function (m) {
       if (!m || typeof m.text !== 'string') return;
       var raw = m.text.slice(0, MAX_TEXT), shown = redact(raw);
+      if (m.co === 1) { out.push({ key: keyOf(m), role: 'bot', text: '', masked: false, fixed: true, co: true }); return; }   // 내 기록 코치 답은 공유하지 않는다(서버 동기화에서도 빠져 있다)
       out.push({ key: keyOf(m), role: m.role === 'bot' ? 'bot' : 'user', text: shown, masked: shown !== raw, fixed: !raw.trim() });
     });
     return out;
@@ -64,7 +65,7 @@
     });
     if (!msgs.length) return null;
     var exp = res.expires_at ? Date.parse(res.expires_at) : 0;
-    return { title: typeof res.title === 'string' && res.title ? res.title.slice(0, 120) : '공유된 대화', messages: msgs, expires: exp > 0 ? exp : 0 };
+    return { title: typeof res.title === 'string' && res.title ? res.title.slice(0, 120) : '공유된 대화', messages: msgs, expires: exp > 0 ? exp : 0, mode: res.mode === 'room' ? 'room' : 'view' };
   }
   function daysLeft(expires, now) { return expires ? Math.max(0, Math.ceil((expires - (now || Date.now())) / 86400000)) : null; }
 
@@ -75,6 +76,7 @@
     [/taloric_share_size/, '대화가 너무 길어요. 몇 개를 빼 주세요.'],
     [/taloric_share_space/, '지금은 새 링크를 만들 수 없어요. 나중에 다시 해 주세요.'],
     [/taloric_share_unsynced|taloric_share_nochat/, '대화를 저장하는 중이에요. 잠시 뒤에 다시 해 주세요.'],
+    [/taloric_share_roomlive/, '같이 쓰는 방은 보기만으로 바꿀 수 없어요. 공유를 중지하고 다시 만들어 주세요.'],
     [/taloric_login/, '로그인이 풀렸어요. 다시 로그인해 주세요.']
   ];
   function errText(e) {
@@ -157,12 +159,15 @@
     });
   }
 
+  function cur0(conv) { return mine[conv.id] && isShared(conv.id) ? mine[conv.id] : null; }
   function openDlg(conv) {
     closeDlg();
     lastFocus = doc.activeElement;
     var ttl = 30, skip = {}, busy = false;
+    var shareMode = cur0(conv) ? cur0(conv).mode : 'view';
     var cur = mine[conv.id] && isShared(conv.id) ? mine[conv.id] : null;
     var rows = rowsOf(conv), nMask = rows.filter(function (r) { return r.masked; }).length;
+    rows.forEach(function (r) { if (r.co) skip[r.key] = 1; });   // 코치 답은 처음부터 빼 둔다
     back = el('div', 'sh-back');
     var sheet = el('div', 'sh-sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'shT'); sheet.tabIndex = -1;
     var head = el('h3', 'sh-h'); var t = el('span', null, '대화 공유'); t.id = 'shT';
@@ -176,6 +181,16 @@
       seg.appendChild(b);
     });
     sheet.appendChild(seg);
+    var mseg = el('div', 'sh-seg'); mseg.setAttribute('role', 'group'); mseg.setAttribute('aria-label', '공유 방식');
+    [['view', '보기만'], ['room', '같이 쓰기']].forEach(function (o) {
+      var b = el('button', null, o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[0] === shareMode));
+      b.addEventListener('click', function () {
+        if (cur0(conv) && cur0(conv).mode === 'room' && o[0] !== 'room') { msg.textContent = errText({ message: 'taloric_share_roomlive' }); return; }
+        shareMode = o[0]; Array.prototype.forEach.call(mseg.children, function (k) { k.setAttribute('aria-pressed', String(k === b)); }); paintState();
+      });
+      mseg.appendChild(b);
+    });
+    sheet.appendChild(mseg);
 
     var lab = el('div', 'sh-lab'); lab.appendChild(el('span', null, '공유되는 내용'));
     var cnt = el('span', 'sh-r'); lab.appendChild(cnt); sheet.appendChild(lab);
@@ -186,7 +201,7 @@
       var ck = el('button', 'sh-ck', r.fixed ? '' : '✓'); ck.type = 'button'; ck.disabled = r.fixed;
       ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', String(!r.fixed)); ck.setAttribute('aria-label', (r.role === 'bot' ? 'AI' : '나') + ' 메시지 포함');
       var who = el('span', 'sh-w', r.role === 'bot' ? 'AI' : '나');
-      var tx = el('span', 'sh-t'); tx.textContent = r.fixed ? '(사진·파일만)' : r.text.slice(0, 160) + (r.text.length > 160 ? '…' : '');
+      var tx = el('span', 'sh-t'); tx.textContent = r.co ? '(비공개)' : r.fixed ? '(사진·파일만)' : r.text.slice(0, 160) + (r.text.length > 160 ? '…' : '');
       if (r.masked && !r.fixed) tx.appendChild(el('span', 'sh-mask', '가려짐'));
       ck.addEventListener('click', function () {
         if (r.fixed) return;
@@ -205,13 +220,17 @@
     var sp = el('span', 'sp');
     var go = el('button', 'btn pri'); go.type = 'button';
     var close2 = el('button', 'btn', '닫기'); close2.type = 'button'; close2.addEventListener('click', closeDlg);
-    foot.appendChild(stop); foot.appendChild(sp); foot.appendChild(go); foot.appendChild(close2);
+    var enter = el('button', 'btn', '방 열기'); enter.type = 'button';
+    enter.addEventListener('click', function () { var s = mine[conv.id]; if (!s) return; closeDlg(); root.location.hash = '#/s/' + s.token; });
+    foot.appendChild(stop); foot.appendChild(sp); foot.appendChild(enter); foot.appendChild(go); foot.appendChild(close2);
     sheet.appendChild(linkRow); sheet.appendChild(msg); sheet.appendChild(foot);
 
     function paintState() {
-      var s = mine[conv.id] && isShared(conv.id) ? mine[conv.id] : null;
-      linkRow.hidden = !s; stop.hidden = !s; close2.hidden = !s;
-      go.textContent = s ? '최신으로 갱신' : '링크 만들기';
+      var s = mine[conv.id] && isShared(conv.id) ? mine[conv.id] : null, live = !!(s && s.mode === 'room');
+      linkRow.hidden = !s; stop.hidden = !s; close2.hidden = !s; enter.hidden = !live;
+      lab.hidden = prev.hidden = live;   // 방은 만들 때의 사본이 고정이라 다시 고를 글이 없다
+      Array.prototype.forEach.call(mseg.children, function (k, i) { k.setAttribute('aria-pressed', String((i === 1 ? 'room' : 'view') === shareMode)); });
+      go.textContent = live ? '기간 바꾸기' : s ? '최신으로 갱신' : '링크 만들기';
       go.classList.toggle('pri', !s);
       if (s) url.textContent = linkOf(s.token);
     }
@@ -228,13 +247,18 @@
       var updated = Math.max(1, Math.floor(Number(conv.updated) || 0)), skipKeys = Object.keys(skip);
       var flush = root.TaloricChatSync ? TaloricChatSync.pushNow(conv.id) : Promise.resolve(false);
       flush.then(function () { return client(); }).then(function (c) {
-        return c.rpc('taloric_share_create', { p_chat: conv.id, p_updated: updated, p_ttl_days: ttl || null, p_skip: skipKeys });
+        var args = { p_chat: conv.id, p_updated: updated, p_ttl_days: ttl || null, p_skip: skipKeys };
+        if (shareMode === 'room') args.p_mode = 'room';   // 보기만은 예전 모양 그대로 부른다(방 SQL 이 아직 없어도 동작)
+        return c.rpc('taloric_share_create', args);
       }).then(function (r) {
-        if (r && r.error) { if (GONE.test(String(r.error.code || ''))) avail = false; throw r.error; }
-        mine[conv.id] = { token: r.data, mode: 'view', expires: ttl ? Date.now() + ttl * 86400000 : 0 };
+        if (r && r.error) {
+          if (GONE.test(String(r.error.code || ''))) { if (shareMode === 'room') throw { message: 'taloric_room_notready' }; avail = false; }
+          throw r.error;
+        }
+        mine[conv.id] = { token: r.data, mode: shareMode, expires: ttl ? Date.now() + ttl * 86400000 : 0 };
         changed(); paintState();
         copy.focus();
-      }).catch(function (e) { msg.textContent = errText(e); }).then(function () { setBusy(false); });
+      }).catch(function (e) { msg.textContent = /taloric_room_notready/.test(String(e && e.message)) ? '같이 쓰기는 아직 준비 중이에요.' : errText(e); }).then(function () { setBusy(false); });
     });
     stop.addEventListener('click', function () {
       if (busy) return;
@@ -259,8 +283,10 @@
   }
 
   // ================= 링크를 연 사람 화면(읽기 전용) =================
-  var view = null, curTok = '';
+  var view = null, curTok = '', roomH = null;
+  function dropRoom() { if (roomH) { roomH.destroy(); roomH = null; } }
   function hideView() {
+    dropRoom();
     if (view) { view.remove(); view = null; }
     curTok = '';
     var m = $('app') && doc.querySelector('.main'); if (m) m.classList.remove('shared');
@@ -270,6 +296,7 @@
   function showView(token) {
     if (token === curTok && view) return;
     curTok = token;
+    dropRoom();
     if (view) view.remove();
     var main = doc.querySelector('.main'); if (!main) return;
     main.classList.add('shared');
@@ -290,6 +317,7 @@
       if (r && r.error) { ended(!GONE.test(String(r.error.code || ''))); return; }
       var d = cleanOpen(r.data);
       if (!d) { ended(false); return; }
+      if (d.mode === 'room' && root.TaloricRoom && TaloricRoom.mount) { roomH = TaloricRoom.mount(view, token, d, { close: hideView, daysLeft: daysLeft }); return; }
       renderView(d);
     }).catch(function () { if (curTok === token && view) ended(true); });
   }
@@ -324,7 +352,7 @@
   }
   function consume() {
     var t = parseHash(root.location.hash);
-    if (t) showView(t); else if (view) { view.remove(); view = null; curTok = ''; var m = doc.querySelector('.main'); if (m) m.classList.remove('shared'); }
+    if (t) showView(t); else if (view) { dropRoom(); view.remove(); view = null; curTok = ''; var m = doc.querySelector('.main'); if (m) m.classList.remove('shared'); }
   }
 
   function mount() {
