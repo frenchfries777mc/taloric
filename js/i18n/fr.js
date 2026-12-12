@@ -2514,7 +2514,6 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "듣고 있어요…": "J’écoute…",
   "마이크를 쓸 수 없어요": "Le micro n’est pas disponible",
   "주제를 나누는 중…": "Découpage du sujet…",
-  "정리하는 중…": "Mise en forme…",
   "지금은 조사를 맡길 수 없어요. 잠시 뒤에 다시 말해 주세요.": "La recherche n’est pas disponible pour l’instant. Réessayez dans un moment.",
   "조사가 아직 돌고 있어요. 끝나면 다시 맡겨 주세요.": "Une recherche est encore en cours. Redemandez quand elle sera terminée.",
   "맡겨 둔 일이 가득 찼어요. 하나가 끝나면 다시 말해 주세요.": "Trop de tâches en arrière-plan. Redemandez quand l’une est terminée.",

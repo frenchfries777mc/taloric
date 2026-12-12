@@ -2514,7 +2514,6 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "듣고 있어요…": "Listening…",
   "마이크를 쓸 수 없어요": "The microphone isn’t available",
   "주제를 나누는 중…": "Splitting the topic…",
-  "정리하는 중…": "Putting it together…",
   "지금은 조사를 맡길 수 없어요. 잠시 뒤에 다시 말해 주세요.": "Research isn’t available right now. Please try again in a moment.",
   "조사가 아직 돌고 있어요. 끝나면 다시 맡겨 주세요.": "A research task is still running. Ask again when it’s done.",
   "맡겨 둔 일이 가득 찼어요. 하나가 끝나면 다시 말해 주세요.": "Too many background tasks are running. Ask again when one finishes.",
