@@ -65,17 +65,24 @@ async function copy(deps, cats, opt) {
 
 // 맞춰 보기: (1) 분류별 글·조각 수 (2) Supabase 에 있는 조각 몇 개를 질문 벡터로 삼아 양쪽 검색 결과가 같은지
 async function verify(deps, cats, opt) {
-  const r = { counts: {}, countsOk: true, overlap: null, top1Same: null, oracleMs: null, samples: 0 };
-  const sb = await deps.sbCounts(cats), or = await deps.oracleCounts(cats);
-  for (const c of cats) { r.counts[c] = { supabase: sb[c] || null, oracle: or[c] || null }; if (!sb[c] || !or[c] || sb[c].docs !== or[c].docs || sb[c].chunks !== or[c].chunks) r.countsOk = false; }
+  // Oracle 에는 위키백과 추가분(wikiextra) 같은 다른 글도 들어 있어서, 분류 전체 수 대신 "Supabase 에 있는 글"만 골라 맞춰 본다.
+  const r = { docs: 0, missing: 0, hashDiff: 0, chunks: { supabase: 0, oracle: 0 }, countsOk: false, overlap: null, top1Same: null, oracleMs: null, samples: 0, oracleOnlyDocs: 0 };
+  const sbDocs = await deps.sbDocs(cats), hashes = await deps.oracleHashes(cats), cc = await deps.oracleChunkCounts(cats);
+  const ids = new Set(sbDocs.map((d) => d.id));
+  r.docs = sbDocs.length;
+  sbDocs.forEach((d) => { if (!hashes.has(d.id)) r.missing++; else if (hashes.get(d.id) !== d.content_hash) r.hashDiff++; r.chunks.oracle += cc[d.id] || 0; });
+  r.oracleOnlyDocs = [...hashes.keys()].filter((k) => !ids.has(k)).length;
+  r.chunks.supabase = await deps.sbChunkTotal(cats);
+  r.countsOk = r.missing === 0 && r.hashDiff === 0 && r.chunks.supabase === r.chunks.oracle;
   const qs = await deps.sampleVectors(opt.samples || 150);
   let hit = 0, tot = 0, top1 = 0, ms = [];
   for (const q of qs) {
     const a = await deps.sbMatch(q, cats);
     const t0 = Date.now(); const b = await deps.oracleMatch(q); ms.push(Date.now() - t0);
-    const ob = new Set(b.filter((x) => cats.includes(x.category)).slice(0, a.length).map((x) => x.doc_id + '#' + x.idx));
+    const bs = b.filter((x) => ids.has(x.doc_id));     // 같은 글 집합 안에서만 비교
+    const ob = new Set(bs.slice(0, a.length).map((x) => x.doc_id + '#' + x.idx));
     a.forEach((x) => { tot++; if (ob.has(x.doc_id + '#' + x.idx)) hit++; });
-    if (a[0] && b[0] && a[0].doc_id === b[0].doc_id && a[0].idx === b[0].idx) top1++;
+    if (a[0] && bs[0] && a[0].doc_id === bs[0].doc_id && a[0].idx === bs[0].idx) top1++;
   }
   r.samples = qs.length;
   r.overlap = tot ? hit / tot : null; r.top1Same = qs.length ? top1 / qs.length : null;
@@ -101,8 +108,10 @@ async function main(argv, env) {
     });
     const sbRpc = async (name, body) => { const r = await fetch(env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('rpc ' + name + ' ' + r.status); return r.json(); };
     const deps = {
-      sbCounts: async (cs) => { const o = {}; for (const c of cs) o[c] = { docs: await sbCount(env, 'kb_docs?category=eq.' + enc(c)), chunks: await sbCount(env, 'kb_chunks?select=id,kb_docs!inner(category)&kb_docs.category=eq.' + enc(c)) }; return o; },
-      oracleCounts: (cs) => post('/w/count', { categories: cs }),
+      sbDocs: (cs) => listDocs(get, cs),
+      sbChunkTotal: async (cs) => { let n = 0; for (const c of cs) n += await sbCount(env, 'kb_chunks?select=id,kb_docs!inner(category)&kb_docs.category=eq.' + enc(c)); return n; },
+      oracleHashes: async (cs) => new Map(Object.entries(await post('/w/hashes', { categories: cs }))),
+      oracleChunkCounts: (cs) => post('/w/chunkcounts', { categories: cs }),
       sampleVectors: async (n) => {
         const docs = await listDocs(get, cats), out = [];
         for (let i = 0; i < n && docs.length; i++) { const d = docs[Math.floor(Math.random() * docs.length)]; const rows = await chunksOf(get, d.id); if (rows.length) out.push(rows[Math.floor(Math.random() * rows.length)].embedding256); }
