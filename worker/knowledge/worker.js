@@ -265,7 +265,10 @@ async function oracleMatch(env, vec, count) {
 async function match(env, vec, count, scope, tm) {
   const t0 = Date.now(), stamp = (k) => (rows) => { if (tm) tm[k] = Date.now() - t0; return rows; };
   const [rows, extra] = await Promise.all([matchDb(env, vec, count, scope).then(stamp('db')), oracleMatch(env, vec, count).then(stamp('oracle'))]);
-  return extra.length ? rows.concat(extra).sort((a, b) => b.score - a.score).slice(0, Math.min(count * 2, 100)) : rows;
+  if (!extra.length) return rows;
+  // 옮기는 동안 같은 조각이 두 곳에 있을 수 있어서, (글, 순번)이 같으면 점수 높은 하나만 둔다
+  const seen = new Set();
+  return rows.concat(extra).sort((a, b) => b.score - a.score).filter((r) => { const k = r.doc_id + '#' + r.idx; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, Math.min(count * 2, 100));
 }
 async function rpcRows(env, rpc, body) {
   const r = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/' + rpc, {
