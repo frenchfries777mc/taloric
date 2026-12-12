@@ -1709,3 +1709,46 @@ Esc 키로 언제든 나올 수 있어요.‖You can exit anytime with the Esc k
 이전 값을 알 수 없어요.‖The previous value isn’t known.‖No se conoce el valor anterior.‖前の値がわかりません。‖La valeur précédente est inconnue.
 켜져 있어요. "다크 모드로 바꿔 줘" 같은 말에 카드가 나오고, [실행]을 눌러야만 해요.‖On. For requests like “switch to dark mode”, a card appears and you must press [Run].‖Activado. Con peticiones como «cambia a modo oscuro» aparece una tarjeta y debes pulsar [Ejecutar].‖オンです。「ダークモードにして」のような言葉でカードが出て、[実行]を押したときだけ動きます。‖Activé. Pour des demandes comme « passe en mode sombre », une carte apparaît et vous devez appuyer sur [Exécuter].
 꺼져 있어요. 이런 말도 보통 질문처럼 AI가 답해요.‖Off. Requests like this are answered by the AI like a normal question.‖Desactivado. Peticiones así las responde la IA como una pregunta normal.‖オフです。こうした言葉もふつうの質問としてAIが答えます。‖Désactivé. Ce genre de demande est traitée par l’IA comme une question normale.
+Frenchfries777 계정을 연동해 주세요.‖Please link your Frenchfries777 account.‖Vincula tu cuenta de Frenchfries777, por favor.‖Frenchfries777アカウントを連携してください。‖Liez votre compte Frenchfries777, s’il vous plaît.
+내 기록으로 계산하려면 내 활동을 켜야 해요.‖To calculate with my records, my activity must be turned on.‖Para calcular con mis registros, hay que activar mi actividad.‖自分の記録で計算するには、自分の活動をオンにする必要があります。‖Pour calculer avec mes données, il faut activer mon activité.
+아직 기록이 없어요. 한 판 하면 내 숫자로 답해요.‖No records yet. Play a match and I’ll answer with your numbers.‖Aún no hay registros. Juega una partida y responderé con tus números.‖まだ記録がありません。1戦プレイすると、あなたの数字で答えます。‖Pas encore d’enregistrements. Jouez une partie et je répondrai avec vos chiffres.
+내 기록만 볼 수 있어요.‖You can only see your own records.‖Solo puedes ver tus propios registros.‖見られるのは自分の記録だけです。‖Vous ne pouvez voir que vos propres enregistrements.
+지금은 내 기록을 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.‖Couldn’t load my records right now. Please ask again in a moment.‖No se pudieron cargar mis registros ahora. Vuelve a preguntar en un momento.‖いまは自分の記録を読み込めませんでした。しばらくしてからもう一度聞いてください。‖Impossible de charger mes données pour le moment. Redemandez dans un instant.
+인증이 오래됐어요. 다시 연동해 주세요.‖The verification is outdated. Please link again.‖La verificación caducó. Vuelve a vincular.‖認証が古くなっています。もう一度連携してください。‖La vérification est ancienne. Liez à nouveau.
+인증을 확인하지 못했어요. 다시 연동해 주세요.‖Couldn’t verify. Please link again.‖No se pudo verificar. Vuelve a vincular.‖認証を確認できませんでした。もう一度連携してください。‖Impossible de vérifier. Liez à nouveau.
+Frenchfries777 사이트 계정이 아니에요.‖This isn’t a Frenchfries777 site account.‖No es una cuenta del sitio Frenchfries777.‖Frenchfries777サイトのアカウントではありません。‖Ce n’est pas un compte du site Frenchfries777.
+이 Frenchfries777 계정에는 더 연동할 수 없어요.‖No more links can be added to this Frenchfries777 account.‖No se pueden vincular más cuentas a esta cuenta de Frenchfries777.‖このFrenchfries777アカウントにはこれ以上連携できません。‖Ce compte Frenchfries777 ne peut plus recevoir de liaison.
+이미 같은 계정이에요.‖It’s already the same account.‖Ya es la misma cuenta.‖すでに同じアカウントです。‖C’est déjà le même compte.
+연동했어요‖Linked‖Vinculado‖連携しました‖Lié
+연동하지 못했어요. 다시 해 주세요.‖Couldn’t link. Please try again.‖No se pudo vincular. Inténtalo de nuevo.‖連携できませんでした。もう一度お試しください。‖Liaison impossible. Réessayez.
+연동하지 못했어요.‖Couldn’t link.‖No se pudo vincular.‖連携できませんでした。‖Liaison impossible.
+내 활동 켜고 계산‖Turn on my activity and calculate‖Activar mi actividad y calcular‖自分の活動をオンにして計算‖Activer mon activité et calculer
+Frenchfries777 계정 연동‖Link Frenchfries777 account‖Vincular cuenta de Frenchfries777‖Frenchfries777アカウントを連携‖Lier le compte Frenchfries777
+새 탭에서 인증을 끝내 주세요.‖Finish verification in the new tab.‖Termina la verificación en la nueva pestaña.‖新しいタブで認証を完了してください。‖Terminez la vérification dans le nouvel onglet.
+오늘 볼 수 있는 장면을 다 썼어요. 내일 다시 불러 주세요.‖You’ve used up today’s scenes. Call me again tomorrow.‖Has agotado las escenas de hoy. Vuelve a llamarme mañana.‖今日見られる場面を使い切りました。明日もう一度呼んでください。‖Vous avez utilisé toutes les scènes du jour. Rappelez-moi demain.
+지금은 모두가 많이 쓰고 있어요. 조금 뒤에 다시 불러 주세요.‖Everyone is using it a lot right now. Call me again in a moment.‖Ahora mismo hay mucho uso. Vuelve a llamarme en un momento.‖いまは皆さんがたくさん使っています。しばらくしてからもう一度呼んでください。‖Beaucoup d’utilisateurs sont connectés. Rappelez-moi dans un instant.
+지금은 장면을 볼 수 없어요. 조금 뒤에 다시 불러 주세요.‖I can’t see the scene right now. Call me again in a moment.‖Ahora no puedo ver la escena. Vuelve a llamarme en un momento.‖いまは場面を見られません。しばらくしてからもう一度呼んでください。‖Je ne peux pas voir la scène pour le moment. Rappelez-moi dans un instant.
+지금은 딱히 말할 게 없어요.‖Nothing in particular to say right now.‖Ahora mismo no tengo nada especial que decir.‖いまは特に言うことがありません。‖Rien de particulier à dire pour le moment.
+화면의 숫자를 확실히 읽지 못했어요. 한 번 더 불러 주세요.‖I couldn’t read the numbers on screen clearly. Call me once more.‖No pude leer con claridad los números de la pantalla. Llámame una vez más.‖画面の数字をはっきり読み取れませんでした。もう一度呼んでください。‖Je n’ai pas lu clairement les chiffres à l’écran. Rappelez-moi une fois de plus.
+이번에 볼 수 있는 장면을 다 썼어요. 공유를 다시 시작하면 이어서 볼 수 있어요.‖You’ve used up the scenes for this session. Restart sharing to continue.‖Has agotado las escenas de esta sesión. Reinicia el uso compartido para continuar.‖今回見られる場面を使い切りました。共有を再開すると続けて見られます。‖Vous avez utilisé toutes les scènes de cette session. Relancez le partage pour continuer.
+30분이 지나서 쉬어요. 공유를 다시 시작하면 이어서 볼 수 있어요.‖Resting because 30 minutes have passed. Restart sharing to continue.‖Descanso porque pasaron 30 minutos. Reinicia el uso compartido para continuar.‖30分が過ぎたので休みます。共有を再開すると続けて見られます。‖Pause car 30 minutes se sont écoulées. Relancez le partage pour continuer.
+게임 곁 AI‖Game companion AI‖IA compañera de juego‖ゲームのそばのAI‖IA compagnon de jeu
+창 돌려놓기‖Restore window‖Restaurar ventana‖ウィンドウを戻す‖Restaurer la fenêtre
+떠 있는 창‖Floating window‖Ventana flotante‖浮かんだウィンドウ‖Fenêtre flottante
+이 브라우저에서는 화면 공유를 쓸 수 없어요. 폰에서는 게임 화면을 캡처해서 사진으로 물어보세요.‖Screen sharing isn’t available in this browser. On a phone, capture the game screen and ask with a photo.‖El uso compartido de pantalla no está disponible en este navegador. En el móvil, captura la pantalla del juego y pregunta con una foto.‖このブラウザでは画面共有を使えません。スマホではゲーム画面をキャプチャして、写真で聞いてください。‖Le partage d’écran n’est pas disponible dans ce navigateur. Sur téléphone, capturez l’écran du jeu et posez la question avec une photo.
+사진으로 묻기‖Ask with a photo‖Preguntar con una foto‖写真で聞く‖Demander avec une photo
+브라우저가 「공유할 화면」을 물어봐요‖The browser will ask which screen to share‖El navegador preguntará qué pantalla compartir‖ブラウザが「共有する画面」を尋ねます‖Le navigateur demandera quel écran partager
+게임이 열린 탭 하나를 고르세요 (탭 공유를 추천해요)‖Pick the one tab where the game is open (tab sharing is recommended)‖Elige la pestaña donde está abierto el juego (se recomienda compartir pestaña)‖ゲームが開いているタブを1つ選んでください(タブ共有をおすすめします)‖Choisissez l’onglet où le jeu est ouvert (le partage d’onglet est recommandé)
+캐릭터가 옆에서 지켜봐요‖A character watches from beside you‖Un personaje te observa desde al lado‖キャラクターがそばで見守ります‖Un personnage vous observe à côté
+공유 시작‖Start sharing‖Iniciar uso compartido‖共有を開始‖Démarrer le partage
+영상은 저장하지 않고, 서버에는 장면 사진 한 장씩만 보내요.‖Video isn’t saved; only one scene photo at a time is sent to the server.‖No se guarda el video; al servidor solo se envía una foto de la escena cada vez.‖映像は保存せず、サーバーには場面の写真を1枚ずつ送るだけです。‖La vidéo n’est pas enregistrée ; seule une photo de la scène à la fois est envoyée au serveur.
+지켜보고 있어요. 궁금할 때 「지금 한 번 봐줘」를 눌러 주세요.‖I’m watching. Press “Take a look now” when you’re curious.‖Estoy mirando. Pulsa «Míralo ahora» cuando tengas curiosidad.‖見守っています。気になったときは「今ちょっと見て」を押してください。‖Je regarde. Appuyez sur « Regarde maintenant » quand vous êtes curieux.
+공유 끝‖Stop sharing‖Terminar uso compartido‖共有を終了‖Arrêter le partage
+훈수 기록‖Advice log‖Registro de consejos‖アドバイス記録‖Journal des conseils
+지금 한 번 봐줘‖Take a look now‖Míralo ahora‖今ちょっと見て‖Regarde maintenant
+곁에서 훈수‖Advice from beside you‖Consejos a tu lado‖そばでアドバイス‖Conseils à vos côtés
+곁에서 보는 중‖Watching beside you‖Mirando a tu lado‖そばで見ています‖Je regarde à vos côtés
+공유 중 · {0}‖Sharing · {0}‖Compartiendo · {0}‖共有中 · {0}‖Partage en cours · {0}
+조용히‖Quiet‖En silencio‖静かに‖Silencieux
+본 장면‖Scenes seen‖Escenas vistas‖見た場面‖Scènes vues
+게임 곁 AI는 로그인하면 쓸 수 있어요.‖The game companion AI is available after you sign in.‖La IA compañera de juego está disponible tras iniciar sesión.‖ゲームのそばのAIはログインすると使えます。‖L’IA compagnon de jeu est disponible après connexion.
