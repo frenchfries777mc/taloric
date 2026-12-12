@@ -71,7 +71,7 @@ jobs:
         run: |
           node worker/knowledge/coderun.test.mjs
           node test/coderun.test.js
-      - name: PDF 읽기 시험 (쪽 글·조각 나누기, 조각 고르기, 쪽수 인용 붙이기와 검증, 칠할 문장; 화면 시험은 Playwright 가 있을 때만: 진짜 PDF 를 만들어 붙이고 인용을 눌러 그 쪽이 그려지고 칠해지는지)
+      - name: PDF 읽기 시험 (쪽 글·조각 나누기, 조각 고르기, 쪽수 인용 붙이기와 검증, 칠할 문장; 화면 시험은 Playwright 가 있을 때만. 진짜 PDF 를 만들어 붙이고 인용을 눌러 그 쪽이 그려지고 칠해지는지)
         run: |
           node test/pdfread.test.js
           node test/pdfread-browser.test.js
