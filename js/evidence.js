@@ -18,14 +18,15 @@
   // 이전 답과 비교: 질문이 SAME_Q 이상 비슷하면 같은 질문, 답이 SAME_A 이상 비슷하면 달라진 게 아니라고 본다
   var SAME_Q = 0.6, SAME_A = 0.75, REV_OK = /^[0-9A-Za-z_-]{6,16}$/, DIFF_KINDS = ['changed', 'source', 'found'];
   var MAX_ITEMS = 5, SNIPPET = 240, SAID_MAX = 2, SAID_LEN = 90, SAID_MIN = 0.4, SAID_MIN_GRAMS = 6;
-  var STATES = ['ok', 'none', 'failed', 'declined'], KINDS = ['site', 'game', 'tool', 'wp'];
+  var STATES = ['ok', 'none', 'failed', 'declined'], KINDS = ['site', 'game', 'tool', 'wp', 'web'];
   var CONF_MARK = { high: '●', part: '◐', none: '○' };
-  var KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia' };
+  var KIND_NAME = { site: '사이트 위키', game: '게임', tool: '도구', wp: 'Wikipedia', web: '웹' };
 
   function K() { return root.TaloricKnowledge || null; }
   function clean(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁩﻿]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
   function num01(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1 ? Math.round(v * 1000) / 1000 : null; }
   function safeUrl(u) { var k = K(); return k && k.safeUrl ? k.safeUrl(u) : ''; }
+  function webUrl(u) { var W = root.TaloricWeb; return W && W.safeUrl ? W.safeUrl(u) : ''; }   // 웹에서 읽은 글의 주소(https 공개 이름만)
   function safeLicense(l) { return /^[A-Za-z0-9 .\-]{1,30}$/.test(String(l || '')) ? String(l) : ''; }
 
   // ---- 설정(기본은 켜짐) ----
@@ -155,11 +156,12 @@
     if (!found || typeof found !== 'object' || !Array.isArray(found.results)) return null;
     var kn = K(), top = num01(found.top), min = num01(found.min), sent = Math.max(0, parseInt(found.sent, 10) || 0);
     if (found.failed) return { v: 1, state: 'failed', top: null, min: null, sent: 0, items: [] };
-    var list = found.results.filter(function (r) { return r && typeof r === 'object'; }).slice(0, MAX_ITEMS);
+    var all = found.results.filter(function (r) { return r && typeof r === 'object'; }), webs = all.filter(function (r) { return r.web; }).slice(0, 3);   // 웹에서 읽은 글(js/web.js)은 서고 글 뒤에 따로 붙고, 서고 글이 많아도 밀려나지 않는다
+    var list = all.filter(function (r) { return !r.web; }).slice(0, MAX_ITEMS - webs.length).concat(webs);
     var said = opts.answer ? link(opts.answer, list.map(function (r) { return String(r.text || ''); })) : [];
-    var isSent = function (i) { return i < sent || !sent && !('sent' in found); };
+    var isSent = function (i) { return list[i].web || i < sent || !sent && !('sent' in found); };
     var items = list.map(function (r, i) {
-      var url = safeUrl(r.url), kind = kn && kn.kindOf ? kn.kindOf(r, url) : 'site', o = {
+      var url = r.web ? webUrl(r.url) : safeUrl(r.url), kind = r.web ? 'web' : kn && kn.kindOf ? kn.kindOf(r, url) : 'site', o = {
         rank: i + 1, title: clean(r.title, 80) || '(제목 없음)', heading: clean(r.heading, 60), kind: KINDS.indexOf(kind) >= 0 ? kind : 'site',
         score: num01(r.score), snippet: clean(r.text, SNIPPET), sent: isSent(i)
       };
@@ -191,7 +193,7 @@
     var kn = K(), out = { v: 1, state: ev.state, top: num01(ev.top), min: num01(ev.min), sent: Math.max(0, Math.min(MAX_ITEMS, parseInt(ev.sent, 10) || 0)), items: [] };
     ev.items.slice(0, MAX_ITEMS).forEach(function (r, i) {
       if (!r || typeof r !== 'object') return;
-      var url = safeUrl(r.url), o = {
+      var url = r.kind === 'web' ? webUrl(r.url) : safeUrl(r.url), o = {
         rank: i + 1, title: clean(r.title, 80) || '(제목 없음)', heading: clean(r.heading, 60), kind: KINDS.indexOf(r.kind) >= 0 ? r.kind : (kn && kn.kindOf ? kn.kindOf({}, url) : 'site'),
         score: num01(r.score), snippet: clean(r.snippet, SNIPPET), sent: r.sent !== false
       };
@@ -239,7 +241,7 @@
     li.appendChild(head);
     var meta = el('div', 'ev-meta');
     meta.appendChild(el('span', 'ev-kind', KIND_NAME[it.kind] || KIND_NAME.site));
-    meta.appendChild(el('span', 'ev-lic', it.license || '자체 자료'));
+    meta.appendChild(el('span', 'ev-lic', it.license || (it.kind === 'web' ? '인터넷 글' : '자체 자료')));
     li.appendChild(meta);
     if (it.score != null) {
       var row = el('div', 'ev-score'), bar = el('span', 'ev-bar'), fill = el('i'), val = el('span', 'ev-val', it.score.toFixed(2));
@@ -303,7 +305,7 @@
       by.reverse().forEach(function (r, bi) {
         var tn = r.node;
         if (r.to < tn.nodeValue.length) tn.splitText(r.to);
-        var mid = r.from > 0 ? tn.splitText(r.from) : tn, sp = el('span', 'ev-s');
+        var mid = r.from > 0 ? tn.splitText(r.from) : tn, sp = el('span', 'ev-s'); if (f.it.kind === 'web') sp.setAttribute('data-k', 'web');
         mid.parentNode.insertBefore(sp, mid); sp.appendChild(mid);
         sp.setAttribute('data-g', String(gi));
         if (bi === by.length - 1) sp.tabIndex = 0;   // 키보드는 각 문장의 첫 조각만 멈춘다
@@ -321,7 +323,7 @@
     hidePop();
     var d = doc(), b = el('div', 'ev-pop'); b.setAttribute('role', 'tooltip');
     b.appendChild(el('b', null, it.title + (it.heading ? ' › ' + it.heading : '')));
-    b.appendChild(el('span', 'ev-pop-meta', (KIND_NAME[it.kind] || KIND_NAME.site) + ' · ' + (it.license || '자체 자료')));
+    b.appendChild(el('span', 'ev-pop-meta', (KIND_NAME[it.kind] || KIND_NAME.site) + ' · ' + (it.license || (it.kind === 'web' ? '인터넷 글' : '자체 자료'))));
     b.appendChild(el('span', 'ev-pop-q', it.snippet + (it.snippet.length >= SNIPPET ? '…' : '')));
     d.body.appendChild(b);
     pop = b; popFor = g; popSp = sp; place();

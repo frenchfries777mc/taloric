@@ -64,6 +64,11 @@ jobs:
         run: |
           node test/jobs.test.js
           node test/jobs-browser.test.js
+      - name: 웹 검색·링크 읽기 시험 (주소 거르기, robots, 이동 검사, 검색 키·로그인·하루 한도, 출처와 근거 보기의 웹 표시, 라우터 후보)
+        run: |
+          node worker/knowledge/webread.test.mjs
+          node test/web.test.js
+          node test/web-browser.test.js
       - name: 깊게 조사해 오기 시험 (후보 말, 계획·사실 읽기, 인용 번호·숫자·글 맞는지 코드 검사, 보고서 글과 길이 상한, 호출 6번 상한, 중단)
         run: node test/research.test.js
       - name: 서버 브라우저 시험 (주소·사설 주소 거르기, 서명된 표, 한도, 위험 승인, 비밀 칸; Playwright 와 openssl 이 있으면 진짜 크롬 CDP 로 끝에서 끝까지)

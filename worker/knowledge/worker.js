@@ -18,6 +18,7 @@ import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, cleanLive, liveBl
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
 import { runApi } from './coderun.js';   // 코드 실행 확인(/run): 코딩 답의 짧은 코드를 Oracle 샌드박스에서 돌려 결과만 돌려준다
+import { webReadApi } from './webread.js';   // 웹 검색·링크 읽기(/webread): 하이쿠가 고른 말에서 주소를 읽고, 검색 키가 있으면 검색한다
 import { imageApi } from './imagegen.js';   // 그림 만들기(/image): Workers AI flux-1-schnell 한 장
 import { webApi } from './webrun.js';   // 서버 브라우저(/web/*): 설치 없이 Taloric 이 사이트를 열고 누르고 입력한다
 import { suggestApi } from './suggest.js';   // 서고 자동완성(입력창에서 제목 찾기)
@@ -1745,9 +1746,10 @@ export default {
     const isWeb = parts[0] === 'web';
     const isImage = parts.length === 1 && parts[0] === 'image';
     const isRun = parts.length === 1 && parts[0] === 'run';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !isWeb && !isImage && !isRun && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    const isWebRead = parts.length === 1 && parts[0] === 'webread';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !isWeb && !isImage && !isRun && !isWebRead && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !isWeb && !isImage && !isRun && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !isWeb && !isImage && !isRun && !isWebRead && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     if (isSuggest) {   // 자동완성은 치는 동안 자주 부르니 따로 센다(AI 를 안 쓰고 제목만 찾는다)
       const sip = req.headers.get('cf-connecting-ip') || 'x', t = Date.now(), seen = (sugHits.get(sip) || []).filter((x) => t - x < 60000);
@@ -1769,6 +1771,9 @@ export default {
     if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
 
+    if (isWebRead) {   // 한도는 webread.js 가 따로 센다(주소 읽기 분당, 검색 하루)
+      try { return await webReadApi(req, env, githubDeps); } catch (e) { console.log(JSON.stringify({ webread: 'crash', msg: errMsg(e) })); return reply(req, { status: 'none', results: [], notes: ['api'] }, 502); }
+    }
     if (isWiki) {
       try { return await wikiApi(req, env, { reply }); } catch (e) { return reply(req, { status: 'none' }); }
     }
