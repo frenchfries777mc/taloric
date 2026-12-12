@@ -58,6 +58,7 @@
     "js/slack.js",
     "js/todoist.js",
     "js/chess.js",
+    "js/voice.js",
     "js/social.js",
     "js/pubapps.js",
     "js/weather.js",
