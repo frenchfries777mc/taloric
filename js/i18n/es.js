@@ -2506,5 +2506,9 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "넘기는 값": "Valores enviados",
   "취소했어요. 도구를 부르지 않았어요.": "Cancelado. No se llamó a la herramienta.",
   "돌려준 글이 없어요.": "No devolvió ningún texto.",
-  "정리하는 중…": "Resumiendo…"
+  "정리하는 중…": "Resumiendo…",
+  "말로 묻기": "Preguntar con la voz",
+  "멈추기": "Detener",
+  "듣고 있어요…": "Escuchando…",
+  "마이크를 쓸 수 없어요": "No se puede usar el micrófono"
 });

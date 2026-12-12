@@ -2508,3 +2508,7 @@ MCP 서버는 3개까지 붙일 수 있어요.‖You can attach up to 3 MCP serv
 취소했어요. 도구를 부르지 않았어요.‖Cancelled. The tool wasn’t called.‖Cancelado. No se llamó a la herramienta.‖キャンセルしました。ツールは呼び出していません。‖Annulé. L’outil n’a pas été appelé.
 돌려준 글이 없어요.‖It returned no text.‖No devolvió ningún texto.‖返ってきたテキストはありません。‖Aucun texte renvoyé.
 정리하는 중…‖Summarizing…‖Resumiendo…‖まとめています…‖Synthèse en cours…
+말로 묻기‖Ask by voice‖Preguntar con la voz‖声で聞く‖Demander à voix haute
+멈추기‖Stop‖Detener‖止める‖Arrêter
+듣고 있어요…‖Listening…‖Escuchando…‖聞いています…‖J’écoute…
+마이크를 쓸 수 없어요‖The microphone isn’t available‖No se puede usar el micrófono‖マイクを使えません‖Le micro n’est pas disponible

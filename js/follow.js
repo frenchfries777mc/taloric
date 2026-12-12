@@ -160,6 +160,7 @@
       if (j.error === 'dup') return '이미 지켜보고 있어요: ' + (j.follow && j.follow.label) + '.';
       if (!j.ok) return errLine(j.error, plan.feed);
       state.loaded = 0;
+      if (root.TaloricPush) root.TaloricPush.ensure();   // 앱을 닫아도 알림이 오게(브라우저 허용 창)
       var f = j.follow;
       return '「' + f.label + '」을(를) 지켜볼게요. 6시간마다 확인하고, 바뀌면 ' + (here ? '이 프로젝트의 대화로' : '이 대화로') + ' 알려 드릴게요.' + (j.intro ? '\n' + j.intro : '');
     }, function (e) { return e && e.code === 'login' ? '먼저 로그인해 주세요.' : errLine('fail'); });
