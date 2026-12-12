@@ -37,11 +37,14 @@
     var m = maps[lang] = maps[lang] || {}, t = tpls[lang] = tpls[lang] || [];
     for (var k in table) {
       if (!Object.prototype.hasOwnProperty.call(table, k)) continue;
-      if (/\{\d+\}/.test(k)) {
-        var parts = k.split(/\{\d+\}/), order = (k.match(/\{(\d+)\}/g) || []).map(function (x) { return +x.slice(1, -1); });
-        t.push({ re: new RegExp('^' + parts.map(function (p) { return esc(p).replace(/\{/g, '\\{').replace(/\}/g, '\\}'); }).join('([\\s\\S]+?)') + '$'), order: order, out: table[k] });
+      if (/\{#?\d+\}/.test(k)) {
+        // {0} 은 아무 글, {#0} 은 숫자(1,234 와 0.5 도)만 끼워 넣는다. 숫자 자리가 아닌 글이 틀에 걸려 단어가 잘리는 일을 막는다.
+        var parts = k.split(/\{#?\d+\}/), holes = k.match(/\{#?\d+\}/g) || [], order = holes.map(function (x) { return +x.replace(/[{}#]/g, ''); }), re = '^';
+        parts.forEach(function (p, i) { re += esc(p).replace(/\{/g, '\\{').replace(/\}/g, '\\}') + (i < holes.length ? (holes[i].indexOf('#') > 0 ? '(\\d[\\d,.]*)' : '([^\\n]+?)') : ''); });
+        t.push({ re: new RegExp(re + '$'), order: order, out: table[k].replace(/\{#(\d+)\}/g, '{$1}'), lit: parts.join('').length });
       } else m[k] = table[k];
     }
+    t.sort(function (a, b) { return b.lit - a.lit; });   // 고정 글이 긴 틀을 먼저 본다(「질문 {0}번 · 마지막 {1}」이 「질문 {0}번 · {1}」에 가로채이지 않게)
     if (lang === cur && ready) rescan();
   }
   function tr(s, lang, ctx) {   // ctx: '|btn' 이면 단추 안에서만 쓰는 번역(키|btn)을 먼저 찾는다
@@ -58,6 +61,22 @@
       return t[i].out.replace(/\{(\d+)\}/g, function (x, n) { return args[+n] != null ? args[+n] : x; });
     }
     return s;
+  }
+
+  // 코드가 만든 봇 말(고정 문장 + 이름·숫자 끼움)을 번역한다. 말풍선은 다른 말(AI 답)과 섞이면 안 되어서, 글 전체가 표의 글과 정확히 맞을 때만(여러 줄이면 모든 줄이 맞을 때만) 바꾸고
+  // 하나라도 안 맞으면 원문 그대로 둔다. 목록 앞 기호(- , 1. )는 떼고 맞춘다. 저장된 글은 그대로이고 화면에 그릴 때만 바뀐다.
+  function msg(s, lang) {   // lang 은 시험용(없으면 지금 화면 언어)
+    lang = lang || cur;
+    if (lang === 'ko' || !s || typeof s !== 'string' || !/[가-힣]/.test(s)) return s;
+    var whole = tr(s, lang); if (whole !== s) return whole;
+    var lines = s.split('\n'); if (lines.length < 2) return s;
+    var any = false, bad = false, out = lines.map(function (l) {
+      if (!/[가-힣]/.test(l)) return l;
+      var m = /^(\s*(?:[-*\u2022]|\d+[.)])\s+)?([\s\S]*?)(\s*)$/.exec(l), t = tr(m[2], lang);
+      if (t === m[2]) { bad = true; return l; }
+      any = true; return (m[1] || '') + t + m[3];
+    });
+    return bad || !any ? s : out.join('\n');
   }
 
   // ---- 화면 바꾸기. 원래 한국어 글을 따로 기억해 두어서, 언어를 다시 바꿀 때 그 글에서 시작한다 ----
@@ -162,7 +181,7 @@
   }
 
   var api = {
-    LANGS: LANGS, NAMES: NAMES, add: add, t: function (s) { return tr(s); }, lang: function () { return cur; }, set: set,
+    LANGS: LANGS, NAMES: NAMES, add: add, t: function (s) { return tr(s); }, msg: msg, lang: function () { return cur; }, set: set,
     onChange: function (f) { listeners.push(f); }, _tr: tr
   };
   root.TaloricI18n = api;

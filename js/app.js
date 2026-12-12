@@ -238,6 +238,8 @@
   function cancelTyping() { timers.forEach(clearTimeout); timers = []; }
 
   // msg 는 저장된 메시지(붙인 사진과 파일 이름 칩을 그릴 때만 쓴다)
+  // 코드가 만든 봇 말(지켜보기·출석 같은 고정 문장)은 화면 언어로 바꿔 그린다(js/i18n.js msg). AI 답은 표와 안 맞아 그대로다.
+  function sysText(t) { var I = window.TaloricI18n; return I && I.msg ? I.msg(t) : t; }
   function addBubble(role, text, msg) {
     var m = document.createElement('div');
     m.className = 'msg ' + role;
@@ -257,7 +259,7 @@
       });
       b.appendChild(row);
       if (text) b.appendChild(document.createTextNode(text));
-    } else if (role === 'bot' && text && window.TaloricMarkdown) TaloricMarkdown.render(b, text);   // 답변의 마크다운(굵게, 목록, 코드, 링크)을 안전하게 그린다
+    } else if (role === 'bot' && text && window.TaloricMarkdown) TaloricMarkdown.render(b, sysText(text));   // 답변의 마크다운(굵게, 목록, 코드, 링크)을 안전하게 그린다
     else b.textContent = text;
     if (role === 'user' && msg && msg.quote && window.TaloricAsk) TaloricAsk.bubble(b, msg.quote);   // 사이트에서 고른 글
     m.appendChild(b);
@@ -414,7 +416,7 @@
   // 설정에서 "내가 남긴 평가 지우기"를 하면 이 브라우저 기록의 누른 표시도 지운다
   function clearVotes() { convos.forEach(function (c) { c.messages.forEach(function (m) { if (m.fb) { m.fb.vote = 0; m.fb.reason = null; } }); }); save(); showThread(); }
 
-  function renderBot(b, t) { if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
+  function renderBot(b, t) { t = sysText(t); if (window.TaloricMarkdown) TaloricMarkdown.render(b, t); else b.textContent = t; }
   function scrollDown() { stage.scrollTop = stage.scrollHeight; }
 
   // 빈 화면 캐릭터 밑 한 줄: 고른 말투(인격)의 문구 중 무작위 하나. 대화가 시작되면 빈 화면째 숨겨진다.
