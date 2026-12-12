@@ -90,7 +90,7 @@ eq((await loadTools({}, new URL('./tools/', import.meta.url).pathname)).map((t) 
   r = await run('js', 'fetch("http://127.0.0.1:' + P3 + '/health").then(x=>console.log("reached",x.status)).catch(e=>console.log("blocked"))'); ok(/blocked/.test(r.j.out) && !/reached/.test(r.j.out), 'JS fetch 도 막힌다');
   // 시간·메모리·출력·프로세스
   r = await run('python', 'while True: pass'); ok(r.j.timedOut && !r.j.ok && r.j.ms >= 1400 && r.j.ms < 3000, '무한 반복은 시간 제한에서 끊긴다(' + r.j.ms + 'ms)');
-  r = await run('python', 'import os\nwhile True: os.fork()'); ok(r.j.timedOut, '프로세스 폭탄도 시간 제한에서 그룹째 죽는다');
+  r = await run('python', 'import os\nwhile True: os.fork()'); ok(r.j.timedOut || (!r.j.ok && /BlockingIOError|Resource temporarily|fork/i.test(r.j.err)), '프로세스 폭탄은 프로세스 수 한도(일반 계정)나 시간 제한(그룹째 종료)에서 멈춘다');
   r = await run('python', 'x=[0]*10**10\nprint(len(x))'); ok(!r.j.ok && /MemoryError/.test(r.j.err), '메모리 폭주는 오류로 끝난다');
   r = await run('js', 'const a=[];while(true)a.push(new Array(1e6).fill(1))'); ok(!r.j.ok && !r.j.timedOut || r.j.timedOut, '메모리를 끝없이 써도 서버가 산다');
   r = await run('python', 'print("a"*100000)'); ok(r.j.truncated && r.j.out.length <= 4000, '출력은 4천 자에서 자른다');
