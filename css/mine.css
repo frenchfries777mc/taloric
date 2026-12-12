@@ -1,0 +1,18 @@
+/* 패치 영향 카드(js/patchfx.js)와 내 기록 포스터(js/recap.js). 기본 화면과 같은 검정 바탕, 초록 테두리, 라임 강조. 칩·새 단추 없음 */
+.pf-card { width: min(640px, 100%); margin-top: 8px; background: var(--surface); border: 1px solid rgba(34, 177, 76, .7); border-radius: 14px; overflow: hidden; font-size: .875rem; }
+.pf-row { display: grid; gap: 4px; padding: 10px 12px 10px 14px; border-bottom: 1px solid rgba(34, 177, 76, .3); border-left: 3px solid transparent; }
+.pf-row:last-of-type { border-bottom: 0; }
+.pf-row.me { border-left-color: var(--lime); }
+.pf-head { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .8125rem; }
+.pf-g { font-weight: 600; color: var(--text); }
+.pf-d { font-variant-numeric: tabular-nums; }
+.pf-t { font-weight: 600; }
+.pf-i { display: grid; gap: 2px; padding-left: 10px; border-left: 1px solid rgba(34, 177, 76, .3); color: var(--muted); overflow-wrap: anywhere; }
+.pf-i.me { border-left-color: var(--lime); color: var(--text); }
+.pf-z { font-weight: 700; color: var(--lime); font-variant-numeric: tabular-nums; }
+.pf-me { color: var(--lime); font-size: .8125rem; }
+.pf-more, .pf-foot { color: var(--muted); font-size: .8125rem; }
+.pf-foot { padding: 8px 14px; border-top: 1px solid rgba(34, 177, 76, .3); }
+.rc-card { width: min(420px, 100%); margin-top: 8px; display: grid; gap: 8px; }
+.rc-img { display: block; width: 100%; height: auto; border-radius: 14px; background: #000; }
+.rc-act { display: flex; gap: 8px; }

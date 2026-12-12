@@ -301,7 +301,8 @@
     if (m.classList.contains('unknown')) return 'unknown';
     // 근거 보기의 신뢰도를 표정으로(설정에서 끌 수 있다). 스위치를 바꾸면 다음 틱에 바로 반영된다.
     var face = m.getAttribute('data-face'), E = window.TaloricEvidence;
-    if (face && window.TaloricSprite && TaloricSprite.STATES.indexOf(face) >= 0 && E && E.faceOn && E.faceOn()) return face;
+    var mc = activeId ? find(activeId) : null;
+    if (face && !(mc && mc.meeting) && window.TaloricSprite && TaloricSprite.STATES.indexOf(face) >= 0 && E && E.faceOn && E.faceOn()) return face;   // AI 회의에는 표정을 넣지 않는다(회의 답에는 AI마다 근거가 없다)
     return 'idle';
   }
   function addAvatar(m) {
@@ -310,7 +311,7 @@
     av.className = 'spr sm';
     m.classList.add('has-spr');
     m.appendChild(av);
-    TaloricSprite.mount(av, function () { return avatarState(m); }, 1.75);
+    TaloricSprite.mount(av, function () { return avatarState(m); }, 2.45);   // 1.4배(답을 읽기 전에 표정이 눈에 들어오게)
   }
   // 근거를 못 찾아 "모르겠어요"라고 답한 짧은 답: 점선 말풍선과 ? 표정. 출처가 붙은 답이나 긴 답은 해당하지 않는다.
   function unknownLike(text, hasSources) {

@@ -284,7 +284,7 @@
             if (docs) TaloricArtifact.sync(node, P.files, true);
             if (snds.length && window.TaloricSoundUI) TaloricSoundUI.sync(node, S.sounds, true);
             if (!found && !docs && !snds.length && !calcCard && !quizInfo && App.unknownLike && App.unknownLike(text, false)) App.markUnknown(node);   // 근거를 못 찾았다는 짧은 답: ? 표정과 점선 말풍선
-            var ev = evFound && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
+            var ev = evFound && !coachInfo && window.TaloricEvidence && TaloricEvidence.enabled() ? TaloricEvidence.build(evFound, { declined: declined, answer: text, check: TaloricEvidence.checkOn(), q: lastQuestion(c), prev: TaloricEvidence.diffOn() ? TaloricEvidence.history(c.messages) : [] }) : null;
             var fbMeta = window.TaloricFeedback ? TaloricFeedback.meta(evFound, declined) : null;   // 👍/👎 에 붙일 정보(읽은 자료 번호·점수, 자료를 읽고 답했는지)
             var skillSum = skillPlan && window.TaloricSkills ? TaloricSkills.summary(skillPlan) : null; skillPlan = null;   // 쓴 스킬 표시(첫 말풍선에만)
             var saved = App.persistBot(c, text, found, docs, ev, act, fbMeta, skillSum);
@@ -293,7 +293,8 @@
             if (quizInfo && saved && App.setQuiz) App.setQuiz(saved, quizInfo);   // 복습 퀴즈: 정답표를 답 말풍선에 같이 저장한다(화면에는 안 보인다)
             if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다
               if (coachInfo.card && window.TaloricCalc) { TaloricCalc.attach(node, coachInfo.card); if (saved && App.setCalc) App.setCalc(saved, coachInfo.card); }
-              if (saved && App.setCoach) App.setCoach(saved, !!coachInfo.card);
+              if (saved && App.setCoach) App.setCoach(saved, !!(coachInfo.card || coachInfo.extra));   // 포스터·패치 카드도 코치 답과 같이 다룬다(카드는 저장하지 않는다)
+              if (coachInfo.extra && window.TaloricCoach && TaloricCoach.attachExtra) TaloricCoach.attachExtra(node, coachInfo.extra, again(coachInfo.q));
               if (coachInfo.action && window.TaloricCoach) TaloricCoach.attachAction(node, coachInfo.action, again(coachInfo.q));
             }
             if (ghInfo) {   // GitHub: 카드는 저장하지 않고(비공개 코드가 섞일 수 있다), 답에 코치와 같은 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다
