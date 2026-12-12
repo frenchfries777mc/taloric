@@ -16,7 +16,7 @@ global.TaloricAuth = { token: () => Promise.resolve('tok-123') };
   ok(K.PROVIDERS.map((p) => p.id).join() === 'claude,openai,gemini' && K.provider('claude').direct && !K.provider('openai').direct && K.provider('x') === null, '서비스 목록');
   ok(K.list().length === 0 && !K.has('claude'), '처음엔 비어 있다');
   const KEY = 'sk-ant-api03-ABCDEFGHIJKLMNOP9f2a';
-  ok((await K.save('nope', KEY)).error === 'provider' && (await K.save('claude', 'short')).error === 'key' && (await K.save('claude', 'has space ' + 'a'.repeat(20))).error === 'key' && (await K.save('claude', KEY, 'bad model!')).error === 'model' && (await K.save('openai', KEY, '')).error === 'model', '모양이 틀리면 거절(GPT 는 모델 이름이 꼭 필요)');
+  ok((await K.save('nope', KEY)).error === 'provider' && (await K.save('claude', 'short')).error === 'key' && (await K.save('claude', 'has!bang' + 'a'.repeat(20))).error === 'key' && (await K.save('claude', KEY, 'bad model!')).error === 'model' && (await K.save('openai', KEY, '')).error === 'model', '모양이 틀리면 거절(GPT 는 모델 이름이 꼭 필요)');
   ok(calls.length === 0 && K.list().length === 0, '거절하면 아무것도 부르지도 저장하지도 않는다');
 
   res = { status: 401 };

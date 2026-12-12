@@ -8,6 +8,7 @@
 // 확인 못 한 것: 실제 계정 시험(경로와 모양은 각 서비스 공식 문서를 따랐다). 토큰이 만료되는 서비스는 Dropbox 처럼 리프레시 토큰을 저장하는 쪽만 담았다.
 import { PROVIDERS, registerRoute, saveConnection, setOAuthState, encrypt, decrypt, logAct } from './connections.js';
 import { sign, verify, sha256Hex } from './github.js';
+import { cleanKey } from './pastekey.js';
 
 const DEFAULT_NEXT = 'https://taloric.frenchfries777.com/connect.html';
 const TIMEOUT = 15000;
@@ -192,7 +193,7 @@ async function finish(env, d, uid, b) {
 // ---------------- 4. 앱 정보 넣기(관리자만, 서비스마다 한 번) ----------------
 async function setApp(env, d, uid, b) {
   if (!(await d.isAdmin(env, uid))) return { s: 403, body: { error: 'admin' } };
-  const service = str(b.service, 20), id = str(b.client_id, 220).trim(), secret = str(b.client_secret, 320).trim();
+  const service = str(b.service, 20), id = cleanKey(str(b.client_id, 4000), 'field:client_id').slice(0, 220), secret = cleanKey(str(b.client_secret, 4000), 'field:client_secret').slice(0, 320);   // 복사한 글을 그대로 붙여도 되게
   if (!Object.prototype.hasOwnProperty.call(SERVICES, service) || SERVICES[service].kind === 'openid') return { s: 400, body: { error: 'service' } };
   if (!/^[\w.~-]{6,200}$/.test(id) || !/^[\w.~-]{6,300}$/.test(secret)) return { s: 400, body: { error: 'shape' } };
   await d.rest(env, 'taloric_oauth_apps?on_conflict=service', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: { service, client_id: id, secret_enc: await encrypt(env, secret), set_by: uid, set_at: new Date().toISOString() } });

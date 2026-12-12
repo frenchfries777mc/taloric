@@ -190,7 +190,7 @@
     dlgState = st; lastFocus = lastFocus || doc.activeElement;
     $('dlgTitle').textContent = st.title; $('keyLabel').textContent = st.keyLabel || '키';
     $('fKey').type = st.plain ? 'text' : 'password'; $('fKey').value = ''; $('fModel').value = st.model || ''; $('modelWrap').hidden = !st.needModel;
-    var m2 = st.model2 || { label: '모델', secret: false }; $('modelLabel').textContent = m2.label; $('fModel').type = m2.secret ? 'password' : 'text'; $('fModel').maxLength = m2.secret ? 320 : 80;
+    var m2 = st.model2 || { label: '모델', secret: false }; $('modelLabel').textContent = m2.label; $('fModel').type = m2.secret ? 'password' : 'text'; $('fModel').maxLength = m2.secret ? 4000 : 80;
     var link = $('dlgLink'); link.hidden = !st.link; if (st.link) link.href = st.link;
     $('dlgGo').textContent = '연결'; $('dlgGo').disabled = false; $('dlgCancel').textContent = '취소'; showErr('');
     $('dlgBack').hidden = false; $('fKey').focus();

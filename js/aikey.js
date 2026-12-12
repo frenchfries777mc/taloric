@@ -18,6 +18,51 @@
 
   function provider(id) { for (var i = 0; i < PROVIDERS.length; i++) if (PROVIDERS[i].id === id) return PROVIDERS[i]; return null; }
   function ls() { try { return root.localStorage; } catch (e) { return null; } }
+  // 붙여 넣은 키 다듬기: worker/knowledge/pastekey.js 의 cleanKey 와 같은 규칙(같은지는 pastekey.test.mjs 가 본다). 복사한 글을 그대로 붙여도 된다.
+  var C = function () { return String.fromCharCode.apply(String, arguments); };
+  var QCH = '"\'`' + C(0x201c, 0x201d, 0x2018, 0x2019);
+  var QUOTES = new RegExp('^[' + QCH + ']+|[' + QCH + ']+$', 'g');
+  var INVISIBLE = new RegExp('[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f' + C(0xad, 0x200b) + '-' + C(0x200f, 0x2028, 0x2029, 0x202a) + '-' + C(0x202e, 0x2060) + '-' + C(0x2064, 0xfeff) + ']', 'g');
+  var SCHEME = /^(?:bearer|token|bot|basic|deepl-auth-key|apikey|api-key)\s+/i;
+  var NAME_WORD = /^(?:authorization|x-api-key|x-goog-api-key|api[-_ ]?key|apikey|access[-_ ]?token|auth[-_ ]?token|token|secret|key|password|client[-_ ]?(?:id|secret))$/i;
+  var JSON_KEYS = ['token', 'api_key', 'apiKey', 'apikey', 'key', 'access_token', 'accessToken', 'auth_token', 'authToken', 'secret', 'client_secret', 'value'];
+  function isEnvName(n) { return /^[A-Z][A-Z0-9_]*$/.test(n) && n.length >= 3; }
+  function unquote(s) { return s.replace(QUOTES, '').trim(); }
+  function fromJson(s, service) {
+    if (s[0] !== '{' || s[s.length - 1] !== '}') return null;
+    var j;
+    try { j = JSON.parse(s); } catch (e) { return null; }
+    if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+    if (j.installed && typeof j.installed === 'object') j = j.installed; else if (j.web && typeof j.web === 'object') j = j.web;
+    var want = /^field:(\w+)$/.exec(service || '');
+    if (want) return typeof j[want[1]] === 'string' && j[want[1]].trim() ? j[want[1]].trim() : null;
+    if (typeof j.username === 'string' && typeof j.key === 'string' && (service === 'kaggle' || !service)) return j.username.trim() + ':' + j.key.trim();
+    for (var i = 0; i < JSON_KEYS.length; i++) { var k = JSON_KEYS[i]; if (typeof j[k] === 'string' && j[k].trim()) return j[k].trim(); }
+    return null;
+  }
+  function cleanKey(raw, service) {
+    var s = String(raw == null ? '' : raw).replace(INVISIBLE, '').replace(/\r\n?/g, '\n').trim();
+    if (!s) return '';
+    s = unquote(s);
+    var jv = fromJson(s, service);
+    if (jv != null) s = jv;
+    var lines = s.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length > 1) { var kv = lines.filter(function (l) { return /^(?:export\s+)?[A-Za-z_][\w-]*\s*[=:]\s*\S/.test(l); }); if (kv.length === 1) s = kv[0]; else if (kv.length > 1) return s; }
+    for (var i = 0; i < 3; i++) {
+      var before = s, m;
+      s = unquote(s);
+      m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.exec(s);
+      if (m && m[1].length <= 40 && m[2].trim().length >= 4 && (isEnvName(m[1]) || m[1].indexOf('_') >= 0 || NAME_WORD.test(m[1]))) s = m[2];
+      m = /^([A-Za-z][\w -]{0,30}?)\s*:\s+([\s\S]+)$/.exec(s);
+      if (m && (NAME_WORD.test(m[1]) || isEnvName(m[1]))) s = m[2];
+      s = unquote(s).replace(SCHEME, '');
+      if (s === before) break;
+    }
+    s = s.replace(/\s+/g, '');
+    s = unquote(s).replace(/[;,]+$/, '');
+    if ((service === 'bluesky' || service === 'mastodon' || service === 'chesscom' || service === 'lichess') && s[0] === '@') s = s.slice(1);
+    return s;
+  }
   function readMeta() { var s = ls(); try { var o = JSON.parse((s && s.getItem(META)) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function writeMeta(o) { var s = ls(); try { if (s) s.setItem(META, JSON.stringify(o)); } catch (e) { /* 저장이 막혀도 이번 탭에서는 동작하게 메모리에 둔다 */ } memMeta = o; }
   var memMeta = null;
@@ -83,7 +128,7 @@
   function has(id) { return !!meta()[id]; }
   // 저장. Claude 는 키가 맞는지 모델 목록(무료)으로 먼저 확인한다. 돌려주는 값: { ok: true } 또는 { error: 'provider'|'key'|'model'|'net'|'store' }
   function save(id, key, model, signal) {
-    var p = provider(id); key = String(key || '').trim(); model = String(model || (p && p.model) || '').trim();
+    var p = provider(id); key = cleanKey(key); model = String(model || (p && p.model) || '').trim();
     if (!p) return Promise.resolve({ error: 'provider' });
     if (!KEY_RE.test(key)) return Promise.resolve({ error: 'key' });
     if (!MODEL_RE.test(model)) return Promise.resolve({ error: 'model' });
@@ -143,7 +188,7 @@
   var ERR = { key: 'API 키가 맞지 않아요. 연결을 다시 해 주세요.', model: '모델 이름이 맞지 않아요.', limit: '이 키의 사용 한도에 걸렸어요.', upstream: '상대 서비스가 응답하지 않아요. 잠시 뒤에 다시 해 주세요.', net: '인터넷 연결이 끊겼어요.', login: '먼저 로그인해 주세요.', empty: '빈 답이 왔어요.', rate: '잠시 뒤에 다시 해 주세요.', provider: '지원하지 않는 서비스예요.', store: '이 브라우저에 키를 저장하지 못했어요.' };
   function errText(code) { return ERR[code] || '보내지 못했어요. 잠시 뒤에 다시 해 주세요.'; }
 
-  var api = { PROVIDERS: PROVIDERS, provider: provider, list: list, has: has, save: save, get: get, remove: remove, estimate: estimate, send: send, errText: errText, KEY_RE: KEY_RE, MODEL_RE: MODEL_RE, META: META, _backend: function (b) { backend = b; }, _reset: function () { memKey = null; memMeta = null; backend = null; } };
+  var api = { PROVIDERS: PROVIDERS, provider: provider, list: list, has: has, save: save, get: get, remove: remove, estimate: estimate, send: send, errText: errText, KEY_RE: KEY_RE, MODEL_RE: MODEL_RE, cleanKey: cleanKey, META: META, _backend: function (b) { backend = b; }, _reset: function () { memKey = null; memMeta = null; backend = null; } };
   root.TaloricAIKey = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

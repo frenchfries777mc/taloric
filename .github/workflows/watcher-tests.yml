@@ -164,6 +164,7 @@ jobs:
       - name: 연결 시험 (토큰 암호화 저장, 계획 한 번만, GPT·Gemini 중계, Supabase SQL 가르기·카드, Cloudflare 올리기·되돌리기·하위 도메인, AI 키 보관, 연결 페이지, 프롬프트 대행·SQL·Worker 카드; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node worker/knowledge/connections.test.mjs
+          node worker/knowledge/pastekey.test.mjs
           node worker/knowledge/oauthconn.test.mjs
           node worker/knowledge/svcops.test.mjs
           node worker/knowledge/hfconn.test.mjs

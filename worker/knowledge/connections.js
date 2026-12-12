@@ -6,9 +6,10 @@
 //       ④ Claude·GPT·Gemini 키는 브라우저에만 있다. 여기 /connections/delegate 는 GPT·Gemini 를 부르는 중계일 뿐이고 키를 저장하지도 기록하지도 않는다.
 // 의존(worker.js 가 넘겨 준다): d = { rest, authUser, reply }
 import { b64u, unb64u, sha256Hex } from './github.js';
+import { cleanKey } from './pastekey.js';
 
 const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const LIMITS = { token: 400, body: 80000, promptChars: 24000, maxTokens: 8000, delegateMin: 10, timeoutMs: 90000, plan: 30 * 60 * 1000 };
+export const LIMITS = { token: 400, pasted: 4000, body: 80000, promptChars: 24000, maxTokens: 8000, delegateMin: 10, timeoutMs: 90000, plan: 30 * 60 * 1000 };
 const te = new TextEncoder(), td = new TextDecoder();
 
 // 서비스 등록 자리. 예: PROVIDERS.supabase = { name: 'Supabase', check: async (token, env) => ({ label: '내 프로젝트', meta: {} }), revoke: async (token, env) => {} }
@@ -106,13 +107,9 @@ export async function saveConnection(env, d, uid, service, token, label, meta) {
   await d.rest(env, 'taloric_connections?on_conflict=user_id,service', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: uid, service, tok_enc: await encrypt(env, token), label, meta, rev: (prev ? prev.rev : 0) + 1, linked_at: new Date().toISOString() } });
 }
 // kaggle.json 내용을 그대로 붙여넣어도 「사용자이름:키」 한 줄로 바꾼다.
-export function normalizeToken(service, raw) {
-  const t = String(raw || '').trim();
-  if (service !== 'kaggle' || t[0] !== '{') return t;
-  try { const j = JSON.parse(t); return j && typeof j.username === 'string' && typeof j.key === 'string' ? j.username.trim() + ':' + j.key.trim() : t; } catch (e) { return t; }
-}
+export function normalizeToken(service, raw) { return cleanKey(raw, service); }   // 복사한 글을 그대로 붙여도 되게 (pastekey.js)
 async function put(env, d, uid, b) {
-  const service = str(b.service, 20), token = normalizeToken(service, str(b.token, LIMITS.token + 1));
+  const service = str(b.service, 20), token = normalizeToken(service, str(b.token, LIMITS.pasted));
   if (!Object.prototype.hasOwnProperty.call(PROVIDERS, service)) return { s: 400, body: { error: 'service' } };
   if (token.length < (PROVIDERS[service].minLen || 16) || token.length > LIMITS.token || !/^[\w.\-=:+/@]+$/.test(token)) return { s: 400, body: { error: 'token' } };
   let info;
@@ -149,7 +146,7 @@ export function readDelegate(provider, j) {
   } catch (e) { return { text: '', usage: { in: 0, out: 0 }, cut: false }; }
 }
 async function delegate(env, d, uid, b) {
-  const provider = str(b.provider, 10), key = str(b.key, 301), model = str(b.model, 81), prompt = str(b.prompt, LIMITS.promptChars + 1);
+  const provider = str(b.provider, 10), key = cleanKey(str(b.key, LIMITS.pasted)), model = str(b.model, 81), prompt = str(b.prompt, LIMITS.promptChars + 1);
   const maxTokens = Math.min(Math.max(parseInt(b.max_tokens, 10) || 1024, 16), LIMITS.maxTokens);
   if (provider !== 'openai' && provider !== 'gemini') return { s: 400, body: { error: 'provider' } };
   if (!KEY_RE.test(key) || !MODEL_RE.test(model) || !prompt.trim() || prompt.length > LIMITS.promptChars) return { s: 400, body: { error: 'bad' } };
