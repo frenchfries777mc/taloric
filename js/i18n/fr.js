@@ -272,7 +272,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "YouTube Data API 키 (없어도 자막 요약은 돼요)": "Clé de l’API YouTube Data (le résumé des sous-titres fonctionne sans)",
   "웹훅 주소 (채널 설정 > 연동 > 웹후크)": "Adresse du webhook (réglages du salon > Intégrations > Webhooks)",
   "액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)": "Jeton d’accès (ou appKey:appSecret:refreshToken)",
-  "사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)": "nomUtilisateur:clé (le username et la key de kaggle.json, reliés par deux-points)",
+  "kaggle.json 내용 그대로 (또는 사용자이름:키)": "le contenu de kaggle.json tel quel (ou nomUtilisateur:clé)",
   "solved.ac 아이디": "Identifiant solved.ac",
   "Codeforces 핸들": "Pseudo Codeforces",
   "AniList 사용자 이름": "Nom d’utilisateur AniList",
