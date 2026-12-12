@@ -36,6 +36,7 @@ import './spotifyconn.js';   // Spotify 연결(지금 듣는 곡)
 import './slackconn.js';   // Slack 연결(채널 읽기)
 import './todoistconn.js';   // Todoist 연결(할 일 보기·추가)
 import './nameconn.js';   // Chess.com·Lichess 연결(계정 이름만, 등록 필요 없음)
+import { followTick } from './follow.js';   // 지켜보기(채팅으로 건 알림): 길(/connections/follow*)과 10분 크론 확인
 import './pubconn.js';   // solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy·Lobsters·PokeAPI(공개 정보, 등록 필요 없음)
 import './oauthconn.js';   // 로그인+허용(OAuth)으로 연결(Notion, Dropbox, Discord, Steam)
 import { isOAuthNav, oauthNav } from './oauthconn.js';
@@ -1658,6 +1659,7 @@ export default {
   // 10분마다(wrangler.toml 의 crons): 학습 진행을 보고 끝났으면 올려서 시험한다. 일이 없으면 표를 한 번 읽을 뿐이다.
   async scheduled(event, env, ctx) {
     if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(trainAdvance(env, githubDeps).catch(() => null));
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(followTick(env, githubDeps).catch((e) => console.log(JSON.stringify({ follow: 'tick', msg: String((e && e.message) || e).slice(0, 120) }))));   // 지켜보기: 때가 된 것만(표가 아직 없으면 조용히 실패)
   },
   async fetch(req, env, ctx) {
     const parts = new URL(req.url).pathname.split('/').filter(Boolean);
