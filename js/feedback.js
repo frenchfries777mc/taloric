@@ -105,6 +105,7 @@
       c[0].onclick = function () { L.open({ reason: '평가는 로그인하면 남길 수 있어요.' }); };
     });
     box.appendChild(up); box.appendChild(dn);
+    if (root.TaloricOfficeUI) root.TaloricOfficeUI.tableAttach(box, msg);   // 답 속 표를 엑셀로 받기(js/office-ui.js): 아이콘만, 표가 있을 때만
     if (root.TaloricConvTools) root.TaloricConvTools.regenAttach(box, msg, ctx);   // 다시 만들기(js/convtools.js): 로그인과 상관없다
     node.appendChild(box);
     lockedBoxes.push({ box: box, node: node, msg: msg, ctx: ctx });

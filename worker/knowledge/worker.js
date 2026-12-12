@@ -49,6 +49,7 @@ import './marketconn.js';   // 경제 실시간 시세(환율·코인·금리·�
 import './translateconn.js';   // DeepL·Papago 번역
 import { siteApi } from './siteask.js';   // 도구 속 질문창(/site/ask, /site/usage): 허브 계정 몫으로 묻기
 import './googleconn.js';   // Google 연결(Gmail·Drive·Docs·Sheets)
+import './mcpconn.js';   // 내 MCP 서버 붙이기(주소+토큰, 도구를 확인 카드로 실행)
 import { mcpApi, isMcpPath } from './mcp.js';   // 서고 MCP 커넥터(/mcp): Claude·ChatGPT 가 서고를 도구로 부른다
 const ENGINES = {
   bge: { model: '@cf/baai/bge-m3', rpc: 'kb_match', dim: 1024 },

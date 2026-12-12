@@ -93,6 +93,10 @@ jobs:
         run: |
           node test/photoread.test.js
           node test/photoread-browser.test.js
+      - name: 워드 엑셀 파워포인트 시험 (zip 읽기 쓰기, 엑셀 수식 계산과 허용 밖 수식 거절, 워드 파워포인트 왕복, zip 폭탄 암호 거절; 화면 시험은 Playwright 가 있을 때만. 올리기 칩, 옛 형식 안내, 표를 엑셀로, 파일 카드 받기)
+        run: |
+          node test/office.test.js
+          node test/office-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
       - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)
@@ -228,6 +232,11 @@ jobs:
         run: |
           node test/convtools.test.js
           node test/convtools-browser.test.js
+      - name: 내 MCP 서버 붙이기 시험 (사설·내부 주소 거르기, 도구는 허용 카드를 눌러야만 실행, 토큰 비노출·사용자별 분리, 한도; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node worker/knowledge/mcpconn.test.mjs
+          node test/mcp.test.js
+          node test/mcp-page-browser.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
 

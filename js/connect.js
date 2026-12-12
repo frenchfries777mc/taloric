@@ -104,7 +104,7 @@
         if (kinds.length > 1 && x.g !== lastG) { lastG = x.g; rows.appendChild(el('h2', 'conn-sec', GROUPS.filter(function (g) { return g.id === x.g; })[0].title)); }
         var row = el('div', 'row'), t = el('div', 't'), b = el('button', 'btn' + (s.linked ? '' : ' pri'), s.linked ? '해제' : '연결'), sub = el('span', s.linked ? 'on' : '', s.sub || '');
         row.setAttribute('data-id', a.id); row.setAttribute('data-linked', s.linked ? '1' : '0');
-        t.appendChild(el('b', null, a.name)); t.appendChild(sub); row.appendChild(t); b.type = 'button'; row.appendChild(b); rows.appendChild(row);
+        t.appendChild(el('b', null, s.name || a.name)); t.appendChild(sub); row.appendChild(t); b.type = 'button'; row.appendChild(b); rows.appendChild(row);
         var say = function (m) { sub.textContent = m; sub.className = ''; };
         b.addEventListener('click', function () {
           if (s.linked) {
@@ -203,8 +203,8 @@
   function submit() {
     var st = dlgState; if (!st) return;
     var v = { key: $('fKey').value.trim(), model: $('fModel').value.trim(), force: !!st.force };
-    if (!v.key) { showErr(st.model2 ? 'ID를 붙여 넣어 주세요.' : '키를 붙여 넣어 주세요.'); return $('fKey').focus(); }
-    if (st.needModel && !v.model) { showErr(st.model2 && st.model2.empty || '모델 이름을 적어 주세요.'); return $('fModel').focus(); }
+    if (!v.key) { showErr(st.emptyKey || (st.model2 ? 'ID를 붙여 넣어 주세요.' : '키를 붙여 넣어 주세요.')); return $('fKey').focus(); }
+    if (st.needModel && !v.model && !st.optional2) { showErr(st.model2 && st.model2.empty || '모델 이름을 적어 주세요.'); return $('fModel').focus(); }
     $('dlgGo').disabled = true; showErr('');
     Promise.resolve(st.submit(v)).then(function (r) {
       if (r && r.wide) { st.force = true; $('dlgGo').textContent = '그래도 연결'; $('dlgGo').disabled = false; $('dlgErr').textContent = r.wide; $('dlgErr').className = 'warn'; $('dlgErr').hidden = false; return; }
@@ -265,7 +265,7 @@
     if (m && root.TaloricAIKey && !root.TaloricAIKey.has(m[1])) { var row = adapters.filter(function (x) { return x.id === 'ai-' + m[1]; })[0]; if (row) row.connect({ say: function () {}, refresh: render }); }
   }
 
-  var api = { register: register, serviceInfo: serviceInfo, render: render, call: call, _adapters: function () { return adapters; }, _init: init };
+  var api = { register: register, serviceInfo: serviceInfo, render: render, call: call, openDialog: openDialog, _adapters: function () { return adapters; }, _init: init };
   root.TaloricConnect = api;
   if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

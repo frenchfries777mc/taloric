@@ -126,7 +126,7 @@
   // ───────── 대화에서 표 찾기 ─────────
   var extOf = function (n) { var i = String(n).lastIndexOf('.'); return i > 0 ? String(n).slice(i + 1).toLowerCase() : ''; };
   function itemTable(it) {
-    if (!it || it.kind !== 'text' || typeof it.full !== 'string' || !/^(csv|tsv)$/.test(extOf(it.name))) return null;
+    if (!it || it.kind !== 'text' || typeof it.full !== 'string' || !/^(csv|tsv|xlsx)$/.test(extOf(it.name))) return null;
     if (it._tbl === undefined) { try { it._tbl = parse(it.full, it.name); } catch (e) { it._tbl = null; } }
     return it._tbl;
   }
@@ -142,7 +142,7 @@
   }
   function has(conv) {
     var ms = conv && conv.messages; if (!Array.isArray(ms)) return false;
-    return ms.some(function (m) { return m && m.role !== 'bot' && Array.isArray(m.att) && m.att.some(function (it) { return it && typeof it.full === 'string' && /^(csv|tsv)$/.test(extOf(it.name)); }); });
+    return ms.some(function (m) { return m && m.role !== 'bot' && Array.isArray(m.att) && m.att.some(function (it) { return it && typeof it.full === 'string' && /^(csv|tsv|xlsx)$/.test(extOf(it.name)); }); });
   }
 
   // ───────── AI 에게 보낼 계획 요청 ─────────
