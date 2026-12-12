@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 // 화면에 나오지 않는 글(AI 에게 주는 프롬프트, 규칙)이 대부분인 파일: 번역 대상이 아니다. 관리자 화면(admin.js)도 한국어만 쓴다.
-const IGNORE_FILES = new Set(['i18n.js', 'admin.js', 'router.js', 'agent.js', 'persona.js', 'intent.js', 'art.js', 'config.js', 'wikisearch.js', 'knowledge.js', 'status-phrases.js', 'asof.js', 'sitewatch.js']);
+const IGNORE_FILES = new Set(['i18n.js', 'admin.js', 'router.js', 'agent.js', 'persona.js', 'intent.js', 'art.js', 'config.js', 'wikisearch.js', 'knowledge.js', 'status-phrases.js', 'asof.js', 'sitewatch.js', 'bundle-a.js', 'bundle-b.js']);
 
 function extract(src) {   // 주석을 뺀 문자열 리터럴(템플릿 글 포함) 중 한글이 든 것
   const out = []; let i = 0; const n = src.length;
