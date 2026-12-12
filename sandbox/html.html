@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Taloric</title>
+<!-- AI 가 만든 HTML 을 대화 안에서 돌려 보는 격리 문서(js/artifact.js 가 sandbox="allow-scripts" 로 연다. same-origin 은 주지 않으므로
+     이 문서는 "불투명 출처"라서 쿠키, localStorage, 로그인 토큰, 부모 페이지에 닿지 못한다).
+     위 CSP 가 외부 요청을 전부 막는다: 스크립트는 문서 안 것만, 그림은 data: 와 blob: 만, fetch 와 웹소켓은 없음, 다른 문서로 이동도 없음.
+     받은 HTML 은 이 문서가 아니라 안쪽 iframe(srcdoc)에 넣는다. 안쪽 문서는 이 문서의 CSP 를 물려받고, 첫 줄에 같은 CSP 를 한 번 더 단다.
+     그래서 AI 코드가 이 문서의 받는 코드를 건드릴 수 없다. 부모는 이 문서의 창에서 온 메시지만 믿는다. -->
+<script>
+(function () {
+  'use strict';
+  var MAX = 60000, CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'";
+  var inner = null;
+  addEventListener('message', function (ev) {
+    var m = ev.data;
+    if (ev.source !== parent || !m || m.k !== 'show' || typeof m.html !== 'string') return;
+    if (inner) { inner.remove(); inner = null; }
+    var f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts');   // 안쪽도 same-origin, 팝업, 위쪽 이동, 폼 전송은 주지 않는다
+    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff';
+    f.srcdoc = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '">' + m.html.slice(0, MAX);
+    document.body.appendChild(f);
+    inner = f;
+  });
+  parent.postMessage({ k: 'ready' }, '*');
+})();
+</script>

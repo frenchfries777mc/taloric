@@ -1,7 +1,9 @@
 /* 파일 카드: AI가 만든 문서, 코드, 표를 대화 안에 파일처럼 붙여 보여 준다. (TaloricArtifact)
    AI는 답 글 안에 <taloric-file name="이름.md"> … </taloric-file> 로 파일 내용을 적는다. 이 파일이 그것을 떼어 내
    카드(이름, 종류, 미리보기, 펼치기, 복사, 받기)로 그린다. AI의 글은 믿지 않는다.
-   - 미리보기는 전부 textContent 로만 넣는다. HTML 은 실행하지 않고 글자(소스)로만 보여 주며, 마크다운은 js/markdown.js(DOM 노드만 만든다)로만 그린다.
+   - 미리보기는 전부 textContent 로만 넣는다. 마크다운은 js/markdown.js(DOM 노드만 만든다)로만 그린다.
+   - HTML 파일은 카드를 펼치면 격리 문서(sandbox/html.html, <iframe sandbox="allow-scripts">: same-origin 없음, 외부 요청은 CSP 로 전부 막힘)에서 실행해 보여 준다.
+     카드를 접거나 「원문」으로 바꾸면 iframe 을 지워 실행을 끝낸다. 부모는 그 iframe 창에서 온 'ready' 메시지만 믿고 받는 값은 없다.
    - 자동으로 내려받지 않는다. 받기와 복사는 사용자가 누를 때만 한다.
    - 이름은 걸러서 쓴다(경로, 제어 문자, 방향 바꾸는 문자 제거. 실행 파일이 될 만한 확장자는 .txt 로).
    - 한 파일 3만 자, 한 답에 3개까지. 저장한 대화에도 남는다(msg.docs).
@@ -108,6 +110,7 @@
     return '[파일 만들기 켜짐: 사용자가 문서, 코드, 표(CSV), JSON 처럼 따로 저장할 만한 결과물을 부탁하면 답 글 안에 아래 모양으로 파일을 넣으세요. 짧은 답이나 설명에는 쓰지 마세요. ' +
       '<taloric-file name="이름.확장자"> 줄바꿈 파일 내용 줄바꿈 </taloric-file> ' +
       '이름은 짧게, 확장자는 ' + EXT.join(', ') + ' 중에서 고르세요. 파일 안에는 이 태그를 다시 쓰지 마세요. 한 답에 파일은 ' + LIMITS.files + '개까지, 한 파일은 ' + LIMITS.chars + '자 안으로 쓰세요. ' +
+      /*i18n-skip*/'html 파일은 카드를 펼치면 바로 실행돼 보이지만 인터넷에 접속하지 못하니(외부 스크립트, 글꼴, 이미지 주소 금지) 스타일과 스크립트를 한 파일 안에 모두 넣고, 그림은 SVG 나 data: 주소로 넣으세요. ' +
       '파일 앞뒤에는 한두 문장으로 무엇인지만 설명하고, 파일 내용을 설명 글에 또 쓰지 마세요. 폴더가 연결돼 있고 사용자가 폴더에 저장하라고 했을 때는 folder_write 를 쓰세요.]';
   }
 
@@ -150,6 +153,29 @@
     setTimeout(function () { root.URL.revokeObjectURL(url); }, 10000);
   }
 
+  // ---- HTML 실행 미리보기 ----
+  var RUN_PATH = 'sandbox/html.html', runners = [], listening = false;
+  function onRunMsg(ev) {
+    var m = ev.data;
+    if (!m || m.k !== 'ready') return;
+    for (var i = 0; i < runners.length; i++) {
+      var r = runners[i];
+      if (r.frame.contentWindow && ev.source === r.frame.contentWindow && !r.sent) { r.sent = true; r.frame.contentWindow.postMessage({ k: 'show', html: r.html }, '*'); }
+    }
+  }
+  // 격리 iframe 을 만든다. box 에 붙이고 stop() 을 돌려준다(iframe 을 지우면 안의 스크립트도 함께 끝난다).
+  function startRun(box, html) {
+    if (!listening) { root.addEventListener('message', onRunMsg); listening = true; }
+    var f = doc().createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts');   // allow-same-origin, allow-popups, allow-top-navigation, allow-forms 는 절대 주지 않는다
+    f.setAttribute('referrerpolicy', 'no-referrer'); f.setAttribute('title', 'HTML 실행 미리보기'); f.className = 'fc-frame';
+    var r = { frame: f, html: html, sent: false };
+    runners.push(r);
+    f.src = RUN_PATH;
+    box.appendChild(f);
+    return function stop() { var i = runners.indexOf(r); if (i >= 0) runners.splice(i, 1); try { f.remove(); } catch (e) { /* 이미 없음 */ } };
+  }
+
   function buildCard() {
     var card = el('div', 'file-card'), st = { open: false, raw: false, f: null, timer: null }, id = 'fc' + Math.random().toString(36).slice(2, 8);
     var head = el('div', 'fc-head'), t = el('div', 'fc-t'), name = el('b', 'fc-name'), meta = el('span', 'fc-meta'), acts = el('div', 'fc-acts');
@@ -160,9 +186,10 @@
     ok.setAttribute('role', 'status');
     acts.appendChild(tog); acts.appendChild(mode); acts.appendChild(cp); acts.appendChild(dl); acts.appendChild(ok);
     head.appendChild(icon()); head.appendChild(t); head.appendChild(acts);
-    var pre = el('pre', 'fc-prev'), code = el('code'), md = el('div', 'bubble md fc-md');
+    var pre = el('pre', 'fc-prev'), code = el('code'), md = el('div', 'bubble md fc-md'), run = el('div', 'fc-run');
     pre.id = id; pre.appendChild(code); pre.tabIndex = 0; pre.setAttribute('aria-label', '파일 내용');
-    card.appendChild(head); card.appendChild(pre); card.appendChild(md);
+    card.appendChild(head); card.appendChild(pre); card.appendChild(md); card.appendChild(run);
+    var stopRun = null, ranText = null;
 
     function say(msg) { ok.textContent = msg; clearTimeout(st.timer); st.timer = setTimeout(function () { ok.textContent = ''; }, 2200); }
     tog.addEventListener('click', function () { st.open = !st.open; paint(); });
@@ -172,6 +199,7 @@
 
     function paint() {
       var f = st.f, live = !f.done && !f.final, gone = !!f.gone, rendered = f.ext === 'md' && st.open && !st.raw && !live && !gone && !!root.TaloricMarkdown;
+      var running = f.ext === 'html' && st.open && !st.raw && !live && !gone && !!f.text && typeof root.addEventListener === 'function';
       card.dataset.state = gone ? 'gone' : live ? 'live' : 'done';
       card.classList.toggle('open', st.open);
       name.textContent = f.name; name.title = f.name;
@@ -181,9 +209,11 @@
         f.ext.toUpperCase() + ' · ' + n + '줄 · ' + kb(bytes(f.text)) + (f.cut ? ' · 일부만 있을 수 있어요' : '');
       tog.textContent = st.open ? '접기' : '펼치기'; tog.setAttribute('aria-expanded', String(st.open));
       tog.hidden = gone;
-      mode.hidden = !(f.ext === 'md' && st.open && !live && !gone); mode.textContent = st.raw ? '미리보기' : '원문';
+      mode.hidden = !((f.ext === 'md' || f.ext === 'html') && st.open && !live && !gone); mode.textContent = st.raw ? (f.ext === 'html' ? '실행' : '미리보기') : '원문';
       cp.disabled = dl.disabled = live || gone || !f.text;
-      pre.hidden = rendered || gone; md.hidden = !rendered;
+      pre.hidden = rendered || running || gone; md.hidden = !rendered; run.hidden = !running;
+      if (!running || ranText !== f.text) { if (stopRun) { stopRun(); stopRun = null; } ranText = null; }
+      if (running && !stopRun) { stopRun = startRun(run, f.text); ranText = f.text; }
       if (!pre.hidden) {
         var shown = st.open ? f.text : f.text.split('\n', LIMITS.lines + 1).slice(0, LIMITS.lines).join('\n');
         if (code.textContent !== shown) code.textContent = shown;

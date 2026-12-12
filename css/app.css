@@ -456,7 +456,9 @@ a.btn { color: inherit; text-decoration: none; }
 .fc-prev.more::after { content: "…"; position: absolute; right: 12px; bottom: 4px; color: var(--muted); }
 .file-card.open .fc-prev { max-height: min(60vh, 520px); }
 .msg.bot .bubble.fc-md { max-width: none; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid rgba(34, 177, 76, .45); border-radius: 0; max-height: min(60vh, 520px); overflow: auto; }
-.fc-md[hidden], .fc-prev[hidden] { display: none; }
+.fc-md[hidden], .fc-prev[hidden], .fc-run[hidden] { display: none; }
+.fc-run { border-top: 1px solid rgba(34, 177, 76, .45); background: #fff; }
+.fc-frame { display: block; width: 100%; height: min(60vh, 420px); border: 0; background: #fff; }
 
 /* 근거 보기: 답 아래 접이식 (js/evidence.js). 움직임 없이 바로 펼친다. */
 .evidence { width: min(640px, 100%); margin-top: 8px; font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }

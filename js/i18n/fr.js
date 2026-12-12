@@ -2507,6 +2507,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "취소했어요. 도구를 부르지 않았어요.": "Annulé. L’outil n’a pas été appelé.",
   "돌려준 글이 없어요.": "Aucun texte renvoyé.",
   "정리하는 중…": "Synthèse en cours…",
+  "HTML 실행 미리보기": "Aperçu HTML",
   "말로 묻기": "Demander à voix haute",
   "멈추기": "Arrêter",
   "듣고 있어요…": "J’écoute…",
