@@ -13,7 +13,7 @@ const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 async function call(url, init) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), G_LIMITS.timeoutMs);
-  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'error' }); const raw = await r.text(); let j = null; try { j = JSON.parse(raw); } catch (e) { /* 글 내보내기는 JSON 이 아니다 */ } return { s: r.status, j, raw }; }
+  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'manual' }); const raw = await r.text(); let j = null; try { j = JSON.parse(raw); } catch (e) { /* 글 내보내기는 JSON 이 아니다 */ } return { s: r.status, j, raw }; }
   catch (e) { return { s: 0, j: null, raw: '' }; } finally { clearTimeout(timer); }
 }
 // 리프레시 토큰 → 짧은 액세스 토큰(저장하지 않는다). 돌려주는 값: { at, scopes } 또는 null
@@ -25,9 +25,9 @@ async function access(token) {
 }
 export function abilities(scopes) {   // 권한 → 쓸 수 있는 것
   const has = (n) => scopes.includes(SC + n);
-  return { gmail: has('gmail.readonly'), drive: has('drive.readonly') || has('drive'), docs: has('documents') ? 'rw' : has('documents.readonly') ? 'r' : '', sheets: has('spreadsheets') ? 'rw' : has('spreadsheets.readonly') ? 'r' : '' };
+  return { calendar: has('calendar.events') || has('calendar') ? 'rw' : has('calendar.events.readonly') || has('calendar.readonly') ? 'r' : '', slides: has('presentations') || has('presentations.readonly') ? 'r' : '', gmail: has('gmail.readonly'), drive: has('drive.readonly') || has('drive'), put: has('drive.file') || has('drive') ? 'rw' : '', docs: has('documents') ? 'rw' : has('documents.readonly') ? 'r' : '', sheets: has('spreadsheets') ? 'rw' : has('spreadsheets.readonly') ? 'r' : '' };
 }
-const NAME = { gmail: 'Gmail', drive: 'Drive', docs: 'Docs', sheets: 'Sheets' };
+const NAME = { gmail: 'Gmail', drive: 'Drive', docs: 'Docs', sheets: 'Sheets', calendar: 'Calendar', slides: 'Slides' };
 registerProvider('google', { name: 'Google',
   async check(token) {
     if (!TOKEN_RE.test(token)) throw new Error('shape');
@@ -86,7 +86,7 @@ async function gmail(env, d, uid, b) {
 }
 
 // ---------------- Drive (읽기만) ----------------
-const MIME = { doc: 'application/vnd.google-apps.document', sheet: 'application/vnd.google-apps.spreadsheet' };
+const MIME = { doc: 'application/vnd.google-apps.document', sheet: 'application/vnd.google-apps.spreadsheet', slide: 'application/vnd.google-apps.presentation' };
 const qq = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 async function drive(env, d, uid, b) {
   const g = await guard(env, d, uid, 'drive'); if (g.out) return g.out;
@@ -144,12 +144,68 @@ async function sheets(env, d, uid, b) {
   return { body: { id, name: str(meta.j.properties && meta.j.properties.title, 200), range: str(r.j.range, 100), tabs, rows, more: all.length - rows.length } };
 }
 
+// ---------------- Calendar (기본 캘린더만. 일정 추가는 확인 카드) ----------------
+const ISO_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}))?$/;
+const isoMs = (v) => (ISO_RE.test(String(v)) ? Date.parse(String(v).length === 10 ? v + 'T00:00:00Z' : v) : NaN);
+async function calendar(env, d, uid, b) {
+  const g = await guard(env, d, uid, 'calendar'); if (g.out) return g.out;
+  const from = b.from ? isoMs(b.from) : Date.now(), days = Math.min(31, Math.max(1, Number(b.days) || 7));
+  if (!isFinite(from)) return { s: 400, body: { error: 'bad' } };
+  const q = str(b.q, 100).trim();
+  const u = 'https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=25&timeMin=' + encodeURIComponent(new Date(from).toISOString()) + '&timeMax=' + encodeURIComponent(new Date(from + days * 86400000).toISOString()) + (q ? '&q=' + encodeURIComponent(q) : '') + '&fields=items(id,summary,start,end,location)';
+  const r = await call(u, { headers: hdr(g.at) });
+  if (r.s !== 200 || !r.j) return { body: { error: failOf(r) } };
+  const items = (r.j.items || []).map((e) => ({ title: str(e.summary, 200) || '(제목 없음)', start: str(e.start && (e.start.dateTime || e.start.date), 40), end: str(e.end && (e.end.dateTime || e.end.date), 40), allDay: !!(e.start && e.start.date && !e.start.dateTime), where: str(e.location, 120) })).filter((e) => e.start);
+  return { body: { items } };
+}
+
+// ---------------- Slides (읽기만) ----------------
+function slideText(slides) {
+  return (slides || []).map((sl, i) => {
+    const parts = [];
+    (sl.pageElements || []).forEach((el) => { const t = el.shape && el.shape.text && el.shape.text.textElements; if (Array.isArray(t)) { const x = t.map((e) => (e.textRun && typeof e.textRun.content === 'string' ? e.textRun.content : '')).join('').trim(); if (x) parts.push(x); } });
+    return parts.length ? '[' + (i + 1) + '] ' + parts.join('\n') : '';
+  }).filter(Boolean).join('\n\n');
+}
+async function slides(env, d, uid, b) {
+  const g = await guard(env, d, uid, 'slides'); if (g.out) return g.out;
+  const id = str(b.id, 120); if (!ID_RE.test(id)) return { s: 400, body: { error: 'bad' } };
+  const r = await call('https://slides.googleapis.com/v1/presentations/' + id + '?fields=title,slides.pageElements.shape.text.textElements.textRun.content', { headers: hdr(g.at) });
+  if (r.s !== 200 || !r.j) return { body: { error: failOf(r) } };
+  const text = slideText(r.j.slides);
+  return { body: { id, name: str(r.j.title, 200), text: text.slice(0, G_LIMITS.textChars), cut: text.length > G_LIMITS.textChars, count: (r.j.slides || []).length } };
+}
+
 // ---------------- 쓰기: 계획 → 확인 카드 → 실행 ----------------
+const KINDS = ['docappend', 'sheetappend', 'calevent', 'drivefile'], NEEDOF = { docappend: 'docs', sheetappend: 'sheets', calevent: 'calendar', drivefile: 'put' };
+const FILE_EXT = /\.(txt|md|csv|json)$/i;
+export function fileName(v) {   // 새 글 파일 이름: 경로·제어 문자를 빼고, 글 파일 확장자가 아니면 .txt 를 붙인다
+  let n = String(typeof v === 'string' ? v : '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80).trim();
+  if (!n) return '';
+  return FILE_EXT.test(n) ? n : n.replace(/\.+$/, '') + '.txt';
+}
 async function plan(env, d, uid, b) {
-  const kind = b.kind === 'docappend' ? 'docappend' : b.kind === 'sheetappend' ? 'sheetappend' : '';
+  const kind = KINDS.includes(b.kind) ? b.kind : '';
   if (!kind) return { s: 400, body: { error: 'bad' } };
-  const g = await guard(env, d, uid, kind === 'docappend' ? 'docs' : 'sheets', true); if (g.out) return g.out;
+  const g = await guard(env, d, uid, NEEDOF[kind], true); if (g.out) return g.out;
   if ((await countToday(env, d, uid, 'google', 'write')) >= G_LIMITS.writeDay) return { s: 429, body: { error: 'limit' } };
+  if (kind === 'drivefile') {   // 새 글 파일 하나(Drive 맨 위 폴더). 같은 이름이 있어도 덮어쓰지 않고 새로 만든다. 확인 카드를 눌러야만 만든다
+    const name = fileName(b.name), text = str(b.text, G_LIMITS.appendChars + 1);
+    if (!name) return { body: { status: 'blocked', why: '파일 이름을 알려 주세요.' } };
+    if (text.length > G_LIMITS.appendChars) return { body: { status: 'blocked', why: '글이 너무 길어요. 2만 자까지만 담아요.' } };
+    const payload = { title: name, name, text, rev: g.c.rev };
+    const pl = await createPlan(env, d, uid, { service: 'google', kind, payload });
+    return { body: { status: 'plan', plan_id: pl.id, hash: pl.hash, kind, title: name, preview: text.slice(0, 600), more: text.length > 600 } };
+  }
+  if (kind === 'calevent') {   // 일정 하나: 제목, 시작, 끝(길이 하루 안). 확인 카드를 눌러야만 만든다
+    const title = str(b.title, 200).trim(), a = isoMs(b.start), z = isoMs(b.end || b.start);
+    if (!title) return { body: { status: 'blocked', why: '일정 제목을 알려 주세요.' } };
+    if (!isFinite(a) || !isFinite(z) || z < a || z - a > 86400000 * 2) return { body: { status: 'blocked', why: '시작과 끝 시간을 다시 알려 주세요.' } };
+    const allDay = String(b.start).length === 10, where = str(b.where, 120).trim();
+    const payload = { title, start: String(b.start), end: String(b.end || b.start), allDay, where, rev: g.c.rev };
+    const pl = await createPlan(env, d, uid, { service: 'google', kind, payload });
+    return { body: { status: 'plan', plan_id: pl.id, hash: pl.hash, kind, title, start: payload.start, end: payload.end, allDay, where } };
+  }
   const id = str(b.id, 120); if (!ID_RE.test(id)) return { body: { status: 'blocked', why: '문서나 시트를 찾지 못했어요.' } };
   if (kind === 'docappend') {
     const text = str(b.text, G_LIMITS.appendChars + 1);
@@ -175,17 +231,25 @@ async function plan(env, d, uid, b) {
   return { body: { status: 'plan', plan_id: pl.id, hash: pl.hash, kind, title: payload.title, tab, rows } };
 }
 async function run(env, d, uid, b) {
-  const kind = b.kind === 'docappend' ? 'docappend' : b.kind === 'sheetappend' ? 'sheetappend' : '';
+  const kind = KINDS.includes(b.kind) ? b.kind : '';
   if (!kind) return { s: 400, body: { error: 'bad' } };
   const t = await takePlan(env, d, uid, str(b.plan_id, 60), { service: 'google', kind, hash: str(b.hash, 80) });
   if (t.error) return { s: t.error === 'used' ? 409 : 410, body: { error: t.error } };
   const p = t.payload, fail = async (e) => { await finishPlan(env, d, t.id, false, { error: e }).catch(() => null); return { body: { error: e } }; };
   const c = await loadToken(env, d, uid, 'google');
   const ab = c && c.meta && c.meta.ab || {};
-  if (!c || c.rev !== p.rev || !ID_RE.test(String(p.id)) || ab[kind === 'docappend' ? 'docs' : 'sheets'] !== 'rw') return fail('changed');
+  if (!c || c.rev !== p.rev || (kind !== 'calevent' && kind !== 'drivefile' && !ID_RE.test(String(p.id))) || ab[NEEDOF[kind]] !== 'rw') return fail('changed');
   const a = await access(c.token); if (!a) return fail('denied');
   let r;
-  if (kind === 'docappend') {
+  if (kind === 'drivefile') {
+    const bd = 'tal' + crypto.randomUUID().replace(/-/g, '');
+    r = await call('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', { method: 'POST', headers: { ...hdr(a.at), 'content-type': 'multipart/related; boundary=' + bd }, body: '--' + bd + '\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: p.name, mimeType: 'text/plain' }) + '\r\n--' + bd + '\r\ncontent-type: text/plain; charset=UTF-8\r\n\r\n' + p.text + '\r\n--' + bd + '--' });
+  } else if (kind === 'calevent') {
+    const day = (v, plus) => new Date(Date.parse(v + 'T00:00:00Z') + plus * 86400000).toISOString().slice(0, 10);
+    const ev = p.allDay ? { summary: p.title, start: { date: p.start }, end: { date: day(p.end, 1) } } : { summary: p.title, start: { dateTime: p.start }, end: { dateTime: p.end } };
+    if (p.where) ev.location = p.where;
+    r = await call('https://www.googleapis.com/calendar/v3/calendars/primary/events', { method: 'POST', headers: { ...hdr(a.at), 'content-type': 'application/json' }, body: JSON.stringify(ev) });
+  } else if (kind === 'docappend') {
     const doc = await call('https://docs.googleapis.com/v1/documents/' + p.id + '?fields=body.content(endIndex)', { headers: hdr(a.at) });
     const list = doc.j && doc.j.body && doc.j.body.content, end = Array.isArray(list) && list.length ? Number(list[list.length - 1].endIndex) : 0;
     if (doc.s !== 200 || !(end > 1)) return fail(failOf(doc));
@@ -194,13 +258,16 @@ async function run(env, d, uid, b) {
     r = await call('https://sheets.googleapis.com/v4/spreadsheets/' + p.id + '/values/' + encodeURIComponent(p.tab) + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST', headers: { ...hdr(a.at), 'content-type': 'application/json' }, body: JSON.stringify({ values: p.rows }) });   // RAW: 「=…」로 시작하는 글이 수식으로 실행되지 않는다
   }
   if (r.s !== 200) return fail(failOf(r));
-  await logAct(env, d, uid, 'google', 'write', (kind === 'docappend' ? 'doc ' : 'sheet ') + String(p.title).slice(0, 80)).catch(() => null);
+  await logAct(env, d, uid, 'google', 'write', (kind === 'docappend' ? 'doc ' : kind === 'calevent' ? 'event ' : kind === 'drivefile' ? 'file ' : 'sheet ') + String(p.title).slice(0, 80)).catch(() => null);
   await finishPlan(env, d, t.id, true, { title: p.title }).catch(() => null);
-  return { body: { ok: true, title: p.title } };
+  const link = kind === 'drivefile' && r.j && /^https:\/\/(docs|drive)\.google\.com\//.test(String(r.j.webViewLink || '')) ? r.j.webViewLink : '';
+  return { body: { ok: true, title: p.title, ...(link ? { link } : {}) } };
 }
 registerRoute('googlegmail', gmail);
 registerRoute('googledrive', drive);
 registerRoute('googledocs', docs);
 registerRoute('googlesheets', sheets);
+registerRoute('googlecalendar', calendar);
+registerRoute('googleslides', slides);
 registerRoute('googleplan', plan);
 registerRoute('googlerun', run);

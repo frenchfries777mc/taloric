@@ -12,6 +12,7 @@ export const LIMITS = { token: 400, body: 80000, promptChars: 24000, maxTokens: 
 const te = new TextEncoder(), td = new TextDecoder();
 
 // 서비스 등록 자리. 예: PROVIDERS.supabase = { name: 'Supabase', check: async (token, env) => ({ label: '내 프로젝트', meta: {} }), revoke: async (token, env) => {} }
+// minLen(선택): 붙여넣는 글의 최소 길이(기본 16). 계정 이름처럼 짧은 값을 받는 서비스가 낮춘다.
 // check 는 토큰이 맞는지 서비스에 물어보고 { label, meta } 를 돌려주거나 던진다(던진 글은 사용자에게 가지 않는다). meta 에는 비밀이 없어야 한다.
 export const PROVIDERS = {};
 export function registerProvider(service, def) {
@@ -90,21 +91,30 @@ async function readJsonBody(req) {
 }
 const publicRow = (r) => ({ service: r.service, label: r.label || '', linked_at: r.linked_at, meta: r.meta || {} });
 
+// 로그인+허용(OAuth)으로 연결하는 서비스는 oauthconn.js 가 이 자리에 상태를 알려 준다: oauthState(env, d) → { 서비스: 'ready'(바로 연결) | 'setup'(Taloric 앱 정보를 관리자가 한 번 넣어야 함) }
+let oauthState = null;
+export function setOAuthState(fn) { oauthState = fn; }
 async function list(env, d, uid) {
   const rows = await d.rest(env, 'taloric_connections?select=service,label,meta,linked_at&user_id=eq.' + uid + '&order=linked_at.asc&limit=20');
-  return { body: { items: (Array.isArray(rows) ? rows : []).map(publicRow), available: Object.keys(PROVIDERS).map((s) => ({ service: s, name: PROVIDERS[s].name || s })) } };
+  let oa = {}, admin = false;
+  if (oauthState) { try { oa = await oauthState(env, d); } catch (e) { oa = {}; } try { admin = !!(await d.isAdmin(env, uid)); } catch (e) { admin = false; } }
+  return { body: { items: (Array.isArray(rows) ? rows : []).map(publicRow), admin, available: Object.keys(PROVIDERS).map((s) => (oa[s] ? { service: s, name: PROVIDERS[s].name || s, oauth: oa[s] } : { service: s, name: PROVIDERS[s].name || s })) } };
+}
+// 토큰을 암호문으로 저장한다(붙여넣기와 로그인+허용이 같이 쓴다). 돌려주는 값: 새 rev
+export async function saveConnection(env, d, uid, service, token, label, meta) {
+  const prev = await loadToken(env, d, uid, service);
+  await d.rest(env, 'taloric_connections?on_conflict=user_id,service', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: uid, service, tok_enc: await encrypt(env, token), label, meta, rev: (prev ? prev.rev : 0) + 1, linked_at: new Date().toISOString() } });
 }
 async function put(env, d, uid, b) {
   const service = str(b.service, 20), token = str(b.token, LIMITS.token + 1).trim();
   if (!Object.prototype.hasOwnProperty.call(PROVIDERS, service)) return { s: 400, body: { error: 'service' } };
-  if (token.length < 16 || token.length > LIMITS.token || !/^[\w.\-=:+/]+$/.test(token)) return { s: 400, body: { error: 'token' } };
+  if (token.length < (PROVIDERS[service].minLen || 16) || token.length > LIMITS.token || !/^[\w.\-=:+/@]+$/.test(token)) return { s: 400, body: { error: 'token' } };
   let info;
   try { info = await PROVIDERS[service].check(token, env); } catch (e) { return { s: 400, body: { error: 'rejected' } }; }
   if (!info || typeof info !== 'object') return { s: 400, body: { error: 'rejected' } };
   if (info.tooWide && b.force !== true) return { s: 200, body: { ok: false, error: 'wide', label: str(info.label, 80), meta: info.meta || {} } };   // 권한이 너무 넓다: 저장하지 않고 알려 준다(사용자가 「그래도 연결」을 누르면 force)
   const label = str(info.label, 80), meta = info.meta && typeof info.meta === 'object' ? info.meta : {};
-  const prev = await loadToken(env, d, uid, service);
-  await d.rest(env, 'taloric_connections?on_conflict=user_id,service', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: uid, service, tok_enc: await encrypt(env, token), label, meta, rev: (prev ? prev.rev : 0) + 1, linked_at: new Date().toISOString() } });
+  await saveConnection(env, d, uid, service, token, label, meta);
   return { body: { ok: true, service, label, meta } };
 }
 async function remove(env, d, uid, b) {
@@ -143,7 +153,7 @@ async function delegate(env, d, uid, b) {
   const spec = buildDelegate(provider, key, model, prompt, maxTokens);
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   let r;
-  try { r = await fetch(spec.url, { method: 'POST', headers: spec.headers, body: JSON.stringify(spec.body), signal: ctl.signal, redirect: 'error' }); }
+  try { r = await fetch(spec.url, { method: 'POST', headers: spec.headers, body: JSON.stringify(spec.body), signal: ctl.signal, redirect: 'manual' }); }
   catch (e) { return { s: 502, body: { error: 'upstream' } }; } finally { clearTimeout(timer); }
   if (r.status === 401 || r.status === 403) return { s: 200, body: { ok: false, error: 'key' } };
   if (r.status === 404 || r.status === 400) return { s: 200, body: { ok: false, error: 'model' } };
@@ -167,6 +177,6 @@ export async function connectionsApi(req, env, parts, d) {
   if (!uid) return d.reply(req, { error: 'auth' }, 401);
   const rb = parts[1] === 'list' ? { b: {} } : await readJsonBody(req);
   if (rb.err) return d.reply(req, { error: 'bad' }, rb.err);
-  const out = await ROUTES[parts[1]](env, d, uid, rb.b);
+  const out = await ROUTES[parts[1]](env, d, uid, rb.b, req);
   return d.reply(req, out.body, out.s || 200);
 }

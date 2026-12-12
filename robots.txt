@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /$
+Allow: /privacy.html
+Allow: /terms.html
+Allow: /assets/
+Allow: /css/
+Allow: /js/
+Disallow: /connect.html
+Disallow: /api.html
+Disallow: /sandbox/
+Disallow: /embed/
+Disallow: /oracle/
+Disallow: /supabase/
+Disallow: /worker/
+Disallow: /data/
+
+Sitemap: https://taloric.frenchfries777.com/sitemap.xml

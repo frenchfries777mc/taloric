@@ -1,7 +1,7 @@
 // 실행: node worker/knowledge/worker.test.mjs   (Workers AI 와 Supabase 는 가짜)
 import assert from 'node:assert';
 import { liveIntent, parseNotes, keywords, pickNotes, liveNotes } from './live.js';
-import w, { originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat, cleanOracleRows } from './worker.js';
+import w, { withGameNames, originOk, detectLang, pick, helpIntent, gameIntent, gameBias, gameRerank, addRevs, jwtIat, cleanOracleRows } from './worker.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
@@ -53,11 +53,15 @@ ok((await call({ q: 'x'.repeat(301) })).s === 413, '300자 초과');
 ok((await call({ q: 'a' }, { e: { ...env, SUPABASE_SERVICE_KEY: '' } })).s === 503, '설정 없음');
 ok(aiCalls.length === 0 && dbCalls.length === 0, '거절된 요청은 AI 도 DB 도 안 부른다');
 
+// 한글 게임 이름만 쓴 질문은 영어 이름을 덧붙여 찾는다(자료가 영어 이름이라서)
+ok(withGameNames('비콘폴 봄') === '비콘폴 봄 Beaconfall' && withGameNames('Beaconfall게임의 봄') === 'Beaconfall게임의 봄' && withGameNames('beacon fall 봄') === 'beacon fall 봄', '비콘폴 → Beaconfall, 영어로 이미 말했으면 그대로');
+ok(withGameNames('박스타운 상점') === '박스타운 상점 Boxtown' && withGameNames('아일포트와 스움아레나 비교') === '아일포트와 스움아레나 비교 Isleport Seumarena' && withGameNames('비콘스크립트 문법') === '비콘스크립트 문법 BeaconScript', '다른 자체 게임도 같음(비콘스크립트는 비콘폴로 안 섞임)');
+ok(withGameNames('오늘 날씨') === '오늘 날씨' && withGameNames('') === '' && withGameNames(null) === '', '게임 이름이 없으면 그대로');
 // 정상 검색
 dbRows = [row('wiki/a', 0.8), row('wiki/a@en', 0.79), row('wiki/z', 0.2)];
 const good = await call({ q: '  스틱시움\n하는 법  ', k: 3 }, { ip: '2.2.2.2' });
 ok(good.s === 200 && good.j.results.length === 1 && good.j.results[0].id === 'wiki/a' && good.j.top === 0.8 && good.j.min === 0.45, '정상 검색(기준선 min 도 같이 돌려준다): ' + JSON.stringify(good.j));
-ok(aiCalls.length === 1 && aiCalls[0].model === '@cf/baai/bge-m3' && aiCalls[0].input.text[0] === '스틱시움 하는 법', '질문 정리 후 임베딩');
+ok(aiCalls.length === 1 && aiCalls[0].model === '@cf/baai/bge-m3' && aiCalls[0].input.text[0] === '스틱시움 하는 법 Stickseum', '질문 정리 후 임베딩(한글 게임 이름이면 영어 이름을 덧붙임)');
 ok(dbCalls[0].url === 'https://db.test/rest/v1/rpc/kb_match' && dbCalls[0].init.headers.apikey === 'sb_secret_TESTKEY', 'kb_match 호출');
 const sent = JSON.parse(dbCalls[0].init.body);
 ok(/^\[[-0-9.,]+\]$/.test(sent.query_embedding) && sent.match_count === 40 && !('p_include_private' in sent), '비공개 글 요청 없음');
@@ -83,7 +87,7 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
   const g = await call({ q: '스틱시움' }, { e: e2, ip: '4.4.4.4' });
   ok(g.s === 200 && g.j.results.length === 1 && g.j.results[0].id === 'wiki/a', 'gemma256: MIN_SCORE_256 0.8 로 걸러짐: ' + JSON.stringify(g.j));
   ok(g.j.model === '@cf/google/embeddinggemma-2', '응답에 모델 이름');
-  ok(aiCalls[0].model === '@cf/google/embeddinggemma-2' && aiCalls[0].input.dimensions === 256 && aiCalls[0].input.input === 'task: search result | query: 스틱시움', '질문 앞에 검색용 접두어, 256차원');
+  ok(aiCalls[0].model === '@cf/google/embeddinggemma-2' && aiCalls[0].input.dimensions === 256 && aiCalls[0].input.input === 'task: search result | query: 스틱시움 Stickseum', '질문 앞에 검색용 접두어, 256차원');
   ok(dbCalls[0].url === 'https://db.test/rest/v1/rpc/kb_match256' && JSON.parse(dbCalls[0].init.body).query_embedding.split(',').length === 256, 'kb_match256 호출, 256개 숫자');
   aiOut = { data: [vec] }; ok((await call({ q: '가' }, { e: e2, ip: '4.4.4.5' })).s === 502, '1024짜리 벡터가 오면 거절');
   aiOut = { data: [v256] }; ok((await call({ q: '가' }, { e: e2, ip: '4.4.4.6' })).s === 200, '배열 모양 응답도 받는다');
@@ -287,3 +291,57 @@ ok((await call({ q: '가' }, { ip: '8.8.8.8' })).s === 200, '다른 주소는 �
 }
 
 console.log('worker/knowledge: ' + n + ' ok');
+
+// 검색 범위 고르기(작은 AI): 자료가 필요 없으면 찾지 않고, 늦거나 이상하면 전체 검색
+{
+  const { parseScope, routeScope, scopeCats } = await import('./worker.js');
+  ok(parseScope('none') === 'none' && parseScope('  Site.') === 'site' && parseScope('code\n') === 'code' && parseScope('general') === 'general', '범위 낱말 읽기');
+  ok(parseScope('') === 'all' && parseScope('글쎄요') === 'all' && parseScope(null) === 'all' && parseScope('nonetheless') === 'all', '이상한 답은 all');
+  const v256 = Array.from({ length: 256 }, (_, i) => (i % 5) / 10);
+  let pick = 'none', delay = 0, calls = [];
+  const mk = (extra) => ({
+    ...env, ENGINE: 'gemma256', MIN_SCORE_256: '0.5', RATE_PER_MIN: '500', ROUTE_MODE: 'on', ...extra,
+    AI: { async run(model, input) { calls.push(model); if (model.includes('granite')) { if (delay) await new Promise((r) => setTimeout(r, delay)); if (pick === 'boom') throw new Error('x'); return { response: pick }; } return { data: [{ embedding: v256 }] }; } }
+  });
+  const n0 = () => dbCalls.filter((c) => /rpc\/kb_match/.test(c.url)).length;
+  // none: 데이터베이스 검색을 안 부르고 빈 결과
+  dbCalls = []; calls = []; pick = 'none';
+  const hi = await call({ q: '안녕 반가워 오늘 뭐 해' }, { e: mk(), ip: '7.0.0.1' });
+  ok(hi.s === 200 && hi.j.results.length === 0 && hi.j.scope === 'none' && n0() === 0, 'none 이면 검색을 안 부른다: ' + JSON.stringify(hi.j));
+  ok(hi.j.ms && typeof hi.j.ms.total === 'number' && 'embed' in hi.j.ms && 'route' in hi.j.ms, '단계별 시간 필드');
+  // 질문마다 한 번만 묻는다(같은 질문은 캐시)
+  calls = []; await call({ q: '안녕 반가워 오늘 뭐 해' }, { e: mk(), ip: '7.0.0.1' });
+  ok(!calls.some((m) => m.includes('granite')), '같은 질문은 범위를 다시 안 묻는다');
+  // none 이어도 기억은 붙인다(기억을 켠 사용자)
+  // 사이트 말투면 none 이어도 전체로
+  dbCalls = []; dbRows = [row('wiki/a', 0.9)]; pick = 'none';
+  const g = await call({ q: '스틱시움 공략 알려줘' }, { e: mk(), ip: '7.0.0.2' });
+  ok(g.j.scope === 'all' && n0() === 1 && g.j.results.length === 1, '게임 질문은 none 을 믿지 않고 전체 검색: ' + g.j.scope);
+  // 이상한 답, 오류, 늦음 → all
+  dbCalls = []; pick = '???';
+  ok((await call({ q: '고구려 건국 시기' }, { e: mk(), ip: '7.0.0.3' })).j.scope === 'all', '이상한 답은 전체');
+  pick = 'boom'; ok((await call({ q: '조선 건국 시기' }, { e: mk(), ip: '7.0.0.4' })).j.scope === 'all', '오류는 전체');
+  pick = 'none'; delay = 300;
+  const late = await call({ q: '신라 건국 시기' }, { e: mk({ ROUTE_MS: '50' }), ip: '7.0.0.5' });
+  ok(late.j.scope === 'all' && late.j.results.length === 1, '늦으면 전체 검색: ' + late.j.scope);
+  delay = 0;
+  ok(await routeScope({ ...env, ROUTE_MODE: 'off' }, '안녕') === 'all' && await routeScope(mk({ ROUTE_MODE: undefined }), '안녕') === 'all', 'ROUTE_MODE 기본은 꺼짐');
+  // 주제 좁히기는 SEARCH_SCOPE=on 일 때만, 함수가 없으면 전체 검색으로 이어진다
+  ok(scopeCats(mk(), 'code') === null && JSON.stringify(scopeCats(mk({ SEARCH_SCOPE: 'on' }), 'code')) === '["code"]' && scopeCats(mk({ SEARCH_SCOPE: 'on' }), 'all') === null && scopeCats({ ...env, SEARCH_SCOPE: 'on' }, 'code') === null, '범위 → 분류');
+  dbCalls = []; pick = 'code'; dbRows = [row('code/x', 0.9)];
+  const sc = await call({ q: 'useEffect 의존성 배열이 뭐야' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.6' });
+  const urls = dbCalls.map((c) => c.url.split('/rpc/')[1]);
+  ok(sc.j.scope === 'code' && urls[0] === 'kb_match256s' && JSON.parse(dbCalls[0].init.body).p_categories[0] === 'code', '좁힌 검색 함수 호출: ' + urls);
+  // 코드 리뷰: 화면이 scope:'code' 를 보내면 범위 고르는 AI 를 부르지 않고 코딩 묶음으로 찾는다(다른 값은 무시)
+  dbCalls = []; calls = []; pick = 'site'; dbRows = [row('code/y', 0.9)];
+  const cr = await call({ q: 'fetch response ok status', scope: 'code' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.7' });
+  ok(cr.j.scope === 'code' && !calls.some((m) => m.includes('granite')) && JSON.parse(dbCalls[0].init.body).p_categories[0] === 'code', '요청이 scope code 를 주면 AI 범위 고르기 없이 코딩 묶음');
+  ok((await call({ q: 'fetch response ok status', scope: 'site' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.8' })).j.scope === 'site', 'code 아닌 값은 평소대로 AI 가 고른다');
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { dbCalls.push({ url: String(url), init }); return String(url).includes('kb_match256s') ? new Response('nope', { status: 404 }) : new Response(JSON.stringify(dbRows), { status: 200 }); };
+  dbCalls = []; pick = 'code';
+  const fb = await call({ q: 'useEffect cleanup 함수는 언제 돌아' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.7' });
+  ok(fb.s === 200 && fb.j.results.length === 1 && dbCalls.map((c) => c.url.split('/rpc/')[1]).slice(0, 2).join() === 'kb_match256s,kb_match256', '함수가 없으면 전체 검색으로: ' + dbCalls.map((c) => c.url));
+  globalThis.fetch = real;
+}
+console.log('worker/knowledge: ' + n + ' ok (범위)');

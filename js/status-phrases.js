@@ -15,9 +15,12 @@
     memory: ['메모리 파일 뒤지는 중...', '기억을 되살리는 중...', '흑역사 떠올리다 그만두는 중...'],
     slow: ['한숨 자는 중...', '늦잠 자는 중...', '귀차니즘에 시달리는 중...'],
     'korean-dictionary': ['꽓의 발음 이해하는 중...', '세종대왕을 찬양하는 중...', '가나다 배우는 중...'],
+    code: ['명령어 실행 중...', 'console.log("명령어 실행 중...")', '함수 구성 중...'],
+    minecraft: ['엔드 업데이트 기다리는 중...', '물 낙법 시도하는 중...', '엔더 드래곤 잡는 중...'],
+    site: ['사이트 들어가보는 중...', '사이트 검색 중...'],
     random: ['아재개그 생각하다 웃는 중...', '심리역사학적으로 인류의 미래를 예측하는 중...', '오늘 점심 생각하는 중...']
   };
-  var SEARCH_CATEGORIES = ['wiki', 'game', 'tool', 'edu', 'wikipedia', 'korean-dictionary'];
+  var SEARCH_CATEGORIES = ['wiki', 'game', 'tool', 'edu', 'wikipedia', 'korean-dictionary', 'code', 'minecraft', 'site'];
 
   var ROTATE_MIN = 2500, ROTATE_MAX = 3000;   // 문구를 바꾸는 간격(밀리초)
   var SLOW_MS = 5500;                         // 이 시간이 지나면 '오래 걸릴 때' 문구
@@ -30,6 +33,7 @@
   var EDU_HOST = /^https:\/\/edu\.frenchfries777\.com(\/|$)/;
   var DICT_HOST = /^https:\/\/(?:[a-z0-9-]+\.)?korean\.go\.kr(\/|$)/;
   var DICT_CAT = /국립국어원|표준국어대사전|우리말샘|온용어|^korean-dictionary$/;
+  var MC_ID = /^facts\/games-minecraft/;
   var DICT_ID = /^(?:stdict|urimalsaem|opendict|ontology|korean-dictionary)\//;
   function categoryOf(results, kindOf) {
     var top = null, best = -Infinity;
@@ -41,6 +45,9 @@
     if (!top) return 'wiki';
     var url = String(top.url || ''), cat = String(top.category || ''), id = String(top.id || top.doc_id || '');
     if (DICT_HOST.test(url) || DICT_CAT.test(cat) || DICT_ID.test(id)) return 'korean-dictionary';
+    if (MC_ID.test(id)) return 'minecraft';   // 마인크래프트 자료(facts 의 games-minecraft*)는 글 번호로 알아본다
+    if (cat === 'code' || /^code\//.test(id)) return 'code';
+    if (cat === 'site' || cat === '사이트 소개' || /^site\//.test(id)) return 'site';
     if (EDU_HOST.test(url) || cat === '교육' || /^edu\//.test(id)) return 'edu';
     var kind = typeof kindOf === 'function' ? kindOf(top, url) : '';
     return kind === 'wp' ? 'wikipedia' : kind === 'game' ? 'game' : kind === 'tool' ? 'tool' : 'wiki';

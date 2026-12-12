@@ -49,8 +49,10 @@ const XSS = '<img src=x onerror="window.__xss=1"> 로그인 고치기';
   });
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
-    const body = route.request().postData() || ''; agents.push(body);
+    const body = route.request().postData() || '';
     const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
+    if (body.indexOf('yes 나 no 한 단어로만') >= 0) return sse('yes');   // 자료를 찾을지 정하는 짧은 판정은 센 대상이 아니다
+    agents.push(body);
     if (/GitHub 고치기 1단계/.test(body)) return sse('{"paths":["src/login.js"]}');
     if (/GitHub 고치기 2단계/.test(body)) return sse('{"title":"t","summary":"s","edits":[]}');
     return sse('평소 답이에요.');
@@ -159,14 +161,9 @@ const XSS = '<img src=x onerror="window.__xss=1"> 로그인 고치기';
   await page.waitForFunction(() => /평소 답이에요/.test(document.body.innerText), null, { timeout: 8000 });
   ok(gh.length === 0 && agents.length === 1, '방법을 묻는 질문은 평소 답');
 
-  // 8) 설정 > 계정 한 줄
+  // 8) 설정 > 계정에는 GitHub 줄이 따로 없다(연결 화면에 있다)
   await page.click('#settingsBtn'); await page.click('#tab-g-account');
-  await page.evaluate(() => TaloricGitHub.paintAccount()); await page.waitForTimeout(300);
-  const row = page.locator('#acctGithub');
-  ok(await row.isVisible() && /GitHub · frenchfries777mc/.test(await row.innerText()) && /저장소 1개/.test(await row.innerText()) && await row.locator('button').count() === 2, '계정 탭 한 줄: 연결됨, 저장소 수, 단추 둘');
-  linked = false; await page.evaluate(() => { TaloricGitHub._reset(); return TaloricGitHub.paintAccount(); }); await page.waitForTimeout(200);
-  ok(/연결 안 됨/.test(await row.innerText()) && await row.locator('#acctGithubB').isHidden(), '연결 안 됨이면 「연결」 하나');
-  linked = true;
+  ok(await page.locator('#acctGithub').count() === 0 && await page.locator('#connOpen').isVisible(), '계정 탭에 GitHub 줄은 없고 「연결」 줄만 있다');
   await page.keyboard.press('Escape');
 
   // 9) 폰 폭

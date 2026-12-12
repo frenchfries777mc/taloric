@@ -12,7 +12,7 @@ const deeplHost = (key) => (/:fx$/.test(key) ? 'https://api-free.deepl.com' : 'h
 const PAPAGO_RE = /^([A-Za-z0-9_-]{6,40}):([A-Za-z0-9_-]{6,60})$/;
 async function post(url, headers, body) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TR_LIMITS.timeoutMs);
-  try { const r = await fetch(url, { method: 'POST', headers, body, signal: ctl.signal, redirect: 'error' }); return { s: r.status, j: await r.json().catch(() => null) }; } catch (e) { return { s: 0, j: null }; } finally { clearTimeout(timer); }
+  try { const r = await fetch(url, { method: 'POST', headers, body, signal: ctl.signal, redirect: 'manual' }); return { s: r.status, j: await r.json().catch(() => null) }; } catch (e) { return { s: 0, j: null }; } finally { clearTimeout(timer); }
 }
 const failOf = (s) => (s === 401 || s === 403 ? 'denied' : s === 456 || s === 429 ? 'limit' : s === 0 ? 'net' : 'upstream');
 const deepl = (key, p) => post(deeplHost(key) + '/v2/translate', { authorization: 'DeepL-Auth-Key ' + key, 'content-type': 'application/json' }, JSON.stringify({ text: [p.text], target_lang: DEEPL[p.target], ...(p.source && p.source !== 'auto' && DEEPL[p.source] ? { source_lang: DEEPL[p.source].split('-')[0] } : {}) }));
@@ -20,7 +20,7 @@ const papago = (key, p) => { const m = PAPAGO_RE.exec(key); return post('https:/
 
 registerProvider('deepl', { name: 'DeepL', async check(token) {
   if (!/^[0-9a-fA-F-]{20,60}(:fx)?$/.test(token)) throw new Error('shape');
-  const r = await fetch(deeplHost(token) + '/v2/usage', { headers: { authorization: 'DeepL-Auth-Key ' + token }, redirect: 'error' });
+  const r = await fetch(deeplHost(token) + '/v2/usage', { headers: { authorization: 'DeepL-Auth-Key ' + token }, redirect: 'manual' });
   if (r.status !== 200) throw new Error('rejected');
   return { label: /:fx$/.test(token) ? 'DeepL 무료' : 'DeepL Pro', meta: {} };
 } });

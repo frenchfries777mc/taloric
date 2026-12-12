@@ -8,7 +8,11 @@
   var doc = root.document;
   var A = function () { return root.TaloricAuth; };
   var $ = function (id) { return doc.getElementById(id); };
-  var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' }, huggingface: { name: 'Hugging Face', order: 23, tokenUrl: 'https://huggingface.co/settings/tokens/new?tokenType=fineGrained' }, notion: { name: 'Notion', order: 24, tokenUrl: 'https://www.notion.so/profile/integrations' }, google: { name: 'Google', order: 32, tokenUrl: 'https://developers.google.com/oauthplayground/', keyLabel: '클라이언트ID:클라이언트시크릿:리프레시토큰 (콜론으로 이어서)' }, deepl: { name: 'DeepL', order: 30, tokenUrl: 'https://www.deepl.com/your-account/keys', keyLabel: 'DeepL API 인증 키' }, papago: { name: 'Papago', order: 31, tokenUrl: 'https://www.ncloud.com/product/aiService/papagoTranslation', keyLabel: '클라이언트ID:시크릿 (콜론으로 이어서)' }, steam: { name: 'Steam', order: 27, tokenUrl: 'https://steamcommunity.com/dev/apikey', keyLabel: 'Steam ID 17자리 또는 프로필 주소 (키가 있으면 API키:Steam ID)' }, youtube: { name: 'YouTube', order: 28, tokenUrl: 'https://console.cloud.google.com/apis/credentials', keyLabel: 'YouTube Data API 키 (없어도 자막 요약은 돼요)' }, discord: { name: 'Discord', order: 29, tokenUrl: 'https://support.discord.com/hc/articles/228383668', keyLabel: '웹훅 주소 (채널 설정 > 연동 > 웹후크)' }, dropbox: { name: 'Dropbox', order: 26, tokenUrl: 'https://www.dropbox.com/developers/apps', keyLabel: '액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)' }, kaggle: { name: 'Kaggle', order: 25, tokenUrl: 'https://www.kaggle.com/settings', keyLabel: '사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)' } }, started = false, lastFocus = null, dlgState = null;
+  var adapters = [], serviceInfo = { supabase: { name: 'Supabase', order: 21, tokenUrl: 'https://supabase.com/dashboard/account/tokens' }, cloudflare: { name: 'Cloudflare', order: 22, tokenUrl: 'https://dash.cloudflare.com/profile/api-tokens' }, huggingface: { name: 'Hugging Face', order: 23, tokenUrl: 'https://huggingface.co/settings/tokens/new?tokenType=fineGrained' }, notion: { name: 'Notion', order: 24, tokenUrl: 'https://www.notion.so/profile/integrations' }, google: { name: 'Google', order: 32, tokenUrl: 'https://developers.google.com/oauthplayground/', keyLabel: '클라이언트ID:클라이언트시크릿:리프레시토큰 (콜론으로 이어서)' }, deepl: { name: 'DeepL', order: 30, tokenUrl: 'https://www.deepl.com/your-account/keys', keyLabel: 'DeepL API 인증 키' }, papago: { name: 'Papago', order: 31, tokenUrl: 'https://www.ncloud.com/product/aiService/papagoTranslation', keyLabel: '클라이언트ID:시크릿 (콜론으로 이어서)' }, steam: { name: 'Steam', order: 27, tokenUrl: 'https://steamcommunity.com/dev/apikey', keyLabel: 'Steam ID 17자리 또는 프로필 주소 (키가 있으면 API키:Steam ID)' }, youtube: { name: 'YouTube', order: 28, tokenUrl: 'https://console.cloud.google.com/apis/credentials', keyLabel: 'YouTube Data API 키 (없어도 자막 요약은 돼요)' }, discord: { name: 'Discord', order: 29, tokenUrl: 'https://support.discord.com/hc/articles/228383668', keyLabel: '웹훅 주소 (채널 설정 > 연동 > 웹후크)' }, dropbox: { name: 'Dropbox', order: 26, tokenUrl: 'https://www.dropbox.com/developers/apps', keyLabel: '액세스 토큰 (또는 앱키:앱시크릿:리프레시토큰)' }, kaggle: { name: 'Kaggle', order: 25, tokenUrl: 'https://www.kaggle.com/settings', keyLabel: '사용자이름:키 (kaggle.json의 username과 key를 콜론으로 이어서)' }, spotify: { name: 'Spotify', order: 33, oauthOnly: true }, slack: { name: 'Slack', order: 37, oauthOnly: true }, todoist: { name: 'Todoist', order: 38, oauthOnly: true }, solvedac: { name: 'solved.ac', order: 44, group: 'name', plain: true, keyLabel: 'solved.ac 아이디' }, codeforces: { name: 'Codeforces', order: 45, group: 'name', plain: true, keyLabel: 'Codeforces 핸들' }, anilist: { name: 'AniList', order: 46, group: 'name', plain: true, keyLabel: 'AniList 사용자 이름' }, opendota: { name: 'OpenDota', order: 47, group: 'name', plain: true, keyLabel: 'Steam 친구 코드 또는 Steam64 번호 (숫자)' }, speedrun: { name: 'Speedrun.com', order: 48, group: 'name', plain: true, keyLabel: 'Speedrun.com 이름' }, devto: { name: 'Dev.to', order: 49, group: 'name', plain: true, keyLabel: 'Dev.to 사용자 이름' }, lemmy: { name: 'Lemmy', order: 50, group: 'name', plain: true, keyLabel: '이름@서버 (예: name@lemmy.world)' }, chesscom: { name: 'Chess.com', order: 40, group: 'name', plain: true, keyLabel: 'Chess.com 아이디' }, lichess: { name: 'Lichess', order: 41, group: 'name', plain: true, keyLabel: 'Lichess 아이디' }, bluesky: { name: 'Bluesky', order: 42, group: 'name', plain: true, keyLabel: 'Bluesky 핸들 (예: name.bsky.social)' }, mastodon: { name: 'Mastodon', order: 43, group: 'name', plain: true, keyLabel: '이름@서버 (예: name@mastodon.social)' } }, started = false, lastFocus = null, dlgState = null;
+  // 로그인+허용(OAuth) 연결에 쓰는 것: 서비스별 「앱 만들기」 주소(관리자가 앱 정보를 한 번 넣을 때 창의 링크)와 상태
+  var oauthOf = {}, isAdmin = false, ST_KEY = 'taloric.v1.oaSt', DONE_KEY = 'taloric.v1.oaDone', ACK_KEY = 'taloric.v1.oaAck', ST_TTL = 10 * 60 * 1000;
+  var APP_URL = { notion: 'https://www.notion.so/profile/integrations', dropbox: 'https://www.dropbox.com/developers/apps', discord: 'https://discord.com/developers/applications', google: 'https://console.cloud.google.com/apis/credentials', spotify: 'https://developer.spotify.com/dashboard', slack: 'https://api.slack.com/apps', todoist: 'https://developer.todoist.com/appconsole.html' };
+  Object.keys(APP_URL).forEach(function (k) { if (serviceInfo[k]) serviceInfo[k].appUrl = APP_URL[k]; });
 
   function cfg() { return root.TALORIC_CONFIG || {}; }
   function base() { return String(cfg().knowledgeUrl || '').replace(/\/+$/, ''); }
@@ -31,11 +35,11 @@
     if (started) render();
   }
   function builtin() {
-    var GH = root.TaloricGitHub;
+    var GH = root.TaloricGitHub, ghSetup = false;   // 앱이 없을 때(관리자만 보임) 누르면 앱 만들기. 팝업이 막히지 않게 누르는 순간엔 기다리지 않는다
     if (GH) register({
       id: 'github', name: 'GitHub', order: 10, needLogin: true,
-      status: function () { return GH.status().then(function (s) { if (!s || s.anon || !s.configured) return { hidden: true }; return { linked: !!s.linked, sub: s.linked ? '연결됨 · ' + s.login : '연결 안 됨' }; }); },
-      connect: function (ui) { if (!GH.startConnect(ui.say)) return ui.say('새 탭을 열지 못했어요. 팝업을 허용해 주세요.'); GH.onDone(function () { render(); }); },
+      status: function () { return GH.status().then(function (s) { if (!s || s.anon || (!s.configured && !s.admin)) return { hidden: true }; ghSetup = !s.configured; return { linked: !!s.linked, sub: !s.configured ? '앱을 아직 만들지 않았어요' : s.linked ? '연결됨 · ' + s.login : '연결 안 됨' }; }); },
+      connect: function (ui) { var ok = ghSetup ? GH.startSetup(ui.say) : GH.startConnect(ui.say); if (!ok) return ui.say('새 탭을 열지 못했어요. 팝업을 허용해 주세요.'); GH.onDone(function () { render(); }); },
       disconnect: function () { return GH.unlink(); }
     });
     var K = root.TaloricAIKey;
@@ -57,14 +61,15 @@
     return call('list', {}).then(function (r) {
       if (r.s !== 200) return;
       var items = {}; (r.j.items || []).forEach(function (it) { items[it.service] = it; });
-      serverRows = items;
+      serverRows = items; isAdmin = !!r.j.admin; oauthOf = {};
+      (r.j.available || []).forEach(function (av) { if (av.oauth === 'ready' || av.oauth === 'setup') oauthOf[av.service] = av.oauth; });
       (r.j.available || []).forEach(function (av) {
         if (adapters.some(function (x) { return x.id === av.service && !x.server; })) return;
         var info = serviceInfo[av.service] || {};
         var a = {
           id: av.service, name: info.name || av.name || av.service, order: info.order == null ? 20 : info.order, needLogin: true, server: true,
           status: function () { var it = serverRows[av.service]; return Promise.resolve(it ? { linked: true, sub: '연결됨' + (it.label ? ' · ' + it.label : '') } : { linked: false, sub: '연결 안 됨' }); },
-          connect: function () { openTokenDialog(av.service, a.name); },
+          connect: function (ui) { connectService(av.service, a.name, ui || { say: function () {} }); },
           disconnect: function () { return call('remove', { service: av.service }).then(function (x) { if (x.s !== 200) throw new Error('http'); delete serverRows[av.service]; }); }
         };
         var had = adapters.filter(function (x) { return x.id === av.service; })[0];
@@ -75,6 +80,13 @@
 
   // ---------- 줄 ----------
   function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var GROUPS = [{ id: 'login', title: '로그인으로 연결' }, { id: 'name', title: '계정 이름으로 연결' }, { id: 'token', title: '토큰·키 붙여넣기' }];
+  // 로그인→허용으로 되는 서비스(Worker 가 oauth 를 알려 준 것, GitHub, FF777)는 로그인, 이름만 넣는 서비스는 이름, 나머지는 토큰·키
+  function groupOf(a) {
+    var si = serviceInfo[a.id] || {};
+    if (si.group) return si.group;
+    return oauthOf[a.id] || a.id === 'github' || a.id === 'ff777' ? 'login' : 'token';
+  }
   var seq = 0;
   function render() {
     var my = ++seq, rows = $('rows'), inn = signedIn();
@@ -82,8 +94,14 @@
     Promise.all(list.map(function (a) { return Promise.resolve(a.status()).then(function (s) { return s || { hidden: true }; }, function () { return { hidden: true }; }); })).then(function (sts) {
       if (my !== seq) return;
       rows.textContent = '';
-      list.forEach(function (a, i) {
-        var s = sts[i]; if (s.hidden) return;
+      // 구분 제목만 나누어 보여 준다(줄 모양은 그대로): 로그인으로 바로 되는 것 / 계정 이름만 넣는 것 / 토큰·키를 붙여 넣는 것
+      var order = list.map(function (a, i) { return { a: a, s: sts[i], g: groupOf(a) }; }).filter(function (x) { return !x.s.hidden; });
+      var kinds = GROUPS.filter(function (g) { return order.some(function (x) { return x.g === g.id; }); });
+      order = [].concat.apply([], kinds.map(function (g) { return order.filter(function (x) { return x.g === g.id; }); }));
+      var lastG = '';
+      order.forEach(function (x) {
+        var a = x.a, s = x.s;
+        if (kinds.length > 1 && x.g !== lastG) { lastG = x.g; rows.appendChild(el('h2', 'conn-sec', GROUPS.filter(function (g) { return g.id === x.g; })[0].title)); }
         var row = el('div', 'row'), t = el('div', 't'), b = el('button', 'btn' + (s.linked ? '' : ' pri'), s.linked ? '해제' : '연결'), sub = el('span', s.linked ? 'on' : '', s.sub || '');
         row.setAttribute('data-id', a.id); row.setAttribute('data-linked', s.linked ? '1' : '0');
         t.appendChild(el('b', null, a.name)); t.appendChild(sub); row.appendChild(t); b.type = 'button'; row.appendChild(b); rows.appendChild(row);
@@ -96,6 +114,73 @@
         });
       });
       $('loginRow').hidden = inn || !adapters.some(function (a) { return a.needLogin; });
+      if (flash) { var fr = rows.querySelector('[data-id="' + flash.id + '"] .t span'); if (fr && flash.msg) fr.textContent = flash.msg; flash = null; }
+    });
+  }
+
+
+  // ---------- 로그인 → 허용 (OAuth) ----------
+  // 서비스가 로그인+허용을 지원하면(Worker 목록의 oauth) 새 탭에서 그 서비스 로그인 창으로 가고, 허용하면 돌아와 연결이 끝난다.
+  // 아직 Taloric 앱 정보가 없으면(setup) 관리자는 한 번 넣는 창이 열리고, 다른 사람은 예전 토큰 붙여넣기로 간다.
+  function store(k, v) { try { if (v === undefined) return root.localStorage.getItem(k); if (v === null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, v); } catch (e) { /* 저장소가 막혀도 동작한다 */ } return null; }
+  function randHex() { var v = ''; try { var a = new Uint8Array(12); root.crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) v += ('0' + a[i].toString(16)).slice(-2); } catch (e) { v = ''; } return v; }
+  function sha256(s) { return root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+  function connectService(service, name, ui) {
+    var mode = oauthOf[service];
+    if (mode === 'ready') return startOAuth(service, ui);
+    if (mode === 'setup' && isAdmin) return openAppDialog(service, name, ui);
+    if ((serviceInfo[service] || {}).oauthOnly) return ui.say('아직 연결을 준비하지 못했어요.');   // 토큰을 붙여 넣는 방법이 없는 서비스
+    openTokenDialog(service, name);
+  }
+  function startOAuth(service, ui) {
+    var st = randHex(); if (!st) return ui.say('이 브라우저에서는 연결할 수 없어요.');
+    var w = null; try { w = root.open('', '_blank'); } catch (e) { w = null; }
+    if (!w) return ui.say('새 탭을 열지 못했어요. 팝업을 허용해 주세요.');
+    try { w.opener = null; } catch (e) { /* 무시 */ }
+    store(ST_KEY, st + '|' + Date.now() + '|' + service); store(DONE_KEY, null);
+    var fail = function (m) { try { w.close(); } catch (e) { /* 무시 */ } store(ST_KEY, null); ui.say(m || '연결하지 못했어요. 잠시 뒤에 다시 해 주세요.'); };
+    sha256(st).then(function (h) { return call('oauthstart', { service: service, st_hash: h, next: root.location.origin + root.location.pathname }); }).then(function (r) {
+      if (r.s === 200 && /^https:\/\//.test(String(r.j.url))) { w.location.href = r.j.url; return; }
+      fail(r.j && r.j.error === 'unconfigured' ? '아직 연결을 준비하지 못했어요.' : '');
+    }, function () { fail(''); });
+    var off = function (e) { if (e.key !== DONE_KEY || !e.newValue) return; root.removeEventListener('storage', off); store(ACK_KEY, String(Date.now())); try { var v = JSON.parse(e.newValue); flash = v && !v.ok ? { id: service, msg: v.msg } : null; } catch (x) { flash = null; } loadServer().then(render); };
+    root.addEventListener('storage', off);
+  }
+  var flash = null;
+  var OA_ERR = { err_cancel: '연결을 취소했어요.', err_off: '아직 연결을 준비하지 못했어요.', err_code: '연결하지 못했어요. 다시 해 주세요.', err_check: '허용은 됐지만 계정을 확인하지 못했어요. 서비스 앱의 권한 설정을 확인해 주세요.', err_fail: '연결하지 못했어요. 다시 해 주세요.' };
+  // 서비스에서 돌아온 새 탭: 주소 끝의 #oacb=표 를 읽어 내 브라우저가 시작한 것이 맞는지(st) 확인하고 끝낸다
+  function consumeOAuth() {
+    var m = /^#oacb=(err_[a-z]+(?:\.[a-z0-9_]{1,40})?|v1\.[\w-]+\.[\w-]+)$/.exec(String(root.location && root.location.hash || ''));
+    if (!m) return false;
+    try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) { /* 무시 */ }
+    var tag = m[1], p = String(store(ST_KEY) || '').split('|'), st = p[0], svc = p[2] || '';
+    store(ST_KEY, null);
+    // 이 탭은 서비스에서 돌아온 임시 탭이다: 화면을 숨기고, 원래 Taloric 탭이 결과를 받았다고 알려 오면 스스로 닫는다(원래 탭이 없거나 닫히지 않으면 그냥 보여 준다)
+    var shown = false, show = function () { if (shown) return; shown = true; try { doc.documentElement.style.visibility = ''; } catch (e) { /* 무시 */ } };
+    try { doc.documentElement.style.visibility = 'hidden'; } catch (e) { /* 무시 */ }
+    setTimeout(show, 15000);
+    var onAck = function (e) { if (e.key !== ACK_KEY || !e.newValue) return; root.removeEventListener('storage', onAck); try { root.close(); } catch (x) { /* 무시 */ } setTimeout(show, 400); };
+    var done = function (ok, msg) { root.addEventListener('storage', onAck); setTimeout(show, 2500); store(DONE_KEY, JSON.stringify({ ok: !!ok, msg: msg || '', t: Date.now() })); if (!ok) flash = { id: svc, msg: msg }; };
+    if (/^err_/.test(tag)) { var tp = tag.split('.'); done(false, /rate_limit|http429/.test(tp[1] || '') ? '서비스가 요청이 몰렸다고 막았어요. 1분쯤 뒤에 다시 해 주세요.' : (OA_ERR[tp[0]] || OA_ERR.err_fail) + (tp[1] ? ' (' + tp[1] + ')' : '')); return true; }
+    if (!st || Date.now() - Number(p[1]) > ST_TTL) { done(false, '시간이 지났어요. 다시 연결해 주세요.'); return true; }
+    var t0 = Date.now();
+    (function go() {
+      if (!signedIn()) { if (Date.now() - t0 < 8000) return setTimeout(go, 150); return done(false, 'Taloric에 로그인해 주세요.'); }
+      call('oauthfinish', { ticket: tag, st: st }).then(function (r) {
+        if (r.s === 200 && r.j.ok) { done(true, ''); loadServer().then(render); }
+        else done(false, r.j && r.j.error === 'stale' ? '시간이 지났어요. 다시 연결해 주세요.' : '연결하지 못했어요. 다시 해 주세요. (' + (r.j && /^[a-z]{2,12}$/.test(String(r.j.error)) ? r.j.error : 'http' + r.s) + ')');
+        render();
+      }, function () { done(false, '연결하지 못했어요. 다시 해 주세요.'); render(); });
+    })();
+    return true;
+  }
+  function openAppDialog(service, name, ui) {
+    var info = serviceInfo[service] || {};
+    openDialog({
+      title: name + ' 앱 정보', keyLabel: '클라이언트 ID', needModel: true, model2: { label: '클라이언트 시크릿', secret: true, empty: '시크릿을 붙여 넣어 주세요.' }, link: /^https:\/\//.test(String(info.appUrl || '')) ? info.appUrl : '',
+      submit: function (v) {
+        return call('oauthapp', { service: service, client_id: v.key, client_secret: v.model }).then(function (r) { return r.s === 200 && r.j.ok ? { ok: true, next: function () { if (ui && oauthOf[service] === 'ready') startOAuth(service, ui); } } : { error: r.s === 403 ? '관리자만 할 수 있어요.' : '저장하지 못했어요. 값을 확인해 주세요.' }; });
+      }
     });
   }
 
@@ -104,32 +189,33 @@
   function openDialog(st) {
     dlgState = st; lastFocus = lastFocus || doc.activeElement;
     $('dlgTitle').textContent = st.title; $('keyLabel').textContent = st.keyLabel || '키';
-    $('fKey').value = ''; $('fModel').value = st.model || ''; $('modelWrap').hidden = !st.needModel;
+    $('fKey').type = st.plain ? 'text' : 'password'; $('fKey').value = ''; $('fModel').value = st.model || ''; $('modelWrap').hidden = !st.needModel;
+    var m2 = st.model2 || { label: '모델', secret: false }; $('modelLabel').textContent = m2.label; $('fModel').type = m2.secret ? 'password' : 'text'; $('fModel').maxLength = m2.secret ? 320 : 80;
     var link = $('dlgLink'); link.hidden = !st.link; if (st.link) link.href = st.link;
     $('dlgGo').textContent = '연결'; $('dlgGo').disabled = false; $('dlgCancel').textContent = '취소'; showErr('');
     $('dlgBack').hidden = false; $('fKey').focus();
   }
   function closeDialog() {
-    $('dlgBack').hidden = true; $('fKey').value = ''; dlgState = null;   // 키 원문을 화면에 남기지 않는다
+    $('dlgBack').hidden = true; $('fKey').value = ''; $('fModel').value = ''; dlgState = null;   // 키 원문을 화면에 남기지 않는다
     if (lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus();
     lastFocus = null;
   }
   function submit() {
     var st = dlgState; if (!st) return;
     var v = { key: $('fKey').value.trim(), model: $('fModel').value.trim(), force: !!st.force };
-    if (!v.key) { showErr('키를 붙여 넣어 주세요.'); return $('fKey').focus(); }
-    if (st.needModel && !v.model) { showErr('모델 이름을 적어 주세요.'); return $('fModel').focus(); }
+    if (!v.key) { showErr(st.model2 ? 'ID를 붙여 넣어 주세요.' : '키를 붙여 넣어 주세요.'); return $('fKey').focus(); }
+    if (st.needModel && !v.model) { showErr(st.model2 && st.model2.empty || '모델 이름을 적어 주세요.'); return $('fModel').focus(); }
     $('dlgGo').disabled = true; showErr('');
     Promise.resolve(st.submit(v)).then(function (r) {
       if (r && r.wide) { st.force = true; $('dlgGo').textContent = '그래도 연결'; $('dlgGo').disabled = false; $('dlgErr').textContent = r.wide; $('dlgErr').className = 'warn'; $('dlgErr').hidden = false; return; }
-      if (r && r.ok) { closeDialog(); return loadServer().then(render); }
+      if (r && r.ok) { closeDialog(); return loadServer().then(render).then(function () { if (r.next) r.next(); }); }
       showErr((r && r.error) || keyError()); $('dlgGo').disabled = false;
     }, function (e) { showErr(keyError(e && e.code === 'login' ? 'login' : 'net')); $('dlgGo').disabled = false; });
   }
   function openTokenDialog(service, name) {
     var info = serviceInfo[service] || {};
     openDialog({
-      title: name + ' 연결', keyLabel: String(info.keyLabel || '토큰'), link: /^https:\/\//.test(String(info.tokenUrl || '')) ? info.tokenUrl : '',
+      title: name + ' 연결', plain: !!info.plain, keyLabel: String(info.keyLabel || '토큰'), link: /^https:\/\//.test(String(info.tokenUrl || '')) ? info.tokenUrl : '',
       submit: function (v) {
         return call('put', { service: service, token: v.key, force: v.force }).then(function (r) {
           if (r.s === 200 && r.j.ok) return { ok: true };
@@ -164,13 +250,14 @@
     root.addEventListener('storage', function (e) { if (e.key === (root.TaloricAIKey && root.TaloricAIKey.META)) render(); });
     var hashDone = false;
     function openHash() {   // 채팅의 「연결」 단추로 왔으면(#supabase, #cloudflare) 줄이 생긴 뒤 토큰 창을 연다. 이미 연결돼 있으면 열지 않는다.
-      var sv = /^#(supabase|cloudflare|huggingface|notion|kaggle|dropbox|steam|youtube|discord|deepl|papago|google)$/.exec(String(root.location && root.location.hash || ''));
+      var sv = /^#(supabase|cloudflare|huggingface|notion|kaggle|dropbox|steam|youtube|discord|deepl|papago|google|spotify|slack|todoist|chesscom|lichess|bluesky|mastodon|solvedac|codeforces|anilist|opendota|speedrun|devto|lemmy)$/.exec(String(root.location && root.location.hash || ''));
       if (!sv || hashDone || !signedIn()) return;
       var row = adapters.filter(function (x) { return x.id === sv[1]; })[0];
       if (!row) return;
       hashDone = true; if (!serverRows[sv[1]]) row.connect({ say: function () {}, refresh: render });
     }
     function paint() { return loadServer().then(function () { render(); openHash(); }); }
+    consumeOAuth();
     paint();
     var a = A(); if (a) { if (a.onChange) a.onChange(paint); if (a.init) a.init(); }
     // 채팅에서 "키 연결" 단추로 왔으면(#claude, #openai, #gemini) 그 키 창을 바로 연다

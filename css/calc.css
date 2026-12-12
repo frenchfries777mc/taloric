@@ -33,6 +33,7 @@
 
 /* 내 기록 코치(js/coach.js): 답 아래 단추 한 개와 연동 결과 알림 */
 .coach-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.npc-choices { margin-top: 8px; }
 .coach-act .coach-wait { color: var(--muted); font-size: .8125rem; }
 .coach-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(92vw, 420px); padding: 10px 14px; background: var(--surface); border: 1px solid var(--green); border-radius: 12px; font-size: .875rem; z-index: 60; }
 
@@ -70,3 +71,38 @@
 .hf-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .8125rem; }
 .hf-list a { color: var(--lime); text-underline-offset: 2px; overflow-wrap: anywhere; }
 .hf-meta { color: var(--muted); font-size: .75rem; }
+
+/* BeaconScript 검수 카드(js/beacon.js): 틀린 줄은 빨갛게, 줄 밑에 이유 */
+.bs-code { max-height: 360px; overflow: auto; padding: 6px 0; background: var(--pre-bg); border: 1px solid var(--line); border-radius: 10px; font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.bs-row { display: grid; grid-template-columns: 3em 1fr; padding: 0 10px 0 0; border-left: 3px solid transparent; }
+.bs-n { padding-right: 8px; text-align: right; color: var(--muted); user-select: none; }
+.bs-t { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bs-row.bad { background: rgba(217, 103, 79, .16); border-left-color: var(--err-border); }
+.bs-row.bad .bs-t { color: var(--err); text-decoration: underline wavy var(--err-border); text-underline-offset: 3px; }
+.bs-why { margin: 0 0 2px 3em; padding: 0 10px 2px 3px; border-left: 3px solid var(--err-border); background: rgba(217, 103, 79, .16); color: var(--err); font-size: .75rem; }
+/* 코드 리뷰 카드(js/codereview.js): 지적한 줄은 붉게, 줄 밑에 문제와 서고 문서 문장(근거), 근거를 못 찾은 지적은 흐리게 */
+.cr-why { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; color: inherit; padding: 4px 10px 6px 8px; display: grid; gap: 3px; }
+.cr-prob { color: var(--err); font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+.cr-src { display: grid; gap: 1px; padding-left: 8px; border-left: 2px solid var(--lime); font-size: .75rem; line-height: 1.5; }
+.cr-quote { color: var(--text, inherit); overflow-wrap: anywhere; }
+.cr-link { color: var(--lime); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.cr-none { color: var(--muted); font-size: .75rem; }
+/* 경제 시세 카드(js/market.js): 이름은 왼쪽, 값은 오른쪽, 기준 시각과 출처는 아래 작은 줄 */
+.mk-list { gap: 10px; }
+.mk-row { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; align-items: baseline; }
+.mk-l { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.mk-v { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.mk-v.bad { color: var(--warn); font-weight: 400; }
+.mk-ch { font-weight: 400; font-size: .8125rem; }
+.mk-ch.up { color: #e5534b; }
+.mk-ch.down { color: #4f8cf0; }
+.mk-s { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; opacity: .85; }
+.mk-note { margin: 0; }
+
+.st-prog { display: flex; align-items: center; gap: 12px; }
+.st-ring { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 700 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: radial-gradient(closest-side, var(--surface) 76%, transparent 78% 100%), conic-gradient(var(--lime) var(--p, 0%), var(--fill, rgba(128, 128, 128, .25)) 0); }
+.st-ach { counter-reset: st; }
+.st-ach li { counter-increment: st; display: block; }
+.st-ach li::before { content: counter(st) ". "; color: var(--muted); font-size: .75rem; }
+/* 서버 브라우저(js/browse.js 의 웹 작업 카드): 지금 보는 화면 사진 */
+.wa-shot { display: block; width: 100%; max-width: 520px; height: auto; border-radius: 8px; border: 1px solid var(--line); }

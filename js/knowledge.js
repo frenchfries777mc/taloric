@@ -98,6 +98,7 @@
     // 기억을 켠 로그인 사용자면 로그인 토큰을 같이 보낸다(서버가 사용자를 확인하고, 기억이 꺼져 있으면 아무것도 붙이지 않는다)
     var M = root.TaloricMemory, A = root.TaloricAuth, body = { q: String(q).trim().slice(0, 300), k: 5 }, withMem = !!(M && M.want && M.want()) && !(o && o.memory === false);
     if (withMem) body.memory = true;
+    if (o && o.scope === 'code') body.scope = 'code';   // 코드 리뷰: 코딩 문서 묶음에서만 찾는다(Worker 가 SEARCH_SCOPE 를 켰을 때 좁혀지고, 아니면 전체 검색)
     var go = function (tok) {
       var h = { 'content-type': 'application/json' };
       if (tok) h.authorization = 'Bearer ' + tok; else delete body.memory;
@@ -110,20 +111,47 @@
       .then(function (r) { clearTimeout(timer); return r; });
   }
 
+  // 자료를 찾아 답할지는 하이쿠가 정한다(글자 규칙이 아니다). 아주 짧은 호출 하나: 말 한 줄을 주고 yes / no 한 단어만 받는다.
+  // no = 자료가 필요 없는 말(인사, 호칭·감탄, "야" 같은 한두 글자, 잡담, 계산·번역·글쓰기·농담 부탁). 확신이 없거나 늦거나 실패하면 yes(찾는다).
+  // 검색은 이 판정과 나란히 이미 시작해 두고, no 가 나오면 결과를 버린다(기억을 붙이지 않을 때는 요청도 끊는다).
+  var JUDGE_MS = 1800, judgePick = null;   // judgePick: 시험용(질문 → boolean | Promise)
+  function judgePrompt(q) {
+    return '사용자 말에 답하려면 사이트·위키 자료를 찾아봐야 하는지 정하세요. yes 나 no 한 단어로만 답하세요.\n'
+      + 'yes: Taloric과 이 사이트의 모델(이름·버전·차이), 기능, 설정, 연결된 서비스, 게임, 위키·지식·사실·방법을 묻는 말. 조금이라도 자료가 필요할 것 같거나 확신이 없으면 yes.\n'
+      + 'no: 확실히 자료가 필요 없을 때만. 인사, 호칭이나 감탄만 있는 말(야, 안녕, ㅋㅋ), 한두 글자 같은 의미 없는 입력, 잡담, 감사, 계산·번역·글쓰기·농담 부탁.\n말: ' + String(q || '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  }
+  function judgeRead(out) { return !/^\W*no\b/i.test(String(out == null ? '' : out)); }
+  function judge(q, signal) {
+    if (judgePick) { try { return Promise.resolve(judgePick(q)).then(function (v) { return v !== false; }, function () { return true; }); } catch (e) { return Promise.resolve(true); } }
+    var Ag = root.TaloricAgent;
+    if (!Ag || !Ag.complete) return Promise.resolve(true);
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
+    if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
+    var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res('yes'); }, JUDGE_MS); });
+    return Promise.race([Ag.complete(judgePrompt(q), ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return judgeRead(out); },
+      function () { clearTimeout(timer); return true; });
+  }
+
   // 질문 하나에 대해: 검색 → { block, sources }
+  // o.judge === true 면 하이쿠가 자료를 찾을지 정한다(검색은 나란히 시작). no 면 결과는 비고 skipped: true.
   function lookup(q, signal, max, o) {
+    var sc = typeof AbortController === 'function' ? new AbortController() : null;
+    if (sc && signal) signal.addEventListener('abort', function () { sc.abort(); });
+    var M0 = root.TaloricMemory, wantsMem = !!(M0 && M0.want && M0.want()) && !(o && o.memory === false);
+    var verdict = o && o.judge ? judge(q, signal).then(function (yes) { if (!yes && !wantsMem && sc) sc.abort(); return yes; }) : Promise.resolve(true);
+    var found = Promise.all([search(q, sc ? sc.signal : signal, o), verdict]).then(function (x) { return x[1] ? x[0] : { results: [], memories: x[0].memories || [], top: null, min: null, failed: false, skipped: true }; });
     // 내 활동으로 답하기를 켠 사용자의 개인 질문이면 검색과 나란히 내 기록 요약도 가져온다(꺼져 있거나 실패하면 null)
     var Ac = root.TaloricActivity, act = Ac && Ac.lookup && !(o && o.activity === false) ? Ac.lookup(q).catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([search(q, signal, o), act]).then(function (both) {
+    return Promise.all([found, act]).then(function (both) {
       var r = both[0], a = both[1], ab = a ? '\n\n' + a.block : '', ac = a ? a.count : 0;
       if (r.failed) return { block: '[자료] 지금은 자료를 검색할 수 없어요. 자료 없이 지어내지 말고, 잠시 뒤에 다시 물어봐 달라고 안내하세요.' + ab, sources: [], results: [], memories: 0, failed: true, sent: 0, top: null, min: null, activity: ac };
       var M = root.TaloricMemory, mem = M && M.block && M.want() && !(o && o.memory === false) ? M.block(r.memories) : '', pk = pack(r.results, max);
       // results 와 memories 는 상태줄 문구를 고르는 데, results 와 top, min, sent 는 근거 보기(js/evidence.js)가 쓴다
       var J = root.TaloricJokes;
-      return (J && J.note ? J.note(q) : Promise.resolve('')).then(function (jn) { return { block: pk.text + (mem ? '\n\n' + mem : '') + ab + (jn ? '\n\n' + jn : ''), sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0, failed: false, sent: pk.n, top: r.top, min: r.min, activity: ac, won: !!(a && a.won) }; });
+      return (J && J.note ? J.note(q) : Promise.resolve('')).then(function (jn) { return { block: pk.text + (mem ? '\n\n' + mem : '') + ab + (jn ? '\n\n' + jn : ''), sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0, failed: false, sent: pk.n, top: r.top, min: r.min, activity: ac, won: !!(a && a.won), skipped: !!r.skipped }; });
     });
   }
 
-  var api = { enabled: enabled, search: search, lookup: lookup, block: block, pack: pack, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources, declines: declines, kindOf: kindOf };
+  var api = { enabled: enabled, search: search, lookup: lookup, judge: judge, judgePrompt: judgePrompt, judgeRead: judgeRead, _judge: function (f) { judgePick = f || null; }, block: block, pack: pack, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources, declines: declines, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricKnowledge = api;
 })(typeof window !== 'undefined' ? window : globalThis);

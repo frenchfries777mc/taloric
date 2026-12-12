@@ -10,7 +10,7 @@ const CODES = { 0: '맑음', 1: '대체로 맑음', 2: '구름 조금', 3: '흐�
 export const gradeOf = (kind, v) => { if (typeof v !== 'number' || !isFinite(v)) return ''; const cut = kind === 'pm25' ? [15, 35, 75] : [30, 80, 150]; return v <= cut[0] ? '좋음' : v <= cut[1] ? '보통' : v <= cut[2] ? '나쁨' : '매우 나쁨'; };
 async function getJson(url) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), WX_LIMITS.timeoutMs);
-  try { const r = await fetch(url, { signal: ctl.signal, redirect: 'error' }); return r.ok ? await r.json().catch(() => null) : null; } catch (e) { return null; } finally { clearTimeout(timer); }
+  try { const r = await fetch(url, { signal: ctl.signal, redirect: 'manual' }); return r.ok ? await r.json().catch(() => null) : null; } catch (e) { return null; } finally { clearTimeout(timer); }
 }
 const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
 async function weather(env, d, uid, b) {

@@ -97,6 +97,33 @@ const R = (o) => Object.assign({ title: '스틱시움 시작하기', url: 'https
   const ac = new AbortController(); const p = K.search('가', ac.signal); ac.abort();
   ok((await p).failed === true, '중단');
 
+  // 자료를 찾을지는 하이쿠가 정한다(o.judge). 검색은 나란히 시작하고, no 면 결과를 버린다.
+  {
+    ok(K.judgeRead('no') === false && K.judgeRead(' No.') === false && K.judgeRead('yes') === true && K.judgeRead('') === true && K.judgeRead('nothing 필요') === true && K.judgeRead(null) === true, '판정 읽기: no 만 건너뛰고 나머지는 찾는다');
+    const jp = K.judgePrompt('  야\n ');
+    ok(jp.includes('yes') && jp.includes('no') && jp.includes('말: 야') && jp.length < 600 && jp.includes('모델') && jp.includes('확신이 없으면 yes') && jp.includes('확실히'), '판정 글은 짧고, 모델·사실 자료는 찾고 확실할 때만 건너뛴다');
+    let sent = 0;
+    globalThis.fetch = async (url, init) => { sent++; return new Response(JSON.stringify({ results: [R()], memories: [{ text: '고양이를 좋아해요' }], top: 0.9, min: 0.8 }), { status: 200 }); };
+    K._judge(() => false);
+    const jn = await K.lookup('야', undefined, undefined, { judge: true });
+    ok(sent === 1 && jn.skipped === true && jn.sent === 0 && jn.results.length === 0 && jn.failed === false && jn.block.includes('찾지 못했어요'), 'no: 검색은 나란히 시작했고 결과는 버린다');
+    K._judge(() => true);
+    const jy = await K.lookup('스틱시움 조작 알려줘', undefined, undefined, { judge: true });
+    ok(!jy.skipped && jy.results.length === 1 && jy.block.includes('<doc n="1"'), 'yes: 결과를 붙인다');
+    K._judge(() => false);
+    const jo = await K.lookup('야', undefined, undefined, { judge: false });
+    ok(!jo.skipped && jo.results.length === 1, 'judge 를 안 켜면 예전과 같다(도구 검색 등)');
+    K._judge(() => { throw new Error('x'); });
+    ok(!(await K.lookup('가나다', undefined, undefined, { judge: true })).skipped, '판정이 실패하면 찾는다');
+    K._judge(() => new Promise((r) => setTimeout(() => r(false), 5)));
+    let aborted = false;
+    globalThis.fetch = (url, init) => new Promise((res, rej) => { init.signal.addEventListener('abort', () => { aborted = true; rej(new Error('abort')); }); });
+    const slow = await K.lookup('야', undefined, undefined, { judge: true });
+    ok(slow.skipped === true && aborted, 'no 가 먼저 나오면 아직 안 끝난 검색 요청을 끊고 기다리지 않는다');
+    K._judge(null);
+    ok((await K.judge('가')) === true, '하이쿠가 없으면(시험) 찾는다');
+  }
+
   delete globalThis.TALORIC_CONFIG;
   console.log('knowledge-client: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

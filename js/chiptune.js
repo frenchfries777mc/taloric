@@ -520,7 +520,7 @@
     var v = validate(d);
     if (!v.ok) throw new Error(v.errors[0]);
     var js = JSON.stringify(v.value);
-    return '// 1) 페이지에 한 번: <script src="https://taloric.frenchfries777.com/js/chiptune.js"><\/script>\n' +
+    return '// 1) 페이지에 한 번: <script src="' + (root.TaloricHost ? root.TaloricHost.map('https://taloric.frenchfries777.com/') : 'https://taloric.frenchfries777.com/') + 'js/chiptune.js"><\/script>\n' +
       '// 2) 사용자가 처음 누르거나 키를 누른 뒤에 부르세요(브라우저는 그 전에는 소리를 막아요)\n' +
       'const sound = ' + js + ';\n' +
       'Chiptune.play(sound, { volume: 0.6' + (v.value.kind === 'song' ? ', loop: true' : '') + ' });   // 끌 때: Chiptune.stop()\n';

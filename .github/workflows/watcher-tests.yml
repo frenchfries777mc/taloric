@@ -8,6 +8,7 @@ on:
       - 'worker/knowledge/**'
       - 'knowledge/**'
       - 'test/**'
+      - 'oracle/tools/**'
       - '.github/workflows/watcher-tests.yml'
   push:
     branches: [main]
@@ -39,16 +40,44 @@ jobs:
       - name: 판 복기 코치 시험 (질문 판별, 숫자 거르기, 기록 없음)
         run: node test/match-review.test.js
       - name: 사용 안내(docs/help) 시험 (글 나누기, 아직 없는 기능 표시, 새로 고침 넣기)
-        run: node test/helpdocs.test.js && node test/oracle.test.js && node test/wikiextra.test.js
+        run: node test/helpdocs.test.js && node test/factdocs.test.js && node test/oracle.test.js && node test/wikiextra.test.js
       - name: 게임 그림 답변 시험 (게임 정하기, 이름 찾는 규칙, 그림 표와 파일 점검, 화면은 Playwright 가 있을 때만)
         run: |
           node test/art.test.js
           node test/art-browser.test.js
+      - name: 출석 보상 화면 시험 (한국 시간 날짜, 서버 값 해석, 받은 날 알림과 사이드바 표시, 같은 날 중복 호출 없음; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/attend.test.js
+          node test/attend-browser.test.js
+      - name: 판 다시보기 시험 (서버 값 거르기, 띠에 보일 판 고르기, 장면을 걸고 되묻기, AI 블록; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/live.test.js
+          node test/live-browser.test.js
+      - name: 내 크롬 탭 조작 시험 (후보 모으기, 프롬프트와 AI 답 읽기, 한 번의 일 반복·중단·허용 밖 이동, 라우터·카드 연결; 화면 시험은 Playwright 가 있을 때만. 확장을 진짜 크롬에 올리는 시험은 손으로 node test/ext-browser.test.js 를 돌린다)
+        run: |
+          node test/browse.test.js
+          node test/browse-browser.test.js
+      - name: 서버 브라우저 시험 (주소·사설 주소 거르기, 서명된 표, 한도, 위험 승인, 비밀 칸; Playwright 와 openssl 이 있으면 진짜 크롬 CDP 로 끝에서 끝까지)
+        run: node worker/knowledge/webrun.test.mjs
+      - name: Oracle 도구 서버 시험 (인증·사람 번호·한도·시간 제한, 내부 주소 차단 프록시; 크롬이 있으면 browser 도구를 진짜 크롬으로)
+        run: |
+          (cd oracle/tools && npm ci --silent)
+          node oracle/tools/tools.test.mjs
+      - name: 코드 실행 확인 시험 (/run 길의 로그인·한도·Oracle 결과 걸러 주기, 화면 쪽 코드 블록 고르기와 결과 붙이기)
+        run: |
+          node worker/knowledge/coderun.test.mjs
+          node test/coderun.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js
+      - name: 화면 언어 시험 (번역표 빠짐·틀 번호, 브라우저 언어 따르기, 설정에서 바꾸고 되돌리기, 긴 글이 단추를 넘치지 않음; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/i18n.test.js
+          node test/i18n-browser.test.js
       - name: 위키백과 검색과 무료 음악 시험 (Worker /wiki 는 가짜 위키백과, 나무위키 링크, 곡 고르기와 출처 글, 곡 목록 읽기 도구)
         run: |
           node worker/knowledge/wiki.test.mjs
+          node worker/knowledge/suggest.test.mjs
+          node test/suggest.test.js
           node test/music.test.js
           node test/links.test.js
           node test/music-browser.test.js
@@ -99,6 +128,14 @@ jobs:
           node test/tables.test.js
           node worker/knowledge/calc.test.mjs
           node test/calc-browser.test.js
+      - name: 내 파일로 계산 시험 (CSV 읽기, 계획 검사, 분수 계산, 카드 모양, AI 에게 가는 글의 범위, 이어 묻기, 저장 안 함; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/csvcalc.test.js
+          node test/csvcalc-browser.test.js
+      - name: BeaconScript 검사 시험 (자료 예제 통과, 틀린 줄 찾기와 자동 고침, 만들고 검증, 코드 검수 카드; 화면 시험은 Playwright 가 있을 때만)
+        run: |
+          node test/beacon.test.js
+          node test/beacon-browser.test.js
       - name: 복습 퀴즈 시험 (정답 비교, 번호 쪼개기, 코드 채점, 근거 문장 확인, 저장 거르기; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node test/quiz.test.js
@@ -111,6 +148,7 @@ jobs:
       - name: 연결 시험 (토큰 암호화 저장, 계획 한 번만, GPT·Gemini 중계, Supabase SQL 가르기·카드, Cloudflare 올리기·되돌리기·하위 도메인, AI 키 보관, 연결 페이지, 프롬프트 대행·SQL·Worker 카드; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node worker/knowledge/connections.test.mjs
+          node worker/knowledge/oauthconn.test.mjs
           node worker/knowledge/svcops.test.mjs
           node worker/knowledge/hfconn.test.mjs
           node worker/knowledge/notionconn.test.mjs
@@ -126,13 +164,27 @@ jobs:
           node test/youtube.test.js
           node worker/knowledge/discordconn.test.mjs
           node test/discord.test.js
+          node worker/knowledge/spotifyconn.test.mjs
+          node test/spotify.test.js
+          node worker/knowledge/slackconn.test.mjs
+          node test/slack.test.js
+          node worker/knowledge/todoistconn.test.mjs
+          node test/todoist.test.js
+          node worker/knowledge/nameconn.test.mjs
+          node test/chess.test.js
+          node test/social.test.js
+          node worker/knowledge/pubconn.test.mjs
+          node test/pubapps.test.js
           node worker/knowledge/weatherconn.test.mjs
           node test/weather.test.js
+          node worker/knowledge/marketconn.test.mjs
+          node test/market.test.js
           node test/translate.test.js
           node worker/knowledge/googleconn.test.mjs
           node test/google.test.js
           node test/hf.test.js
           node test/aikey.test.js
+          node test/pwa.test.js
           node test/connections-page.test.js
       - name: 화면 파일 문법 검사
         run: for f in js/*.js; do node --check "$f"; done
@@ -174,6 +226,16 @@ jobs:
           createdb rooms
           psql -v ON_ERROR_STOP=1 -q -d rooms -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129500000_taloric_chats.sql -f supabase/migrations/20261129600000_taloric_shares.sql -f supabase/migrations/20261201100000_taloric_rooms.sql
           psql -v ON_ERROR_STOP=1 -d rooms -f supabase/tests/rooms.test.sql
+      - name: Taloric 출석 보상 SQL 시험 (첫날 10, 같은 날 두 번째는 0, 연속 7일째 25, 건너뛰면 1일째, 허브 로그 한 줄, 직접 쓰기·비로그인 막힘, 다시 실행)
+        run: |
+          createdb attend
+          psql -v ON_ERROR_STOP=1 -q -d attend -f supabase/tests/auth_stub.sql -f supabase/tests/attend.stub.sql -f supabase/migrations/20261202000000_taloric_attend.sql
+          psql -v ON_ERROR_STOP=1 -d attend -f supabase/tests/attend.test.sql
+      - name: 판 다시보기 SQL 시험 (기본 꺼짐, 켜면 저장, 값 거르기, 본인 것만, 장면 60개 돌려 쓰기, 끝난 판 무시, 끄면 지움, 직접 쓰기 막힘, 다시 실행)
+        run: |
+          createdb live
+          psql -v ON_ERROR_STOP=1 -q -d live -f supabase/tests/auth_stub.sql -f supabase/tests/live.stub.sql
+          psql -v ON_ERROR_STOP=1 -d live -f supabase/tests/live.test.sql
       - name: GitHub 표 SQL 시험 (다시 실행해도 같음, 로그인한 사람은 읽기·쓰기 모두 막힘)
         run: |
           createdb ghub
@@ -186,3 +248,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -q -d conn -f supabase/tests/auth_stub.sql -f supabase/migrations/20261201000000_taloric_connections.sql
           psql -v ON_ERROR_STOP=1 -q -d conn -f supabase/migrations/20261201000000_taloric_connections.sql
           psql -v ON_ERROR_STOP=1 -d conn -f supabase/tests/connections.test.sql
+          psql -v ON_ERROR_STOP=1 -q -d conn -f supabase/migrations/20261201200000_taloric_oauth_apps.sql
+          psql -v ON_ERROR_STOP=1 -q -d conn -f supabase/migrations/20261201200000_taloric_oauth_apps.sql

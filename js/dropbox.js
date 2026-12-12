@@ -1,29 +1,47 @@
-/* Dropbox 말로 시키기 (TaloricDropbox): "드롭박스 /메모 폴더 보여 줘", "드롭박스에 /메모/notes.txt 로 올려 줘 「오늘 할 일 …」".
+/* Dropbox 말로 시키기 (TaloricDropbox): "드롭박스 /메모 폴더 보여 줘", "드롭박스에 README.txt 하나 만들어 줘, 내용은 …", "upload a note named test.txt to Dropbox with the text hello".
+   말의 뜻(올리기·보기·아님)과 파일 이름·내용은 글자 규칙이 아니라 하이쿠(Ops.ai)가 뽑는다. 이름이 없으면 하이쿠가 정한다. 「」·코드 블록 안의 글은 그대로 쓴다.
    js/ops.js 에 서비스로 등록해서 같은 틀을 쓴다. 폴더 보기는 바로, 올리기는 확인 카드를 눌러야만 한다. 같은 이름이 있어도 덮어쓰지 않고 새 이름이 붙는다. 지우기·옮기기는 없다.
-   올릴 수 있는 것은 대화에 적은 글(「」나 코드 블록)뿐이다(사진·파일 첨부는 아직 아니다). 토큰은 서버에만 있다. 서버: worker/knowledge/dropboxconn.js. */
+   올릴 수 있는 것은 대화에 적은 글뿐이다(사진·파일 첨부는 아직 아니다). 토큰은 서버에만 있다. 서버: worker/knowledge/dropboxconn.js. */
 (function (root) {
   'use strict';
   var Ops = root.TaloricOps;
   if (!Ops) return;
   var DB = /드롭\s*박스|dropbox/i;
-  var INFO = /왜\s|어떻게|가능해|돼\?|되나요|할\s*수\s*있/, INFO_STRONG = /방법|는\s*법|뭐야|무엇|설명|차이|이란|뭔가요|가격|요금/;
-  var IMP = /(?:줘|주세요|줄래|해\s*봐|해봐|해라|부탁|해요|올려|저장해)\s*[.!]?$/;
-  var QUOTE = /[「"“]([^」"”]{1,40000})[」"”]/, FENCE = /```[^\n]*\n([\s\S]*?)```/;
-  var FILE = /(\/?[^\s「」"“”`]*[^\s「」"“”`/.]\.[A-Za-z0-9]{1,8})(?=\s|$|[로으에])/;
+  var QUOTE = /[「“]([^」”]{1,40000})[」”]/, FENCE = /```[^\n]*\n([\s\S]*?)```/;
 
-  function textOf(q) { var f = FENCE.exec(q); if (f) return f[1].replace(/\n$/, ''); var m = QUOTE.exec(q); return m ? m[1] : ''; }
+  // 말에 Dropbox 가 나오면 후보로만 삼는다. 올리기인지 보기인지 아닌지, 파일 이름과 내용은 하이쿠가 정한다(아래 flow).
   function classify(q) {
     q = String(q || '');
     if (!q.trim() || q.length > 42000 || !DB.test(q)) return null;
-    var head = q.replace(FENCE, ' ').replace(new RegExp(QUOTE.source, 'g'), ' ');
-    if (INFO_STRONG.test(head) || (INFO.test(head) && !IMP.test(head.replace(INFO, '').trim()))) return null;
-    if (/올려|업로드|저장해|넣어/.test(head)) { var f = FILE.exec(head.replace(DB, ' ')); return { kind: 'upload', path: f ? f[1] : '', text: textOf(q) }; }
-    if (/보여|목록|뭐\s*있|있어|알려|폴더|파일/.test(head)) { var p = /(\/[^\s「」"“”]*)/.exec(head); return { kind: 'list', path: p ? p[1].replace(/\/+$/, '') || '/' : '/' }; }
-    return null;
+    return { kind: 'ask' };
+  }
+  // 코드 블록이나 「」 안의 글은 하이쿠를 거치지 않고 글자 그대로 쓴다(길어도 잘리거나 바뀌지 않게). 하이쿠에게는 [내용] 자리표시만 보인다.
+  function quoted(q) { var f = FENCE.exec(q); if (f) return f[1].replace(/\n$/, ''); var m = QUOTE.exec(q); return m ? m[1] : ''; }
+  function prompt(q, hasText, messages) {
+    var arr = Array.isArray(messages) ? messages.slice(0, -1).filter(function (m) { return m && m.text && !m.co; }).slice(-4) : [], ctx = arr.map(function (m) { return (m.role === 'bot' ? 'Taloric: ' : '사용자: ') + String(m.text).replace(/\s+/g, ' ').slice(0, 300); }).join('\n');
+    var body = hasText ? q.replace(FENCE, ' [내용] ').replace(QUOTE, ' [내용] ') : q;
+    return '사용자가 Dropbox 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"upload 또는 list 또는 none","path":"","text":""}\n'
+      + '- upload: 글(텍스트) 파일을 Dropbox 에 올리거나 새로 만들어 달라는 말. list: 폴더 안 파일 이름을 보여 달라는 말. none: 그 밖의 말(질문, 설명, 사용법, 가격, 다른 일).\n'
+      + '- 말은 한국어나 영어, 어떤 어순이어도 돼요(예: "upload a note named test.txt to Dropbox with the text hello" 는 path /test.txt, text hello).\n'
+      + '- upload 의 path: /폴더/이름.확장자 모양. 사용자가 말한 이름과 확장자는 글자 그대로 쓰세요(README.text 면 /README.text). 이름을 안 줬으면 내용에 어울리는 짧은 이름을 직접 정하고 확장자는 .txt (예: /note.txt). 폴더를 안 말했으면 맨 위 폴더에 두세요.\n'
+      + '- upload 의 text: 올릴 글. 따옴표 같은 겉 표시는 벗기고 사용자가 준 글자 그대로 쓰세요. ' + (hasText ? '이번 말의 내용은 [내용] 이라고 가려져 있으니 text 는 빈 글로 두세요. ' : '') + '내용을 아무거나 정하라고 맡겼으면 한두 줄짜리 무난한 글을 직접 쓰세요. 내용을 말하지도 맡기지도 않았으면 빈 글.\n'
+      + '- list 의 path: 볼 폴더(없으면 /).\n'
+      + (ctx ? '- 마지막 말만 시키는 일이에요. 앞 대화는 빠진 이름이나 내용을 채울 때만 참고하세요.\n\n앞 대화:\n' + ctx + '\n' : '\n')
+      + '말: ' + body.slice(0, 3000);
   }
 
   function size(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : n >= 1024 ? Math.round(n / 1024) + 'KB' : n + 'B'; }
-  function flow(q, c, item, signal) {
+  function flow(q, c, item, signal, messages) {
+    var fixed = quoted(q);
+    return Ops.ai(prompt(q, !!fixed, messages), signal).then(function (t) {
+      var o = Ops.jsonOf(t); if (!o) return null;   // 하이쿠가 거절했거나 깨진 글을 줬다: 막지 않고 평소 채팅으로 넘어간다
+      if (o.intent !== 'upload' && o.intent !== 'list') return null;   // 사용법·가격 같은 질문은 평소 채팅이 답한다
+      if (!item) return { lead: 'Dropbox를 연결해 주세요.', action: 'connect:dropbox' };
+      var path = String(o.path == null ? '' : o.path).trim();
+      return run(o.intent === 'list' ? { kind: 'list', path: path ? path.replace(/\/+$/, '') || '/' : '/' } : { kind: 'upload', path: path, text: fixed || String(o.text == null ? '' : o.text) }, signal);
+    }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return null; });
+  }
+  function run(c, signal) {
     var P = Ops.post;
     if (c.kind === 'list') {
       return P('dropboxlist', { path: c.path }, signal).then(function (r) {
@@ -33,8 +51,8 @@
         return { lead: 'Dropbox ' + r.j.path + ' 폴더예요.', card: { svc: 'dropbox', type: 'dbxlist', path: r.j.path, items: r.j.items, more: !!r.j.more } };
       });
     }
-    if (!c.path) return Promise.resolve({ lead: '올릴 파일 이름을 말해 주세요. (예: 드롭박스에 /메모/notes.txt 로 올려 줘 「내용」)' });
-    if (!c.text) return Promise.resolve({ lead: '올릴 내용을 「」 안이나 코드 블록에 적어 주세요.' });
+    if (!c.path) return Promise.resolve({ lead: '올릴 파일 이름을 말해 주세요.' });
+    if (!c.text) return Promise.resolve({ lead: '올릴 내용을 말해 주세요.' });
     return P('dropboxplan', { path: c.path, text: c.text }, signal).then(function (r) {
       var j = r.j || {};
       if (r.s === 429) return { lead: Ops.LINE.limit };
@@ -71,8 +89,8 @@
     card.appendChild(body); return { el: card, focus: no };
   }
 
-  Ops.register({ id: 'dropbox', name: 'Dropbox', classify: classify, flow: flow, build: build });
-  var api = { classify: classify };
+  Ops.register({ id: 'dropbox', name: 'Dropbox', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
+  var api = { classify: classify, flow: flow, prompt: prompt };
   root.TaloricDropbox = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

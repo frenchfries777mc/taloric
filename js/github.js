@@ -1,4 +1,4 @@
-/* Taloric × GitHub (화면 쪽). 대화 안에 내장돼 있어서 칩도 메뉴도 새 설정 스위치도 없다(「계정」 탭에 줄 하나만).
+/* Taloric × GitHub (화면 쪽). 대화 안에 내장돼 있어서 칩도 메뉴도 새 설정 스위치도 없다(연결 화면의 GitHub 줄 하나만).
    "로그인 비밀번호 비교 고쳐서 PR 열어 줘", "14번 합쳐 줘", "notes-2027 저장소 만들어 줘"를 알아보고 knowledge Worker 의 /github/* 로 한다.
    이 파일이 하는 일:
    1) 말이 GitHub 일인지 글자 규칙으로 알아본다(애매하면 부르지 않는다. 방법을 묻는 질문은 평소 답으로).
@@ -479,42 +479,12 @@
     } });
   })();
 
-  // ---------- 설정 > 계정의 GitHub 한 줄 ----------
-  function paintAccount() {
-    var row = doc && doc.getElementById('acctGithub'); if (!row) return;
-    status(true).then(function (s) {
-      var show = !!(s && !s.anon && (s.configured || s.admin));
-      row.hidden = !show; if (!show) return;
-      var t = doc.getElementById('acctGithubName'), sub = doc.getElementById('acctGithubSub'), b1 = doc.getElementById('acctGithubA'), b2 = doc.getElementById('acctGithubB');
-      var linked = !!s.linked;
-      if (t) t.textContent = linked ? 'GitHub · ' + s.login : 'GitHub';
-      if (sub) sub.textContent = !s.configured ? '앱을 아직 만들지 않았어요' : linked ? '저장소 ' + (s.repos ? s.repos.length : 0) + '개' : '연결 안 됨';
-      if (b1) { b1.textContent = !s.configured ? '앱 만들기' : linked ? '저장소 바꾸기' : '연결'; b1.setAttribute('data-act', !s.configured ? 'setup' : linked ? 'manage' : 'connect'); }
-      if (b2) { b2.hidden = !linked; b2.textContent = '연결 해제'; }
-    });
-  }
-  function initAccount() {
-    var b1 = doc && doc.getElementById('acctGithubA'), b2 = doc && doc.getElementById('acctGithubB'); if (!b1 || b1.getAttribute('data-bound')) return;
-    b1.setAttribute('data-bound', '1');
-    var sub = doc.getElementById('acctGithubSub');
-    function say(t) { toast(t); }
-    b1.addEventListener('click', function () {
-      var act = b1.getAttribute('data-act');
-      if (act === 'manage') { status(true).then(function (s) { if (!(s && s.manage_url && safeOpen(s.manage_url))) say('GitHub 설정을 열지 못했어요.'); }); return; }
-      var ok = act === 'setup' ? startSetup(say) : startConnect(say);
-      if (!ok) return say('새 탭을 열지 못했어요. 팝업을 허용해 주세요.');
-      onDone(function () { forget(); paintAccount(); });
-    });
-    if (b2) b2.addEventListener('click', function () { b2.disabled = true; unlink().then(function () { paintAccount(); }, function () { say('해제하지 못했어요.'); }).then(function () { b2.disabled = false; }); });
-    if (A() && A().onChange) A().onChange(function () { forget(); paintAccount(); });
-    paintAccount();
-  }
   if (doc) {
-    var boot = function () { initAccount(); consumeHash(); };
+    var boot = function () { if (A() && A().onChange) A().onChange(function () { forget(); }); consumeHash(); };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
   }
 
-  var api = { linkedNow: function () { return stCache ? !!stCache.linked : null; }, classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, paintAccount: paintAccount, finish: finish, consumeHash: consumeHash, startConnect: startConnect, onDone: onDone, unlink: unlink, prNumber: prNumber, _reset: function () { pending = null; forget(); } };
+  var api = { linkedNow: function () { return stCache ? !!stCache.linked : null; }, classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, finish: finish, consumeHash: consumeHash, startConnect: startConnect, startSetup: startSetup, onDone: onDone, unlink: unlink, prNumber: prNumber, _reset: function () { pending = null; forget(); } };
   root.TaloricGitHub = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

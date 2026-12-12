@@ -11,3 +11,6 @@ html.landing-on .landing { position: fixed; z-index: 40; inset: 0; display: grid
 .ld-go:hover { background: rgba(255, 255, 255, .12); }
 .ld-no:hover { background: rgba(255, 255, 255, .08); }
 .ld-go:focus-visible, .ld-no:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ld-pv { position: absolute; left: 2%; bottom: 2.5%; font-size: clamp(10px, 1.1vw, 14px); color: rgba(255, 255, 255, .55); text-decoration: underline; }
+.ld-pv:hover, .ld-pv:focus-visible { color: #fff; }
+.ld-tm { left: calc(2% + 11em); }

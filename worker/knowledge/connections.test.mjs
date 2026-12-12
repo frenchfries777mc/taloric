@@ -8,6 +8,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 const uid = '11111111-2222-3333-4444-555555555555', other = '99999999-2222-3333-4444-555555555555';
 
+// ── Workers 는 redirect: 'error' 를 지원하지 않아 fetch 가 TypeError 로 끊긴다(연결이 net 으로 실패). 'manual' 만 쓴다 ──
+{
+  const fs = await import('node:fs'), dir = new URL('.', import.meta.url);
+  const bad = fs.readdirSync(dir).filter((f) => /\.js$/.test(f) && /redirect:\s*['"]error['"]/.test(fs.readFileSync(new URL(f, dir), 'utf8')));
+  eq(bad, [], "redirect: 'error' 를 쓰는 파일이 없다");
+}
+
 // ── 순수 함수 ──
 const env0 = { SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY' };
 const e1 = await C.encrypt(env0, 'cf_token_value_123456'), e2 = await C.encrypt(env0, 'cf_token_value_123456');
@@ -67,7 +74,7 @@ ok((await call('/connections/list', {}, '')).s === 401, '로그인 없이는 안
 ok((await call('/connections/list', {}, undefined, 'https://evil.test')).s === 403, '다른 사이트에서는 안 된다');
 ok((await call('/connections/nope', {})).s === 405 && (await w.fetch(new Request(W + '/connections/list', { method: 'GET', headers: { origin: O, 'cf-connecting-ip': '7.7.7.7' } }), env, {})).status === 405, '없는 길과 GET 은 405');
 let r = await call('/connections/list', {});
-eq(r.j, { items: [], available: [{ service: 'supabase', name: 'Supabase' }, { service: 'cloudflare', name: 'Cloudflare' }, { service: 'huggingface', name: 'Hugging Face' }, { service: 'notion', name: 'Notion' }, { service: 'kaggle', name: 'Kaggle' }, { service: 'dropbox', name: 'Dropbox' }, { service: 'steam', name: 'Steam' }, { service: 'youtube', name: 'YouTube' }, { service: 'discord', name: 'Discord' }, { service: 'deepl', name: 'DeepL' }, { service: 'papago', name: 'Papago' }, { service: 'google', name: 'Google' }, { service: 'testsvc', name: 'Test' }] }, '처음엔 비어 있고 연결할 수 있는 서비스만 나온다');
+eq(r.j, { items: [], admin: false, available: [{ service: 'supabase', name: 'Supabase' }, { service: 'cloudflare', name: 'Cloudflare' }, { service: 'huggingface', name: 'Hugging Face' }, { service: 'notion', name: 'Notion', oauth: 'setup' }, { service: 'kaggle', name: 'Kaggle' }, { service: 'dropbox', name: 'Dropbox', oauth: 'setup' }, { service: 'steam', name: 'Steam', oauth: 'ready' }, { service: 'youtube', name: 'YouTube' }, { service: 'discord', name: 'Discord', oauth: 'setup' }, { service: 'spotify', name: 'Spotify', oauth: 'setup' }, { service: 'slack', name: 'Slack', oauth: 'setup' }, { service: 'todoist', name: 'Todoist', oauth: 'setup' }, { service: 'chesscom', name: 'Chess.com' }, { service: 'lichess', name: 'Lichess' }, { service: 'bluesky', name: 'Bluesky' }, { service: 'mastodon', name: 'Mastodon' }, { service: 'solvedac', name: 'solved.ac' }, { service: 'codeforces', name: 'Codeforces' }, { service: 'anilist', name: 'AniList' }, { service: 'opendota', name: 'OpenDota' }, { service: 'speedrun', name: 'Speedrun.com' }, { service: 'devto', name: 'Dev.to' }, { service: 'lemmy', name: 'Lemmy' }, { service: 'deepl', name: 'DeepL' }, { service: 'papago', name: 'Papago' }, { service: 'google', name: 'Google', oauth: 'setup' }, { service: 'testsvc', name: 'Test' }] }, '처음엔 비어 있고 연결할 수 있는 서비스만 나온다');
 
 // ── 연결 ──
 ok((await call('/connections/put', { service: 'nosuch', token: 'a'.repeat(30) })).j.error === 'service', '등록 안 된 서비스');

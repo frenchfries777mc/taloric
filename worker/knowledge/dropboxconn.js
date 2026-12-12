@@ -10,13 +10,13 @@ const recent = new Map();
 
 async function call(url, init) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), DBX_LIMITS.timeoutMs);
-  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'error' }); const j = await r.json().catch(() => null); return { s: r.status, j }; }
+  try { const r = await fetch(url, { ...init, signal: ctl.signal, redirect: 'manual' }); const j = await r.json().catch(() => null); return { s: r.status, j }; }
   catch (e) { return { s: 0, j: null }; } finally { clearTimeout(timer); }
 }
 async function access(token) {   // 리프레시 모양이면 매번 새 액세스 토큰을 받는다(저장하지 않는다)
-  const m = REFRESH_RE.exec(token);
+  const m = REFRESH_RE.exec(token) || /^([\w.~-]{4,64}):([\w.~-]{4,64}):([\w.~-]{20,300})$/.exec(token);
   if (!m) return ACCESS_RE.test(token) ? token : '';
-  const r = await call('https://api.dropbox.com/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(m[1] + ':' + m[2]), 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(m[3]) });
+  const r = await call('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(m[1] + ':' + m[2]), 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(m[3]) });
   return r.s === 200 && r.j && typeof r.j.access_token === 'string' ? r.j.access_token : '';
 }
 const rpc = (at, path, body) => call(RPC + path, { method: 'POST', headers: { authorization: 'Bearer ' + at, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -34,13 +34,17 @@ export function cleanPath(p) {   // '/폴더/파일.txt' 만. 상위 폴더(..),
 
 registerProvider('dropbox', {
   name: 'Dropbox',
-  async check(token) {
-    if (!REFRESH_RE.test(token) && !ACCESS_RE.test(token)) throw new Error('shape');
+  async check(token, env, opts) {
+    const oauth = !!(opts && opts.oauth);   // 로그인+허용으로 받은 토큰은 우리가 만든 모양이라 모양 검사를 건너뛰고, 계정 이름은 읽히면 쓰고 안 읽혀도 연결은 된다
+    if (!oauth && !REFRESH_RE.test(token) && !ACCESS_RE.test(token)) throw new Error('shape');
     const at = await access(token); if (!at) throw new Error('rejected');
     const r = await rpc(at, '/2/users/get_current_account');
-    if (r.s !== 200 || !r.j || !r.j.name) throw new Error('rejected');
-    const name = str(r.j.name.display_name, 80) || 'Dropbox';
-    return { label: name, meta: { name, refresh: REFRESH_RE.test(token) } };   // 이메일은 저장하지 않는다
+    if (r.s === 200 && r.j && r.j.name) {
+      const name = str(r.j.name.display_name, 80) || 'Dropbox';
+      return { label: name, meta: { name, refresh: REFRESH_RE.test(token) } };   // 이메일은 저장하지 않는다
+    }
+    if (!oauth) throw new Error('rejected');
+    return { label: 'Dropbox', meta: { name: 'Dropbox', refresh: true } };
   }
 });
 

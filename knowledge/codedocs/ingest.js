@@ -34,7 +34,11 @@ async function ingest(plan, deps, opt) {
     stale = [...have.keys()].filter((id) => !keep.has(id) && scopes.has(scopeOf(id)));
     scopes.forEach((sc) => {
       const inScope = [...have.keys()].filter((id) => id.startsWith(sc)).length, gone = stale.filter((id) => id.startsWith(sc)).length;
-      if (inScope >= 4 && gone > inScope / 2) { sum.aborted = sc + ' 안의 글 ' + inScope + '개 중 ' + gone + '개를 지우게 돼요. 너무 많아서 멈췄어요(자료가 잘못 올라온 것 같아요)'; }
+      if (inScope >= 4 && gone > inScope / 2) {
+        const msg = sc + ' 안의 글 ' + inScope + '개 중 ' + gone + '개를 지우게 돼요. 너무 많아서 멈췄어요(자료가 잘못 올라온 것 같아요)';
+        // 매일 공략 반영(keepMassGone): 오늘 파일에 없는 같은 게임의 다른 출처 옛 글이 많을 수 있어서, 멈추지 않고 이 게임의 지우기만 건너뛴다(넣기는 계속, 아무것도 지우지 않는다)
+        if (opt.allowMassGone && opt.allowMassGone === sc) { /* 사장님이 승인한 한 게임만: 지우기를 허용한다 */ } else if (opt.keepMassGone) { stale = stale.filter((id) => !id.startsWith(sc)); sum.keptScopes = (sum.keptScopes || []).concat(sc + ' ' + inScope + '개 중 ' + gone + '개'); } else sum.aborted = msg;
+      }
     });
     if (sum.aborted) return sum;
     sum.removed = stale.length;
@@ -97,6 +101,7 @@ function summaryMd(s, hash, label) {
   const L2 = ['## ' + (label || '코딩 문서') + ' 넣기 결과' + (s.dryRun ? ' (시험 실행, DB는 안 바꿨어요)' : ''), '', '지문: `' + hash + '`', ''];
   if (s.aborted) L2.push('**멈춤:** ' + s.aborted, '');
   if (s.stopped) L2.push('**멈춤선:** ' + s.stopped, '');
+  if (s.keptScopes && s.keptScopes.length) L2.push('**지우기 건너뜀(옛 글은 그대로 둠):** ' + s.keptScopes.join(', '), '');
   L2.push('| 항목 | 값 |', '|---|---|', '| 계획의 문서 | ' + s.total + ' |', '| 새로 넣음' + (s.refresh ? '(그중 바뀐 글 ' + s.updated + ')' : '') + ' | ' + s.added + ' |', ...(s.refresh ? ['| 사라진 옛 글 지움 | ' + s.removed + ' |'] : []), '| 이미 있어서 건너뜀(바뀐 게 없음) | ' + s.skippedExisting + ' |', '| 만든 조각 | ' + s.chunks + ' |', '| 비밀처럼 보여 뺌 | ' + s.secret + ' |',
     '| DB 크기 전 → 후 | ' + Math.round(s.bytesBefore / MB) + 'MB → ' + (s.bytesAfter ? Math.round(s.bytesAfter / MB) + 'MB' : '-') + ' |', '| 넣은 뒤 예상 | ' + (s.projectedMb == null ? '-' : s.projectedMb + 'MB') + ' |');
   if (s.errors.length) { L2.push('', '### 오류 (' + s.errors.length + ')'); s.errors.slice(0, 20).forEach((e) => L2.push('- `' + e.id + '` ' + e.reason)); }
@@ -123,7 +128,7 @@ function cli(L, label) {
       tables: L.CATEGORY === 'gamesrc' ? async (d) => sb.setTables(d.id, require('../tables/parse').extractTables(d)) : null,   // 게임 자료는 넣을 때 표도 구조화한다(계산 답변)
       limitBytes: toOracle ? 20 * 1024 * MB : 0,
       dbBytes: () => sb.dbBytes(), log: console.log
-    }, { dryRun: a.includes('--dry-run'), approve: arg('--approve', ''), overCap: a.includes('--over-cap'), refresh, maxDocs: Number(arg('--max-docs', 0)) || 0 });
+    }, { dryRun: a.includes('--dry-run'), approve: arg('--approve', ''), overCap: a.includes('--over-cap'), refresh, keepMassGone: a.includes('--keep-mass-gone'), allowMassGone: arg('--allow-mass-gone', ''), maxDocs: Number(arg('--max-docs', 0)) || 0 });
     const md = summaryMd(sum, plan.hash, label);
     console.log(md);
     if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, md);

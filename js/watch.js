@@ -136,7 +136,7 @@
       meta.appendChild(document.createTextNode(ago(n.created_at) + (safeHttp(n.url) ? ' · ' + host(n.url) : '')));
       if (safeHttp(n.url)) {
         var a = el('a', 'wp-link', '페이지 열기');
-        a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.href = window.TaloricHost ? window.TaloricHost.map(n.url) : n.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
         meta.appendChild(document.createTextNode(' · '));
         meta.appendChild(a);
       }

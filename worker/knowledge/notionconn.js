@@ -12,7 +12,7 @@ const recent = new Map();
 async function nt(token, method, path, body) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), NOTION_LIMITS.timeoutMs);
   try {
-    const r = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + token, 'notion-version': VERSION, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, redirect: 'error' });
+    const r = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + token, 'notion-version': VERSION, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, redirect: 'manual' });
     const j = await r.json().catch(() => null);
     return { s: r.status, j };
   } catch (e) { return { s: 0, j: null }; } finally { clearTimeout(timer); }
@@ -32,8 +32,8 @@ const normId = (s) => { const h = String(s).replace(/-/g, '').toLowerCase(); ret
 
 registerProvider('notion', {
   name: 'Notion',
-  async check(token) {
-    if (!/^(?:ntn_|secret_)[A-Za-z0-9]{20,}$/.test(token)) throw new Error('shape');
+  async check(token, env, opts) {
+    if (!(opts && opts.oauth) && !/^(?:ntn_|secret_)[A-Za-z0-9]{20,}$/.test(token)) throw new Error('shape');   // 로그인+허용으로 받은 토큰은 모양을 따지지 않고 서비스에 물어본다
     const r = await nt(token, 'GET', '/users/me');
     if (r.s !== 200 || !r.j || r.j.type !== 'bot') throw new Error('rejected');
     const ws = str(r.j.bot && r.j.bot.workspace_name, 80), nm = str(r.j.name, 80);
