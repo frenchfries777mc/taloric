@@ -22,3 +22,6 @@ jobs:
           code=$(curl -s -o /tmp/size -w '%{http_code}' -X POST "$ORACLE_URL/w/size" -H "authorization: Bearer $ORACLE_WRITE_TOKEN" -d '{}')
           echo "넣기 전용 길: HTTP $code"
           [ "$code" = 200 ] && echo "Oracle DB 크기: $(( $(cat /tmp/size) / 1048576 ))MB" || { echo "::error::넣기 토큰이 서버 값과 달라요(setup.sh 를 다시 실행했는지 확인)"; exit 1; }
+          # 디스크 여유(서버가 새 코드로 재시작돼 있어야 나온다. 404 면 아직 옛 코드)
+          dcode=$(curl -s -o /tmp/disk -w '%{http_code}' -X POST "$ORACLE_URL/w/disk" -H "authorization: Bearer $ORACLE_WRITE_TOKEN" -d '{}')
+          if [ "$dcode" = 200 ]; then node -e "const d=JSON.parse(require('fs').readFileSync('/tmp/disk','utf8')),G=1073741824;console.log('디스크: 전체 '+(d.total/G).toFixed(1)+'GB, 남음 '+(d.free/G).toFixed(1)+'GB, DB '+(d.db/G).toFixed(2)+'GB')"; else echo "디스크 길: HTTP $dcode (서버가 아직 옛 코드예요)"; fi

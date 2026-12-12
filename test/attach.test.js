@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 ok(A.classify('a.PNG', '') === 'image' && A.classify('x', 'image/heic') === 'image', '사진 판별');
 ok(A.classify('a.md', '') === 'text' && A.classify('a.svg', 'image/svg+xml') === 'text' && A.classify('a.py', 'application/octet-stream') === 'text', '글자 파일 판별(svg 는 글자)');
-ok(A.classify('a.pdf', 'application/pdf') === null && A.classify('a.zip', '') === null && A.classify('a.exe', '') === null, '그 밖은 거절');
+ok(A.classify('a.PDF', '') === 'pdf' && A.classify('x', 'application/pdf') === 'pdf' && A.classify('a.zip', '') === null && A.classify('a.exe', '') === null, '그 밖은 거절');
 
 ok(A.decodeText(Buffer.from('﻿가\r\n나')).text === '가\n나', 'BOM 과 줄바꿈 정리');
 ok(A.decodeText(Buffer.from([0xb0, 0xa1, 0xb3, 0xaa])).text === '가나', 'EUC-KR 읽기');

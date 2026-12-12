@@ -1,10 +1,10 @@
 /* 계산 답변 카드 (js/calc.js): 말풍선 밑에 붙는 단계·근거 표·출처. 기본 화면과 같은 검정 바탕, 초록 테두리, 라임 강조 */
-.calc-card { width: min(640px, 100%); margin-top: 8px; background: var(--surface); border: 1px solid rgba(34, 177, 76, .7); border-radius: 14px; overflow: hidden; font-size: .875rem; }
+.calc-card { width: min(640px, 100%); margin-top: 8px; background: var(--surface); border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-2); overflow: hidden; font-size: .875rem; }
 .cc-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(34, 177, 76, .45); }
-.cc-chip { flex: none; padding: 1px 8px; border-radius: 6px; background: var(--fill); color: var(--on-fill); font: 700 .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.cc-chip { flex: none; padding: 1px 8px; border-radius: var(--r-1); background: var(--fill); color: var(--on-fill); font: 700 .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
 .cc-chip.unk { background: var(--warn); }
 .cc-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .8125rem; }
-.cc-tag { flex: none; margin-left: auto; padding: 0 6px; border: 1px solid rgba(34, 177, 76, .45); border-radius: 5px; color: var(--muted); font-size: .75rem; }
+.cc-tag { flex: none; margin-left: auto; padding: 0 6px; border: 1px solid rgba(34, 177, 76, .45); border-radius: var(--r-1); color: var(--muted); font-size: .75rem; }
 .cc-steps { display: grid; padding: 6px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
 .cc-st { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed rgba(34, 177, 76, .45); }
 .cc-st:last-child { border-bottom: 0; }
@@ -35,7 +35,7 @@
 .coach-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .npc-choices { margin-top: 8px; }
 .coach-act .coach-wait { color: var(--muted); font-size: .8125rem; }
-.coach-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(92vw, 420px); padding: 10px 14px; background: var(--surface); border: 1px solid var(--green); border-radius: 12px; font-size: .875rem; z-index: 60; }
+.coach-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(92vw, 420px); padding: 10px 14px; background: var(--surface); border: 1px solid var(--green); border-radius: var(--r-2); font-size: .875rem; z-index: 60; }
 
 /* GitHub(js/github.js): 확인 카드(가지 만들고 PR 열기, 합치기, 저장소 만들기)와 설정 줄. 계산 카드와 같은 모양이고 줄 비교는 폴더 승인 카드와 같다 */
 .gh-card .cc-sec { display: grid; gap: 8px; }
@@ -43,7 +43,7 @@
 .gh-dl dt { color: var(--muted); }
 .gh-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .gh-dl dd.bad, .gh-out.bad { color: var(--warn); }
-.gh-diff { border: 1px solid rgba(34, 177, 76, .45); border-radius: 10px; overflow: hidden; font: .75rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; max-height: 320px; overflow-y: auto; }
+.gh-diff { border: 1px solid rgba(34, 177, 76, .45); border-radius: var(--r-1); overflow: hidden; font: .75rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; max-height: 320px; overflow-y: auto; }
 .gh-diff div { padding: 1px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gh-diff .a { background: rgba(34, 177, 76, .22); }
 .gh-diff .d { background: rgba(217, 103, 79, .22); }
@@ -59,21 +59,21 @@
 .ff-danger { border-color: var(--err-border); }
 .ff-danger .cc-chip { background: var(--err-border); color: #fff; }
 .ff-danger .btn.danger { background: var(--err-border); border-color: var(--err-border); color: #fff; font-weight: 600; }
-.gh-prompt { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--pre-bg); border: 1px solid var(--line); border-radius: 10px; font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
-.gh-reply { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid rgba(34, 177, 76, .45); border-radius: 10px; font-size: .875rem; line-height: 1.65; }
-.ops-table { overflow: auto; max-height: 320px; border: 1px solid var(--line); border-radius: 10px; }
+.gh-prompt { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--pre-bg); border: 1px solid var(--line); border-radius: var(--r-1); font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.gh-reply { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid rgba(34, 177, 76, .45); border-radius: var(--r-1); font-size: .875rem; line-height: 1.65; }
+.ops-table { overflow: auto; max-height: 320px; border: 1px solid var(--line); border-radius: var(--r-1); }
 .ops-table table { border-collapse: collapse; width: 100%; font-size: .75rem; }
 .ops-table th, .ops-table td { padding: 4px 10px; text-align: left; white-space: nowrap; max-width: 22em; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--line); }
 .ops-table th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--pre-bg); }
 .ops-table td.nul { color: var(--muted); font-style: italic; }
 .ops-table .gh-out { padding: 6px 10px; }
-.ops-confirm { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: .8125rem; }
+.ops-confirm { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--warn); border-radius: var(--r-1); background: transparent; color: inherit; font: inherit; font-size: .8125rem; }
 .hf-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .8125rem; }
 .hf-list a { color: var(--lime); text-underline-offset: 2px; overflow-wrap: anywhere; }
 .hf-meta { color: var(--muted); font-size: .75rem; }
 
 /* BeaconScript 검수 카드(js/beacon.js): 틀린 줄은 빨갛게, 줄 밑에 이유 */
-.bs-code { max-height: 360px; overflow: auto; padding: 6px 0; background: var(--pre-bg); border: 1px solid var(--line); border-radius: 10px; font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.bs-code { max-height: 360px; overflow: auto; padding: 6px 0; background: var(--pre-bg); border: 1px solid var(--line); border-radius: var(--r-1); font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
 .bs-row { display: grid; grid-template-columns: 3em 1fr; padding: 0 10px 0 0; border-left: 3px solid transparent; }
 .bs-n { padding-right: 8px; text-align: right; color: var(--muted); user-select: none; }
 .bs-t { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -100,9 +100,9 @@
 .mk-note { margin: 0; }
 
 .st-prog { display: flex; align-items: center; gap: 12px; }
-.st-ring { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 700 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: radial-gradient(closest-side, var(--surface) 76%, transparent 78% 100%), conic-gradient(var(--lime) var(--p, 0%), var(--fill, rgba(128, 128, 128, .25)) 0); }
+.st-ring { flex: none; width: 52px; height: 52px; border-radius: var(--r-pill); display: grid; place-items: center; font: 700 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: radial-gradient(closest-side, var(--surface) 76%, transparent 78% 100%), conic-gradient(var(--lime) var(--p, 0%), var(--fill, rgba(128, 128, 128, .25)) 0); }
 .st-ach { counter-reset: st; }
 .st-ach li { counter-increment: st; display: block; }
 .st-ach li::before { content: counter(st) ". "; color: var(--muted); font-size: .75rem; }
 /* 서버 브라우저(js/browse.js 의 웹 작업 카드): 지금 보는 화면 사진 */
-.wa-shot { display: block; width: 100%; max-width: 520px; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+.wa-shot { display: block; width: 100%; max-width: 520px; height: auto; border-radius: var(--r-1); border: 1px solid var(--line); }

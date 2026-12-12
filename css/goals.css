@@ -10,12 +10,12 @@
 .g-list { display: grid; gap: 10px; margin-top: 10px; }
 .g-wipe { margin-top: 18px; }
 
-.g-item { border: 1px solid rgba(34, 177, 76, .7); border-radius: 12px; padding: 8px 12px; }
+.g-item { border: 1px solid rgba(34, 177, 76, .7); border-radius: var(--r-2); padding: 8px 12px; }
 .g-item.done { border-color: rgba(127, 163, 139, .45); }
 .g-item.done .g-title { text-decoration: line-through; color: var(--muted); }
 .g-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .g-toggle { flex: 1 1 160px; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 4px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.g-toggle:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 6px; }
+.g-toggle:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: var(--r-1); }
 .g-caret { flex: none; color: var(--lime); }
 .g-title { font-weight: 600; overflow-wrap: anywhere; }
 .g-prog { flex: none; font-size: .75rem; color: var(--lime); }
@@ -36,7 +36,7 @@
 .g-link { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8125rem; }
 .g-link-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .g-link-st { font-size: .75rem; color: var(--muted); }
-.g-sug { margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--green); border-radius: 10px; }
+.g-sug { margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--green); border-radius: var(--r-1); }
 .g-sug-text { margin: 0; overflow-wrap: anywhere; }
 
 /* 대화 안의 목표 카드 */

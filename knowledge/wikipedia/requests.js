@@ -76,6 +76,7 @@ if (require.main === module) {
     const sb = client({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY });
     const rows = (await sb.approvedGaps()).filter((r) => r && r.key && typeof r.topic === 'string' && r.topic.trim()).map((r) => ({ key: r.key, topic: r.topic.trim(), question: r.question }));
     const existing = await sb.listTitles('wikipedia');
+    if (env.ORACLE_WRITE_TOKEN) (await require('../lib/oracle').client({ url: env.ORACLE_URL || 'https://kb.frenchfries777.com', token: env.ORACLE_WRITE_TOKEN }).listTitles('wikipedia')).forEach((t) => existing.add(t));   // 옮겨 간 글도 "이미 있음"으로 본다
     const api = L.apiClient({});
     const b = await buildPlan(rows, { api, existing });
     const md = planMd(b, (t) => existing.has(t));

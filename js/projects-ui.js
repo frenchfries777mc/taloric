@@ -236,6 +236,26 @@
     cb.appendChild(cl);
     right.appendChild(cb);
 
+    // 일반 대화: 프로젝트 밖의 최근 대화와 그 진행(js/jobs.js 의 맡긴 일). 「가져오기」는 그 대화째 이 프로젝트로 옮기고, 아래 입력은 일반 대화로 질문을 대신 보낸다.
+    // 이 프로젝트의 질문에 답할 때도 같은 현황을 AI 가 읽는다(제목·마지막 질문·진행 중인 일만).
+    var gen = (App().convs ? App().convs() : []).filter(function (c) { return !c.projectId && !c.meeting && c.n > 0; }).sort(function (x, y) { return y.updated - x.updated; }).slice(0, 6), JB = window.TaloricJobs;
+    var gb = card('일반 대화', gen.length ? gen.length + '개' : ''), gl = el('ul', 'pj-items');
+    gen.forEach(function (c) {
+      var li = el('li', 'pj-item'), top = el('div', 'pj-item-top'), b = el('button', 'pj-open', c.title); b.type = 'button'; b.title = c.title; b.addEventListener('click', function () { App().openConv(c.id); });
+      top.appendChild(el('span', 'ic', '›')); top.appendChild(b);
+      top.appendChild(el('span', 'sz', (JB && JB.statusOf(c.id)) || ago(c.updated)));
+      top.appendChild(btn('가져오기', 'btn small', function () { if (!App().moveConv(c.id, p.id)) say('옮기지 못했어요.', true); }, '이 프로젝트로 옮기기: ' + c.title));
+      li.appendChild(top); gl.appendChild(li);
+    });
+    if (!gen.length) gl.appendChild(el('li', 'pj-sub', '프로젝트 밖의 대화가 아직 없어요.'));
+    gb.appendChild(gl);
+    var sendRow = el('div', 'pj-send'), sendIn = el('input', 'pj-ta-send'); sendIn.type = 'text'; sendIn.maxLength = 1000; sendIn.setAttribute('aria-label', '일반 대화로 보낼 질문'); sendIn.placeholder = '일반 대화로 질문 보내기';
+    var sendGo = function () { var t = sendIn.value.trim(); if (!t) return; leave(); var A2 = App(); A2.startIn(); if (!A2.resend(t)) say('지금은 보낼 수 없어요. 조금 뒤에 다시 해 주세요.', true); };
+    sendIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendGo(); } });
+    sendRow.appendChild(sendIn); sendRow.appendChild(btn('보내기', 'btn small', sendGo));
+    gb.appendChild(sendRow);
+    right.appendChild(gb);
+
     cols.appendChild(left); cols.appendChild(right); wrap.appendChild(cols);
 
     var foot = el('p', 'pj-foot');

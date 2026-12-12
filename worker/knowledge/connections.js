@@ -105,8 +105,14 @@ export async function saveConnection(env, d, uid, service, token, label, meta) {
   const prev = await loadToken(env, d, uid, service);
   await d.rest(env, 'taloric_connections?on_conflict=user_id,service', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: uid, service, tok_enc: await encrypt(env, token), label, meta, rev: (prev ? prev.rev : 0) + 1, linked_at: new Date().toISOString() } });
 }
+// kaggle.json 내용을 그대로 붙여넣어도 「사용자이름:키」 한 줄로 바꾼다.
+export function normalizeToken(service, raw) {
+  const t = String(raw || '').trim();
+  if (service !== 'kaggle' || t[0] !== '{') return t;
+  try { const j = JSON.parse(t); return j && typeof j.username === 'string' && typeof j.key === 'string' ? j.username.trim() + ':' + j.key.trim() : t; } catch (e) { return t; }
+}
 async function put(env, d, uid, b) {
-  const service = str(b.service, 20), token = str(b.token, LIMITS.token + 1).trim();
+  const service = str(b.service, 20), token = normalizeToken(service, str(b.token, LIMITS.token + 1));
   if (!Object.prototype.hasOwnProperty.call(PROVIDERS, service)) return { s: 400, body: { error: 'service' } };
   if (token.length < (PROVIDERS[service].minLen || 16) || token.length > LIMITS.token || !/^[\w.\-=:+/@]+$/.test(token)) return { s: 400, body: { error: 'token' } };
   let info;

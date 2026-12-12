@@ -40,7 +40,7 @@
     if (spec.type !== 'slsum') return null;
     var card = O.el('div', 'calc-card gh-card'), body = O.el('div', 'cc-sec');
     O.head(card, 'Slack', '#' + spec.channel);
-    body.appendChild(O.dl([['기간', '최근 ' + spec.hours + '시간'], ['읽은 글', spec.count + '개']]));
+    body.appendChild(O.dl([['기간', '최근 ' + spec.hours + '시간'], ['읽은 글', spec.count + '건']]));
     card.appendChild(body); return { el: card, focus: null };
   }
   Ops.register({ id: 'slack', name: 'Slack', classify: classify, noConn: function () { return true; }, flow: flow, build: build });

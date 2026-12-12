@@ -59,7 +59,7 @@
     out.push({ title: 'DB 크기', progress: { value: db.pct || 0, level: db.level || 'ok' }, rows: [
       ['사용', nf(db.mb) + ' MB / ' + nf(db.limitMb) + ' MB (' + (db.pct || 0) + '%)'],
       ['상태', LEVEL[db.level] || LEVEL.ok],
-      ['가입한 사용자', nf(d.users) + '명']] });
+      ['탈로릭 쓴 사용자', nf(d.users) + '명']] });
     var lib = d.library || { categories: [] };
     out.push({ title: '지식 라이브러리', rows: [['전체', nf(lib.docs) + '개 글 · ' + nf(lib.chunks) + '개 조각 · 벡터 대기 ' + nf(lib.pending) + '개']].concat((lib.categories || []).map(function (c) {
       return [c.category, nf(c.docs) + '글 · ' + nf(c.chunks) + '조각' + (c.pending ? ' · 대기 ' + nf(c.pending) : '') + ' · 마지막 ' + when(c.lastSync)];
@@ -303,7 +303,7 @@
           trainGo('auto').then(function (j) {
             trnBusy = false;
             trnMsg = !j ? '시작하지 못했어요. 관리자 로그인과 서버 설정을 확인해 주세요.' : j.status === 'started' ? '시작했어요. 진행은 10분마다 저절로 확인해요.'
-              : j.status === 'busy' ? '이미 돌고 있어요.' : j.status === 'need' ? (NEED[j.need] || j.need) + ' 연결이 먼저 필요해요(설정 > 연결).' : (j.why || '시작하지 못했어요.');
+              : j.status === 'busy' ? '이미 돌고 있어요.' : j.status === 'need' ? (j.need === 'cloudflare' ? 'Kaggle 은 연결돼 있어요. 학습한 모델을 올릴 Cloudflare 연결이 아직 없어서 시작하지 못했어요(설정 > 연결에서 Cloudflare 를 연결해 주세요).' : (NEED[j.need] || j.need) + ' 연결이 먼저 필요해요(설정 > 연결).') : (j.why || '시작하지 못했어요.');
             reloadTrain();
           });
         };
