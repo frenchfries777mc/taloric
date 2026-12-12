@@ -1,7 +1,8 @@
 'use strict';
 // 실행: node test/imagegen-browser.test.js   (Playwright 크롬 필요. 서버는 가짜) 그림 만들기: 하이쿠가 영어 설명을 쓰고 서버가 그림을 주면 카드가 나오고, 이미지 저장 단추가 있고, 지운 그림은 다시 만들기 단추로 같은 설명을 다시 보낸다
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const { chromium } = require('playwright');
+let chromium;
+try { chromium = require('playwright').chromium; } catch (e) { console.log('imagegen-browser: Playwright 가 없어 건너뜀'); process.exit(0); }
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
 const srv = http.createServer((q, r) => {
