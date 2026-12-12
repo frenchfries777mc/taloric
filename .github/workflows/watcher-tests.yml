@@ -5,6 +5,8 @@ on:
     paths:
       - 'supabase/**'
       - 'js/**'
+      - 'index.html'
+      - 'tools/bundle/**'
       - 'worker/knowledge/**'
       - 'knowledge/**'
       - 'test/**'
@@ -193,6 +195,7 @@ jobs:
           node test/hf.test.js
           node test/aikey.test.js
           node test/pwa.test.js
+          node test/bundle.test.js
           node test/connections-page.test.js
       - name: 대화 검색·이름 바꾸기·내보내기·다시 만들기 시험 (검색 맞춤, 마크다운 글, 파일 이름; 화면 시험은 Playwright 가 있을 때만)
         run: |
