@@ -2477,6 +2477,7 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "쓴 코인 {#0}": "{#0} coins spent",
   "받은 퀘스트 보상": "Quest rewards received",
   "이미지 저장": "Save image",
+  "HTML 실행 미리보기": "HTML preview",
   "말로 묻기": "Ask by voice",
   "멈추기": "Stop",
   "듣고 있어요…": "Listening…",
