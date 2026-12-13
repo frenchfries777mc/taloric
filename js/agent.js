@@ -358,6 +358,20 @@
     } catch (e) { if (e && e.code === 'stop') throw e; return q; }
   }
 
+  // 웹 검색어: 방금 말과 바로 앞 사용자 말들을 서버 AI(Haiku)가 보고 인터넷 검색에 알맞은 검색어 한 줄로 바꾼다. 실패하거나 빈 글이면 ''(원래 말로 검색).
+  async function webQuery(q, list, signal) {
+    var prev = [];
+    for (var i = list.length - 2; i >= 0 && prev.length < 3; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) prev.unshift(String(list[i].text).replace(/\s+/g, ' ').slice(0, 200));
+    var ask = '다음 말을 인터넷 검색창에 넣을 검색어 한 줄로만 바꿔 쓰세요. 설명 없이 검색어만 쓰세요. 「다시 검색해 봐」처럼 무엇을 찾을지 빠진 말이면 앞선 말에서 찾던 대상을 넣으세요. 말에 이미 찾을 대상이 있으면 그 낱말을 그대로 쓰세요.' +
+      (prev.length ? '\n앞선 말:\n' + prev.join('\n') : '') + '\n방금 말: ' + q.slice(0, 300);
+    try {
+      var G = window.TaloricGuard, out = await realTransport([{ role: 'user', content: G ? G.wrap(ask) : ask }], function () {}, signal);
+      if (G && !G.clean(out.text, out.stop)) return '';
+      var one = String(out.text || '').split('\n')[0].replace(/^[\s"'「『]+|[\s"'」』.]+$/g, '').slice(0, 200);
+      return one.length >= 2 ? one : '';
+    } catch (e) { if (e && e.code === 'stop') throw e; return ''; }
+  }
+
   // "답이 아닌" 보조 호출(질문 바꿔 쓰기, 값 뽑기, 계획 짜기): 글만 돌려받는다. 거절이거나 빈 글이면 ''(부르는 쪽이 평소 채팅으로 넘어간다).
   // 서버가 거절을 오류로 알려도 ''로 바꾼다. 그 밖의 오류(한도, 끊김)는 그대로 던진다.
   function aux(text, signal, max) {
@@ -519,7 +533,8 @@
     var WB = window.TaloricWeb;
     if (WB && RT && route === 'web' && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
       if (ui.wait) ui.wait();
-      var wres = await WB.lookup(String(last.text || ''), opts.signal);
+      var wq = WB.urls(String(last.text || '')).length ? '' : await webQuery(String(last.text || ''), opts.messages, opts.signal);   // 주소를 읽는 말이 아니면 검색어를 앞 대화까지 보고 풀어 쓴다(「다시 검색해 봐」를 그대로 검색하면 엉뚱한 글이 온다)
+      var wres = await WB.lookup(String(last.text || ''), opts.signal, wq ? { q: wq } : undefined);
       if (ctx.cancelled) throw agentError('stop');
       if (wres) found = WB.merge(found, wres);
     }

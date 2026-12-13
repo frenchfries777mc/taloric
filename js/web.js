@@ -52,6 +52,8 @@
       if (out.length + piece.length > BLOCK_CHARS) return;
       out += piece; n++;
     });
+    var searched = (results || []).some(function (r) { return r && r.mode === 'search'; });
+    if (searched) out += /*i18n-skip*/'\n[웹 참고] 이 검색은 로그인한 사용자 권한으로 방금 실제로 됐음. 앞선 답에서 웹 검색이 안 된다거나 로그인이 필요하다고 했더라도 이번엔 된 것이니 그 말을 되풀이하지 말고, 아래 글이 질문과 관련 없으면 관련 글을 못 찾았다고만 하세요.';
     var nl = (notes || []).map(noteLine).filter(Boolean);
     if (nl.length) out += /*i18n-skip*/'\n[웹 참고] ' + nl.join(' / ');
     if (!results || !results.length) out += /*i18n-skip*/'\n[웹] 읽어 온 글이 없어요. 웹에서 확인한 것처럼 말하지 말고, 못 했다고 알리세요.';

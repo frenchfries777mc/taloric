@@ -50,4 +50,7 @@ global.TaloricWeb = W;
 ok(R.candidates('이 링크 읽어 줘 https://example.com/a').includes('web') && R.candidates('어제 나온 패치 뭐야').includes('web'), '후보에 web');
 ok(!R.candidates('안녕하세요').includes('web'), '평소 말은 web 후보 아님');
 eq(R.pick('{"route":"web"}', ['web', 'wiki']), 'web', '하이쿠가 web 을 고름'); eq(R.pick('{"route":"web"}', ['wiki']), 'chat', '후보에 없으면 chat');
+const bs = W.block([{ title: 't', url: 'https://a.example.com/x', text: 'x', mode: 'search' }], [], false);
+ok(/로그인한 사용자 권한으로 방금 실제로 됐음/.test(bs.text), '검색이 된 답에는 로그인 안내를 되풀이하지 말라고 알림');
+ok(!/로그인한 사용자 권한으로 방금/.test(W.block([{ title: 't', url: 'https://a.example.com/x', text: 'x', mode: 'read' }], [], true).text), '링크 읽기에는 붙이지 않음');
 console.log('web.test.js: ' + n + ' passed');
