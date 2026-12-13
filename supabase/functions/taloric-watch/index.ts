@@ -190,7 +190,10 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  if (!secret || !same(cron, secret)) return reply({ error: 'auth' }, 401);
+  // 크론 비밀값: 함수 비밀값(TALORIC_CRON_SECRET)이 맞거나, Vault 의 taloric_cron_secret 과 맞으면 통과(service_role 만 부를 수 있는 taloric_cron_ok)
+  let cronOk = !!secret && same(cron, secret);
+  if (!cronOk && cron.length >= 32) { const { data } = await sb.rpc('taloric_cron_ok', { p_candidate: cron }); cronOk = data === true; }
+  if (!cronOk) return reply({ error: 'auth' }, 401);
   if (env('TALORIC_OFF')) return reply({ ok: true, off: true });
 
   try {
