@@ -126,7 +126,7 @@ export function multipartParts(fileName) {
     tail: te.encode('\r\n--' + b + '--\r\n') };
 }
 export async function uploadAsset(S, name, fileName, src) {   // src: { url } | { bytes }
-  const url = CF + '/accounts/' + S.account + '/ai/finetunes/' + encodeURIComponent(name) + '/finetune-assets/';
+  const url = CF + '/accounts/' + S.account + '/ai/finetunes/' + encodeURIComponent(name) + '/finetune-assets';   // 끝에 / 를 붙이면 Cloudflare 가 1000 Route not found 를 낸다(12/13 확인)
   const m = multipartParts(fileName);
   let bodyInit, pump = null, len = 0, rd = null;
   if (src.url) {

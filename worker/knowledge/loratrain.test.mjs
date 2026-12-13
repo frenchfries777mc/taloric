@@ -47,7 +47,7 @@ globalThis.fetch = async (url, init) => {
     if (h.authorization !== 'Bearer CFTOKENCFTOKENCFTOKEN1234') return J({ success: false, errors: [{ code: 10000, message: 'Authentication error' }] }, 403);
     if (p === '/ai/finetunes' && method === 'GET') return CFK.preflight === 200 ? J({ success: true, result: [] }) : J({ success: false, errors: [{ code: 10000, message: 'Authentication error' }] }, CFK.preflight);
     if (p === '/ai/finetunes' && method === 'POST') { const b = JSON.parse(init.body); CFK.created.push(b.name); return J({ success: true, result: { id: 'x', name: b.name } }); }
-    const am = /^\/ai\/finetunes\/([^/]+)\/finetune-assets\/$/.exec(p);
+    const am = /^\/ai\/finetunes\/([^/]+)\/finetune-assets$/.exec(p);
     if (am && method === 'POST') {
       const bytes = new Uint8Array(await new Response(init.body).arrayBuffer()), text = new TextDecoder('latin1').decode(bytes);
       CFK.assets.push({ name: am[1], ct: h['content-type'], size: bytes.length, text: text.slice(0, 400) });
