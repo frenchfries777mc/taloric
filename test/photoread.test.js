@@ -1,4 +1,4 @@
-// 사진 읽기(js/photoread.js, attach.js photoNotes): 한 번만 읽기, 실패 표시, 한 시간 상한, 사진 대신 글이 가는지
+// 사진 읽기(js/photoread.js, attach.js photoNotes): 한 번만 읽기, 실패 표시, 30분에 10번 상한, 사진 대신 글이 가는지
 'use strict';
 const assert = require('assert');
 const PR = require('../js/photoread.js'), A = require('../js/attach.js');
@@ -33,10 +33,10 @@ let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
   ok(emp[0].readErr && A.photoNotes(emp).length === 1, '빈 답은 읽지 못한 것으로');
   // 사진 읽기 전(예전 모양)은 image 블록 그대로
   ok(A.blocks('q', [img('f.jpg')]).some((b) => b.type === 'image'), '읽기 전에는 예전처럼 image 블록');
-  // 한 시간에 12번
+  // 30분에 10번
   PR._reset(); let c2 = 0; const ask2 = async () => { c2++; return { text: 'x' }; };
   for (let i = 0; i < 14; i++) await PR.ensure([img('g' + i)], '', ask2);
-  ok(c2 === PR.MAX_CALLS, '한 시간에 읽기 ' + PR.MAX_CALLS + '번까지 (' + c2 + ')');
+  ok(c2 === PR.MAX_CALLS, '30분에 읽기 ' + PR.MAX_CALLS + '번까지 (' + c2 + ')');
   // 긴 읽은 글 자르기, 이어지는 질문용 짧은 글
   PR._reset(); const long = [img('h.jpg')]; await PR.ensure(long, '', async () => ({ text: 'ㄱ'.repeat(5000) }), null);
   ok(long[0].read.length === 3001, '길면 3000자에서 자름');
