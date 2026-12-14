@@ -32,6 +32,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(out.yes.calls.join() === 'search,answer' && out.yes.text === '라마 답', '자료가 맞는다고 하면 라마가 답한다: ' + JSON.stringify(out.yes));
   ok(out.no.calls.join() === 'search,haiku' && out.no.text === 'Haiku 답', '자료가 안 맞는다고 하면 Haiku 가 답한다: ' + JSON.stringify(out.no));
   ok(out.odd.calls.join() === 'search,answer', '애매한 답은 예전처럼 라마가 답한다');
+  const pc = await page.evaluate(() => { const PE = TaloricPersona; PE.set('jueves'); const a = document.createElement('div'); a.textContent = '허허, 고맙다네.\n-> 수락한다\n-> 거절한다'; const b = document.createElement('div'); b.textContent = '허허, 고맙다네.'; const r = [PE.attachChoices(a) === null, !!PE.attachChoices(b)]; PE.set('lunes'); return r; });
+  ok(pc[0] && pc[1], '모델이 「수락한다/거절한다」를 직접 썼으면 화면이 또 붙이지 않고, 안 썼으면 붙인다: ' + pc);
   ok(out.fitBody.includes('내 이름 아시죠') && out.fitBody.includes('내 이름이 뭐야'), '판정 글에 질문과 자료 제목이 들어간다');
   await browser.close(); srv.close();
   console.log('llama-fit-browser.test: ' + n + ' ok');
