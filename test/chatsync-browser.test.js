@@ -47,6 +47,7 @@ const FAKE = `
     },
     rpc: function (name, a) {
       return new Promise(function (resolve) { setTimeout(function () {
+        if (name !== 'taloric_chat_put') return resolve({ data: null, error: { code: 'PGRST202', message: 'other function' } });   // 출석 보상 같은 다른 기능의 함수 호출은 세지 않는다(표도 taloric_chats 만 센다)
         window.__calls.push('rpc');
         if (window.__missing) return resolve({ data: null, error: { code: 'PGRST202', message: 'no function' } });
         var cur = window.__rows[a.p_id];

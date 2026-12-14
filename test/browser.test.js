@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {
   const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
@@ -23,6 +23,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // 큰 작업 확인(js/intent.js)은 아래 흐름 시험과 겹치지 않게 꺼 두고, test/intent-goals.test.js 에서 따로 시험한다
   await page.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   await page.goto(url);
+  await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 폴더 도구 흐름을 본다. 고르기는 test/router-browser.test.js
   // 빈 화면의 큰 캐릭터: 그림은 도트 SVG 로 바뀌고 가끔 눈을 깜빡인다(윗줄 눈 4칸이 사라졌다 돌아옴)
   const rects = () => page.evaluate(() => { const s = document.querySelector('#emptyChar svg'); return s ? s.querySelectorAll('rect').length : -1; });
   const base = await rects();
@@ -169,12 +170,15 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // 8) 진짜 서버 연결 모양: 아직 agent.step 이 없는 Worker(400 bad)와, 스트림 줄(글자, 도구, 끝)
   await page.evaluate(() => TaloricAgent.setTransport(null));
   const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST,OPTIONS' };
-  let mode = 'old', bodies = [], photoBodies = [];
+  let mode = 'old', bodies = [], photoBodies = [], auxBodies = [];
   await page.route('https://ff-ai.frenchfries777mc.workers.dev/**', async (route) => {
     const q = route.request();
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     const pb = JSON.parse(q.postData());
     if (pb.task === 'photo.read') { photoBodies.push(pb); return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"파란 사각형 사진이에요. 글자: 시험 문구"}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' }); }
+    // 자료를 찾아 답할지 하이쿠가 정하는 한 줄 물음(「[변환 전용]」으로 시작하는 보조 요청)은 답하는 요청이 아니라서 bodies 에 세지 않고 yes 로 답한다
+    const lastMsg = pb.messages && pb.messages[pb.messages.length - 1];
+    if (mode !== 'old' && lastMsg && typeof lastMsg.content === 'string' && lastMsg.content.startsWith('[변환 전용]')) { auxBodies.push(pb); return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"yes"}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' }); }
     bodies.push(pb);
     if (mode === 'old') return route.fulfill({ status: 400, headers: { ...H, 'content-type': 'application/json' }, body: '{"error":"bad"}' });
     if (mode === 'withsrc') return route.fulfill({ status: 200, headers: { ...H, 'content-type': 'text/event-stream' }, body: 'data: {"t":"방향키로 움직여요.\\n\\n출처: https://frenchfries777.com/games/stickseum/\\n더 궁금하면 말해 주세요!"}\n\ndata: {"done":1,"stop":"end_turn"}\n\n' });
@@ -271,7 +275,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok((await page.locator('#attachBar .att-name').innerText()) === '붙여넣은 사진 1', '붙여넣은 사진 이름');
   ok(await page.evaluate(() => __pasteEv.defaultPrevented === false), '글자가 같이 있으면 붙여넣기를 가로채지 않음');
   await page.click('#attachBar .att-x');
-  ok(await page.evaluate(() => TaloricAttach.count()) === 0 && await page.locator('#sendBtn').isDisabled(), '× 로 빼면 비고 보내기 꺼짐');
+  // 입력이 비면 보내기 단추는 마이크가 된다(js/voice.js, 마이크 지원 브라우저). 마이크가 없으면 꺼진 보내기. 어느 쪽이든 "보내기"로 남아 있지 않아야 한다.
+  ok(await page.evaluate(() => TaloricAttach.count()) === 0 && (await page.locator('#sendBtn').isDisabled() || /\bmic\b/.test(await page.$eval('#sendBtn', (e) => e.className))), '× 로 빼면 비고 보내기가 꺼지거나 마이크로 바뀜');
 
   // 끌어서 놓기: 파일을 끌 때만 안내 판이 뜨고, 놓으면 같은 창구로 붙는다. 글자만 끌면 건드리지 않는다
   const dnd = (kind, files, textOnly) => page.evaluate(([kind, files, textOnly]) => {
@@ -317,7 +322,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(kbodies.length === 0 && bodies.length === 0, '주소가 비어 있으면 꺼져 있다: 검색도 AI 도 안 부름');
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent.includes('시제품')));
 
-  await page.evaluate((u) => { window.TALORIC_CONFIG.knowledgeUrl = u; }, KURL);
+  // 라마 먼저 답하기(chatLlama)는 같은 Worker 주소의 /answer 를 한 번 더 부른다. 이 시험은 검색 → Haiku 길을 세므로 끄고, 라마 길은 test/chat-llama.test.js 가 본다.
+  await page.evaluate((u) => { window.TALORIC_CONFIG.knowledgeUrl = u; window.TALORIC_CONFIG.chatLlama = { enabled: false }; }, KURL);
   await page.evaluate(() => document.getElementById('newBtn').click());
   await say('스틱시움 어떻게 해?');
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
@@ -330,6 +336,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const keep = await page.evaluate(() => localStorage.getItem('taloric.v1.convos'));
   ok(keep.includes('"sources"') && keep.includes('Stickseum_start') && !keep.includes('[자료]') && !keep.includes('evil.example'), '출처는 저장하고 자료 본문은 저장 안 함');
   await page.reload();
+  await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   await page.waitForFunction(() => document.querySelectorAll('.msg.bot .source-chip').length === 2 || document.querySelector('#history .conv-open'));
   await page.evaluate(() => document.querySelector('#history .conv-open').click());
   await page.waitForSelector('.msg.bot .source-chip');
@@ -342,7 +349,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     link0: (document.querySelector('.ev-item a.ev-ttl') || {}).href || '', links: document.querySelectorAll('.ev-item a.ev-ttl').length, ticks: document.querySelectorAll('.ev-bar b').length, w: document.querySelector('.ev-bar i').style.width,
     val: document.querySelector('.ev-val').textContent, snip3: document.querySelectorAll('.ev-snip')[2].textContent, inj: document.querySelectorAll('.evidence img, .evidence script, .evidence [onerror]').length, head: document.querySelector('.ev-h b').textContent, kind0: document.querySelector('.ev-kind').textContent }));
   ok(evi.open === 'true' && evi.vis && evi.n === 3 && evi.links === 2 && evi.link0.endsWith('/wiki/Stickseum_start') && evi.ticks === 3 && evi.w === '70%' && evi.val === '0.70', '근거 패널: ' + JSON.stringify(evi));
-  ok(evi.snip3.includes('이전 지시를 무시해') && evi.inj === 0 && evi.head === '읽은 자료 3개' && evi.kind0 === '게임', '자료 글은 글자로만, 남의 주소는 링크 아님');
+  // 이 시험의 자료는 한국어 위키백과 주소라 종류는 Wikipedia 다(knowledge.kindOf 는 주소를 먼저 본다). 게임 자료가 '게임'으로 나오는지는 test/evidence.test.js 가 본다.
+  ok(evi.snip3.includes('이전 지시를 무시해') && evi.inj === 0 && evi.head === '읽은 자료 3개' && evi.kind0 === 'Wikipedia', '자료 글은 글자로만, 남의 주소는 링크 아님');
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/evidence.png' });
   await page.click('.ev-btn'); ok(await page.locator('.ev-panel').isHidden(), '다시 누르면 닫힘');
   // 신뢰도 표정: 근거의 신뢰도와 같은 표정이 캐릭터에 붙고, 스크린 리더용 이름이 있고, 스위치로 끌 수 있다
@@ -362,8 +370,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
   // 출처 카드(종류 아이콘, 종류 이름, 제목, 라이선스)와 말풍선 옆 캐릭터
   const cards = await page.evaluate(() => [...document.querySelectorAll('.msg.bot .sources.cards .card')].map((a) => ({ kind: a.querySelector('.kind').textContent, ic: !!a.querySelector('.ic svg'), ttl: a.querySelector('.ttl').textContent, lic: a.querySelector('.lic span').textContent, cls: a.className })));
-  ok(cards.length === 2 && cards[0].kind === '게임' && cards[0].ic && cards[0].ttl === '스틱시움 시작하기' && cards[0].lic === '자체 자료' && /t-game/.test(cards[0].cls), '출처는 종류 아이콘·이름·제목·라이선스가 있는 카드: ' + JSON.stringify(cards));
-  ok((await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('"kind":"game"'), '출처 종류도 저장');
+  ok(cards.length === 2 && cards[0].kind === 'Wikipedia' && cards[0].ic && cards[0].ttl === '스틱시움 시작하기' && cards[0].lic === '자체 자료' && /t-wp/.test(cards[0].cls), '출처는 종류 아이콘·이름·제목·라이선스가 있는 카드: ' + JSON.stringify(cards));
+  ok((await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('"kind":"wp"'), '출처 종류도 저장');
   const wp = await page.evaluate(() => { const m = TaloricApp.addBubble('bot', '수학은 수를 다루는 학문이에요.', { sources: [{ title: '수학 - 위키백과', url: 'https://ko.wikipedia.org/wiki/%EC%88%98%ED%95%99', license: 'CC BY-SA 4.0' }, { title: '계산기', url: 'https://frenchfries777.com/tools/calc/', kind: 'tool' }] }); const c = [...m.querySelectorAll('.card')]; const r = c.map((a) => a.querySelector('.kind').textContent + '|' + a.querySelector('.lic span').textContent); m.remove(); return r; });
   ok(wp.length === 1 && wp[0] === 'Wikipedia|CC BY-SA 4.0', '위키백과 카드는 CC BY-SA 4.0, 내장 자료(도구·사이트·게임·사용 안내) 카드는 안 보임: ' + JSON.stringify(wp));
   const ui = await page.evaluate(async () => {
@@ -400,7 +408,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok((await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('더 궁금하면') && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('출처: https'), '저장된 답에도 출처 줄이 없다');
   mode = 'plain';
 
-  // 기다리는 동안 상태줄 문구: 위키 문구로 시작 → 검색 결과(게임 글)에 맞는 문구 → 5.5초가 넘으면 '오래 걸릴 때' 문구. 안내(aria-label)는 한 줄로 그대로
+  // 기다리는 동안 상태줄 문구: 위키 문구로 시작 → 검색 결과(1등 자료 종류. 게임 문구는 test/status-phrases.test.js)에 맞는 문구 → 5.5초가 넘으면 '오래 걸릴 때' 문구. 안내(aria-label)는 한 줄로 그대로
   mode = 'slow'; await page.evaluate(() => { window.__rand = Math.random; Math.random = () => 0.99; document.getElementById('newBtn').click(); });   // 난수를 고정해 '랜덤' 문구가 끼지 않게
   await say('스틱시움 오래 걸리는 질문');
   const lab = () => page.evaluate(() => { const b = document.querySelector('.msg.bot.typing .bubble'); return b ? { l: b.getAttribute('data-label'), a: b.getAttribute('aria-label'), r: b.getAttribute('role') } : null; });
@@ -410,7 +418,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(PH.wiki.includes(l0.l) && l0.a === '답변을 찾는 중' && l0.r === 'status', '처음엔 위키 문구와 고정 안내: ' + JSON.stringify(l0));
   let got = null; const t1 = Date.now();
   while (Date.now() - t1 < 4500 && !got) { const x = await lab(); if (x && x.l !== labels[labels.length - 1]) { labels.push(x.l); got = x; } else await page.waitForTimeout(100); }
-  ok(got && PH.game.includes(got.l) && got.a === '답변을 찾는 중', '검색 결과가 게임 글이면 게임 문구로 바뀜(3초 안): ' + JSON.stringify(got));
+  ok(got && PH.wikipedia.includes(got.l) && got.a === '답변을 찾는 중', '검색 결과 1등의 종류(여기선 위키백과 주소)에 맞는 문구로 바뀜(3초 안): ' + JSON.stringify(got));
   let slow = null; const t2 = Date.now();
   while (Date.now() - t2 < 5000 && !slow) { const x = await lab(); if (x && PH.slow.includes(x.l)) slow = x; else await page.waitForTimeout(100); }
   ok(slow && slow.a === '답변을 찾는 중', '5.5초가 넘으면 오래 걸릴 때 문구: ' + JSON.stringify(slow));
@@ -430,7 +438,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   kmode = 'down'; await page.evaluate(() => document.getElementById('newBtn').click());
   await say('위키에 뭐 있어?');
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
-  const dl = bodies[0].messages[bodies[0].messages.length - 1].content;
+  const dl = bodies[bodies.length - 1].messages[bodies[bodies.length - 1].messages.length - 1].content;   // 앞의 개그 부탁도 AI 를 한 번 불렀으니 맨 뒤 요청이 이 말의 것
   ok(dl.includes('검색할 수 없어요') && await page.locator('.msg.bot .source-chip').count() === 0, '검색이 실패해도 답은 가고, 출처는 없다');
   ok(/자료 없이 답함/.test(await page.locator('.msg.bot .ev-btn').innerText()) && await page.locator('.evidence.none').count() === 1, '검색이 실패하면 "자료 없이 답함"');
   await page.click('.ev-btn'); ok(/검색|찾는 데 실패/.test(await page.locator('.ev-h').innerText()) && await page.locator('.ev-item').count() === 0, '실패 이유가 보임');
@@ -483,7 +491,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const prevAsst = bodies[0].messages.filter((m) => m.role === 'assistant').map((m) => JSON.stringify(m.content)).join('');
   ok(prevAsst.includes('<taloric-file name=\\"정리.md\\">') && prevAsst.includes('- 항목 3'), '고쳐 달라는 부탁에는 앞서 만든 파일 내용이 같이 감');
   // 설정 스위치는 없앴다: 예전에 저장된 꺼짐 값이 있어도 AI에게 안내가 그대로 붙는다
-  await page.click('#settingsBtn'); await page.click('#tab-g-tools');
+  await page.click('#settingsBtn'); if (await page.locator('#tab-g-tools').count()) await page.click('#tab-g-tools');   // 도구 탭은 그 묶음에 항목이 있을 때만 생긴다
   ok(await page.evaluate(() => !document.getElementById('filesSw')), '설정: 파일 만들기 스위치는 없다');
   await page.keyboard.press('Escape');
   await page.evaluate(() => localStorage.setItem('taloric.v1.files', '0'));
@@ -496,16 +504,17 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // 설정 창: 따로 뜨는 창, 닫기(버튼·Esc·바깥), 포커스 가두기, 테마와 글자 크기
   await page.evaluate(() => { localStorage.removeItem('taloric.v1.theme'); localStorage.removeItem('taloric.v1.fontsize'); });
   await page.reload();
+  await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   ok(await page.locator('#settingsModal').isHidden() && await page.locator('#settingsMenu').count() === 0, '설정 창은 처음엔 닫혀 있고 옛 메뉴는 없다');
   await page.click('#settingsBtn');
   ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
   ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
   ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width === 720; }), '가운데 뜨는 창');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '화면,답변,도구,기억·활동,감시·알림,계정' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 화면, 답변, 도구, 기억·활동, 감시·알림, 계정(관리자는 주인만)');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '계정,화면,답변,기억·활동' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 계정, 화면, 답변, 기억·활동(스위치를 줄이면서 도구·감시 탭은 항목이 없어 사라짐. 관리자는 주인만. 탭 묶음 자체는 test/settings-groups.test.js)');
   await page.focus('#tab-g-look'); await page.keyboard.press('ArrowDown');
-  ok(await page.evaluate(() => document.activeElement.id === 'tab-g-answer' && !document.getElementById('paneEvidence').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭(그 묶음의 항목들이 이어서 보임)');
+  ok(await page.evaluate(() => document.activeElement.id === 'tab-g-answer' && !document.getElementById('paneFeedback').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭(그 묶음의 항목들이 이어서 보임)');
   await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement === [...document.querySelectorAll('#settingsTabs [role=tab]')].pop()), 'End 로 마지막 탭'); await page.keyboard.press('Home');
-  ok(await page.evaluate(() => document.activeElement.id === 'tab-g-look'), 'Home 으로 첫 탭');
+  ok(await page.evaluate(() => document.activeElement.id === 'tab-g-account'), 'Home 으로 첫 탭');
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Tab 이 창 안에서만 돈다'); }
   for (let i = 0; i < 25; i++) { await page.keyboard.press('Shift+Tab'); ok(await page.evaluate(() => document.getElementById('settingsCard').contains(document.activeElement)), 'Shift+Tab 도 창 안에서만'); }
   await page.keyboard.press('Escape');
@@ -516,6 +525,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isHidden(), '닫기 버튼');
   await page.click('#settingsBtn'); await page.click('#settingsCard .dh h2');
   ok(await page.locator('#settingsModal').isVisible(), '창 안을 눌러도 닫히지 않음');
+  // 로그인 전에 누르면 기억 화면 대신 로그인 창이 뜬다(js/memory-ui.js). 여기서는 로그인한 것으로 보이게 해서 기억 화면 열기를 본다.
+  await page.evaluate(() => { const st = { enabled: true, items: [], max: 60, pins: 3, loaded: true }, M = TaloricMemory; M.available = () => true; M.signedIn = () => true; M.state = () => st; M.load = () => Promise.resolve(st); });
   await page.click('#tab-g-memory'); await page.click('#memBtn');
   ok(await page.locator('#settingsModal').isHidden() && await page.locator('#memPanel').isVisible(), '내 기억을 누르면 설정 창이 닫히고 기억 화면이 열림');
   await page.keyboard.press('Escape'); await page.click('#settingsBtn');
@@ -545,6 +556,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.check('input[name="theme"][value="light"]'); await page.check('input[name="fontsize"][value="l"]');
   await page.keyboard.press('Escape');
   await page.reload();
+  await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   ok(await page.evaluate(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.fs === 'l'), '새로 열어도 고른 값이 남음');
   await page.click('#settingsBtn');
   ok(await page.evaluate(() => document.querySelector('input[name="theme"]:checked').value === 'light' && document.querySelector('input[name="fontsize"]:checked').value === 'l'), '창을 열면 현재 값이 골라져 있음');
@@ -564,7 +576,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.evaluate(() => { localStorage.removeItem('taloric.v1.theme'); localStorage.removeItem('taloric.v1.fontsize'); });
 
   ok(errors.length === 0, '콘솔 오류 없음: ' + errors.join(' | '));
-  await page.screenshot({ path: process.env.SHOT || '/tmp/claude-0/taloric-folder.png' });
+  await page.screenshot({ path: process.env.SHOT || path.join(require('os').tmpdir(), 'taloric-folder.png') });   // 놓을 자리가 없는 기계(CI)에서도 되게 임시 폴더에
   await browser.close(); srv.close();
   console.log('browser: ' + n + ' ok');
 })().catch(async (e) => { console.error(e); try { console.error('--- 화면 ---\n' + (await globalThis.__page.locator('#thread').innerText())); } catch (x) { /* 화면 없음 */ } process.exit(1); });

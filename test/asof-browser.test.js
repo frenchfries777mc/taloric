@@ -25,7 +25,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       if (url === 'https://k.test/search') { calls.push('search'); searchQ.push(JSON.parse(o.body).q); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '정글', url: 'https://ko.wikipedia.org/wiki/x', category: '위키', text: '정글 설명', score: 0.9 }], top: 0.9, min: 0.4 }))); }
       if (url === 'https://k.test/answer') { calls.push('answer'); return Promise.resolve(sse('data: {"t":"라마 답"}\n\ndata: {"done":true}\n')); }
       if (url === window.TALORIC_CONFIG.agentUrl) {
-        const body = String(o && o.body || ''); calls.push('haiku'); bodies.push(body);
+        const body = String(o && o.body || '');
+        if (body.indexOf('yes 나 no 한 단어로만') >= 0) return Promise.resolve(sse('data: {"t":"yes"}\n\ndata: {"done":true}\n'));   // 자료를 찾을지 정하는 판정(js/knowledge.js)과 라마 답 전의 자료 적합 확인(js/agent.js)은 답하는 호출이 아니라서 세지도, 준비한 답을 쓰지도 않는다
+        calls.push('haiku'); bodies.push(body);
         const t = script.shift() || '기본 답';
         return Promise.resolve(sse('data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n'));
       }
