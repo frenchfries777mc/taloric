@@ -17,6 +17,9 @@ ok(I.prevPrompt([{ role: 'user', text: 'a' }, { role: 'bot', text: 'b', im: { p:
 ok(I.prevPrompt([{ role: 'bot', text: 'x' }]) === '' && I.prevPrompt(null) === '', '없으면 빈 글');
 const wp = I.writePrompt('더 밝게', 'a red cat');
 ok(/a red cat/.test(wp) && /더 밝게/.test(wp) && !/앞서 만든 그림/.test(I.writePrompt('고양이 그려 줘', '')), '앞 설명은 있을 때만 붙음');
+// 그림은 blob: 주소로 보이므로 첫 화면 CSP img-src 에 blob: 이 있어야 한다(빠지면 그림 자리가 깨져 보임)
+const csp = (require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
+ok(/img-src[^;]*\bblob:/.test(csp), 'index.html CSP img-src 에 blob: 필요');
 
 ok(I.clean({ id: 'g1abc2def', p: 'A cat in a space suit', cap: '고양이' }).id === 'g1abc2def' && I.clean({ id: '../x', p: 'A cat in a space suit' }) === null && I.clean({ id: 'g1abc2def', p: 'a' }) === null, '저장된 그림 표 거르기');
 
