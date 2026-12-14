@@ -2556,5 +2556,6 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.": "This project doesn’t use library sources, so it can’t research. Ask in a chat outside the project.",
   "브라우저 여는 중": "Opening the browser",
   "검토하는 중": "Reviewing",
-  "웹 검색 중": "Searching the web"
+  "웹 검색 중": "Searching the web",
+  "Taloric이 할 수 있는 일": "What Taloric can do"
 });

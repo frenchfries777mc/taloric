@@ -2559,3 +2559,4 @@ HTML 실행 미리보기‖HTML preview‖Vista previa HTML‖HTMLプレビュ�
 브라우저 여는 중‖Opening the browser‖Abriendo el navegador‖ブラウザを開いています‖Ouverture du navigateur
 검토하는 중‖Reviewing‖Revisando‖確認しています‖Vérification en cours
 웹 검색 중‖Searching the web‖Buscando en la web‖ウェブ検索中‖Recherche sur le web
+Taloric이 할 수 있는 일‖What Taloric can do‖Lo que Taloric puede hacer‖Taloricにできること‖Ce que Taloric sait faire
