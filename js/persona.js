@@ -49,6 +49,7 @@
   function attachChoices(node) {
     var ch = api.choices(), doc = root.document;
     if (!doc || !node || !ch.length || node.querySelector(':scope > .npc-choices')) return null;
+    if (/수락한다[\s\S]{0,20}거절한다\s*$/.test(String(node.textContent || ''))) return null;   // 모델이 두 줄을 직접 써 버렸으면(스트레스 시험: 고마워 → 두 번 보임) 화면이 또 붙이지 않는다
     var box = doc.createElement('div'); box.className = 'npc-choices';
     ch.forEach(function (t) { var l = doc.createElement('div'); l.textContent = '-> ' + t; box.appendChild(l); });
     node.appendChild(box); return box;
