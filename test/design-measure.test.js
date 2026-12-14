@@ -59,6 +59,13 @@ const COLLECT = () => {
         seen.add(e.radius);
         if (/^(icon-btn|btn|ni)/.test(e.k.split('.').slice(1).join('.')) || /\.(icon-btn|btn|ni)\b/.test(e.k)) { if (e.h !== 40 && e.h < 44) bad.push(vp.width + '/' + mode + ' ' + e.k + ' 높이 ' + e.h + ' (40 이어야 함)'); }
       });
+      if (mode === 'in') {   // 대화 글의 바깥 가장자리와 입력창 가장자리는 같은 줄에 있다(양쪽 1px 안)
+        const g = await page.evaluate(() => { const t = document.getElementById('thread'); t.hidden = false; const r = t.getBoundingClientRect(), cs = getComputedStyle(t), p = document.querySelector('.pill').getBoundingClientRect(); const o = { l: r.left + parseFloat(cs.paddingLeft) - p.left, r: p.right - (r.right - parseFloat(cs.paddingRight)) }; t.hidden = true; return o; });
+        if (Math.abs(g.l) > 1 || Math.abs(g.r) > 1) bad.push(vp.width + '/in 대화 글과 입력창 가장자리가 어긋남(왼쪽 ' + g.l.toFixed(1) + ', 오른쪽 ' + g.r.toFixed(1) + ')');
+      }
+      if (mode === 'settings') {   // 설정의 고르기 단추도 높이 40
+        (await page.evaluate(() => [...document.querySelectorAll('.seg-opt span')].filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().height)))).forEach((h) => { if (h !== 40) bad.push('설정 고르기 단추 높이 ' + h + ' (40 이어야 함)'); });
+      }
       await ctx.close();
     }
   }
