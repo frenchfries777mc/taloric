@@ -5,6 +5,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { a
 require('../js/ops.js'); const W = require('../js/weather.js'), Ops = globalThis.TaloricOps;
 const c = (q) => W.classify(q);
 eq(c('서울 날씨 어때'), { kind: 'weather', place: '서울' }, '서울');
+eq(c('웹에서 검색해서 오늘 서울 날씨 알려줘'), { kind: 'weather', place: '서울' }, '검색 말투가 낀 말도 서울');
+eq(c('인터넷 검색 부산 미세먼지'), { kind: 'weather', place: '부산' }, '인터넷 검색 부산');
 eq(c('오늘 부산 미세먼지 알려 줘'), { kind: 'weather', place: '부산' }, '미세먼지');
 eq(c('강남구 날씨?'), { kind: 'weather', place: '강남구' }, '구 이름');
 ok(c('날씨 어때').place === '', '지역이 없으면 비워서 되묻는다');
