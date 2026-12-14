@@ -227,7 +227,11 @@
   // ---- 토스트 ----
   var toastEl = null, toastTimer = null;
   function toast(e) {
-    if (!toastEl) { toastEl = el('div', 'act-toast'); toastEl.setAttribute('role', 'status'); toastEl.hidden = true; doc.body.appendChild(toastEl); }
+    var dock = doc.getElementById('composer');
+    if (dock && !dock.offsetParent) dock = null;   // 입력창이 안 보이는 화면(프로젝트 목록 등)은 화면 아래에 띄운다
+    if (!toastEl) { toastEl = el('div', 'act-toast'); toastEl.setAttribute('role', 'status'); toastEl.hidden = true; toastEl.addEventListener('click', function (ev) { ev.stopPropagation(); }); }   // 입력창 안에 앉아도, 입력창을 누른 것으로 치지 않는다(감시 화면 닫기 등)
+    toastEl.classList.toggle('in-dock', !!dock);
+    (dock || doc.body).appendChild(toastEl);
     toastEl.textContent = '';
     var text = el('span', 'act-toast-text', '✅ ' + e.label);
     var b = el('button', 'fp-btn small', '되돌리기'); b.type = 'button';
