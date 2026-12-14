@@ -136,6 +136,11 @@
     card.appendChild(body); return { el: card, focus: no };
   }
 
+  // 페이지를 열고 로그인이 확인되면 목록을 미리 받아 둔다: 안 그러면 첫 말(또는 목록이 오기 전의 말)은 서버가 안 붙은 것으로 보여 도구를 못 쓴다.
+  function warm() { if (signedIn()) load(false); }
+  if (root.TaloricAuth && root.TaloricAuth.onChange) root.TaloricAuth.onChange(warm);
+  warm();
+
   Ops.register({ id: 'mcp', name: 'MCP', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
   var api = { gate: gate, classify: classify, prompt: prompt, parse: parse, sumPrompt: sumPrompt, load: load, has: has, flow: flow, build: build, _set: function (s) { state.servers = s; state.at = Date.now(); state.p = null; } };
   root.TaloricMcp = api;
