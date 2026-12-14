@@ -80,6 +80,7 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   // 한국어 답에 섞인 한자·일본어 글자
   ok(stripStrayCjk('골렘이新增된 것', '1.21.11에 뭐가 추가됐어?', '구리 골렘') === '골렘이된 것', '한국어 질문이면 한자를 지운다');
   ok(stripStrayCjk('漢字는 한자예요', '漢字가 뭐야?', '') === '漢字는 한자예요' && stripStrayCjk('漢字', '질문', '漢字 자료') === '漢字' && stripStrayCjk('新增', 'what is new', '') === '新增', '질문이나 자료에 있거나 한국어 질문이 아니면 그대로');
+  ok(stripStrayCjk('한글 창제 자體를 담은 책', '세종대왕이 만든 것들', '훈민정음(訓民正音)') === '한글 창제 자를 담은 책' && stripStrayCjk('훈민정음(訓民正音)이에요', '세종대왕', '훈민정음(訓民正音)') === '훈민정음(訓民正音)이에요', '자료에 한자가 있어도 자료에 없는 덩어리(체)는 지우고 자료에 있는 한자는 둔다');
   calls = []; impl = async () => sse(['data: {"response":"골렘이新"}\n\n', 'data: {"response":"增된 것"}\n\n']);
   fr = await frames(await call(env({ CHAT_MODEL: 'base' }), { q: '구리 골렘이 뭐야?', results: R }));
   ok(fr.filter((f) => f.t).map((f) => f.t).join('') === '골렘이된 것', '스트림에서도 지운다');

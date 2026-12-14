@@ -7,10 +7,10 @@
 .apipage .btn.danger { color: var(--err); }
 .apipage .btn:disabled { opacity: .45; cursor: default; }
 .apipage .muted { color: var(--muted); }
-.apipage .top { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.apipage .top a { display: inline-flex; align-items: center; min-height: var(--ctl); color: var(--muted); text-decoration: none; }
+.apipage .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.apipage .top a { justify-self: start; display: inline-flex; align-items: center; min-height: var(--ctl); color: var(--muted); text-decoration: none; }
 .apipage .top a:hover { color: var(--lime); }
-.apipage .top b { flex: 1; text-align: center; margin-right: 56px; }
+.apipage .top b { text-align: center; }   /* 제목은 늘 화면 가운데 */
 .apipage h1 { font-size: 1.5rem; margin: 24px 0 4px; }
 .apipage .base { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
 .apipage .sec { padding: 20px 0; border-bottom: 1px solid var(--line); }

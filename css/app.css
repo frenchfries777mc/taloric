@@ -50,7 +50,7 @@
 }
 /* 글자 크기: html 글자 크기를 바꾸면 rem 으로 쓴 글자가 모두 따라온다 */
 :root { --ctl: 40px; --hit: 44px; --r-1: 8px; --r-2: 14px; --r-pill: 999px; }   /* 단추·입력 높이 40, 누르는 자리 44 이상, 둥글기는 작은 것 8·큰 것 14·동그라미 */
-:root { --fs: 1; --col: 820px; --chat-fs: calc(1rem + 3px); }   /* --chat-fs: 대화 글자(말풍선·입력창)만. 설정의 글자 크기(--fs)를 따라가며 3px 더 크다 */   /* 대화·입력창·게임 곁 패널이 같이 쓰는 폭 */
+:root { --fs: 1; --col: 820px; --gut: 20px; --chat-fs: calc(1rem + 3px); }   /* --chat-fs: 대화 글자(말풍선·입력창)만. 설정의 글자 크기(--fs)를 따라가며 3px 더 크다 */   /* 대화·입력창·게임 곁 패널이 같이 쓰는 폭 */
 :root[data-fs="s"] { --fs: .875; }
 :root[data-fs="l"] { --fs: 1.125; }
 :root[data-fs="xl"] { --fs: 1.3; }
@@ -74,7 +74,7 @@ button { font: inherit; color: inherit; }
 .sb-top .brand { flex: 1; min-width: 0; }
 .fold { flex: none; width: var(--ctl); height: var(--ctl); margin-right: 8px; color: var(--muted); }
 .fold:hover { color: var(--lime); }
-.side-nav { display: grid; gap: 4px; padding: 2px 10px 4px; }   /* 위 2px: 단추의 누르는 자리(44px 판)가 40px 단추보다 위아래로 2px 나와서, 바로 위 로고 링크의 아래쪽을 덮지 않게 */
+.side-nav { display: grid; gap: 4px; padding: 0 10px 4px; }
 .ni { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--ctl); margin: 0; padding: 8px 10px; background: none; border: 1px solid transparent; border-radius: var(--r-1); color: var(--text); font-size: .875rem; text-align: left; cursor: pointer; white-space: nowrap; }
 .ni:hover { background: rgba(34, 177, 76, .14); }
 .ni.active, .ni[aria-expanded="true"] { border-color: var(--green); background: rgba(34, 177, 76, .14); }
@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; }
 .ni svg { flex: none; width: 18px; height: 18px; color: var(--lime); }
 .ni .badge { margin-left: auto; }
 .sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
-.brand { display: block; padding: 20px 18px 12px; color: inherit; text-decoration: none; }
+.brand { position: relative; z-index: 1; display: block; padding: 20px 18px 12px; color: inherit; text-decoration: none; border-radius: 0; }   /* 로고 칸은 모서리까지 눌린다(아래 「새 대화」 단추의 눌림 자리가 위로 2px 겹쳐도 로고가 먼저) */
 .brand:focus-visible { outline: 2px solid var(--green); outline-offset: -4px; }
 .brand img { display: block; width: 100%; max-width: 168px; height: auto; }
 .brand .logo-l, :root[data-theme="light"] .brand .logo-d { display: none; }
@@ -94,8 +94,8 @@ button { font: inherit; color: inherit; }
 .conv { position: relative; display: flex; align-items: center; margin: 2px 0; border: 1px solid transparent; border-radius: var(--r-1); }
 .conv:hover { background: rgba(34, 177, 76, .1); }
 .conv.active { border-color: var(--green); background: rgba(34, 177, 76, .14); }
-.conv-open { flex: 1; min-width: 0; padding: 8px 10px; background: none; border: 0; border-radius: var(--r-1); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .875rem; }
-.conv-del { flex: none; width: 30px; height: 30px; margin-right: 4px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--r-1); color: var(--muted); cursor: pointer; opacity: 0; }
+.conv-open { flex: 1; min-width: 0; min-height: var(--ctl); padding: 0 10px; background: none; border: 0; border-radius: var(--r-1); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .875rem; }
+.conv-del { flex: none; width: 30px; height: var(--ctl); margin-right: 4px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--r-1); color: var(--muted); cursor: pointer; opacity: 0; }
 .conv:hover .conv-del, .conv:focus-within .conv-del, .conv-del.confirm { opacity: 1; }
 .conv-del:hover { color: var(--lime); }
 .conv-del.confirm { width: auto; padding: 0 8px; font-size: .75rem; color: var(--on-fill); background: var(--fill); }
@@ -146,7 +146,7 @@ button { font: inherit; color: inherit; }
 @keyframes hello-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @media (max-width: 600px) { .empty-hello { font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { .empty-hello.rise { animation: none; } }
-.thread { width: min(var(--col), 100%); margin: 0 auto; padding: 28px 20px 12px; }
+.thread { width: min(calc(var(--col) + 2 * var(--gut)), 100%); margin: 0 auto; padding: 28px var(--gut) 12px; }   /* 대화 글의 바깥 가장자리 = 입력창 가장자리(--col) */
 .msg { display: flex; margin: 14px 0; }
 .msg.user { justify-content: flex-end; }
 .msg.bot { flex-direction: column; align-items: flex-start; }
@@ -193,7 +193,7 @@ button { font: inherit; color: inherit; }
 .msg.bot.live .bubble.md > :is(ul, ol):last-child > li:last-child::after { content: ""; display: inline-block; width: .56em; height: 1.05em; margin-left: 2px; vertical-align: -.17em; background: var(--lime); animation: blink 1.05s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
-.composer { padding: 0 24px 22px; }
+.composer { padding: 0 var(--gut) 22px; }
 .pill { display: flex; align-items: flex-end; gap: 6px; width: min(var(--col), 100%); margin: 0 auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
 .pill:focus-within { border-color: var(--lime); }
 .pill textarea { flex: 1; min-width: 0; min-height: var(--hit); max-height: 168px; padding: 6px; background: transparent; border: 0; outline: 0; resize: none; color: var(--text); font: inherit; font-size: var(--chat-fs); line-height: 1.5; }
@@ -230,7 +230,8 @@ button { font: inherit; color: inherit; }
   .scrim { position: fixed; z-index: 10; inset: 0; background: rgba(0, 0, 0, .6); }
   .app.drawer .scrim { display: block; }
   .burger { display: inline-grid; position: absolute; z-index: 5; top: 8px; left: 8px; border: 2px solid var(--green); background: var(--bg); }
-  .composer { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+  :root { --gut: 12px; }
+  .composer { padding: 0 var(--gut) calc(12px + env(safe-area-inset-bottom)); }
   .thread { padding-top: 72px; }
   /* 폰 입력창: 위 줄은 글, 아래 줄은 버튼들과 보내기 */
   .pill { flex-wrap: wrap; align-items: center; padding: 6px 8px 6px 16px; border-radius: var(--r-2); }
@@ -270,7 +271,7 @@ button { font: inherit; color: inherit; }
 .pill .icon-btn.model[aria-expanded="true"] { color: var(--lime); background: var(--hover); }
 .fp-head { display: flex; align-items: center; gap: 8px; }
 .fp-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fp-x { width: 30px; height: 30px; background: none; border: 0; color: var(--muted); font-size: 1.25rem; cursor: pointer; border-radius: var(--r-1); }
+.fp-x { width: var(--ctl); height: var(--ctl); background: none; border: 0; color: var(--muted); font-size: 1.25rem; cursor: pointer; border-radius: var(--r-1); }
 .fp-note { margin: 6px 0; font-size: .8125rem; color: var(--muted); }
 .fp-h { margin: 12px 0 4px; font-size: .75rem; font-weight: 600; color: var(--muted); }
 .fp-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
@@ -408,7 +409,7 @@ a.btn { color: inherit; text-decoration: none; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg-opt { position: relative; display: block; }
 .seg-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.seg-opt span { display: block; padding: 7px 14px; border: 1px solid var(--green); border-radius: var(--r-1); font-size: .875rem; }
+.seg-opt span { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 72px; min-height: var(--ctl); padding: 0 14px; border: 1px solid var(--green); border-radius: var(--r-1); font-size: .875rem; }
 .seg-opt:hover span { background: var(--hover); }
 .seg-opt input:checked + span { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
 .seg-opt input:focus-visible + span { outline: 2px solid var(--lime); outline-offset: 2px; }
@@ -573,6 +574,7 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .act-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .act-memo { margin-top: 8px; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
 .act-toast { position: fixed; z-index: 390; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(480px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--lime); border-radius: var(--r-2); font-size: .8125rem; }
+.act-toast.in-dock { position: absolute; z-index: 6; bottom: calc(100% + 4px); }   /* 입력창 바로 위에 붙어 입력창을 가리지 않고, 대화 칸 가운데에 선다 */
 .act-toast[hidden] { display: none; }
 .act-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .act-item .t span { overflow-wrap: anywhere; }

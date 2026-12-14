@@ -1118,10 +1118,11 @@ async function fledgeAnswer(env, q, built, prev) {
   return { response: text };
 }
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
-// 한국어 질문에 라마가 한자·중국어·일본어 글자를 섞어 내보내는 일(예: "골렘이新增된")을 막는다. 질문과 자료에 그런 글자가 없을 때만 지우고, 있으면(한자 설명 같은 질문) 그대로 둔다.
-const CJK_ANY = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/, CJK_ALL = new RegExp(CJK_ANY.source, 'g');
-export const strayCjk = (text, q, basis) => (/[\uac00-\ud7a3]/.test(q) && !CJK_ANY.test(String(q) + String(basis || '')) ? (String(text).match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+/g) || []) : []);
-export const stripStrayCjk = (text, q, basis) => (/[\uac00-\ud7a3]/.test(q) && !CJK_ANY.test(String(q) + String(basis || '')) ? String(text).replace(CJK_ALL, '') : String(text));
+// 질문이 한국어일 때, 답에 나온 한자·일본어 글자 덩어리가 질문이나 자료에 그대로 없으면 라마가 섞은 것이다(예: 자료에 訓民正音 이 있어도 "자體" 는 지어낸 것). 자료에 있는 덩어리만 남긴다.
+const CJK_RUN = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+/g;
+const cjkOk = (run, q, basis) => String(q).includes(run) || String(basis || '').includes(run);
+export const strayCjk = (text, q, basis) => (/[\uac00-\ud7a3]/.test(q) ? (String(text).match(CJK_RUN) || []).filter((r) => !cjkOk(r, q, basis)) : []);
+export const stripStrayCjk = (text, q, basis) => (/[\uac00-\ud7a3]/.test(q) ? String(text).replace(CJK_RUN, (r) => (cjkOk(r, q, basis) ? r : '')) : String(text));
 function chatStream(out, lora, info) {
   const enc = new TextEncoder(), dec = new TextDecoder(), frame = (o) => enc.encode('data: ' + JSON.stringify(o) + '\n\n');
   // 숫자만 있는 조각(라마가 "3", "326", "55" 처럼 숫자를 끊어 내보낸 것)은 Workers AI 가 글이 아니라 JSON 숫자({"response":3})로 보내 오니, 숫자도 글자로 바꿔 받는다. 이걸 거르면 답에서 숫자가 모두 사라진다.
