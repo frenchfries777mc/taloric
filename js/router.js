@@ -32,7 +32,7 @@
     wiki: '위키백과에서 실시간으로 찾아 요약',
     web: '인터넷에서 지금 찾거나 읽어 와야 답할 수 있는 말: 방금·어제·이번 주에 나온 소식·패치·가격·결과처럼 최신 정보를 묻는 말, 또는 말에 들어 있는 웹 주소(링크)를 읽어 요약·설명해 달라는 말. 게임 규칙·개념·역사처럼 서고(저장된 자료)로 답할 수 있는 일반 질문, 이미 아는 것을 설명해 달라는 말, 링크를 그냥 열어 달라는 말은 아님',
     wordchain: '끝말잇기 게임: 끝말잇기를 하자는 말, 또는 앞 대화에서 끝말잇기가 진행 중일 때 낱말 하나를 내는 말(끝말잇기 중이면 낱말 하나짜리 말은 거의 이것). 낱말의 뜻이나 사실을 묻는 말은 아님',
-    image: '글로 설명한 그림을 AI 로 새로 그려 달라는 부탁(예: "고양이가 우주복 입은 그림 그려 줘", "우리 팀 로고 만들어 줘", "방금 그림 더 밝게"). 서고에 있는 사진·지도·캐릭터 그림을 보여 달라는 말, 코드로 그래프·차트를 그려 달라는 말, 그림이나 그리는 법을 설명해 달라는 말, 그림 속 내용을 묻는 말은 아님',
+    image: '글로 설명한 그림을 AI 로 새로 그려 달라는 부탁(예: "고양이가 우주복 입은 그림 그려 줘", "그림 하나 만들어 줘", "우리 팀 로고 만들어 줘", "방금 그림 더 밝게"). 앞 대화가 그림 부탁이면 "픽셀아트로", "수채화로", "고양이로", "그리라고" 같은 짧은 덧붙임 말도 이것(위키·검색이 아님). 서고에 있는 사진·지도·캐릭터 그림을 보여 달라는 말, 코드로 그래프·차트를 그려 달라는 말, 그림이나 그리는 법을 설명해 달라는 말, 그림 속 내용을 묻는 말은 아님',
     asof: '시점을 정해 "그때 기준으로, 그때까지 알려진 것만으로" 답해 달라는 말(예: 2015년 기준으로, 패치 전 상태로, 개편 전 제도로). 그냥 과거 사실을 묻는 말, 언제였는지 묻는 말, "이 기준으로 추천해 줘" 같은 말은 아님',
     smalltalk: '자료를 찾을 필요가 없는 짧은 말: 부르는 말("야"), 감탄, 웃음, 인사, 한두 글자, 뜻을 알 수 없는 입력. 찾아볼 대상(낱말, 이름, 질문)이 있으면 이게 아니라 chat'
   };
@@ -77,7 +77,7 @@
     var WC = w.TaloricWordChain;
     if (WC && safe(function () { return WC.wanted(t, conv && conv.messages); })) c.push('wordchain');
     var IG = w.TaloricImage;
-    if (IG && safe(function () { return IG.wanted(t); })) c.push('image');
+    if (IG && safe(function () { return IG.wanted(t, conv && conv.messages); })) c.push('image');
     var AO = w.TaloricAsOf;
     if (AO && safe(function () { return AO.wanted(t); })) c.push('asof');
     var short = t.replace(/\s+/g, '');   // 아주 짧은 말은 "찾아볼 게 있는 말"인지 "그냥 부르거나 맞장구친 말"인지 AI 가 정한다(글자 규칙은 후보만 모은다). 질문 낱말·숫자가 있으면 후보가 아니다.
@@ -131,12 +131,13 @@
       var st = '';
       if (c[0] === 'github') { var g = root.TaloricGitHub && root.TaloricGitHub.linkedNow && root.TaloricGitHub.linkedNow(); st = g === true ? ' (연결됨)' : g === false ? ' (아직 연결 안 됨)' : ''; }
       if (c[0] === 'delegate') { var K = root.TaloricAIKey, any = K && ['claude', 'openai', 'gemini'].some(function (id) { try { return K.has(id); } catch (e) { return false; } }); st = K ? (any ? ' (API 키 연결됨)' : ' (API 키 아직 연결 안 됨)') : ''; }
+      if (c[0] === 'image') { var A = root.TaloricAuth, si = A && A.state ? !!A.state().signedIn : null; st = si === true ? ' (지금 로그인돼 있어 바로 그릴 수 있음)' : si === false ? ' (지금 로그인 안 됨)' : ''; }
       if (c[0] === 'webact') return root.TaloricBrowse && root.TaloricBrowse.isReady && root.TaloricBrowse.isReady() ? '- ' + c[1] : '';
       if (c[0] === 'google') { var GG = root.TaloricGoogle; return GG && GG.capLine ? '- ' + GG.capLine() : ''; }   // 연결된 실제 권한으로 만든 한 줄(Gmail 같은 안 되는 일은 말하지 않는다)
       return '- ' + c[1] + st;
     }).filter(Boolean);
     var BR = root.TaloricBrand ? root.TaloricBrand.RULE + '\n' : '';
-    return BR + '[이 사이트가 해 주는 일] 아래는 AI 가 도구로 쓰는 것이 아니라, 사용자가 말하면 이 사이트가 알아보고 직접 해 주는 기능이에요. 그러니 이 일들을 "할 수 없다"고 하지 마세요. 사용자가 그런 일을 물으면 할 수 있다고 알려 주고 평소 말투로 해 달라고 하면 된다고 안내하세요. 연결이 필요한 서비스가 아직 연결 안 됐으면 「계정」의 연결 화면에서 연결하면 된다고만 안내하세요. 이 목록에 없는 일은 지어내지 마세요. 사용자가 묻지 않았으면 이 목록을 먼저 늘어놓거나 홍보하지 마세요(인사·잡담에는 한두 문장으로 짧게 답하세요). 사용자가 어떤 서비스를 연결했는지는 알 수 없으니 연결돼 있다고 단정하지 마세요.\n' + lines.join('\n');
+    return BR + '[이 사이트가 해 주는 일] 아래는 AI 가 도구로 쓰는 것이 아니라, 사용자가 말하면 이 사이트가 알아보고 직접 해 주는 기능이에요. 그러니 이 일들을 "할 수 없다"고 하지 마세요. 사용자가 그런 일을 물으면 할 수 있다고 알려 주고 평소 말투로 해 달라고 하면 된다고 안내하세요. 연결이 필요한 서비스가 아직 연결 안 됐으면 「계정」의 연결 화면에서 연결하면 된다고만 안내하세요. 이 목록에 없는 일은 지어내지 마세요. 사용자가 묻지 않았으면 이 목록을 먼저 늘어놓거나 홍보하지 마세요(인사·잡담에는 한두 문장으로 짧게 답하세요). 사용자가 어떤 서비스를 연결했는지는 알 수 없으니 연결돼 있다고 단정하지 마세요. 그림을 그려 달라는 말에는 글자·기호로 그린 그림(텍스트 아트, 점 찍은 격자)을 절대 쓰지 말고, 그림을 못 만든다고도 하지 마세요. 이 사이트가 진짜 그림 파일을 만들어 줘요: "○○ 그림 그려 줘"라고 다시 말해 달라고 한 줄로만 안내하세요. 로그인돼 있으면 로그인하라는 말은 하지 마세요.\n' + lines.join('\n');
   }
 
   var MEMO_MS = 600000, picker = null, memo = { text: null, p: null, at: 0 };   // picker: 시험용(후보 → 이름 | Promise)
