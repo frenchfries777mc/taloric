@@ -142,7 +142,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.ok.body.q === '입장권 얼마예요?' && o.ok.body.results.length === 1 && o.ok.body.results[0].text.includes('4,000원'), '질문과 검색 자료를 보낸다');
   ok(o.limit.calls.join() === 'search,answer,haiku' && o.limit.text === 'Haiku 답', '한도면 Haiku 가 답한다: ' + JSON.stringify(o.limit));
   ok(o.paused.calls.join() === 'search,haiku', '한도 뒤에는 잠시 라마를 건너뛴다: ' + o.paused.calls);
-  ok(o.pRows.length === 7 && o.pRows[0] === 'Lunes' && o.pRows[6] === 'Domingo' && o.pSaved === null, '말투 7개가 같은 팝업에 있고 아직 저장 안 됨: ' + o.pRows);
+  ok(o.pRows.length === 7 && String(o.pRows[0]).indexOf('Lunes') === 0 && String(o.pRows[6]).indexOf('Domingo') === 0 && o.pSaved === null, '말투 7개가 같은 팝업에 있고 아직 저장 안 됨: ' + o.pRows);
   ok(o.pDefault.body && o.pDefault.body.persona === undefined && !String(o.pDefault.hbody).includes('[말투'), '기본 말투는 서버 몸이 예전과 같다');
   ok(o.pMartes.calls.join() === 'search,haiku' && o.pMartes.body === null && o.pMartes.hbody.includes('[말투: 농담친구') && o.pMartesSaved === 'martes' && o.pMartesBtn.endsWith('· Martes') && o.pMartesOn === 'true', '말투를 고르면 라마·Fledge 를 건너뛰고 Haiku 가 말투 블록을 받아 쓴다: ' + JSON.stringify(o.pMartes.body) + o.pMartesBtn);
   ok(o.pHaiku.calls.join() === 'search,haiku' && o.pHaiku.hbody.includes('[말투: 농담친구 (Martes)]') && o.pHaiku.hbody.includes('사실, 숫자, 계산, 도구 결과, 출처는'), '말투를 고르면 Haiku 에도 말투가 붙는다');

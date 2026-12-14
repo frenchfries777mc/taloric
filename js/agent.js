@@ -87,6 +87,7 @@
     if ((last.files && last.files.length) || last.quote) return false;
     if (o.photo) return false;   // 앞서 읽어 둔 사진 내용이 이 대화에 있으면 라마(자료로만 답하는 모델)가 아니라 Haiku 가 그 내용을 보고 답한다
     var f = o.found;
+    if (f && f.follow) return false;   // 앞 대화를 이어 묻는 말은 Haiku 가 맡는다: 작은 모델(라마)은 앞 주제를 놓치고 검색에 걸린 엉뚱한 자료로 답한다(스트레스 시험: 재료 몇 개 필요해? → 모든 레시피 자료)
     if (f && f.web) return false;   // 웹 글이 붙은 답은 Haiku 가 쓴다(라마는 서고 자료만 보고 답하도록 배운 모델이라 [웹] 블록을 못 쓴다)
     if (!f || f.failed || !Array.isArray(f.results) || !f.results.length || f.memories > 0 || f.activity > 0) return false;   // 찾은 자료가 없으면 라마(자료로만 답하도록 배운 모델)가 아니라 Haiku 가 맡는다: 일상 질문은 그냥 답하고, 사실 질문은 아는 범위에서 답한다
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
@@ -525,7 +526,7 @@
       else if (!last.quote && !asof) q = followQ(q, opts.messages);   // "그거 더 알려 줘" 는 앞 질문을 붙여 찾는다
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
-      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length) }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
+      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length), prev: !local && !asof && !last.quote && window.TaloricRouter ? (window.TaloricRouter.recent(opts.messages) || undefined) : undefined }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }

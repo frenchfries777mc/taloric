@@ -91,13 +91,21 @@
   function answer(q, signal, messages) {
     var c = classify(q); if (!c) return Promise.resolve(null);
     return post('list', {}, signal).then(function (r) {
-      if (r.s === 401) return { lead: LINE.login };
+      if (r.s === 401) return loginFirst(c, q, signal, messages);
       if (r.s !== 200) return { lead: LINE.fail };
       var item = (r.j.items || []).filter(function (x) { return x.service === c.svc; })[0], mod = extraOf(c.svc);
       if (!item && !(mod && mod.noConn && mod.noConn(c))) return { lead: eul(NAMES[c.svc]) + ' 연결해 주세요.', action: 'connect:' + c.svc };
       if (mod) return mod.flow(q, c, item || null, signal, messages);
       return c.svc === 'supabase' ? sqlFlow(q, item, signal, messages) : cfFlow(q, c, signal, messages);
-    }).catch(function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: lineFor(e) }; });
+    }).catch(function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; if (e && e.code === 'login') return loginFirst(c, q, signal, messages); return { lead: lineFor(e) }; });
+  }
+  // 로그인 전(또는 토큰이 없을 때)에도 이 말이 정말 그 서비스에 시키는 일인지는 서비스 파일의 AI 판정(flow)이 먼저 본다.
+  // 시키는 일이 아니면(예: 「스포티파이 요금제」, 「포켓몬 진화」 같은 평범한 질문) null 로 평소 채팅에 넘기고, 시키는 일일 때만 "먼저 로그인해 주세요"를 보인다.
+  function loginFirst(c, q, signal, messages) {
+    var m0 = extraOf(c.svc);
+    if (!m0) return { lead: LINE.login };   // Supabase·Cloudflare 는 말 알아보기가 엄격해서 바로 안내한다
+    return Promise.resolve().then(function () { return m0.flow(q, c, null, signal, messages); }).then(function (x) { return !x ? null : (x.action && /^connect:/.test(x.action) ? { lead: LINE.login } : x); },
+      function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return e && e.code === 'login' ? { lead: LINE.login } : null; });
   }
 
   // --- Supabase ---
