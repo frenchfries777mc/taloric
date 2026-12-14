@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 22
       - name: 화면 시험용 크롬 설치 (없으면 「화면 시험은 Playwright 가 있을 때만」 이라 이름 붙은 시험들이 말없이 건너뛴다)
-        run: npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps chromium
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: 감시 모듈 시험 (주소 검사, 가져오기, robots, 본문 추출, 판단, 확인 흐름)
         run: node --test supabase/functions/_shared/tests/*.test.mjs
       - name: 내 활동으로 답하기 시험
@@ -254,7 +254,7 @@ jobs:
         with:
           node-version: 22
       - name: 화면 시험용 크롬 설치
-        run: npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps chromium
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: 글 다루기 순수 시험 (마크다운 렌더와 안전, 붙이기 종류, 파일 카드 떼어 내기, 사이트 이름 바로잡기, github.io 링크, 답 기다리는 표시, 캐릭터 표정, 화면 설정 저장, 브라우저 안 모델)
         run: |
           node test/markdown.test.js
