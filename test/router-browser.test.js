@@ -40,6 +40,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
       if (routerMode === 'empty') return route.fulfill({ ...ev, body: 'data: {"done":true}\n' });
       return route.fulfill({ ...ev, body: sse('{"route":"' + routerMode + '"}') });
     }
+    if (body.indexOf('yes 나 no 한 단어로만') >= 0) return route.fulfill({ ...ev, body: sse('yes') });   // 자료를 찾아볼지 정하는 짧은 판정(js/knowledge.js)은 답하는 호출이 아니라서 chat 에 세지 않는다
     if (body.indexOf('무료 배경 음악을 찾아요') >= 0) { musicAsks.push(body); return route.fulfill({ ...ev, body: sse(musicMode === 'refuse' ? '죄송합니다. 도와드릴 수 없습니다.' : '{"words":["epic"],"title":"Crusade","min":0,"max":0}') }); }   // 하이쿠가 곡 조건을 읽는 호출
     chat.push(body);
     return route.fulfill({ ...ev, body: sse(chatText) });
@@ -121,7 +122,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
 
   // 4) 규칙에 걸리는 말이 하나도 없으면 하이쿠에게 고르게 하지 않는다(돈과 시간 절약)
   await fresh(); routerMode = 'music';
-  await say('오늘 기분이 어때?'); await idle();
+  await say('기분이 어때?'); await idle();   // 「오늘·지금·최신」 같은 낱말은 웹 검색 후보(js/web.js FRESH)가 되므로 피한다
   ok(routerAsks.length === 0 && chat.length === 1, '후보가 없으면 기능 고르기 호출이 없다');
   ok(/\[이 사이트가 해 주는 일\]/.test(chat[0]) && /GitHub/.test(chat[0]) && /Supabase/.test(chat[0]) && /Incompetech/.test(chat[0]) && /FF777/.test(chat[0]) && /할 수 없다\\?"고 하지 마세요/.test(chat[0].replace(/\\"/g, '"')) && /연결 화면/.test(chat[0]), '채팅 AI 에게 사이트가 해 주는 일 목록이 간다(못 한다고 답하지 않게)');
 

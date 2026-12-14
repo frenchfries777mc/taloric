@@ -82,6 +82,8 @@ const PY = process.env.PYODIDE_DIR;
   // ---- 에이전트 연결 (서버 AI 는 가짜) ----
   const flow = await page.evaluate(async () => {
     const A = TaloricAgent, sent = [], cards = [], sources = [];
+    window.TALORIC_CONFIG.knowledgeUrl = '';   // 서고 검색은 꺼 둔다(켜 있으면 「자료를 찾을지」 판정 호출이 가짜 AI 첫 차례를 먹는다). 6번에서 따로 켠다
+    if (window.TaloricRouter) TaloricRouter._set(() => 'chat');   // 이 시험은 기능 고르기(하이쿠)가 아니라 계산 도구 흐름을 본다. 고르기 호출이 가짜 서버 AI 차례를 먹지 않게 평소 채팅으로 고정한다(고르기는 test/router-browser.test.js)
     const mk = (id, name, input) => ({ id, name, input });
     const ui = { wait() {}, stream() {}, endBubble() {}, sources: (s) => sources.push(s), approve: async () => false, wrote() {},
       runStart: (info) => { const c = { info, states: [], res: null }; cards.push(c); return { state: (s) => c.states.push(s), done: (res) => { c.res = res; } }; } };
@@ -123,10 +125,10 @@ const PY = process.env.PYODIDE_DIR;
     // 6) wiki_search 도구: 지식 검색을 부르고 출처를 답 아래에 쓴다
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
     const realFetch = window.fetch, searches = [];
-    window.fetch = (url, o) => { if (String(url).startsWith('https://k.test')) { searches.push(JSON.parse(o.body).q); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '로또 안내', url: 'https://frenchfries777.com/tools/lotto/', text: '번호를 뽑아요', score: 0.9 }] }), { status: 200 })); } return realFetch(url, o); };
+    window.fetch = (url, o) => { if (String(url).startsWith('https://k.test')) { searches.push(JSON.parse(o.body).q); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '로또 안내', url: 'https://ko.wikipedia.org/wiki/Lotto', text: '번호를 뽑아요', score: 0.9 }] }), { status: 200 })); } return realFetch(url, o); };
     step = 0; sent.length = 0; sources.length = 0;
-    A.setTransport(async (msgs) => { sent.push(JSON.parse(JSON.stringify(msgs))); return step++ === 0 ? { text: '', tools: [mk('w1', 'wiki_search', { query: '로또 번호' })], stop: 'tool_use', cost: 0 } : { text: '로또 안내예요', tools: [], stop: 'end_turn', cost: 0 }; });
-    // 첫 호출은 자동 검색(질문 앞 검색)도 있으므로 검색 횟수만 센다
+    A.setTransport(async (msgs) => { if (JSON.stringify(msgs[msgs.length - 1]).indexOf('yes 나 no 한 단어로만') >= 0) return { text: 'yes', tools: [], stop: 'end_turn', cost: 0 }; /* 자료를 찾을지 정하는 짧은 판정은 이 시험의 AI 차례가 아니다 */ sent.push(JSON.parse(JSON.stringify(msgs))); return step++ === 0 ? { text: '', tools: [mk('w1', 'wiki_search', { query: '로또 번호' })], stop: 'tool_use', cost: 0 } : { text: '로또 안내예요', tools: [], stop: 'end_turn', cost: 0 }; });
+    // 첫 호출은 자동 검색(질문 앞 검색)도 있으므로 검색 횟수만 센다. 이 사이트 자료(frenchfries777.com)는 내장 자료라 출처로 안 보이니(js/knowledge.js BUILTIN) 출처가 나오는 위키백과 주소를 쓴다
     await A.run(ask('로또가 뭐예요?'));
     const six = { searches: searches.slice(), tr: sent[1][sent[1].length - 1].content[0].content.slice(0, 80), src: sources.length ? sources[sources.length - 1][0].title : '' };
     window.fetch = realFetch; A.setTransport(null);

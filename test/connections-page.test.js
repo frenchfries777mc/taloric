@@ -93,6 +93,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       const body = route.request().postData() || ''; st.agents.push(body);
       const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
       if (/사용자가 Supabase 프로젝트/.test(body)) { const rq = body.split('요청: ').pop(); return sse(JSON.stringify(/지워/.test(rq) ? { sql: "delete from users where email like '%test%'", undo: '' } : /없애/.test(rq) ? { sql: 'drop table users', undo: '' } : /추가/.test(rq) ? { sql: "insert into users(email) values ('n@b.c')", undo: "delete from users where email='n@b.c'" } : { sql: 'select id, email, password_hash from users limit 50', undo: '' })); }
+      if (/사용자가 Dropbox 에 시키려는 일을/.test(body)) { const rq = body.split('말: ').pop(); return sse(JSON.stringify(/폴더 보여/.test(rq) ? { intent: 'list', path: '' } : /notes\.txt/.test(rq) ? { intent: 'upload', path: '/메모/notes.txt', text: '' } : { intent: 'upload', path: '', text: '' })); }   // 올리기인지 보기인지는 하이쿠가 정한다(js/dropbox.js flow)
       if (/Cloudflare DNS 레코드 값을 뽑아/.test(body)) return sse('{"zone":"example.com","name":"blog","type":"CNAME","content":"x.pages.dev","proxied":false}');
       if (/Steam 게임 목록이에요/.test(body)) return sse('Gamma 같은 게임을 추천해요.');
       if (/YouTube 영상 「강의 1」/.test(body)) return sse('핵심은 강의라는 점이에요.');
@@ -272,6 +273,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricDelegate && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('delegate') >= 0 ? 'delegate' : 'chat')); });   // 옛 규칙(_legacy)은 후보 중 맨 앞을 고르는데 이 말은 크롬 손(webact)도 후보라 거기로 간다. 여기서는 프롬프트 대행을 고른 것으로 본다
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     await say('이 요구사항으로 로그인 페이지 만들어 달라고 Claude한테 시켜 줘');
     await page.waitForSelector('.coach-act .btn', { timeout: 8000 });
@@ -311,6 +313,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricOps && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('ops') >= 0 ? 'ops' : 'chat')); });   // 기능 고르기(하이쿠)를 흉내: 연결 기능이 후보면 그걸, 아니면 평소 채팅. 옛 규칙(_legacy)은 맨 앞 후보를 골라 「쓰는 법 알려 줘」가 지켜보기(follow)로 갔다
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('Supabase에서 users 표 보여줘');
@@ -399,6 +402,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricHF && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('ops') >= 0 ? 'ops' : 'chat')); });   // 기능 고르기(하이쿠)를 흉내: 연결 기능이 후보면 그걸, 아니면 평소 채팅
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('허깅페이스에서 요약 모델 찾아 줘');
@@ -441,6 +445,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricNotion && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('ops') >= 0 ? 'ops' : 'chat')); });   // 기능 고르기(하이쿠)를 흉내: 연결 기능이 후보면 그걸, 아니면 평소 채팅
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('노션에서 회의록 찾아 줘');
@@ -472,6 +477,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricKaggle && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('ops') >= 0 ? 'ops' : 'chat')); });   // 기능 고르기(하이쿠)를 흉내: 연결 기능이 후보면 그걸, 아니면 평소 채팅
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('캐글 노트북 목록 보여 줘');
@@ -492,6 +498,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricDropbox && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('ops') >= 0 ? 'ops' : 'chat')); });   // 기능 고르기(하이쿠)를 흉내: 연결 기능이 후보면 그걸, 아니면 평소 채팅
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('드롭박스 폴더 보여 줘');
@@ -501,7 +508,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await fresh(); await say('드롭박스 폴더 보여 줘');
     await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
     const dc = page.locator('.gh-card');
-    ok(await dc.locator('.hf-list li').count() === 2 && /2KB/.test(await dc.innerText()) && (await dc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined && st.agents.length === 0, '폴더 목록(이름 속 HTML 은 글자로만, AI 안 부름)');
+    ok(await dc.locator('.hf-list li').count() === 2 && /2KB/.test(await dc.innerText()) && (await dc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined && st.agents.length === 1 && /Dropbox 에 시키려는 일/.test(st.agents[0]), '폴더 목록(이름 속 HTML 은 글자로만, AI 는 무슨 일인지 읽는 한 번만 부름)');
     await fresh(); await say('드롭박스에 /메모/notes.txt 로 올려 줘 「오늘 할 일」');
     await page.waitForSelector('.gh-card .gh-btns', { timeout: 10000 });
     ok(/오늘 할 일/.test(await page.locator('.gh-card .gh-prompt').innerText()) && !st.calls.some((c) => c.p === '/connections/dropboxrun'), '올리기 카드: 누르기 전에는 올리지 않는다');
@@ -518,6 +525,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricSteam && window.TaloricYouTube && window.TaloricDiscord && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('ops') >= 0 ? 'ops' : 'chat')); });   // 기능 고르기(하이쿠)를 흉내: 연결 기능이 후보면 그걸, 아니면 평소 채팅
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('내 스팀 게임 보여 줘');
@@ -549,6 +557,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true, url: '' });
     await page.waitForFunction(() => window.TaloricWeather && window.TaloricTranslate && window.TaloricGoogle && window.TaloricApp && window.TaloricAgent);
+    await page.evaluate(() => { TaloricRouter._set((c) => (c.indexOf('ops') >= 0 ? 'ops' : 'chat')); });   // 기능 고르기(하이쿠)를 흉내: 연결 기능이 후보면 그걸, 아니면 평소 채팅
     const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('서울 날씨 어때');

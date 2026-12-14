@@ -114,7 +114,8 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   for (let i = 0; i < 100 && page.panelCalls.length < 2; i++) await page.waitForTimeout(100);
   await page.waitForSelector('.panel-sum');
   ok(page.panelCalls.length === 2 && page.panelCalls[1].q === '제목은 어떻게 지을까?', '질문마다 자동으로 회의. 하이쿠가 실패하면 사용자가 쓴 말 그대로 보낸다');
-  const w = await page.evaluate(() => { const b = { width: 0 }, p = document.querySelector('.panel-host .panel-body').getBoundingClientRect(); return { bf: parseFloat(getComputedStyle(document.querySelector('.thread .msg.user .bubble')).fontSize), pf: parseFloat(getComputedStyle(document.querySelector('.panel-host .panel-pane')).fontSize), bw: b.width, pw: p.width }; });
+  // bf: 일반 답변(.msg.bot > .bubble)의 글자 크기를 임시 말풍선으로 잰다(내 말풍선은 1px 더 크다)
+  const w = await page.evaluate(() => { const b = { width: 0 }, p = document.querySelector('.panel-host .panel-body').getBoundingClientRect(); return { bf: (() => { const m = document.createElement('div'); m.className = 'msg bot'; const bb = document.createElement('div'); bb.className = 'bubble'; bb.textContent = '일반 답변'; m.appendChild(bb); document.querySelector('.thread').appendChild(m); const f = parseFloat(getComputedStyle(bb).fontSize); m.remove(); return f; })(),  pf: parseFloat(getComputedStyle(document.querySelector('.panel-host .panel-pane')).fontSize), bw: b.width, pw: p.width }; });
   ok(w.bf === w.pf && w.pw > 400, '결과 글자 크기가 일반 답변과 같고 폭이 넓다: ' + JSON.stringify(w));
 
   // ===== 일반 대화와 섞이지 않는다 =====
