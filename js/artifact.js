@@ -211,7 +211,7 @@
       name.textContent = f.name; name.title = f.name;
       var n = lineCount(f.text);
       meta.textContent = gone ? (f.removed ? '되돌리기로 지웠어요' : '저장 공간이 모자라 내용이 지워졌어요') :
-        live ? '만드는 중… ' + n + '줄' :
+        live ? '파일 만드는 중' :
         f.ext.toUpperCase() + ' · ' + (OFFICE[f.ext] && root.TaloricOfficeUI && root.TaloricOfficeUI.info(f.ext, f.text) || n + '줄') + (OFFICE[f.ext] ? '' : ' · ' + kb(bytes(f.text))) + (f.cut ? ' · 일부만 있을 수 있어요' : '');
       tog.textContent = st.open ? '접기' : '펼치기'; tog.setAttribute('aria-expanded', String(st.open));
       tog.hidden = gone;

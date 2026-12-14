@@ -139,14 +139,20 @@
   }
 
   // 말 한 줄 처리: Promise<{ text, im? }> (대화에 봇 말로 넣을 것). c: 대화, signal 선택.
-  function run(c, text, signal) {
+  // stage(이름): 'think' 그림 설명을 쓰는 중 → 'brush' 서버에 그림을 시킨 때 → 'canvas' 시킨 뒤 CANVAS_MS 가 지나도 안 끝났을 때(기다리는 말풍선 문구용)
+  var CANVAS_MS = 3500;
+  function run(c, text, signal, stage) {
     var Ag = root.TaloricAgent;
+    function st(n) { if (typeof stage === 'function') { try { stage(n); } catch (e) { /* 문구일 뿐 */ } } }
+    st('think');
     if (!Ag || !Ag.complete) return Promise.resolve({ text: LINE.ai });
     return Ag.complete(writePrompt(text, prevPrompt(c && c.messages)), signal).then(function (out) {
       var plan = parse(out);
       if (!plan) return { text: LINE.ai };
       if (!plan.ok) return { text: plan.why || LINE.blocked };
-      return make(plan.prompt, plan.caption, signal).then(function (r) { return r.ok ? { text: '그림을 그렸어요.', im: r.im } : { text: r.text }; });
+      st('brush');
+      var tm = setTimeout(function () { st('canvas'); }, CANVAS_MS);
+      return make(plan.prompt, plan.caption, signal).then(function (r) { clearTimeout(tm); return r.ok ? { text: '그림을 그렸어요.', im: r.im } : { text: r.text }; });
     }, function () { return { text: LINE.ai }; });
   }
 
