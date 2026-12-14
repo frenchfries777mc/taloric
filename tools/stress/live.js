@@ -26,12 +26,14 @@ function kind(url, body) {
     const ctx = await b.newContext({ viewport: { width: 1100, height: 900 }, locale: 'ko-KR' });
     if (s.persona) await ctx.addInitScript((p) => { try { localStorage.setItem('taloric.persona', p); } catch (e) { } }, s.persona);
     const p = await ctx.newPage(); let reqs = [];
-    p.on('request', (r) => { if (r.method() !== 'POST') return; const k = kind(r.url(), r.postData() || ''); if (k) reqs.push(k); });
+    let info = [];
+    p.on('request', (r) => { if (r.method() !== 'POST') return; const k = kind(r.url(), r.postData() || ''); if (k) reqs.push(k); if (k === 'kb/answer') { try { const j = JSON.parse(r.postData()); info.push('ANS[' + (j.results || []).map((x) => x.title + (x.heading ? '#' + x.heading : '')).join(' / ').slice(0, 160) + ' prev=' + (j.prev ? j.prev.length : 0) + ']'); } catch (e) { } } });
+    p.on('response', (r) => { if (r.request().method() === 'POST' && /\/search$/.test(r.url())) r.json().then((j) => info.push('SRCH[top=' + j.top + ' min=' + j.min + ' ' + (j.results || []).slice(0, 3).map((x) => x.title).join(' / ').slice(0, 120) + ']')).catch(() => { }); });
     const res = { id: s.id, cat: s.cat, persona: s.persona || 'lunes', turns: [] };
     try {
       await p.goto(base, { waitUntil: 'domcontentloaded', timeout: 45000 }); await p.waitForSelector('#input', { timeout: 20000 }); await p.waitForTimeout(1200);
       for (let i = 0; i < s.turns.length; i++) {
-        const q = s.turns[i]; reqs = [];
+        const q = s.turns[i]; reqs = []; info = [];
         const before = await p.locator('.msg.bot').count();
         await p.fill('#input', q); await p.keyboard.press('Enter');
         let ans = '', t0 = Date.now(), last = '', stable = 0;
@@ -45,6 +47,7 @@ function kind(url, body) {
         const flags = [];
         if (!ans.trim()) flags.push('EMPTY');
         if (ERRS.test(ans)) flags.push('ERRTEXT');
+        if (/로그인해 주세요|로그인하면|연결해 주세요|로그인 후/.test(ans) && !s.login) flags.push('LOGINMSG');
         if (CJK.test(ans) && /[가-힣]/.test(ans) && !/[぀-ヿ]/.test(q) && !CJK.test(q)) flags.push('CJK');
         const m = (s.must || [])[i], mn = (s.mustNot || [])[i];
         if (m && !new RegExp(m).test(ans)) flags.push('MUST:' + m);
@@ -55,8 +58,8 @@ function kind(url, body) {
         if (pr === 'jueves' && !/허허|다네|하게나|게나|인가\?|겠나\?/.test(ans)) flags.push('JUEVES-말투없음');
         if (pr === 'sabado' && !/!/.test(ans)) flags.push('SABADO-느낌표없음');
         if (pr === 'miercoles' && !/소[.!?\s]|오[.!?\s]|소$|오$/.test(ans)) flags.push('POET-끝맺음없음');
-        res.turns.push({ q, ans, ms, route: reqs.slice(), flags });
-        console.log('T', s.id, '|', q, '|', reqs.join('>'), '|', flags.join(',') || 'ok', '|', ans.replace(/\s+/g, ' ').slice(0, 260));
+        res.turns.push({ q, ans, ms, route: reqs.slice(), info: info.slice(), flags });
+        console.log('T', s.id, '|', q, '|', reqs.join('>'), '|', flags.join(',') || 'ok', '|', ans.replace(/\s+/g, ' ').slice(0, 300), '|', info.join(' '));
       }
     } catch (e) { res.error = String(e).slice(0, 200); console.log('ERR', s.id, res.error); }
     results.push(res); await ctx.close();
