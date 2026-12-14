@@ -58,3 +58,13 @@ html.landing-on .landing {
   .ld-acts { margin-top: 22px; }
   .ld-go { min-height: 48px; }
 }
+/* 게임 느낌: 딱딱한 초록 그림자, 누르면 쑥 들어가는 단추, 깜빡이는 커서 */
+.ld-logo { border-radius: 12%; box-shadow: 0 clamp(5px, calc(1.1 * var(--u)), 10px) 0 #22b14c; animation: ld-bob 2.4s steps(2, jump-none) infinite; }
+.ld-title { text-shadow: .07em .07em 0 #22b14c; }
+.ld-tag::after { content: "_"; margin-left: .1em; color: var(--ld-green); animation: ld-blink 1s steps(1) infinite; }
+.ld-acts { gap: clamp(12px, calc(2.4 * var(--u)), 20px); }
+.ld-go { border-radius: 10px; box-shadow: 0 clamp(5px, calc(1 * var(--u)), 8px) 0 #2e8a1f; transition: background-color .12s, transform .06s, box-shadow .06s; }
+.ld-go:active { transform: translateY(clamp(5px, calc(1 * var(--u)), 8px)); box-shadow: 0 0 0 #2e8a1f; }
+@keyframes ld-bob { 50% { transform: translateY(-4px); } }
+@keyframes ld-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ld-logo, .ld-tag::after { animation: none; } }
