@@ -87,7 +87,6 @@
     if ((last.files && last.files.length) || last.quote) return false;
     if (o.photo) return false;   // 앞서 읽어 둔 사진 내용이 이 대화에 있으면 라마(자료로만 답하는 모델)가 아니라 Haiku 가 그 내용을 보고 답한다
     var f = o.found;
-    if (f && f.follow) return false;   // 앞 대화를 이어 묻는 말은 Haiku 가 맡는다: 작은 모델(라마)은 앞 주제를 놓치고 검색에 걸린 엉뚱한 자료로 답한다(스트레스 시험: 재료 몇 개 필요해? → 모든 레시피 자료)
     if (f && f.web) return false;   // 웹 글이 붙은 답은 Haiku 가 쓴다(라마는 서고 자료만 보고 답하도록 배운 모델이라 [웹] 블록을 못 쓴다)
     if (!f || f.failed || !Array.isArray(f.results) || !f.results.length || f.memories > 0 || f.activity > 0) return false;   // 찾은 자료가 없으면 라마(자료로만 답하도록 배운 모델)가 아니라 Haiku 가 맡는다: 일상 질문은 그냥 답하고, 사실 질문은 아는 범위에서 답한다
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
@@ -615,7 +614,6 @@
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
       var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found, photo: opts.messages.some(function (m) { return m && m.att && window.TaloricAttach && TaloricAttach.photoNotes && TaloricAttach.photoNotes(m.att).length; }) });
-      if (useLlama && !(await llamaFits(String(last.text), found.results, opts.signal))) useLlama = false;
       if (ctx.cancelled) throw agentError('stop');
       var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
