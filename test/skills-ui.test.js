@@ -50,8 +50,9 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-skills-db.js'), 'utf8');
   const makePng = async (page) => Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 200; c.height = 120; const x = c.getContext('2d'); x.fillStyle = '#e88fb0'; x.fillRect(0, 0, 200, 120); x.fillStyle = '#000'; x.fillRect(80, 20, 40, 80); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
 
   // 기본 5개는 내장 기능이다: 목록·고르기·표시에는 없고, 질문에 맞으면 스킬을 안 골라도 동작한다. 스킬 기능(만들기, 목록, 켜고 끄기, / 고르기, 답 밑 표시)은 그대로.
+  // 이전에 올려 둔 스킬: 만든 때가 LEGACY_BEFORE(2026-12-01 09:00 UTC, js/skills.js) 앞이어야 숨겨진다. 「이틀 전」처럼 오늘 기준으로 잡으면 날이 지나면서 기준을 넘어 시험이 깨지므로 고정한 날짜를 쓴다.
   const page = await open({ viewport: { width: 1100, height: 800 } }, { local: [
-    { id: 'l' + (Date.now() - 864e5 * 2).toString(36) + 'abcdef', name: '글 요약 복사', when: '글을 줄일 때', keywords: ['요약'], body: '요약해요', enabled: true },
+    { id: 'l' + Date.UTC(2026, 10, 29).toString(36) + 'abcdef', name: '글 요약 복사', when: '글을 줄일 때', keywords: ['요약'], body: '요약해요', enabled: true },
   ] });
   await page.waitForSelector('#skillNav');
   ok(/스킬/.test(await page.textContent('#skillNav')), '왼쪽 메뉴에 스킬 항목이 있다');

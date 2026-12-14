@@ -234,11 +234,13 @@ const FAKE = `
       url = String(url);
       if (url === 'https://k.test/search') { out.searches.push(JSON.parse(o.body)); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '팀', heading: '짜기', url: 'https://frenchfries777.com/wiki/#a', category: '게임', text: '탱커 1명', score: 0.9 }], memories: [{ text: '비밀' }], top: 0.9, min: 0.4 }))); }
       if (url === window.TALORIC_CONFIG.agentUrl) {
+        if (String(o.body).indexOf('yes 나 no 한 단어로만') >= 0) return Promise.resolve(new Response('data: {"t":"yes"}\n\ndata: {"done":true}\n\n'));   // 자료를 찾을지 정하는 짧은 판정은 방 답의 차례가 아니다
         out.bodies.push(String(o.body));
         step++;
         if (step === 1) return Promise.resolve(new Response('data: {"tool":{"id":"t1","name":"folder_list","input":{"path":"."}}}\n\ndata: {"done":true,"stop":"tool_use"}\n\n'));
         return Promise.resolve(new Response('data: {"t":"끝"}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
       }
+      if (url.indexOf('https://k.test/') === 0) return Promise.resolve(new Response('{}', { status: 404 }));   // 가짜 서고 주소로 가는 그 밖의 요청(연결 목록 같은 것)은 진짜로 보내지 않는다(CSP 가 막아 화면 오류로 찍힌다)
       return realFetch(url, o);
     };
     const ui = { stream() {}, endBubble() {}, sources() {}, approve: async () => false, wrote() {} };

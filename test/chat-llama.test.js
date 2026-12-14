@@ -84,7 +84,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     r.enDown = await run('limit', EN);     // 라마가 실패하면 번역 없이 Haiku 가 바로 답한다
     TaloricAgent._llamaReset();
     r.ko = await run('ok');
-    TaloricAgent._llamaReset(); searchEmpty = true; r.nodata = await run('ok', { role: 'user', text: '오늘 저녁 추천' }); r.nodata.hb = haikuBody; searchEmpty = false;
+    // 일상 말에는 「오늘·지금·최신」 같은 낱말을 넣지 않는다: 그런 말은 웹 검색 후보(js/web.js FRESH)라서 검색어 풀이 호출이 하나 더 끼어 호출 순서가 달라진다
+    TaloricAgent._llamaReset(); searchEmpty = true; r.nodata = await run('ok', { role: 'user', text: '저녁 메뉴 추천해 줘' }); r.nodata.hb = haikuBody; searchEmpty = false;
     // 직전 대화: 짧은 되묻기는 앞 질문을 붙여 검색하고, 라마 길에도 앞 두 턴을 보낸다
     const TURNS = [{ role: 'user', text: '입장권 얼마예요?' }, { role: 'bot', text: '입장권은 4,000원이에요.' }, { role: 'user', text: '그거 학생은요?' }];
     TaloricAgent._llamaReset();
@@ -100,7 +101,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     pick('metis'); r.pickMetis = await run('ok');
     // 말투(인격): 같은 팝업 아래쪽에서 고른다. 기본(Lunes)이면 몸에 persona 가 없고, 고르면 id 가 간다. Haiku 길에는 말투 블록이 붙는다
     const PE = window.TaloricPersona; await PE.ready();
-    r.pRows = [...document.querySelectorAll('#modelPanel [data-persona]')].map((b) => b.textContent); r.pBtn = document.getElementById('modelBtn').title; r.pSaved = localStorage.getItem('taloric.persona');
+    r.pRows = [...document.querySelectorAll('#modelPanel [data-persona]')].map((b) => b.firstChild.textContent); r.pBtn = document.getElementById('modelBtn').title; r.pSaved = localStorage.getItem('taloric.persona');   // pRows: 요일 이름만(오른쪽 짧은 설명은 .mp-desc 에 따로 있다)
     r.pDefault = await run('ok');
     document.querySelector('[data-persona="martes"]').click();
     r.pMartes = await run('ok'); r.pMartesSaved = localStorage.getItem('taloric.persona'); r.pMartesBtn = document.getElementById('modelBtn').title; r.pMartesOn = document.querySelector('[data-persona="martes"]').getAttribute('aria-checked');

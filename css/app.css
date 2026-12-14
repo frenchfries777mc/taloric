@@ -74,7 +74,7 @@ button { font: inherit; color: inherit; }
 .sb-top .brand { flex: 1; min-width: 0; }
 .fold { flex: none; width: var(--ctl); height: var(--ctl); margin-right: 8px; color: var(--muted); }
 .fold:hover { color: var(--lime); }
-.side-nav { display: grid; gap: 4px; padding: 0 10px 4px; }
+.side-nav { display: grid; gap: 4px; padding: 2px 10px 4px; }   /* 위 2px: 단추의 누르는 자리(44px 판)가 40px 단추보다 위아래로 2px 나와서, 바로 위 로고 링크의 아래쪽을 덮지 않게 */
 .ni { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--ctl); margin: 0; padding: 8px 10px; background: none; border: 1px solid transparent; border-radius: var(--r-1); color: var(--text); font-size: .875rem; text-align: left; cursor: pointer; white-space: nowrap; }
 .ni:hover { background: rgba(34, 177, 76, .14); }
 .ni.active, .ni[aria-expanded="true"] { border-color: var(--green); background: rgba(34, 177, 76, .14); }
@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; }
 .ni svg { flex: none; width: 18px; height: 18px; color: var(--lime); }
 .ni .badge { margin-left: auto; }
 .sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
-.brand { display: block; padding: 20px 18px 12px; color: inherit; text-decoration: none; border-radius: 10px; }
+.brand { display: block; padding: 20px 18px 12px; color: inherit; text-decoration: none; }
 .brand:focus-visible { outline: 2px solid var(--green); outline-offset: -4px; }
 .brand img { display: block; width: 100%; max-width: 168px; height: auto; }
 .brand .logo-l, :root[data-theme="light"] .brand .logo-d { display: none; }
@@ -624,7 +624,7 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .panel-host { margin: 0; padding-left: 40px; }   /* 위 말풍선 글과 같은 줄 */
 .panel-btn[hidden] { display: none; }
 /* 회의 결과는 일반 답변과 같은 폭과 글자 크기로 */
-.panel-host .panel { width: 100%; max-width: 86%; font: inherit; line-height: 1.65; }
+.panel-host .panel { width: 100%; max-width: 86%; font: inherit; font-size: calc(var(--chat-fs) - 1px); line-height: 1.65; }   /* 일반 답변(.msg.bot > .bubble)과 같은 글자 크기. font: inherit 만 두면 대화 글자 키우기(--chat-fs) 뒤로 회의 결과만 작아졌다 */
 .panel-host .panel-body { padding: 10px 14px; }
 .panel-sts[hidden], .panel-tabs[hidden], .panel-pane[hidden] { display: none; }
 .panel-sts { display: flex; flex-direction: column; gap: 6px; }

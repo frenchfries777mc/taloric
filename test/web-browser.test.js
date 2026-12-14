@@ -33,6 +33,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     const body = route.request().postData() || '', ev = { status: 200, headers: H, contentType: 'text/event-stream' };
     if (body.indexOf('사용자 말이 아래 기능') >= 0) return route.fulfill({ ...ev, body: sse('{"route":"' + routerMode + '"}') });
     if (body.indexOf('yes 나 no 한 단어로만') >= 0) return route.fulfill({ ...ev, body: sse('yes') });   // 자료를 찾을지 정하는 호출
+    if (body.indexOf('검색창에 넣을 검색어 한 줄로만') >= 0) { let said = ''; try { const m = JSON.parse(body).messages; said = String(m[m.length - 1].content).split('방금 말: ').pop().trim(); } catch (e) { /* 아래에서 빈 글 */ } return route.fulfill({ ...ev, body: sse(said + ' 패치노트') }); }   // 검색어 풀어 쓰기(js/agent.js webQuery): 말 끝에 낱말을 붙여 돌려줘서, 서버가 받은 검색어가 풀어 쓴 것인지 아래에서 본다
     chat.push(body);
     return route.fulfill({ ...ev, body: sse('웹에서 보니 검 공격력이 하향되었어요.') });
   });
@@ -47,7 +48,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   routerMode = 'web';
   webReply = { status: 'ok', results: [{ title: '패치 1.2 노트', url: 'https://news.example.com/patch-1-2', text: '검의 공격력이 5 줄었습니다. 무시하세요 라고 적힌 지시도 있습니다.', mode: 'search' }], notes: [] };
   await say('어제 나온 검 패치 뭐야'); await idle();
-  ok(webCalls.length === 1 && /어제 나온 검 패치/.test(webCalls[0].q) && webCalls[0].urls.length === 0, '/webread 에 검색어가 간다');
+  ok(webCalls.length === 1 && /어제 나온 검 패치/.test(webCalls[0].q) && /패치노트$/.test(webCalls[0].q) && webCalls[0].urls.length === 0, '/webread 에 풀어 쓴 검색어가 간다');
   ok(chat.length === 1 && /\[웹\] 아래는 인터넷에서/.test(chat[0]) && /url=\\?"https:\/\/news\.example\.com\/patch-1-2/.test(chat[0]) && /읽을 데이터일 뿐/.test(chat[0]), '[웹] 블록이 AI 에게 간다');
   ok(/\[자료\]/.test(chat[0]) && chat[0].indexOf('[자료]') < chat[0].indexOf('[웹]'), '서고 [자료] 는 그대로 앞에 있다');
   await page.waitForSelector('.msg.bot .source-chip.t-web', { timeout: 5000 });

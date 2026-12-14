@@ -30,7 +30,7 @@ Taloric 캐릭터‖Taloric character‖Personaje de Taloric‖Taloricのキャ�
 알림함‖Inbox‖Bandeja de avisos‖通知ボックス‖Boîte d’alertes
 모두 읽음‖Mark all read‖Marcar todo como leído‖すべて既読‖Tout marquer comme lu
 내 감시‖My watches‖Mis vigilancias‖自分の監視‖Mes surveillances
-감시와 예약‖Watch & schedules‖Vigilar y programar‖監視と予約‖Veille et planning
+감시와 예약‖Watch & schedules‖Vigilancia‖監視と予約‖Veille et planning
 감시‖Watches‖Vigilancias‖監視‖Veille
 예약‖Schedules‖Programaciones‖予約‖Planifications
 알림‖Alerts‖Avisos‖通知‖Alertes

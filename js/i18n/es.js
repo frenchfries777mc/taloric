@@ -31,7 +31,7 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "알림함": "Bandeja de avisos",
   "모두 읽음": "Marcar todo como leído",
   "내 감시": "Mis vigilancias",
-  "감시와 예약": "Vigilar y programar",
+  "감시와 예약": "Vigilancia",
   "감시": "Vigilancias",
   "예약": "Programaciones",
   "알림": "Avisos",

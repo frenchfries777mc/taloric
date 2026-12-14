@@ -32,7 +32,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const nav = (page) => page.evaluate(() => [...document.querySelectorAll('#sideNav .nm')].map((x) => x.textContent).join('|'));
 
   // 1) 브라우저 언어를 따른다
-  const EXP = { 'en-US': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'], 'fr-FR': ['fr', 'Nouveau chat|Projets|Compétences|Réunion IA|Veille et planning'], 'ja-JP': ['ja', '新しいチャット|プロジェクト|スキル|AI会議|監視と予約'], 'es-ES': ['es', 'Nuevo chat|Proyectos|Habilidades|Reunión de IA|Vigilar y programar'], 'ko-KR': ['ko', '새 대화|프로젝트|스킬|AI 회의|감시와 예약'], 'de-DE': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'] };
+  const EXP = { 'en-US': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'], 'fr-FR': ['fr', 'Nouveau chat|Projets|Compétences|Réunion IA|Veille et planning'], 'ja-JP': ['ja', '新しいチャット|プロジェクト|スキル|AI会議|監視と予約'], 'es-ES': ['es', 'Nuevo chat|Proyectos|Habilidades|Reunión de IA|Vigilancia'], 'ko-KR': ['ko', '새 대화|프로젝트|스킬|AI 회의|감시와 예약'], 'de-DE': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'] };
   for (const loc of Object.keys(EXP)) {
     const { ctx, page, errors } = await open(loc);
     ok(await page.evaluate(() => document.documentElement.lang) === EXP[loc][0], loc + ' html lang');
@@ -66,7 +66,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     const { ctx, page } = await open('en-US');
     const koCtx = await open('ko-KR');
     await koCtx.page.click('#settingsBtn'); await koCtx.page.waitForTimeout(150);
-    const koText = await koCtx.page.evaluate(() => document.body.innerText);   // 한국어 기준(설정 창을 열어 둔 상태)
+    const koText = await koCtx.page.evaluate(() => { const h = document.getElementById('emptyHello'); return h && h.innerText ? document.body.innerText.replace(h.innerText, '') : document.body.innerText; });   // 빈 화면 인사(#emptyHello)는 열 때마다 바뀌는 말이라 빼고 비교한다(언어 바꾸기와 상관없다)
+      // 한국어 기준(설정 창을 열어 둔 상태)
     await page.click('#settingsBtn'); await page.waitForTimeout(150);
     ok(await page.locator('input[name="lang"][value="en"]').isChecked(), '지금 언어가 체크돼 있다');
     await page.locator('label.seg-opt:has(input[name="lang"][value="fr"])').click(); await page.waitForTimeout(250);
@@ -74,7 +75,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     await page.locator('label.seg-opt:has(input[name="lang"][value="ja"])').click(); await page.waitForTimeout(250);
     ok(await nav(page) === EXP['ja-JP'][1], '일본어로 바뀐다(프랑스어를 거쳐도 한국어 원문에서 번역)');
     await page.locator('label.seg-opt:has(input[name="lang"][value="ko"])').click(); await page.waitForTimeout(250);
-    const back = await page.evaluate(() => document.body.innerText);
+    const back = await page.evaluate(() => { const h = document.getElementById('emptyHello'); return h && h.innerText ? document.body.innerText.replace(h.innerText, '') : document.body.innerText; });
     ok(back === koText, '한국어로 되돌리면 처음 한국어 화면과 글자가 똑같다');
     await page.reload(); await page.waitForTimeout(300);
     ok(await nav(page) === EXP['ko-KR'][1], '고른 언어는 새로 고쳐도 남는다(브라우저가 영어여도)');
