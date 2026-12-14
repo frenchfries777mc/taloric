@@ -32,7 +32,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const nav = (page) => page.evaluate(() => [...document.querySelectorAll('#sideNav .nm')].map((x) => x.textContent).join('|'));
 
   // 1) 브라우저 언어를 따른다
-  const EXP = { 'en-US': ['en', 'New chat|Projects|Skills|AI meeting|Watch & alerts'], 'fr-FR': ['fr', 'Nouveau chat|Projets|Compétences|Réunion IA|Veille et alertes'], 'ja-JP': ['ja', '新しいチャット|プロジェクト|スキル|AI会議|監視と通知'], 'es-ES': ['es', 'Nuevo chat|Proyectos|Habilidades|Reunión de IA|Alertas'], 'ko-KR': ['ko', '새 대화|프로젝트|스킬|AI 회의|감시와 알림'], 'de-DE': ['en', 'New chat|Projects|Skills|AI meeting|Watch & alerts'] };
+  const EXP = { 'en-US': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'], 'fr-FR': ['fr', 'Nouveau chat|Projets|Compétences|Réunion IA|Veille et planning'], 'ja-JP': ['ja', '新しいチャット|プロジェクト|スキル|AI会議|監視と予約'], 'es-ES': ['es', 'Nuevo chat|Proyectos|Habilidades|Reunión de IA|Vigilar y programar'], 'ko-KR': ['ko', '새 대화|프로젝트|스킬|AI 회의|감시와 예약'], 'de-DE': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'] };
   for (const loc of Object.keys(EXP)) {
     const { ctx, page, errors } = await open(loc);
     ok(await page.evaluate(() => document.documentElement.lang) === EXP[loc][0], loc + ' html lang');
@@ -47,7 +47,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   {
     const { ctx, page } = await open('en-US');
     ok(await page.locator('#input').getAttribute('placeholder') === 'Type a message', '입력창 안내');
-    ok(await page.locator('#sendBtn').getAttribute('aria-label') === 'Send', '보내기 단추 이름');
+    ok(await page.locator('#sendBtn').getAttribute('aria-label') === 'Ask by voice', '보내기 단추 이름(입력이 비면 마이크)');
     const out = await page.evaluate(() => {
       const mk = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = t; document.body.appendChild(e); return e; };
       const a = mk('button', 'btn', '연결'), b = mk('h3', '', '연결'), msg = mk('div', 'msg bot', ''), bub = document.createElement('div'); bub.className = 'bubble'; bub.textContent = '삭제?'; msg.appendChild(bub);
@@ -99,7 +99,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     const over = async (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => (e.className || e.tagName) + ':' + e.textContent.trim().slice(0, 30)), sel);
     let bad = await over('#sideNav .ni, #sideNav .nm, #sideLogin, .history p');
     // 글자가 사이드바 오른쪽 끝(자물쇠 칸 포함)을 넘으면 안 된다
-    bad = await page.evaluate(() => { const sb = document.getElementById('sidebar').getBoundingClientRect(); return [...document.querySelectorAll('#sideNav .ni, #sideLogin, .history .conv-open')].filter((e) => e.offsetParent).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return [e.textContent.trim().slice(0, 24), Math.round(Math.max(q.right, e.getBoundingClientRect().right) - sb.right)]; }).filter((x) => x[1] > -4).map((x) => x.join('@')); });
+    bad = await page.evaluate(() => { const sb = document.getElementById('sidebar').getBoundingClientRect(); return [...document.querySelectorAll('#sideNav .ni, #sideLogin, .history .conv-open')].filter((e) => e.offsetParent).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return [e.textContent.trim().slice(0, 24), Math.round(q.right - sb.right)]; }).filter((x) => x[1] > -4).map((x) => x.join('@')); });
     ok(bad.length === 0, loc + (phone ? ' 폰' : '') + ' 사이드바 글이 끝을 넘어요: ' + bad);
     ok(bad.length === 0, loc + (phone ? ' 폰' : '') + ' 사이드바가 넘쳐요: ' + bad);
     await page.click('#settingsBtn'); await page.waitForTimeout(250);

@@ -135,12 +135,13 @@ window.TL = {
       items: [
         { t: ['페이지 바뀜·다운 감시', 'Page change and downtime watch', 'Vigilar cambios y caídas', 'ページの変化・ダウン監視', 'Surveiller changements et pannes'], b: 'login' },
         { t: ['Steam 세일·GitHub 릴리스', 'Steam sales and GitHub releases', 'Rebajas de Steam y versiones de GitHub', 'Steamセール・GitHubリリース', 'Soldes Steam et versions GitHub'], b: 'login' },
+        { t: ['정해 둔 시간에 프롬프트 실행 (예약)', 'Prompts that run on a schedule', 'Preguntas programadas a una hora fija', '決めた時間にプロンプトを実行（予約）', 'Questions planifiées à heure fixe'], b: 'login' },
         { t: ['앱을 닫아도 오는 알림', 'Alerts even with the app closed', 'Avisos con la app cerrada', 'アプリを閉じても届く通知', 'Alertes même app fermée'], b: 'login' },
         { t: ['사이트 소식 받기', 'Site news', 'Novedades del sitio', 'サイトのお知らせ', 'Nouvelles du site'], b: 'login' }
       ],
       ex: {
-        q: ['스팀에서 이 게임 30% 넘게 할인하면 알려 줘', 'Tell me when this game is over 30% off on Steam', 'Avísame si este juego baja más de un 30 % en Steam', 'Steamでこのゲームが30%以上安くなったら教えて', 'Préviens-moi si ce jeu passe à plus de 30 % sur Steam'],
-        a: ['지켜보기를 걸어 둘게요. 할인율이 30%를 넘으면 알림함과 잠금화면으로 알려 드려요.', 'I’ll set up a watch. When the discount passes 30%, you’ll get it in your inbox and on your lock screen.', 'Dejo una vigilancia. Cuando el descuento pase del 30 %, te llegará al buzón y a la pantalla de bloqueo.', '見張りを設定します。割引が30%を超えたら通知ボックスとロック画面でお知らせします。', 'Je crée une surveillance. Au-delà de 30 %, l’alerte arrive dans la boîte et sur l’écran verrouillé.'],
+        q: ['스팀 찜한 게임이 세일하면 알려 줘', 'Tell me when a game on my Steam wishlist goes on sale', 'Avísame cuando un juego de mi lista de deseos de Steam esté de rebaja', 'Steamのウィッシュリストのゲームがセールになったら教えて', 'Préviens-moi quand un jeu de ma liste de souhaits Steam est en soldes'],
+        a: ['지켜보기를 걸어 둘게요. 찜한 게임이 세일을 시작하거나 할인이 더 커지면 알림함과 잠금화면으로 알려 드려요.', 'I’ll set up a watch. When a wishlisted game goes on sale or the discount gets bigger, you’ll get it in your inbox and on your lock screen.', 'Dejo una vigilancia. Cuando un juego deseado entre en rebaja o el descuento aumente, te llegará al buzón y a la pantalla de bloqueo.', '見張りを設定します。ウィッシュリストのゲームがセールになるか割引が大きくなったら、通知ボックスとロック画面でお知らせします。', 'Je crée une surveillance. Quand un jeu souhaité passe en soldes ou que la remise augmente, l’alerte arrive dans la boîte et sur l’écran verrouillé.'],
         src: ['지켜보기 · Steam 세일', 'Watch · Steam sale', 'Vigilancia · rebaja Steam', '見張り · Steamセール', 'Surveillance · soldes Steam']
       }
     },

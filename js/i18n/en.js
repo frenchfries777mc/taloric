@@ -1668,7 +1668,7 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "브라우저 규칙상 웹 페이지가 못 하는 일: 다른 탭 닫기나 탭 목록 보기, 다른 사이트 조작, 클릭 없이 팝업 열기. 이런 건 시도하지 않아요.": "Things a web page can’t do under browser rules: closing other tabs or listing tabs, controlling other sites, opening pop-ups without a click. I won’t try these.",
   "그건 웹 페이지가 할 수 없는 일이에요. 브라우저가 개인정보를 지키려고, 사이트가 다른 탭을 닫거나 탭 목록을 보거나 다른 사이트를 조작하거나 클릭 없이 팝업을 띄우는 것을 막아 놓았어요.": "A web page can’t do that. To protect your privacy, the browser stops sites from closing other tabs, viewing the tab list, controlling other sites or opening pop-ups without a click.",
   "대신 이 사이트 안에서는 링크를 새 탭으로 열기, 설정·기억·감시 창 열기, 다크 모드와 글자 크기 바꾸기, 복사, 내려받기 같은 일을 할 수 있어요. \"브라우저에서 뭐 할 수 있어?\"라고 물어보세요.": "Inside this site, though, I can open links in a new tab, open the settings, memory and watch windows, change dark mode and text size, copy, and download. Ask “what can you do in the browser?”",
-  "어떤 창을 열까요? 설정, 내 기억, 알림 감시, 폴더, 활동 기록 창을 열 수 있어요. 예: \"설정 열어 줘\". 클릭 없이 저절로 뜨는 팝업은 브라우저가 막아서 만들지 않아요.": "Which window should I open? I can open settings, my memory, watches, folders and the activity log. Example: “open settings”. Pop-ups that appear without a click are blocked by the browser, so I don’t make them.",
+  "어떤 창을 열까요? 설정, 내 기억, 감시와 예약, 폴더, 활동 기록 창을 열 수 있어요. 예: \"설정 열어 줘\". 클릭 없이 저절로 뜨는 팝업은 브라우저가 막아서 만들지 않아요.": "Which window should I open? I can open settings, my memory, watches and schedules, folders and the activity log. Example: “open settings”. Pop-ups that appear without a click are blocked by the browser, so I don’t make them.",
   "설정 창": "Settings window",
   "설정의 활동 기록": "Activity log in settings",
   "설정의 화면(테마, 글자 크기)": "Display in settings (theme, text size)",
