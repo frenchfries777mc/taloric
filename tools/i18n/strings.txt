@@ -2556,3 +2556,6 @@ HTML 실행 미리보기‖HTML preview‖Vista previa HTML‖HTMLプレビュ�
 조사를 끝내지 못했어요. 잠시 뒤에 다시 맡겨 주세요.‖Couldn’t finish the research. Please try again in a moment.‖No se pudo terminar la investigación. Inténtalo de nuevo en un momento.‖調査を終えられませんでした。少ししてからもう一度お願いします。‖Impossible de terminer la recherche. Réessayez dans un moment.
 조사를 맡겨 뒀어요. 끝나면 이 대화에 보고서가 와요.‖Research started. The report will arrive in this chat when it’s done.‖Investigación en marcha. El informe llegará a este chat cuando termine.‖調査を任せました。終わるとこのチャットにレポートが届きます。‖Recherche lancée. Le rapport arrivera dans ce chat une fois terminé.
 이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.‖This project doesn’t use library sources, so it can’t research. Ask in a chat outside the project.‖Este proyecto no usa fuentes de la biblioteca, así que no puede investigar. Pídelo en un chat fuera del proyecto.‖このプロジェクトはライブラリ資料を使わない設定のため調査できません。プロジェクト外のチャットでお願いします。‖Ce projet n’utilise pas les sources de la bibliothèque, il ne peut pas faire de recherche. Demandez dans un chat hors du projet.
+브라우저 여는 중‖Opening the browser‖Abriendo el navegador‖ブラウザを開いています‖Ouverture du navigateur
+검토하는 중‖Reviewing‖Revisando‖確認しています‖Vérification en cours
+웹 검색 중‖Searching the web‖Buscando en la web‖ウェブ検索中‖Recherche sur le web

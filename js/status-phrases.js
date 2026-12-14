@@ -20,6 +20,8 @@
     site: ['사이트 들어가보는 중...', '사이트 검색 중...'],
     random: ['아재개그 생각하다 웃는 중...', '심리역사학적으로 인류의 미래를 예측하는 중...', '오늘 점심 생각하는 중...']
   };
+  // 돌지 않고 한 문구로 고정되는 상태(웹 검색 중): attach() 의 fix(이름)로 건다.
+  var FIXED = { web: '웹 검색 중' };
   var SEARCH_CATEGORIES = ['wiki', 'game', 'tool', 'edu', 'wikipedia', 'korean-dictionary', 'code', 'minecraft', 'site'];
 
   var ROTATE_MIN = 2500, ROTATE_MAX = 3000;   // 문구를 바꾸는 간격(밀리초)
@@ -102,7 +104,7 @@
     var st = create(opts), clock = typeof opts.now === 'function' ? opts.now : Date.now;
     var set = typeof opts.setTimeout === 'function' ? opts.setTimeout : setTimeout;
     var clear = typeof opts.clearTimeout === 'function' ? opts.clearTimeout : clearTimeout;
-    var start = clock(), timer = null, stopped = false;
+    var start = clock(), timer = null, stopped = false, fixed = false;
     bubble.setAttribute('role', 'status');
     bubble.setAttribute('aria-label', STABLE_LABEL);
     bubble.setAttribute('data-label', st.next(0));
@@ -121,14 +123,22 @@
       timer = set(function () {
         timer = null;
         if (!alive()) { stop(); return; }
+        if (fixed) return;
         bubble.setAttribute('data-label', st.next(clock() - start));
         loop();
       }, st.delay());
     }
     if (!opts.reduce) loop();
-    return { stop: stop, setCategory: st.setCategory, setMemory: st.setMemory, state: st };
+    // 문구를 하나로 고정하고 더는 돌리지 않는다(FIXED 의 이름). 이미 끝난 말풍선이면 아무 일도 하지 않는다.
+    function fix(name) {
+      if (stopped || !FIXED[name]) return;
+      fixed = true;
+      if (timer) { clear(timer); timer = null; }
+      bubble.setAttribute('data-label', FIXED[name]);
+    }
+    return { stop: stop, fix: fix, setCategory: st.setCategory, setMemory: st.setMemory, state: st };
   }
 
-  var api = { PHRASES: PHRASES, SEARCH_CATEGORIES: SEARCH_CATEGORIES, ROTATE_MIN: ROTATE_MIN, ROTATE_MAX: ROTATE_MAX, SLOW_MS: SLOW_MS, RANDOM_P: RANDOM_P, FALLBACK: FALLBACK, STABLE_LABEL: STABLE_LABEL, categoryOf: categoryOf, create: create, attach: attach };
+  var api = { PHRASES: PHRASES, FIXED: FIXED, SEARCH_CATEGORIES: SEARCH_CATEGORIES, ROTATE_MIN: ROTATE_MIN, ROTATE_MAX: ROTATE_MAX, SLOW_MS: SLOW_MS, RANDOM_P: RANDOM_P, FALLBACK: FALLBACK, STABLE_LABEL: STABLE_LABEL, categoryOf: categoryOf, create: create, attach: attach };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.TaloricStatus = api;
 })(typeof window !== 'undefined' ? window : globalThis);

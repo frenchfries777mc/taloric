@@ -250,6 +250,8 @@
         act = !!(r && r.activity > 0);   // 내 활동 기록을 이번 답에 썼는지(답 아래 표시, 기억 자동 저장에서 제외)
         if (status) { status.setCategory(cat); status.setMemory(mem); }
       },
+      // 웹 검색·링크 읽기를 하는 동안은 「웹 검색 중」 한 문구로 고정한다
+      webwait: function () { if (!node) ui.wait(); if (status && status.fix) status.fix('web'); },
       stream: function (t) {
         if (!node) ui.wait();
         if (status) { status.stop(); status = null; }

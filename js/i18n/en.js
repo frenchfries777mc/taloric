@@ -2553,5 +2553,8 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "맡겨 둔 일이 가득 찼어요. 하나가 끝나면 다시 말해 주세요.": "Too many background tasks are running. Ask again when one finishes.",
   "조사를 끝내지 못했어요. 잠시 뒤에 다시 맡겨 주세요.": "Couldn’t finish the research. Please try again in a moment.",
   "조사를 맡겨 뒀어요. 끝나면 이 대화에 보고서가 와요.": "Research started. The report will arrive in this chat when it’s done.",
-  "이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.": "This project doesn’t use library sources, so it can’t research. Ask in a chat outside the project."
+  "이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.": "This project doesn’t use library sources, so it can’t research. Ask in a chat outside the project.",
+  "브라우저 여는 중": "Opening the browser",
+  "검토하는 중": "Reviewing",
+  "웹 검색 중": "Searching the web"
 });
