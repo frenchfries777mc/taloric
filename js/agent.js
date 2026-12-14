@@ -533,6 +533,7 @@
     var WB = window.TaloricWeb;
     if (WB && RT && route === 'web' && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
       if (ui.wait) ui.wait();
+      if (ui.webwait) ui.webwait();   // 상태줄: 웹 검색 중
       var wq = WB.urls(String(last.text || '')).length ? '' : await webQuery(String(last.text || ''), opts.messages, opts.signal);   // 주소를 읽는 말이 아니면 검색어를 앞 대화까지 보고 풀어 쓴다(「다시 검색해 봐」를 그대로 검색하면 엉뚱한 글이 온다)
       var wres = await WB.lookup(String(last.text || ''), opts.signal, wq ? { q: wq } : undefined);
       if (ctx.cancelled) throw agentError('stop');

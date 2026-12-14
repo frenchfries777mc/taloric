@@ -120,6 +120,7 @@
   // io: { call(op, args, ms) → Promise<결과>, ai(prompt, signal) → Promise<글>, log({n, say, ok, note}), signal, server(서버 브라우저면 true), confirm({why, what, shot}) → Promise<true|false|'stop'>, shot(base64) }
   // 돌려주는 값: { ok, text(사용자에게 알릴 글), kind: 'done'|'ask'|'error', steps }
   async function runTask(text, prev, io) {
+    if (io.stage) io.stage('브라우저 여는 중');
     var ping = await io.call('ping', {}, 3000);
     if (!ping || !ping.ok) return { ok: false, kind: 'error', text: errText('ext'), steps: 0 };
     var plan = parsePlan(await io.ai(planPrompt(text, prev, ping.hosts, io.server), io.signal).catch(function () { return ''; }), text);
@@ -128,6 +129,7 @@
     io.log({ start: plan.goal });
     var b = await io.call('begin', { goal: plan.goal, url: plan.url }, 330000);
     if (!b || !b.ok) return { ok: false, kind: 'error', text: errText(b && b.err, b && b.host), steps: 0 };
+    if (io.stage) io.stage('검토하는 중');   // 페이지가 열린 뒤부터
     var sid = b.sid, hist = [], last = '', same = 0, steps = 0;
     io.sid = sid;   // 카드의 「중단」이 지금 일을 바로 끝낼 수 있게
     async function fin(res) { try { await io.call('end', { sid: sid, text: res.kind === 'done' ? '끝났어요' : '' }, 8000); } catch (e) { /* 이미 끝났다 */ } return res; }
@@ -158,6 +160,7 @@
       steps++;
       var note = resultNote(r);
       io.log({ n: i, say: a.say || a.do, ok: !!r.ok, note: r.ok ? '' : note });
+      if (io.stage) io.stage('검토하는 중');
       hist.push((a.say || a.do) + ' [' + a.do + (a.n != null ? ' ' + a.n : '') + (a.text ? ' "' + oneLine(a.text, 40) + '"' : '') + '] → ' + note + (r.note === 'new_tab' ? ' (새 탭으로 옮겼어요)' : ''));
       if (!r.ok && ['stopped', 'left_site', 'steps', 'closed', 'inject', 'not_allowed', 'ext', 'timeout', 'expired', 'gone', 'login', 'net', 'rate'].indexOf(r.err) >= 0) {
         if (r.err === 'timeout' || r.err === 'ext') return fin({ ok: false, kind: 'error', text: errText(r.err), steps: steps });
@@ -261,10 +264,11 @@
       // 맡겨 두는 일(js/jobs.js): 입력창 위 카드로도 보이고, 이 카드가 대화 화면에서 사라져도(새 말·대화 바꾸기) 끝난 결과는 대화에 저장된다
       var job = root.TaloricJobs ? root.TaloricJobs.start({ kind: 'web', title: spec.goal, convId: spec.convId, prompt: spec.goal, stop: function () { stopBtn.click(); } }) : null;
       io = {
+        stage: function (t) { if (!stopped) out.textContent = t; },
         call: T, signal: ctl.signal, server: server, shot: showShot, confirm: ask,
         ai: function (p, s) { if (!Ag || !Ag.completeLong) return Promise.reject(new Error(errText('ai'))); return Ag.completeLong(p, s); },
         log: function (it) {
-          if (it.start) { out.textContent = '시작: ' + it.start; if (job) job.note('시작: ' + it.start); return; }
+          if (it.start) { if (job) job.note('시작: ' + it.start); return; }
           if (job) job.note(it.n + '단계 · ' + it.say);
           var li = el('li', null, it.n + '. ' + it.say + (it.ok ? '' : ' — ' + it.note)); if (!it.ok) li.className = 'bad'; list.appendChild(li); out.textContent = '';
         }

@@ -2553,5 +2553,8 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "맡겨 둔 일이 가득 찼어요. 하나가 끝나면 다시 말해 주세요.": "Hay demasiadas tareas en segundo plano. Pídelo de nuevo cuando termine una.",
   "조사를 끝내지 못했어요. 잠시 뒤에 다시 맡겨 주세요.": "No se pudo terminar la investigación. Inténtalo de nuevo en un momento.",
   "조사를 맡겨 뒀어요. 끝나면 이 대화에 보고서가 와요.": "Investigación en marcha. El informe llegará a este chat cuando termine.",
-  "이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.": "Este proyecto no usa fuentes de la biblioteca, así que no puede investigar. Pídelo en un chat fuera del proyecto."
+  "이 프로젝트는 서고 자료를 쓰지 않게 되어 있어서 조사할 수 없어요. 프로젝트 밖의 대화에서 말해 주세요.": "Este proyecto no usa fuentes de la biblioteca, así que no puede investigar. Pídelo en un chat fuera del proyecto.",
+  "브라우저 여는 중": "Abriendo el navegador",
+  "검토하는 중": "Revisando",
+  "웹 검색 중": "Buscando en la web"
 });
