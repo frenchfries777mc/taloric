@@ -2560,3 +2560,7 @@ HTML 실행 미리보기‖HTML preview‖Vista previa HTML‖HTMLプレビュ�
 검토하는 중‖Reviewing‖Revisando‖確認しています‖Vérification en cours
 웹 검색 중‖Searching the web‖Buscando en la web‖ウェブ検索中‖Recherche sur le web
 Taloric이 할 수 있는 일‖What Taloric can do‖Lo que Taloric puede hacer‖Taloricにできること‖Ce que Taloric sait faire
+추상적으로 생각하는 중‖Thinking abstractly‖Pensando de forma abstracta‖抽象的に考えています‖Réflexion abstraite en cours
+붓을 드는 중‖Picking up the brush‖Tomando el pincel‖筆を取っています‖Prise du pinceau
+캔버스를 꺼내는 중‖Getting out the canvas‖Sacando el lienzo‖キャンバスを出しています‖Sortie de la toile
+파일 만드는 중‖Making the file‖Creando el archivo‖ファイルを作っています‖Création du fichier

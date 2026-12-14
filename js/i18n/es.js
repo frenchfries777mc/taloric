@@ -2557,5 +2557,9 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "브라우저 여는 중": "Abriendo el navegador",
   "검토하는 중": "Revisando",
   "웹 검색 중": "Buscando en la web",
-  "Taloric이 할 수 있는 일": "Lo que Taloric puede hacer"
+  "Taloric이 할 수 있는 일": "Lo que Taloric puede hacer",
+  "추상적으로 생각하는 중": "Pensando de forma abstracta",
+  "붓을 드는 중": "Tomando el pincel",
+  "캔버스를 꺼내는 중": "Sacando el lienzo",
+  "파일 만드는 중": "Creando el archivo"
 });

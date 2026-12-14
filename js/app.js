@@ -660,8 +660,9 @@
   function runImage(c, text) {
     busyNow = true; autosize();
     var wait = activeId === c.id ? addBubble('bot', '') : null;
-    if (wait) { wait.classList.add('typing'); if (wait.firstChild && wait.firstChild.setAttribute) wait.firstChild.setAttribute('data-label', '그리는 중…'); scrollDown(); }
-    TaloricImage.run(c, text).then(function (r) {
+    if (wait) { wait.classList.add('typing'); if (wait.firstChild && wait.firstChild.setAttribute) wait.firstChild.setAttribute('data-label', '추상적으로 생각하는 중'); scrollDown(); }
+    var IMG_STAGE = { think: '추상적으로 생각하는 중', brush: '붓을 드는 중', canvas: '캔버스를 꺼내는 중' };   // 그림 상태줄: 설명 쓰는 중 → 서버에 시킨 때 → 조금 더 기다릴 때
+    TaloricImage.run(c, text, undefined, function (n) { if (wait && wait.parentNode && wait.firstChild && wait.firstChild.setAttribute && IMG_STAGE[n]) wait.firstChild.setAttribute('data-label', IMG_STAGE[n]); }).then(function (r) {
       busyNow = false; autosize();
       if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
       var m = persistBA(c, r.text);
