@@ -1,0 +1,30 @@
+name: stress-live
+
+# 채팅 답 품질 시험: 실제 사이트 화면에 질문을 넣고 답과 거친 길을 기록한다. DB 를 바꾸지 않는다(질문은 사이트의 로그인 안 한 사람 몫을 쓴다).
+# tools/stress/RUN 에 적힌 시나리오 파일을 돈다. 이 브랜치에 push 하거나 Actions 탭의 Run workflow 로 돈다.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-vpijnu]
+    paths: ['tools/stress/RUN']
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1.49 && npx playwright install --with-deps chromium
+      - name: 질문 던지기
+        run: node tools/stress/live.js "tools/stress/$(cat tools/stress/RUN)" https://taloric.frenchfries777.com/ stress-out.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stress-out
+          path: stress-out.json
