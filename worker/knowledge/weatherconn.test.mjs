@@ -1,13 +1,13 @@
 // 실행: node worker/knowledge/weatherconn.test.mjs   (Open-Meteo, DeepL, Papago 는 가짜. 실제로는 아무데도 부르지 않는다)
 import assert from 'node:assert';
 import { db, call, install, json } from './connfake.mjs';
-import { gradeOf } from './weatherconn.js';
+import { gradeOf, placeQueries, pickPlace } from './weatherconn.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const calls = [];
 const DK = '12345678-1234-1234-1234-123456789abc:fx', PK = 'clientid12:secretsecret34';
 install(async (url, init, body, h) => {
   const u = new URL(url); calls.push(u.host + u.pathname);
-  if (u.host === 'geocoding-api.open-meteo.com') return u.searchParams.get('name') === '없는곳' ? json({}) : json({ results: [{ name: '서울', admin1: '서울특별시', country: '대한민국', latitude: 37.5, longitude: 127 }] });
+  if (u.host === 'geocoding-api.open-meteo.com') return String(u.searchParams.get('name')).startsWith('없는곳') ? json({}) : json({ results: [{ name: '서울', admin1: '서울특별시', country: '대한민국', latitude: 37.5, longitude: 127 }] });
   if (u.host === 'api.open-meteo.com') return json({ current: { temperature_2m: 3.2, apparent_temperature: 0.5, relative_humidity_2m: 60, precipitation: 0, weather_code: 3, wind_speed_10m: 4 }, daily: { temperature_2m_max: [7], temperature_2m_min: [-1], precipitation_probability_max: [20] } });
   if (u.host === 'air-quality-api.open-meteo.com') return json({ current: { pm10: 45, pm2_5: 40 } });
   if (u.host === 'api-free.deepl.com') {
@@ -22,6 +22,13 @@ install(async (url, init, body, h) => {
   return null;
 });
 ok(gradeOf('pm10', 30) === '좋음' && gradeOf('pm10', 31) === '보통' && gradeOf('pm25', 36) === '나쁨' && gradeOf('pm25', 80) === '매우 나쁨' && gradeOf('pm10', null) === '', '미세먼지 등급(한국 기준)');
+// 곳 이름 찾기(실제 Open-Meteo 지오코더가 준 모양): 짧은 이름은 공식 이름으로 먼저 묻고, 산·시골 마을보다 시를 고른다
+ok(placeQueries('서울')[0] === '서울특별시' && placeQueries('부산')[0] === '부산광역시' && placeQueries('제주')[0] === '제주시' && placeQueries('강남구')[0] === '서울특별시' && placeQueries('수원')[0] === '수원시' && placeQueries('Seoul').join() === 'Seoul' && placeQueries('포항시').join() === '포항시,포항', '공식 이름으로 먼저 묻는다');
+const busan = [{ name: '부산', country_code: 'KR', feature_code: 'MT', latitude: 36.8, longitude: 127.7 }, { name: 'Pusan', country_code: 'KR', feature_code: 'PPL', latitude: 36.1, longitude: 128.9 }];
+ok(pickPlace(busan, true).feature_code === 'PPL', '산(MT)은 고르지 않는다');
+const dae = [{ name: '대구', country_code: 'KP', feature_code: 'PPL', latitude: 38, longitude: 127, population: 5000 }, { name: '대구', country_code: 'KR', feature_code: 'PPL', latitude: 35, longitude: 127 }];
+ok(pickPlace(dae, true).country_code === 'KR' && pickPlace(dae, false).country_code === 'KP', '한글이면 한국을 앞에, 인구순');
+ok(pickPlace([{ name: 'x', feature_code: 'PASS', latitude: 1, longitude: 1 }], true) === null && pickPlace(null, true) === null, '고를 게 없으면 null');
 let r = await call('/connections/weather', { place: '서울' });
 ok(r.j.place === '서울' && r.j.temp === 3.2 && r.j.sky === '흐림' && r.j.max === 7 && r.j.pm10Grade === '보통' && r.j.pm25Grade === '나쁨', '날씨와 미세먼지, 연결 없이');
 r = await call('/connections/weather', { place: '없는곳' }); ok(r.j.error === 'nofound', '못 찾는 곳');
