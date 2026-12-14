@@ -1,16 +1,70 @@
 /* 로그인 전 첫 화면 (js/landing-gate.js 가 html 에 landing-on 을 달면 보인다).
-   보내 주신 그림(assets/landing.png)을 그대로 쓰고, 그림 속 버튼 자리 위에 보이지 않는 버튼을 얹는다. 테마와 상관없이 늘 검은 바탕 */
+   배경은 보내 주신 그림에서 글자·로고·버튼만 지운 assets/landing-bg.png (검은 바탕 + 두 귀퉁이 초록빛).
+   로고·글자·버튼은 진짜 화면 요소로 다시 그린다. 테마와 상관없이 늘 검은 바탕.
+   배경은 같은 그림을 두 겹(왼쪽 위 맞춤 / 오른쪽 아래 맞춤)으로 깔고 lighten 으로 합친다:
+   검은 곳은 투명처럼 되므로, 화면 비율이 그림(16:9)과 달라도 두 귀퉁이 빛이 다 보이고 늘어나거나 흐려지지 않는다. */
 .landing { display: none; }
 html.landing-on, html.landing-on body { overflow: hidden; background: #000; }
-html.landing-on .landing { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; background: #000; }
-.ld-stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
-.ld-img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
-.ld-go, .ld-no { position: absolute; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ld-go { left: 29.87%; width: 40.26%; top: 80.73%; height: 7.68%; border-radius: var(--r-pill); }
-.ld-no { left: 43%; width: 14%; top: 89.5%; height: 5.5%; }
-.ld-go:hover { background: rgba(255, 255, 255, .12); }
-.ld-no:hover { background: rgba(255, 255, 255, .08); }
-.ld-go:focus-visible, .ld-no:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.ld-pv { position: absolute; left: 2%; bottom: 2.5%; font-size: clamp(10px, 1.1vw, 14px); color: rgba(255, 255, 255, .55); text-decoration: underline; }
-.ld-pv:hover, .ld-pv:focus-visible { color: #fff; }
-.ld-tm { left: calc(2% + 11em); }
+html.landing-on .landing {
+  --u: min(1vh, .5625vw);   /* 16:9 화면 높이의 1% (그림 기준 단위) */
+  --ld-green: #89d957;
+  position: fixed; z-index: 40; inset: 0;
+  display: flex; flex-direction: column; align-items: center;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background:
+    url("../assets/landing-bg.png") left top / cover no-repeat,
+    url("../assets/landing-bg.png") right bottom / cover no-repeat,
+    #000;
+  background-blend-mode: lighten;
+  color: #fff;
+  font-family: "Galmuri11", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-weight: 700;
+  text-align: center;
+}
+@supports (height: 1dvh) { html.landing-on .landing { --u: min(1dvh, .5625vw); } }
+
+.ld-main { margin: auto 0; width: 100%; max-width: 1240px; display: flex; flex-direction: column; align-items: center; }
+.ld-logo { display: grid; place-items: center; width: clamp(88px, calc(25.8 * var(--u)), 216px); aspect-ratio: 1; border-radius: 17%; background: #fff; }
+.ld-logo img { width: 81%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; user-select: none; -webkit-user-drag: none; }
+.ld-title { margin: clamp(22px, calc(10.4 * var(--u)), 88px) 0 0; font: inherit; font-size: clamp(40px, calc(9.4 * var(--u)), 80px); line-height: 1; letter-spacing: .04em; }
+.ld-tag { margin: clamp(14px, calc(6.5 * var(--u)), 56px) 0 0; max-width: 100%; font-size: clamp(15px, calc(4.3 * var(--u)), 36px); line-height: 1.55; letter-spacing: .13em; word-spacing: .18em; text-wrap: balance; overflow-wrap: anywhere; }
+.ld-acts { margin-top: clamp(36px, calc(16 * var(--u)), 140px); display: flex; flex-direction: column; align-items: center; gap: clamp(6px, calc(1.6 * var(--u)), 14px); width: 100%; }
+.ld-go, .ld-no { margin: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ld-go {
+  width: min(100%, clamp(280px, calc(71.6 * var(--u)), 560px)); min-height: 52px;
+  padding: clamp(12px, calc(2 * var(--u)), 18px) 24px;
+  border-radius: 999px; background: var(--ld-green); color: #000;
+  font-size: clamp(17px, calc(4.3 * var(--u)), 36px); line-height: 1.1; letter-spacing: .06em;
+  transition: background-color .12s, transform .08s;
+}
+.ld-go:hover { background: #a6ec78; }
+.ld-go:active { transform: translateY(2px); }
+.ld-no { min-height: 44px; padding: 8px 16px; background: none; color: #aaa; font-size: clamp(12px, calc(1.8 * var(--u)), 15px); letter-spacing: .14em; }
+.ld-no:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.ld-go:focus-visible, .ld-no:focus-visible, .ld-legal a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.ld-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 20px; font-family: system-ui, -apple-system, sans-serif; font-weight: 400; font-size: 13px; }
+.ld-legal a { color: rgba(255, 255, 255, .55); text-decoration: underline; }
+.ld-legal a:hover, .ld-legal a:focus-visible { color: #fff; }
+/* 넓은 화면에서는 예전처럼 왼쪽 아래 귀퉁이에 */
+@media (min-width: 760px) and (min-height: 560px) {
+  .ld-legal { position: absolute; left: max(2%, env(safe-area-inset-left)); bottom: max(2.2%, env(safe-area-inset-bottom)); margin: 0; font-size: clamp(11px, calc(1.5 * var(--u)), 14px); }
+}
+/* 가로로 눕힌 휴대폰처럼 낮은 화면: 최소 크기를 줄여 한 화면에 들어가게 */
+@media (max-height: 480px) {
+  .ld-logo { width: clamp(56px, calc(20 * var(--u)), 120px); }
+  .ld-title { margin-top: 14px; font-size: clamp(30px, calc(8 * var(--u)), 48px); }
+  .ld-tag { margin-top: 10px; font-size: clamp(13px, calc(3.6 * var(--u)), 20px); }
+  .ld-acts { margin-top: 22px; }
+  .ld-go { min-height: 48px; }
+}
+/* 게임 느낌: 딱딱한 초록 그림자, 누르면 쑥 들어가는 단추, 깜빡이는 커서 */
+.ld-logo { border-radius: 12%; box-shadow: 0 clamp(5px, calc(1.1 * var(--u)), 10px) 0 #22b14c; animation: ld-bob 2.4s steps(2, jump-none) infinite; }
+.ld-title { text-shadow: .07em .07em 0 #22b14c; }
+.ld-tag::after { content: "_"; margin-left: .1em; color: var(--ld-green); animation: ld-blink 1s steps(1) infinite; }
+.ld-acts { gap: clamp(12px, calc(2.4 * var(--u)), 20px); }
+.ld-go { border-radius: 10px; box-shadow: 0 clamp(5px, calc(1 * var(--u)), 8px) 0 #2e8a1f; transition: background-color .12s, transform .06s, box-shadow .06s; }
+.ld-go:active { transform: translateY(clamp(5px, calc(1 * var(--u)), 8px)); box-shadow: 0 0 0 #2e8a1f; }
+@keyframes ld-bob { 50% { transform: translateY(-4px); } }
+@keyframes ld-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ld-logo, .ld-tag::after { animation: none; } }
