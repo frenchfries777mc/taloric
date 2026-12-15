@@ -15,7 +15,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await new Promise((r) => srv.listen(0, r));
   const browser = await chromium.launch(), page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('http://localhost:' + srv.address().port + '/');
+  await page.goto('http://localhost:' + srv.address().port + '/'); await page.evaluate(() => { window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   const out = await page.evaluate(async () => {
     const r = {}, ops = [];
     // 가짜 확장(다리): 같은 주소의 postMessage 로 오는 부탁에 답한다

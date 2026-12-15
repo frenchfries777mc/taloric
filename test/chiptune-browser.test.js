@@ -50,7 +50,7 @@ const sse = (parts) => parts.map((t) => 'data: ' + JSON.stringify({ t })).join('
   const page = await ctx.newPage();
   const sent = (t) => page.fill('#input', t).then(() => page.click('#sendBtn'));
   const lastReq = () => { const l = agents[agents.length - 1].messages.slice(-1)[0]; return typeof l.content === 'string' ? l.content : l.content.map((x) => x.text || '').join('\n'); };
-  await page.goto(base + '/');
+  await page.goto(base + '/'); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   ok(await page.evaluate(() => !!window.TaloricChiptune && !!window.TaloricSoundUI), '소리 모듈이 실려 있음');
   ok(await page.evaluate(() => !document.getElementById('soundSw') && ![...document.querySelectorAll('#settingsTabs button')].some((b) => b.textContent === '소리 만들기')), '소리 만들기 설정 스위치는 없음(항상 켜짐)');
 
@@ -110,7 +110,7 @@ const sse = (parts) => parts.map((t) => 'data: ' + JSON.stringify({ t })).join('
   ok(JSON.parse(fs.readFileSync(await dj.path(), 'utf8')).kind === 'song', 'JSON 받기');
 
   // 5) 다시 열어도 카드가 그대로(저장된 데이터를 다시 검사해서 그린다)
-  await page.reload(); await page.click('.conv-open'); await page.waitForSelector('.snd-card .sc-line', { timeout: 10000 });
+  await page.reload(); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.click('.conv-open'); await page.waitForSelector('.snd-card .sc-line', { timeout: 10000 });
   await page.waitForFunction(() => /♩140/.test(document.querySelector('.snd-card .sc-line').textContent), null, { timeout: 10000 });
   ok(await page.locator('.snd-card').count() === 1, '다시 열어도 카드가 있음'); ok(!(await page.evaluate(() => window.Chiptune.playing())), '다시 열어도 저절로 소리가 안 남');
 

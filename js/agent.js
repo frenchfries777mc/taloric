@@ -81,14 +81,13 @@
   function llamaUrl() { return String(cfg.knowledgeUrl || '').replace(/\/+$/, ''); }
   function llamaWanted(o) {
     var c = cfg.chatLlama, K = window.TaloricKnowledge, CT = window.TaloricChiptune, last = o.last;
-    if (!c || !c.enabled || !llamaUrl() || transport !== realTransport || Date.now() < llamaPause) return false;
-    var PE = window.TaloricPersona; if (PE && PE.get() !== 'lunes') return false;   // 말투를 고른 답은 Haiku 가 쓴다: 작은 모델(라마, Fledge)은 말투 지시를 무시하고 자료 설명만 늘어놓는다(Domingo 시험)
+    if (!c || !c.enabled || !llamaUrl() || transport !== realTransport ) return false;
     if (o.local || o.skill || o.pj || F.connected() || !K || !K.enabled() || !last) return false;
     if ((last.files && last.files.length) || last.quote) return false;
     if (o.photo) return false;   // 앞서 읽어 둔 사진 내용이 이 대화에 있으면 라마(자료로만 답하는 모델)가 아니라 Haiku 가 그 내용을 보고 답한다
     var f = o.found;
     if (f && f.web) return false;   // 웹 글이 붙은 답은 Haiku 가 쓴다(라마는 서고 자료만 보고 답하도록 배운 모델이라 [웹] 블록을 못 쓴다)
-    if (!f || f.failed || !Array.isArray(f.results) || !f.results.length || f.memories > 0 || f.activity > 0) return false;   // 찾은 자료가 없으면 라마(자료로만 답하도록 배운 모델)가 아니라 Haiku 가 맡는다: 일상 질문은 그냥 답하고, 사실 질문은 아는 범위에서 답한다
+    if (!f) return false;   // 고른 모델(Metis·Fledge)만 답한다: 자료가 없어도, 말투를 골라도 하이쿠로 넘기지 않는다
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
     return true;
   }
@@ -208,9 +207,8 @@
         return foreign ? translateAnswer(q, out, onText, signal) : (out.stray && out.stray.length ? repairAnswer(out, onText, signal) : out);
       }, function (e) {
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
-        if (e && (e.code === 'off' || e.code === 'limit' || e.code === 'gone' || e.code === 'not found')) llamaPause = Date.now() + 15 * 60 * 1000;
-        if (shown) onText('');   // 라마가 쓰다 만 글은 지우고 Haiku 답으로 바꾼다
-        return transport(messages, onText, signal);
+        if (shown) onText('');
+        var er = new Error('고른 모델이 지금 답하지 못해요(한도가 찼거나 바빠요). 잠시 뒤에 다시 해 보시거나 입력창에서 다른 모델을 골라 주세요.'); er.code = (e && e.code) || 'fail'; throw er;   // 몰래 하이쿠로 넘기지 않는다
       });
     };
   }
@@ -615,7 +613,7 @@
       if (ui.wait) ui.wait();
       var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found, photo: opts.messages.some(function (m) { return m && m.att && window.TaloricAttach && TaloricAttach.photoNotes && TaloricAttach.photoNotes(m.att).length; }) });
       if (ctx.cancelled) throw agentError('stop');
-      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), found.results, prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), found.results || [], prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
       var blocks = [];

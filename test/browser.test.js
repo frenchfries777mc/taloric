@@ -339,6 +339,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const keep = await page.evaluate(() => localStorage.getItem('taloric.v1.convos'));
   ok(keep.includes('"sources"') && keep.includes('Stickseum_start') && !keep.includes('[자료]') && !keep.includes('evil.example'), '출처는 저장하고 자료 본문은 저장 안 함');
   await page.reload();
+  await page.evaluate((u) => { window.TALORIC_CONFIG.knowledgeUrl = u; window.TALORIC_CONFIG.chatLlama = { enabled: false }; }, KURL);
   await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
   await page.waitForFunction(() => document.querySelectorAll('.msg.bot .source-chip').length === 2 || document.querySelector('#history .conv-open'));
   await page.evaluate(() => document.querySelector('#history .conv-open').click());

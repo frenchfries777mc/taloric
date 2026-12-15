@@ -105,7 +105,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    await page.goto(base + (url === undefined ? 'connect.html' : url)); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 각 기능을 본다. 고르기는 test/router-browser.test.js
+    await page.goto(base + (url === undefined ? 'connect.html' : url)); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 각 기능을 본다. 고르기는 test/router-browser.test.js
     return { page, st, ctx };
   };
   const rowsOf = (p) => p.evaluate(() => [...document.querySelectorAll('#rows .row')].map((r) => [r.getAttribute('data-id'), r.querySelector('b').textContent, r.querySelector('.t span').textContent, r.querySelector('.btn').textContent]));
@@ -126,7 +126,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true });
     st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
-    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.reload(); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForSelector('#rows [data-id=oauthsvc]');
     await page.click('#rows [data-id=oauthsvc] .btn');
     await page.waitForFunction(() => window.__opened && window.__opened.length > 0);
     ok(await page.isHidden('#dlgBack'), '로그인 방식 서비스는 토큰 창이 열리지 않는다');
@@ -139,7 +139,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true });
     st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'setup' }]; st.admin = true;
-    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.reload(); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForSelector('#rows [data-id=oauthsvc]');
     await page.click('#rows [data-id=oauthsvc] .btn');
     ok(await page.isVisible('#dlgBack') && (await page.textContent('#dlgTitle')).includes('앱 정보') && (await page.textContent('#keyLabel')).includes('클라이언트') && (await page.isVisible('#fModel')) && (await page.getAttribute('#fModel', 'type')) === 'password', '관리자: 앱 정보 창(ID 칸, 시크릿 칸)');
     await page.fill('#fKey', 'abcdef123456'); await page.fill('#fModel', 'secretsecret99'); await page.click('#dlgGo');
@@ -151,7 +151,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {
     const { page, st, ctx } = await open({ signedIn: true });
     st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'setup' }];
-    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.reload(); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForSelector('#rows [data-id=oauthsvc]');
     await page.click('#rows [data-id=oauthsvc] .btn');
     const ttl = await page.textContent('#dlgTitle');
     ok(ttl.includes('연결') && !ttl.includes('앱 정보'), '관리자가 아니면 예전 토큰 붙여넣기');
@@ -161,7 +161,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     const { page, st, ctx } = await open({ signedIn: true });
     st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
     await page.evaluate(() => localStorage.setItem('taloric.v1.oaSt', 'abababababababababababab|' + Date.now() + '|oauthsvc'));
-    await page.goto(base + 'connect.html?x=1#oacb=v1.aaaa.bbbb');
+    await page.goto(base + 'connect.html?x=1#oacb=v1.aaaa.bbbb'); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
     await page.waitForSelector('#rows [data-id=oauthsvc][data-linked="1"]');
     const fc = st.calls.filter((c) => c.p === '/connections/oauthfinish').pop();
     ok(fc && fc.b.ticket === 'v1.aaaa.bbbb' && fc.b.st === 'abababababababababababab' && !page.url().includes('oacb'), '끝내기에 표와 st 를 보내고 주소에서 표를 지운다');
@@ -170,7 +170,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {   // 원래 Taloric 탭이 열려 있으면: 돌아온 탭은 결과를 넘기고 스스로 닫히며, 원래 탭 줄이 연결됨으로 바뀐다(Taloric 탭이 두 개로 남지 않는다)
     const { page, st, ctx } = await open({ signedIn: true });
     st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
-    await page.reload(); await page.waitForSelector('#rows [data-id=oauthsvc]');
+    await page.reload(); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForSelector('#rows [data-id=oauthsvc]');
     await page.click('#rows [data-id=oauthsvc] .btn');
     await page.waitForFunction(() => window.__opened && window.__opened.length > 0);
     await page.waitForFunction(() => !!localStorage.getItem('taloric.v1.oaSt'));
@@ -184,7 +184,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
   {   // st 가 없으면(다른 브라우저) 끝내기를 부르지 않는다
     const { page, st, ctx } = await open({ signedIn: true });
     st.oa = [{ service: 'oauthsvc', name: 'OA', oauth: 'ready' }];
-    await page.goto(base + 'connect.html?y=1#oacb=v1.aaaa.bbbb');
+    await page.goto(base + 'connect.html?y=1#oacb=v1.aaaa.bbbb'); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
     await page.waitForSelector('#rows [data-id=oauthsvc]');
     ok(st.calls.filter((c) => c.p === '/connections/oauthfinish').length === 0 && (await page.$$('#rows [data-id=oauthsvc][data-linked="1"]')).length === 0, '내 브라우저가 시작하지 않은 표는 쓰지 않는다');
     await ctx.close();
