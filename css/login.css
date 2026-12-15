@@ -1,4 +1,4 @@
-/* 통합 로그인 창 (js/login-ui.js). 설정 창과 같은 검정 바탕, 초록 테두리, 라임 강조 */
+/* 통합 로그인 창 (js/login-ui.js). 반반 창: 왼쪽 초록 판(첫 화면의 캐릭터와 이름), 오른쪽은 설정 창과 같은 바탕·초록 테두리·라임 강조 */
 .side-login { flex: 1; min-width: 0; }
 .side-login[hidden], .top-login[hidden] { display: none; }
 .top-login { position: absolute; z-index: 5; top: 9px; right: 12px; height: var(--ctl); }
@@ -7,6 +7,14 @@
 
 .lg-back { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--scrim); overflow-y: auto; }
 .lg-sheet { width: min(600px, 100%); min-height: min(430px, 100%); display: flex; flex-direction: column; padding: 28px 32px 24px; background: var(--surface); color: var(--text); border: 2px solid var(--green); border-radius: var(--r-2); box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
+/* 반반 창(js/login-ui.js 가 lg-split 을 붙인다. 묶음이 새로 만들어지기 전 옛 코드에서는 위의 옛 창 그대로) */
+.lg-sheet.lg-split { width: min(880px, 100%); min-height: min(460px, 100%); flex-direction: row; padding: 0; overflow: hidden; }
+.lg-side { flex: 0 0 38%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px 18px; background: #89d957; color: #000; text-align: center; font-family: "Galmuri11", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 700; }
+.lg-logo { width: 112px; height: 112px; display: grid; place-items: center; background: #fff; border: 3px solid #000; border-radius: 16px; box-shadow: 0 6px 0 #2e8a1f; }
+.lg-logo img { width: 80%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+.lg-name { font-size: 1.875rem; line-height: 1; letter-spacing: .04em; text-shadow: .07em .07em 0 #fff; }
+.lg-tag { max-width: 15em; font-size: .6875rem; line-height: 1.6; letter-spacing: .12em; }
+.lg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 24px 28px 20px; }
 .lg-sheet:focus { outline: none; }
 .lg-top { display: flex; align-items: center; }
 .lg-top h2 { flex: 1; margin: 0; font-size: 1.5rem; }
@@ -37,10 +45,24 @@
 .lg-in { width: 100%; padding: 10px 12px; background: var(--chip-bg); border: 1px solid var(--green); border-radius: var(--r-1); color: inherit; font: inherit; }
 .lg-acts { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .lg-new { margin-left: auto; color: var(--lime); font-size: .875rem; }
+.lg-ffhead { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-weight: 600; }
+.lg-ffhead .lg-ic { width: 28px; height: 28px; border-radius: 6px; }
+.lg-ffhead .lg-ic svg { width: 22px; height: 22px; }
+.lg-go { flex: 1; min-height: 44px; }
+.lg-or { display: flex; align-items: center; gap: 12px; margin: 22px 0 8px; color: var(--muted); font-size: .875rem; }
+.lg-or::before, .lg-or::after { content: ""; flex: 1; height: 1px; background: var(--line, rgba(34, 177, 76, .5)); }
+.lg-m.lg-slim { margin: 6px 0; padding: 12px 18px; font-size: 1rem; }
+.lg-m.lg-slim .lg-ic { width: 32px; height: 32px; }
 .lg-m:focus-visible, .lg-btn:focus-visible, .lg-x:focus-visible, .lg-later button:focus-visible, .lg-in:focus-visible, .lg-new:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 @media (max-width: 760px) {
   .lg-back { padding: 0; place-items: stretch; }
   .lg-sheet { width: 100%; min-height: 100%; border: 0; border-radius: 0; padding: calc(18px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom)); }
+  .lg-sheet.lg-split { width: 100%; min-height: 100%; flex-direction: column; padding: 0; overflow: visible; }
+  .lg-side { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 18px 14px; }
+  .lg-logo { width: 52px; height: 52px; border-width: 2px; border-radius: 10px; box-shadow: 0 4px 0 #2e8a1f; }
+  .lg-name { font-size: 1.375rem; }
+  .lg-tag { display: none; }
+  .lg-main { flex: 1; padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
 }
 
 /* 로그인 전에 보이는 잠긴 메뉴(js/locked.js)와 잠긴 👍/👎(js/feedback.js). 누르면 로그인 창이 뜬다 */

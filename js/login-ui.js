@@ -1,9 +1,11 @@
 /* 통합 로그인 창. 사이드바(와 폰 위쪽)의 "로그인" 버튼과, 로그인해야 쓰는 기능을 눌렀을 때 뜬다.
-   창 하나에서 방법(Google, Frenchfries777 계정)을 고른다. 계정과 세션이 만들어지는 방식은 그대로고(js/auth.js), 여기는 들어가는 화면만 맡는다.
-   - 화면 가득 찬 어두운 바탕 위의 창(폰에서는 전체 화면). 포커스는 창 안에서만 돌고, Esc 와 바깥 누르기와 [나중에 할게요]로 닫는다.
+   계정과 세션이 만들어지는 방식은 그대로고(js/auth.js), 여기는 들어가는 화면만 맡는다.
+   - 반반 창: 왼쪽 초록 판에 캐릭터와 TALORIC: 이름(첫 화면과 같은 것), 오른쪽에 로그인. 폰에서는 초록 판이 위쪽 얇은 띠가 되고 창은 전체 화면.
+   - 오른쪽은 Frenchfries777 아이디·비밀번호 칸이 바로 보이고, 그 아래 "또는" 다음에 Google 버튼이 있다(한 번 덜 누른다).
+   - 포커스는 창 안에서만 돌고, Esc 와 바깥 누르기와 [나중에 할게요]로 닫는다.
    - 위쪽 한 줄 이유(예: "프로젝트는 로그인하면 쓸 수 있어요.")는 open({ reason }) 으로 받고, 로그인 뒤 이어서 할 일은 open({ resume }) 으로 받는다.
    - Frenchfries777 계정: 설정 TALORIC_CONFIG.login.ffNewTab 이 켜져 있으면 새 탭에서 frenchfries777.com 로그인 페이지로 가고, 끝나면 이 창이 저절로 닫힌다.
-     꺼져 있으면(games 의 ff-auth.js 에 Taloric 주소가 더해지기 전) 이 창 안에서 아이디와 비밀번호를 입력하는 예전 방식으로 로그인한다. */
+     그때는 입력칸 대신 [Frenchfries777 계정으로 계속하기] 버튼을 둔다. 꺼져 있으면(기본) 위처럼 창 안에서 바로 입력한다. */
 (function () {
   'use strict';
   var A = window.TaloricAuth;
@@ -64,20 +66,20 @@
       return;
     }
 
-    if (view === 'ff') {   // 예전 방식(새 탭 로그인이 꺼져 있는 동안): 이 창 안에서 아이디와 비밀번호
-      body.appendChild(el('p', 'lg-ws', '아이디와 비밀번호를 입력해 로그인해요.'));
+    // Frenchfries777 아이디·비밀번호 칸(새 탭 로그인이 꺼져 있을 때). 다음 화면이 없으니 [뒤로]도 없다.
+    function ffForm() {
+      var head = el('p', 'lg-ffhead'), hic = el('span', 'lg-ic'); hic.innerHTML = FF_SVG;   // 위의 고정 그림 문자열만 넣는다
+      head.appendChild(hic); head.appendChild(el('span', null, 'Frenchfries777 계정'));
       var f = el('div', 'lg-form');
       var l1 = el('label', null, '아이디'); l1.setAttribute('for', 'lgId');
       var id = el('input', 'lg-in'); id.id = 'lgId'; id.type = 'text'; id.autocomplete = 'username'; id.setAttribute('autocapitalize', 'none'); id.spellcheck = false; id.maxLength = 40;
       var l2 = el('label', null, '비밀번호'); l2.setAttribute('for', 'lgPw');
       var pw = el('input', 'lg-in'); pw.id = 'lgPw'; pw.type = 'password'; pw.autocomplete = 'current-password'; pw.maxLength = 200;
       var acts = el('div', 'lg-acts');
-      var go = el('button', 'lg-btn pri', '로그인'); go.type = 'button'; go.id = 'lgGo';
-      var bk = el('button', 'lg-btn', '뒤로'); bk.type = 'button';
+      var go = el('button', 'lg-btn pri lg-go', '로그인'); go.type = 'button'; go.id = 'lgGo';
       var mk = el('a', 'lg-new', '계정 만들기'); mk.href = window.TaloricHost ? window.TaloricHost.map('https://frenchfries777.com/log-in/?m=up') : 'https://frenchfries777.com/log-in/?m=up'; mk.target = '_blank'; mk.rel = 'noopener';
-      acts.appendChild(go); acts.appendChild(bk); acts.appendChild(mk);
+      acts.appendChild(go); acts.appendChild(mk);
       f.appendChild(l1); f.appendChild(id); f.appendChild(l2); f.appendChild(pw); f.appendChild(msg); f.appendChild(acts);
-      body.appendChild(f);
       function submit() {
         if (!A.loginFF) return;
         go.disabled = true; msg.textContent = '확인하는 중이에요…';
@@ -85,31 +87,43 @@
       }
       go.addEventListener('click', submit);
       [id, pw].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } }); });
-      bk.addEventListener('click', function () { view = 'pick'; render(); focusFirst(); });
-      id.focus({ preventScroll: true });
-      return;
+      body.appendChild(head); body.appendChild(f);
     }
 
-    // 방법 고르기
-    body.appendChild(method(G_SVG, 'Google로 계속하기', function () {
-      msg.textContent = '';
-      try { if (opts.resume) sessionStorage.setItem(RKEY, opts.resume); } catch (e) { /* 이어하기만 못 한다 */ }
-      A.login().catch(function () { try { sessionStorage.removeItem(RKEY); } catch (e) { /* 무시 */ } msg.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
-    }, 'lgGoogle'));
-    body.appendChild(method(FF_SVG, 'Frenchfries777 계정으로 계속하기', function () {
-      msg.textContent = '';
-      if (newTab()) {
+    var gmsg = msg;
+    if (newTab()) {
+      // 새 탭 로그인이 켜져 있으면 Frenchfries777 도 버튼 하나
+      body.appendChild(method(FF_SVG, 'Frenchfries777 계정으로 계속하기', function () {
+        msg.textContent = '';
         if (A.loginFFTab()) { view = 'wait'; render(); var r = back && back.querySelector('#lgReopen'); if (r) r.focus(); }
         else msg.textContent = '새 탭을 열지 못했어요. 브라우저의 팝업 차단을 풀어 주세요.';
-      } else { view = 'ff'; render(); }
-    }, 'lgFF'));
-    body.appendChild(msg);
+      }, 'lgFF'));
+      body.appendChild(msg);
+    } else {
+      ffForm();
+      gmsg = el('p', 'lg-msg'); gmsg.setAttribute('role', 'alert');
+    }
+    body.appendChild(el('p', 'lg-or', '또는'));
+    var g = method(G_SVG, 'Google로 계속하기', function () {
+      gmsg.textContent = '';
+      try { if (opts.resume) sessionStorage.setItem(RKEY, opts.resume); } catch (e) { /* 이어하기만 못 한다 */ }
+      A.login().catch(function () { try { sessionStorage.removeItem(RKEY); } catch (e) { /* 무시 */ } gmsg.textContent = '로그인을 시작하지 못했어요. 잠시 뒤에 다시 해 주세요.'; });
+    }, 'lgGoogle');
+    g.classList.add('lg-slim');
+    body.appendChild(g);
+    if (gmsg !== msg) body.appendChild(gmsg);
     var later = el('div', 'lg-later'), lb = el('button', null, '나중에 할게요'); lb.type = 'button';
     lb.addEventListener('click', close);
     later.appendChild(lb); body.appendChild(later);
   }
 
-  function focusFirst() { var f = focusables(); var t = back && back.querySelector('.lg-m'); (t || f[0] || back).focus({ preventScroll: true }); }
+  // 처음 포커스: 마우스가 있는 화면은 첫 칸(아이디 칸, 새 탭 로그인이면 첫 버튼). 손가락 화면은 키보드가 바로 올라오지 않게 창 자체.
+  function focusFirst() {
+    if (!back) return;
+    var fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    var t = fine ? back.querySelector('#lgId, .lg-m') : back.querySelector('.lg-sheet');
+    (t || focusables()[0] || back).focus({ preventScroll: true });
+  }
 
   function inertOthers() {
     inerted = [];
@@ -126,13 +140,22 @@
     lastFocus = document.activeElement;
     view = 'pick';
     back = el('div', 'lg-back');
-    var sheet = el('div', 'lg-sheet'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'lgTitle'); sheet.tabIndex = -1;
+    var sheet = el('div', 'lg-sheet lg-split'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'lgTitle'); sheet.tabIndex = -1;
+    // 왼쪽 초록 판: 첫 화면과 같은 캐릭터와 이름(꾸밈이라 화면 읽기에서는 건너뛴다)
+    var side = el('div', 'lg-side'); side.setAttribute('aria-hidden', 'true');
+    var logo = el('div', 'lg-logo'), li = el('img'); li.src = 'assets/character.svg'; li.alt = ''; li.width = 16; li.height = 16;
+    logo.appendChild(li); side.appendChild(logo);
+    side.appendChild(el('div', 'lg-name', 'TALORIC:'));
+    var tag = el('div', 'lg-tag', 'THE AI THAT REMEMBERS YOU AND GETS IT DONE.'); tag.lang = 'en'; side.appendChild(tag);
+    sheet.appendChild(side);
+    var main = el('div', 'lg-main');
     var top = el('div', 'lg-top'), h = el('h2', null, '로그인'); h.id = 'lgTitle';
     var x = el('button', 'lg-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '로그인 창 닫기');
     x.addEventListener('click', close);
-    top.appendChild(h); top.appendChild(x); sheet.appendChild(top);
-    if (opts.reason) { var r = el('p', 'lg-reason', String(opts.reason)); r.id = 'lgReason'; sheet.appendChild(r); sheet.setAttribute('aria-describedby', 'lgReason'); }
-    sheet.appendChild(el('div', 'lg-body'));
+    top.appendChild(h); top.appendChild(x); main.appendChild(top);
+    if (opts.reason) { var r = el('p', 'lg-reason', String(opts.reason)); r.id = 'lgReason'; main.appendChild(r); sheet.setAttribute('aria-describedby', 'lgReason'); }
+    main.appendChild(el('div', 'lg-body'));
+    sheet.appendChild(main);
     back.appendChild(sheet);
     // 바깥 누르기: 글을 끌어 고르다 바깥에서 손을 뗀 경우는 닫지 않는다
     var downOnBack = false;
