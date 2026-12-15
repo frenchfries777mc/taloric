@@ -40,7 +40,7 @@ const sse = (t) => 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
-  await page.goto(base);
+  await page.goto(base); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   await page.evaluate(() => { TaloricRouter._set(function (c) { return c.indexOf('mytable') >= 0 ? 'mytable' : 'chat'; }); });
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
 
@@ -113,7 +113,7 @@ const sse = (t) => 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n
   if (process.env.SHOTS) { await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(150); await page.screenshot({ path: path.join(process.env.SHOTS, 'csv-dark-phone.png') }); await page.setViewportSize({ width: 1000, height: 900 }); }
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '가로 스크롤 없음');
   // 5) 새로 고치면 파일 내용은 사라진다: 같은 질문은 평소 답
-  await page.reload(); await page.evaluate(() => { TaloricRouter._set(function (c) { return c.indexOf('mytable') >= 0 ? 'mytable' : 'chat'; }); });
+  await page.reload(); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.evaluate(() => { TaloricRouter._set(function (c) { return c.indexOf('mytable') >= 0 ? 'mytable' : 'chat'; }); });
   ok(await page.evaluate(() => window.TaloricCsv.has({ messages: JSON.parse(localStorage.getItem('taloric.v1.convos') || '[]')[0].messages })) === false, '새로 고친 뒤에는 표가 메모리에 없음');
   ok(errors.length === 0, '화면 오류 없음: ' + errors.join(' | '));
   await browser.close(); srv.close();

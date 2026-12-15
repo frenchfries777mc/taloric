@@ -40,7 +40,7 @@ const FIXED = '```bs\nmod "Gun"\n\non click:\n    give 1 bomb\n    add 1 to vari
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
-  await page.goto(base); await page.waitForFunction(() => window.TaloricRouter && window.TaloricBeacon && window.TaloricApp && window.TaloricAgent);
+  await page.goto(base); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForFunction(() => window.TaloricRouter && window.TaloricBeacon && window.TaloricApp && window.TaloricAgent);
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
   const idle = () => page.waitForFunction(() => document.querySelectorAll('.msg.bot').length >= 1 && !document.querySelector('.msg.typing'), null, { timeout: 15000 });
   const fresh = async () => { await page.evaluate(() => { TaloricRouter._forget(); document.getElementById('newBtn').click(); }); chat.length = routerAsks.length = gens.length = fixes.length = 0; };

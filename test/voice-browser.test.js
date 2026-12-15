@@ -40,7 +40,7 @@ const FAKE = () => {
     await page.route('https://kebsbuvuutilitwlvxzv.supabase.co/**', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
     await page.route(/workers\.dev|frenchfries777\.com\/(?!$)/, (r) => r.abort());
     if (init) await page.addInitScript(init);
-    await page.goto(url); await page.waitForSelector('#sendBtn');
+    await page.goto(url); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForSelector('#sendBtn');
     return page;
   };
   // 1) 지원하는 브라우저

@@ -51,7 +51,7 @@ const GEN = [
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
-  await page.goto(base); await page.waitForFunction(() => window.TaloricQuiz && window.TaloricSkills && window.TaloricApp && window.TaloricAgent);
+  await page.goto(base); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForFunction(() => window.TaloricQuiz && window.TaloricSkills && window.TaloricApp && window.TaloricAgent);
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
   const lastBot = () => page.locator('.msg.bot .bubble').last().innerText();
   const botCount = () => page.locator('.msg.bot').count();
@@ -100,7 +100,7 @@ const GEN = [
   await say('한국사 퀴즈 3문제 내줘');
   await waitBot(1);
   ok(/퀴즈 5개예요/.test(await lastBot()) || /퀴즈 \d개예요/.test(await lastBot()), '새 퀴즈');
-  await page.reload(); await page.waitForFunction(() => window.TaloricQuiz && window.TaloricApp && window.TaloricAgent);
+  await page.reload(); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await page.waitForFunction(() => window.TaloricQuiz && window.TaloricApp && window.TaloricAgent);
   await page.locator('.conv-open', { hasText: '한국사 퀴즈 3문제 내줘' }).click();
   agents.length = 0;
   await page.waitForTimeout(300);
