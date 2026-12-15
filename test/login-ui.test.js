@@ -1,6 +1,6 @@
 'use strict';
 // 실행: node test/login-ui.test.js   (Playwright 크롬이 있어야 한다)
-// 통합 로그인 창: 버튼 하나, 방법 고르기, 포커스 가두기·Esc·바깥 누르기, 폰 전체 화면, 새 탭 로그인(켜졌을 때)과 돌아온 표 처리, 예전 방식 대체를 진짜 화면에서 본다.
+// 통합 로그인 창: 버튼 하나, 반반 창(아이디·비밀번호 칸이 바로, 또는 Google), 포커스 가두기·Esc·바깥 누르기, 폰 전체 화면, 새 탭 로그인(켜졌을 때)과 돌아온 표 처리, 예전 방식 대체를 진짜 화면에서 본다.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
@@ -41,13 +41,16 @@ const SESSION = { access_token: 'tok.en.x', refresh_token: 'r', token_type: 'bea
   ok(await page.locator('#topLogin').isHidden(), '컴퓨터 화면에서는 위쪽 로그인 버튼이 없다');
   await page.click('#sideLogin');
   ok(await page.locator('.lg-sheet').isVisible() && await page.getAttribute('.lg-sheet', 'role') === 'dialog' && await page.getAttribute('.lg-sheet', 'aria-modal') === 'true', '로그인 창이 뜬다(dialog, aria-modal)');
+  ok(await page.locator('.lg-side').isVisible() && await page.getAttribute('.lg-side', 'aria-hidden') === 'true' && /TALORIC:/.test(await page.textContent('.lg-side')), '왼쪽 초록 판: 캐릭터와 이름(꾸밈)');
+  ok(await page.locator('#lgId').isVisible() && await page.locator('#lgPw').isVisible() && /Frenchfries777 계정/.test(await page.textContent('.lg-ffhead')), 'Frenchfries777 아이디·비밀번호 칸이 바로 보인다');
   const names = await page.$$eval('.lg-m .lg-nm', (b) => b.map((x) => x.textContent));
-  ok(names.join('|') === 'Google로 계속하기|Frenchfries777 계정으로 계속하기', '방법은 Google, Frenchfries777 계정');
-  ok(await page.locator('.lg-m svg').count() === 2, '각자의 로고');
+  ok(names.join('|') === 'Google로 계속하기' && await page.textContent('.lg-or') === '또는', '그 아래 또는 Google');
+  ok(await page.locator('.lg-ffhead svg').count() === 1 && await page.locator('.lg-m svg').count() === 1, '각자의 로고');
+  ok(await page.locator('.lg-btn:text-is("뒤로")').count() === 0, '다음 화면이 없으니 뒤로 버튼도 없다');
   const txt = await page.textContent('.lg-sheet');
   ok(!/생년월일|닉네임과 사진|브라우저에만/.test(txt), '없애기로 한 설명 문구가 없다');
   ok(await page.evaluate(() => document.getElementById('app').hasAttribute('inert')), '뒤 화면은 눌러지지 않는다');
-  ok(await page.evaluate(() => document.activeElement.id === 'lgGoogle'), '포커스는 첫 방법에 간다');
+  ok(await page.evaluate(() => document.activeElement.id === 'lgId'), '포커스는 아이디 칸에 간다');
   // 포커스 가두기
   for (let i = 0; i < 8; i++) await page.keyboard.press('Tab');
   ok(await page.evaluate(() => !!document.activeElement.closest('.lg-sheet')), 'Tab 이 창 안에서만 돈다');
@@ -76,14 +79,12 @@ const SESSION = { access_token: 'tok.en.x', refresh_token: 'r', token_type: 'bea
   ok(await page.locator('#settingsModal').isHidden(), '한 번 더 누르면 설정 창이 닫힘');
 
   // ---- Frenchfries777: 새 탭 로그인이 꺼져 있으면(기본) 창 안에서 아이디·비밀번호 ----
-  await page.click('#sideLogin'); await page.click('#lgFF');
-  ok(await page.locator('#lgId').isVisible() && await page.locator('#lgPw').isVisible() && /아이디와 비밀번호를 입력해 로그인/.test(await page.textContent('.lg-body')), '새 탭 로그인이 꺼져 있으면 이 창 안에서 입력');
-  ok(await page.evaluate(() => document.activeElement.id === 'lgId'), '아이디 칸에 포커스');
+  await page.click('#sideLogin');
+  ok(await page.locator('#lgFF').count() === 0, '새 탭 로그인이 꺼져 있으면 Frenchfries777 버튼 없이 바로 입력');
   await page.fill('#lgId', 'x'); await page.fill('#lgPw', 'y'); await page.click('#lgGo');
   await page.waitForFunction(() => /맞지 않아요|확인|못했어요|너무 많아요/.test(document.querySelector('.lg-msg').textContent));
   ok(true, '틀리면 한국어 안내');
-  await page.click('.lg-btn:text-is("뒤로")');
-  ok(await page.locator('#lgGoogle').isVisible(), '뒤로 → 방법 고르기');
+  ok(await page.locator('#lgGoogle').isVisible(), 'Google 버튼은 그대로');
   await page.keyboard.press('Escape');
 
   // ---- 새 탭 로그인(켜 두면) ----
@@ -138,6 +139,7 @@ const SESSION = { access_token: 'tok.en.x', refresh_token: 'r', token_type: 'bea
   ok(await ph.locator('#topLogin').isVisible(), '폰: 위쪽 로그인 버튼');
   await ph.click('#topLogin');
   ok(await ph.evaluate(() => { const r = document.querySelector('.lg-sheet').getBoundingClientRect(); return r.width >= 389 && r.height >= 779; }), '폰: 전체 화면');
+  ok(await ph.evaluate(() => { const a = document.querySelector('.lg-side').getBoundingClientRect(), b = document.querySelector('.lg-main').getBoundingClientRect(); return a.height < 120 && b.top >= a.bottom - 1; }), '폰: 초록 판은 위쪽 얇은 띠');
   ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '폰: 가로 스크롤 없음');
   await ph.keyboard.press('Escape');
 

@@ -15,7 +15,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await new Promise((r) => srv.listen(0, r));
   const url = 'http://localhost:' + srv.address().port + '/';
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  // 빈 화면 캐릭터는 아침(5~10시)·밤(21~4시)에 인사 모습이라 깜빡이지 않는다(js/sprite.js greeting). 시험하는 시각과 상관없이 낮 2시가 되게 시간대를 고른다.
+  const off = ((14 - new Date().getUTCHours()) % 24 + 24) % 24, n14 = off > 14 ? off - 24 : off;
+  const timezoneId = n14 === 0 ? 'Etc/GMT' : 'Etc/GMT' + (n14 > 0 ? '-' : '+') + Math.abs(n14);   // Etc/GMT-9 = UTC+9
+  const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, timezoneId });
   globalThis.__page = page;
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
