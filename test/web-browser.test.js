@@ -39,7 +39,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
-  await page.goto(base); await page.waitForFunction(() => window.TaloricRouter && window.TaloricWeb && window.TaloricApp && window.TaloricAgent);
+  await page.goto(base); await page.waitForFunction(() => window.TaloricRouter && window.TaloricWeb && window.TaloricApp && window.TaloricAgent); await page.evaluate(() => { window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
   const idle = () => page.waitForFunction(() => document.querySelectorAll('.msg.bot').length >= 1 && !document.querySelector('.msg.typing'), null, { timeout: 10000 });
   const fresh = async () => { await page.evaluate(() => { TaloricRouter._forget(); document.getElementById('newBtn').click(); }); chat.length = 0; webCalls.length = 0; };
