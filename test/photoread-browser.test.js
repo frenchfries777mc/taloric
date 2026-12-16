@@ -36,7 +36,7 @@ const sse = (t) => 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":1,"stop
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(base);
+  await page.goto(base); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   await page.evaluate(() => { TaloricRouter._set(function () { return 'chat'; }); });
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
   const png = await (async () => { const g = await browser.newPage(); await g.setContent('<html><body style="margin:0"><div style="width:300px;height:200px;background:#08c"></div></body></html>'); const b = await g.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 } }); await g.close(); return b; })();

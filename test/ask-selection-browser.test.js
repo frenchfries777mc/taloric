@@ -59,7 +59,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // 2) 버튼을 누르면 Taloric 이 새 탭으로 열리고 카드가 나온다
   await pick('#p'); await btn.waitFor({ state: 'visible', timeout: 3000 });
   const [pop] = await Promise.all([ctx.waitForEvent('page'), btn.click()]);
-  await pop.waitForLoadState('domcontentloaded');
+  await pop.waitForLoadState('domcontentloaded'); await pop.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   await pop.waitForSelector('.ask-card', { timeout: 5000 });
   ok(!/ask=/.test(pop.url()), '주소 조각은 바로 지워짐: ' + pop.url());
   ok((await pop.locator('.ask-card-t').innerText()).includes('스페이스로 점프해요'), '카드에 고른 글');
@@ -93,7 +93,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const n0 = agents.length;
   const p2 = await ctx.newPage(); p2.on('pageerror', (e) => errors.push(String(e)));
   const hash = await site.evaluate(() => 0).then(() => '#ask=' + Buffer.from(JSON.stringify({ t: '빼 볼 글입니다 하나둘', h: 't' })).toString('base64url'));
-  await p2.goto(base + '/' + hash); await p2.waitForSelector('.ask-card');
+  await p2.goto(base + '/' + hash); await p2.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await p2.waitForSelector('.ask-card');
   await p2.click('.ask-card-x'); ok(await p2.locator('.ask-card').count() === 0, '× 로 빼면 카드 사라짐');
   await p2.fill('#input', '그냥 질문'); await p2.click('#sendBtn');
   for (let i = 0; i < 80 && agents.length <= n0; i++) await p2.waitForTimeout(100);
@@ -101,15 +101,15 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
   // 5) 틀린 값: 카드 없음, 조각은 지워짐
   const p3 = await ctx.newPage(); p3.on('pageerror', (e) => errors.push(String(e)));
-  await p3.goto(base + '/#ask=zzzz'); await p3.waitForTimeout(500);
+  await p3.goto(base + '/#ask=zzzz'); await p3.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await p3.waitForTimeout(500);
   ok(await p3.locator('.ask-card').count() === 0 && !/ask=/.test(p3.url()), '깨진 값: 카드 없고 조각 지워짐');
   // 설정 스위치는 없앴다: 예전에 저장된 꺼짐 값이 있어도 카드는 그대로 나온다
   await p3.evaluate(() => localStorage.setItem('taloric.v1.askselect', '0'));
-  await p3.goto(base + '/?x=1' + hash); await p3.waitForTimeout(500);
+  await p3.goto(base + '/?x=1' + hash); await p3.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await p3.waitForTimeout(500);
   ok(await p3.locator('.ask-card').count() === 1 && !/ask=/.test(p3.url()), '예전에 꺼 둔 값이 남아 있어도 카드가 나오고 조각은 지워짐');
   ok(await p3.evaluate(() => !document.getElementById('askSw')), '설정 스위치는 없다');
   await p3.evaluate(() => { localStorage.removeItem('taloric.v1.askselect'); });
-  await p3.goto(base + '/'); await p3.waitForTimeout(300);
+  await p3.goto(base + '/'); await p3.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; }); await p3.waitForTimeout(300);
   // 조각 없이 열면 평소와 같다
   ok(await p3.locator('.ask-card').count() === 0 && await p3.inputValue('#input') === '', '조각 없으면 아무것도 안 바뀜');
 

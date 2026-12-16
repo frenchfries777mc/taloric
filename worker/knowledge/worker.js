@@ -1048,7 +1048,7 @@ async function panelApi(req, env, ctx) {
 // ---------------------------------------------------------------------------------------------
 export const CHAT_BASE = '@cf/meta/llama-3.2-11b-vision-instruct', CHAT_LORA_DEFAULT = 'taloric-v2';
 const CHAT_PREV_N = 12, CHAT_PREV_USER = 200, CHAT_PREV_BOT = 400;   // 앞 대화: 최근 12개 말까지(화면이 여섯 턴을 보낸다), 사용자 말 200자·AI 답 400자
-const CHAT_TOKENS = 500, CHAT_Q_MAX = 600, CHAT_DOCS = 5, CHAT_PROMPT_MAX = 7000, CHAT_OUT_MAX = 2400, CHAT_BODY_MAX = 40000;
+const CHAT_TOKENS = 500, CHAT_Q_MAX = 600, CHAT_DOCS = 8, CHAT_PROMPT_MAX = 7000, CHAT_OUT_MAX = 2400, CHAT_BODY_MAX = 40000;
 export const chatLora = (env) => {
   const v = String((env && env.CHAT_MODEL) || '').trim();
   if (/^(haiku|claude|off|none)$/i.test(v)) return null;
@@ -1079,7 +1079,7 @@ function chatDocs(results) {
   const docs = []; let used = 0;
   for (const r of Array.isArray(results) ? results.slice(0, CHAT_DOCS) : []) {
     if (!r || typeof r !== 'object') continue;
-    const d = { g: noTok(r.category, 20).replace(/\s+/g, ' ') || '사이트', title: noTok(r.title, 80), heading: noTok(r.heading, 60), url: noTok(r.url, 200), text: noTok(r.text, TEXT_MAX + 100) };
+    const d = { g: noTok(r.category, 20).replace(/\s+/g, ' ') || '사이트', title: noTok(r.title, 80), heading: noTok(r.heading, 60), url: noTok(r.url, 200), text: noTok(r.text, r.long ? 2500 : TEXT_MAX + 100) };
     if (!d.text) continue;
     const size = d.g.length + d.title.length + d.heading.length + d.url.length + d.text.length + 40;
     if (used + size > CHAT_PROMPT_MAX) break;
