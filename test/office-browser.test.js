@@ -40,7 +40,7 @@ const now = Date.now();
     { role: 'bot', text: '보고서예요.', ts: now, docs: [{ name: '보고서.docx', text: '# 분기 보고서\n\n본문 **굵게**\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |' }, { name: '매출.xlsx', text: '품목,수량\n사과,3\n배,4\n합계,=SUM(B2:B3)' }, { name: '소개.pptx', text: '# 소개\n부제\n---\n## 둘째\n- 하나' }] }] };
   await ctx.addInitScript((c) => { try { localStorage.setItem('taloric.v1.intent', '0'); if (!localStorage.getItem('taloric.v1.convos')) localStorage.setItem('taloric.v1.convos', JSON.stringify([c])); } catch (e) { /* */ } }, convo);
   const page = await ctx.newPage();
-  await page.goto(url);
+  await page.goto(url); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   await page.waitForSelector('#history .conv-open');
   ok(loaded.length === 0, '처음엔 파일 도구를 불러오지 않는다: ' + loaded.join(','));
   await page.evaluate(() => { TaloricRouter._set(function () { return 'chat'; }); });

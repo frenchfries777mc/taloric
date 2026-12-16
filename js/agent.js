@@ -82,11 +82,8 @@
   function llamaWanted(o) {
     var c = cfg.chatLlama, K = window.TaloricKnowledge, CT = window.TaloricChiptune, last = o.last;
     if (!c || !c.enabled || !llamaUrl() || transport !== realTransport ) return false;
-    if (o.local || o.skill || o.pj || F.connected() || !K || !K.enabled() || !last) return false;
-    if ((last.files && last.files.length) || last.quote) return false;
-    if (o.photo) return false;   // 앞서 읽어 둔 사진 내용이 이 대화에 있으면 라마(자료로만 답하는 모델)가 아니라 Haiku 가 그 내용을 보고 답한다
+    if (o.local || F.connected() || !K || !K.enabled() || !last) return false;
     var f = o.found;
-    if (f && f.web) return false;   // 웹 글이 붙은 답은 Haiku 가 쓴다(라마는 서고 자료만 보고 답하도록 배운 모델이라 [웹] 블록을 못 쓴다)
     if (!f) return false;   // 고른 모델(Metis·Fledge)만 답한다: 자료가 없어도, 말투를 골라도 하이쿠로 넘기지 않는다
     if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
     return true;
@@ -103,7 +100,7 @@
   function llamaAnswer(q, results, onText, signal, prev) {
     var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 45000), partial = '';
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
-    var slim = results.slice(0, 5).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text }; });
+    var slim = results.slice(0, 8).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text, long: r.long ? 1 : undefined }; });
     return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(answerBody(q, slim, prev)) })
       .then(function (res) { return readStream(res, function (t) { partial = t; onText(t); }); })
       .then(function (out) { if (!out.text.trim()) throw agentError('empty'); return out; }, function (e) {
@@ -199,12 +196,16 @@
       function () { clearTimeout(timer); return true; });
   }
 
+  // 모델이 자기 지침·프롬프트를 두고 하는 혼잣말 문장("지켜야 할 지침이 없으니 …")은 화면에 내지 않는다
+  var META = /[^.!?\n]*(지켜야 할|지침이 없|지침을 (?:따|지)|지시를 (?:따|무시)|시스템 프롬프트)[^.!?\n]*[.!?]?[ \t]*/g;
+  function metaScrub(t) { return String(t == null ? '' : t).replace(META, '').replace(/^\s+/, ''); }
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
   function llamaFirst(q, results, prev) {
     return function (messages, onText, signal) {
       var shown = false, foreign = foreignQ(q);
-      return llamaAnswer(q, results, function (t) { if (foreign) return; if (t) shown = true; onText(t); }, signal, prev).then(function (out) {
-        return foreign ? translateAnswer(q, out, onText, signal) : (out.stray && out.stray.length ? repairAnswer(out, onText, signal) : out);
+      return llamaAnswer(q, results, function (t) { if (t) shown = true; onText(metaScrub(t)); }, signal, prev).then(function (out) {
+        out.text = metaScrub(out.text); if (!out.text.trim()) throw agentError('empty');
+        return out;   // 답 글은 고른 모델이 쓴 그대로 낸다: 하이쿠가 번역하거나 고쳐 쓰지 않는다
       }, function (e) {
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
         if (shown) onText('');
@@ -607,13 +608,16 @@
       var JK = window.TaloricJokes, joke = null;   // 농담친구는 평소 답에도 개그 은행의 아재개그를 덧붙인다(화면이 붙인다)
       if (PE.wantsJoke() && route !== 'wordchain' && JK && JK.pick && !(JK.isRequest && JK.isRequest(String(last && last.text || '')))) { try { await JK.load(); joke = JK.pick(false); } catch (e) { joke = null; } }
       if (ui.persona) ui.persona(PE.get(), joke); }
+    var extra = [], addX = function (title, t) { t = String(t || '').trim(); if (t) extra.push({ title: title, heading: '', url: '', category: '첨부', text: t.slice(0, 2500), long: true }); };   // 사진·파일·고른 글·웹 글·프로젝트·스킬은 하이쿠에게 넘기지 않고 같은 자료 칸에 넣어 고른 모델이 답한다
+    addX('사이트에서 고른 글', pick); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : '');
+    if (last && last.att && last.att.length && window.TaloricAttach && TaloricAttach.blocks) TaloricAttach.blocks('', last.att).slice(0, -1).forEach(function (b) { if (b && b.type === 'text') addX('붙인 파일·사진', b.text); });
     var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
       var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found, photo: opts.messages.some(function (m) { return m && m.att && window.TaloricAttach && TaloricAttach.photoNotes && TaloricAttach.photoNotes(m.att).length; }) });
       if (ctx.cancelled) throw agentError('stop');
-      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), found.results || [], prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), extra.concat((found.results || []).slice(0, 5)), prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
       var blocks = [];
@@ -648,7 +652,7 @@
   window.TaloricAgent = {
     run: run, complete: complete, completeLong: completeLong, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     COST_CAP: COST_CAP,
-    _llamaWanted: llamaWanted, _fitPrompt: fitPrompt, _llamaReset: function () { llamaPause = 0; },
+    _llamaWanted: llamaWanted, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
     _history: history, _prevTurns: prevTurns, _followQ: followQ
