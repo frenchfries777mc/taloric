@@ -130,16 +130,23 @@
       onText(out.text); return out;
     });
   }
-  // 끝말잇기 한 수: 답을 다 받아 규칙(이을 글자, 이미 나온 낱말, 한 글자)을 코드로 보고, 어기면 한 번만 고쳐 쓰게 한다. 도구 호출은 쓰지 않는다.
-  function wordchainFirst(list) {
+  // 고른 모델(라마)이 답 한 번 쓰고 도구 없는 결과로 돌려주는 transport 조각: 끝말잇기·그때 기준 답처럼 코드가 점검해야 하는 답에 쓴다(하이쿠는 답을 쓰지 않는다)
+  function llamaPlain(q, docs, prev, signal) {
+    return llamaAnswer(q, docs, function () {}, signal, prev).then(function (out) { out.text = metaScrub(out.text); out.tools = []; return out; }, function (e) { throw llamaFail(e, signal); });
+  }
+  function llamaFail(e, signal) {
+    if ((signal && signal.aborted) || (e && e.code === 'stop')) return agentError('stop');
+    var er = new Error('고른 모델이 지금 답하지 못해요(한도가 찼거나 바빠요). 잠시 뒤에 다시 해 보시거나 입력창에서 다른 모델을 골라 주세요.'); er.code = (e && e.code) || 'fail'; return er;
+  }
+  // 끝말잇기 한 수: 답을 다 받아 규칙(이을 글자, 이미 나온 낱말, 한 글자)을 코드로 보고, 어기면 한 번만 고쳐 쓰게 한다. 규칙 글은 자료 칸에 넣어 고른 모델이 쓴다.
+  function wordchainFirst(list, q, docs, prev) {
     return function (messages, onText, signal) {
-      var WC = window.TaloricWordChain, none = function () {};
-      return transport(messages, none, signal).then(function (res) {
-        var bad = res.tools && res.tools.length ? '도구를 쓰지 말고 낱말 하나만 쓰세요.' : (res.text ? WC.verify(res.text, list) : '낱말을 **굵게** 한 개 쓰세요.');
+      var WC = window.TaloricWordChain;
+      return llamaPlain(q, docs, prev, signal).then(function (res) {
+        var bad = res.text ? WC.verify(res.text, list) : '낱말을 **굵게** 한 개 쓰세요.';
         if (!bad) return res;
-        var again = messages.concat([{ role: 'assistant', content: res.text || '(빈 답)' }, { role: 'user', content: '[끝말잇기 점검] ' + bad }]);
-        return transport(again, none, signal).then(function (r2) { r2.cost = (r2.cost || 0) + (res.cost || 0); return r2; });
-      }).then(function (res) { res.tools = []; onText(res.text); return res; });
+        return llamaPlain(q + '\n[끝말잇기 점검] ' + bad, docs, prev, signal).then(function (r2) { return r2; });
+      }).then(function (res) { onText(res.text); return res; });
     };
   }
   // 라마가 한국어 답에 한자를 섞으면 서버가 그 글자를 지우는데(예: "골렘이新增된" → "골렘이된"), 말이 깨지니 지운 글자를 알려 주고 Haiku 가 그 자리만 자연스러운 한국어로 채운다. 실패하면 서버가 지운 답을 그대로 쓴다.
@@ -160,20 +167,18 @@
       return out;
     });
   }
-  // 그때 기준으로 답하기: 답이 나오는 동안은 보여 주되 시점보다 뒤의 연도가 보이면 거기서 멈추고, 다 받은 뒤 코드로 점검해 어기면 한 번 고쳐 쓰게 한다(그래도 남으면 그 문장을 뺀다). 도구 호출은 쓰지 않는다.
-  function asofFirst(a) {
+  // 그때 기준으로 답하기: 다 받은 뒤 코드로 시점보다 뒤의 연도를 점검하고, 어기면 한 번 고쳐 쓰게 한다(그래도 남으면 그 문장을 뺀다). 시점 글은 자료 칸에 넣어 고른 모델이 쓴다.
+  function asofFirst(a, q, docs, prev) {
     return function (messages, onText, signal) {
-      var AO = window.TaloricAsOf, none = function () {}, hold = false;
-      return transport(messages, function (t) { if (!hold && AO.late(t, a)) hold = true; if (!hold) onText(t); }, signal).then(function (res) {
-        var bad = res.tools && res.tools.length ? '도구를 쓰지 말고 지금 가진 자료로 답하세요.' : (res.text ? AO.verify(res.text, a) : '');
-        if (!bad) { if (hold) onText(res.text); return res; }
-        var again = messages.concat([{ role: 'assistant', content: res.text || '(빈 답)' }, { role: 'user', content: '[시점 점검] ' + bad }]);
-        return transport(again, none, signal).then(function (r2) {
-          r2.cost = (r2.cost || 0) + (res.cost || 0);
+      var AO = window.TaloricAsOf;
+      return llamaPlain(q, docs, prev, signal).then(function (res) {
+        var bad = res.text ? AO.verify(res.text, a) : '';
+        if (!bad) return res;
+        return llamaPlain(q + '\n[시점 점검] ' + bad, docs, prev, signal).then(function (r2) {
           if (AO.verify(r2.text, a)) r2.text = AO.strip(r2.text, a) || '그 시점까지 확인되는 내용은 찾지 못했어요.';
           return r2;
         });
-      }).then(function (res) { res.tools = []; onText(res.text); return res; });
+      }).then(function (res) { onText(res.text); return res; });
     };
   }
   // 라마(작은 모델)는 찾은 자료가 질문과 안 맞아도 그 자료를 풀어 쓴다(스트레스 시험: 「내 이름이 뭐야」에 노래 〈내 이름 아시죠〉, 「변수 이름 잘 짓는 법」에 언어 문법 규칙, 「이 사이트에서 뭘 할 수 있어」에 HTML 문서).
@@ -617,7 +622,12 @@
       if (ui.wait) ui.wait();
       var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found, photo: opts.messages.some(function (m) { return m && m.att && window.TaloricAttach && TaloricAttach.photoNotes && TaloricAttach.photoNotes(m.att).length; }) });
       if (ctx.cancelled) throw agentError('stop');
-      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages) : asof && step === 0 ? asofFirst(asof) : useLlama ? llamaFirst(String(last.text), extra.concat((found.results || []).slice(0, 5)), prevTurns(opts.messages)) : transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var splitT = !local && !wordchain && !asof && !useLlama && transport === realTransport && cfg.chatLlama && cfg.chatLlama.enabled && llamaUrl() ? function (m, on, sg) { return transport(m, function () {}, sg); } : null;   // 폴더 도구처럼 도구를 부르는 길은 하이쿠가 도구 호출만 하고, 최종 답 글은 고른 모델이 도구 결과를 자료로 받아 쓴다
+      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages, String(last.text), extra.concat([{ title: '끝말잇기 규칙', heading: '', url: '', category: '첨부', text: String(window.TaloricWordChain.block(opts.messages) || '').slice(0, 2500), long: true }]), prevTurns(opts.messages)) : asof && step === 0 ? asofFirst(asof, String(last.text), extra.concat([{ title: '시점 기준', heading: '', url: '', category: '첨부', text: String(AO.block(asof) || '').slice(0, 2500), long: true }]), prevTurns(opts.messages)) : useLlama ? llamaFirst(String(last.text), extra.concat((found.results || []).slice(0, 5)), prevTurns(opts.messages)) : splitT || transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      if (splitT && !res.tools.length && !ctx.cancelled) {
+        var xdocs = extra.concat(ctx.toolDocs || []).concat((found.results || []).slice(0, 5)), lo = await llamaPlain(String(last.text), xdocs, prevTurns(opts.messages), opts.signal);
+        res = { text: lo.text, tools: [], cost: res.cost || 0 }; ui.stream(res.text);
+      }
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
       var blocks = [];
@@ -638,6 +648,7 @@
         if (n >= 3) throw agentError('loop');
         results.push(n === 2 ? resultBlock(tu.id, '같은 도구를 같은 입력으로 이미 불렀어요. 앞의 결과를 쓰거나 다른 방법으로 해 보세요.', true) : await exec(tu, ctx));
       }
+      ctx.toolDocs = (ctx.toolDocs || []).concat(results.map(function (r, ri) { return { title: '도구 결과: ' + (res.tools[ri] && res.tools[ri].name || ''), heading: '', url: '', category: '첨부', text: String(r.content || '').slice(0, 2500), long: true }; })).slice(-6);
       msgs.push({ role: 'user', content: tone ? results.concat([{ type: 'text', text: tone }]) : results });   // 도구(계산 코드 등) 결과 뒤에 쓰는 최종 답에서도 말투가 이어지도록 결과 끝에 말투를 다시 붙인다
     }
     throw agentError('steps');

@@ -72,7 +72,7 @@ const FAKE = `
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
     await page.route('**/js/auth.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + FAKE }); });
     await page.addInitScript((o) => { Object.assign(window, o.init); if (o.storage) Object.keys(o.storage).forEach((k) => { if (!sessionStorage.getItem('seeded')) localStorage.setItem(k, o.storage[k]); }); sessionStorage.setItem('seeded', '1'); }, { init, storage });
-    await page.goto(base + (hash || ''));
+    await page.goto(base + (hash || '')); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
     return page;
   };
   const roomData = { title: '스틱시움 팀 짜기', expires_at: new Date(Date.now() + 5 * 86400000).toISOString(), updated_at: new Date().toISOString(), mode: 'room', messages: [
