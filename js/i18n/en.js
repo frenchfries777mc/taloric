@@ -2566,5 +2566,17 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "먼저 Taloric에 로그인해야 연동할 수 있어요. 아래 단추로 Frenchfries777 계정으로 로그인해 주세요.": "You need to log in to Taloric first to link. Log in with your Frenchfries777 account using the button below.",
   "이미 Frenchfries777 계정과 연동돼 있어요. 마스터리나 랭크를 물어보시면 바로 답해요. 해제는 설정 > 계정에서 할 수 있어요.": "Your Frenchfries777 account is already linked. Ask about your mastery or rank and I’ll answer right away. You can unlink it in Settings > Account.",
   "연동 해제는 설정 > 계정의 「Frenchfries777 연동」 줄에서 할 수 있어요.": "You can unlink in Settings > Account, on the “Frenchfries777 link” row.",
-  "지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.": "No Frenchfries777 account is linked right now. Press the button below to link one."
+  "지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.": "No Frenchfries777 account is linked right now. Press the button below to link one.",
+  "전용 계정으로 로그인하지 못했어요.": "Couldn’t log in with the dedicated account.",
+  "이 사이트는 로봇 확인(캡차)이 있어서 전용 계정으로 로그인할 수 없어요.": "This site has a robot check (CAPTCHA), so I can’t log in with the dedicated account.",
+  "이 사이트는 2단계 인증이 있어서 전용 계정으로 로그인할 수 없어요.": "This site uses two-step verification, so I can’t log in with the dedicated account.",
+  "이 사이트의 전용 계정을 지금 쓸 수 없어요.": "The dedicated account for this site isn’t available right now.",
+  "이 사이트 밖은 열 수 없어요.": "I can’t open anything outside this site.",
+  "이 사이트의 전용 계정을 쓸 수 없어요.": "I can’t use the dedicated account for this site.",
+  "계정 있음": "Account set",
+  "계정 없음": "No account",
+  "비밀번호를 넣어 주세요.": "Enter the password.",
+  "아이디를 넣어 주세요.": "Enter the ID.",
+  "아이디나 비밀번호 모양이 맞지 않아요.": "The ID or password format isn’t valid.",
+  "지금은 저장할 수 없어요.": "Can’t save right now."
 });
