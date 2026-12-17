@@ -44,6 +44,14 @@ async function write(req, res, send) {
       return send(200, { total: Number(st.blocks) * Number(st.bsize), free: Number(st.bavail) * Number(st.bsize), db: Number((await wpool.query('select pg_database_size(current_database()) n')).rows[0].n) });
     }
     // 한 분류의 제목 목록(대량 수집에서 이미 있는 글을 거를 때)
+    // 백업용: 글을 id 순으로 조각까지 묶어 내보낸다(after 보다 큰 id 부터, 한 번에 최대 200글)
+    if (req.url === '/w/export') {
+      const after = typeof j.after === 'string' ? j.after.slice(0, 400) : '', lim = Math.min(Math.max(parseInt(j.limit, 10) || 100, 1), 200);
+      const d = (await wpool.query('select id, title, url, category, lang, license, content_hash from kb_docs where id > $1 order by id limit $2', [after, lim])).rows;
+      const ch = d.length ? (await wpool.query('select doc_id, idx, heading, text, embedding256::text as embedding from kb_chunks where doc_id = any($1) order by doc_id, idx', [d.map((x) => x.id)])).rows : [];
+      const by = new Map(); ch.forEach((c) => { if (!by.has(c.doc_id)) by.set(c.doc_id, []); by.get(c.doc_id).push({ idx: c.idx, heading: c.heading, text: c.text, embedding: c.embedding }); });
+      return send(200, { docs: d.map((x) => ({ ...x, chunks: by.get(x.id) || [] })), next: d.length === lim ? d[d.length - 1].id : null });
+    }
     if (req.url === '/w/titles') {
       if (typeof j.category !== 'string') return send(400, { error: 'category' });
       return send(200, (await wpool.query('select title from kb_docs where category = $1', [j.category])).rows.map((r) => r.title));
