@@ -23,6 +23,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const wd = P.block(data, 'domingo', '질문'), wm = P.block(data, 'miercoles', '질문');
   ok(/딱 맞는 것만 한두 개/.test(wd) && /딱 맞는 것만 한두 개/.test(wm) && wd.split('끼워 넣지 마): ')[1].split('\n')[0].split(', ').length === 12, '단어 자료는 12개씩 보인다');
   ok(P.block(data, 'domingo', 'a') !== P.block(data, 'domingo', 'ab') || P.block(data, 'domingo', 'ab') !== P.block(data, 'domingo', 'abc'), '질문마다 단어를 돌려 쓴다');
+  // 사장님이 쓴 뜻(meanings): 단어 뒤에 괄호로 붙고, 어떤 질문에서도 블록이 1800자(Worker 가 자르는 길이)를 넘지 않는다
+  ok(/ㅅㅂ\(당황했을 때\)/.test(P.block({ personas: [{ id: 'domingo', rule: 'r', words: ['ㅅㅂ'], meanings: { 'ㅅㅂ': '당황했을 때' } }] }, 'domingo', 'q')) && !/\(\)/.test(P.block(data, 'domingo', 'q')), '뜻이 단어 뒤에 붙는다');
+  let mx = 0; for (let i = 0; i < 400; i++) for (const id of ['domingo', 'martes', 'miercoles']) mx = Math.max(mx, P.block(data, id, 'q' + i + String.fromCharCode(44032 + i)).length);
+  ok(mx < 1800, '뜻을 붙여도 말투 블록은 1800자 안: ' + mx);
   ok(!/니얼굴/.test(JSON.stringify(data)) && /ㅅㅂ/.test(JSON.stringify(data)), '얼굴 놀리기(니얼굴)는 자료에 넣지 않는다');
   const jk = P.jokeText({ q: '딸기가 직장을 잃으면?', a: '딸기시럽' }); ok(jk.includes('덤으로 아재개그 하나!') && jk.includes('답: 딸기시럽') && P.jokeText(null) === '' && P.wantsJoke() === false, '아재개그 덧붙이는 글');
   // 언어별 단어 칸: 영어·일본어 질문은 그 칸, 비어 있으면 ko 칸. 언어는 글자로만 판정한다
