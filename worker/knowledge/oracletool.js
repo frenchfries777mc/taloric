@@ -7,7 +7,8 @@
 export const TOOLS = {
   ping: { label: '연결 확인', timeoutMs: 4000 },
   browser: { label: '서버 브라우저', timeoutMs: 10000 },
-  run: { label: '코드 실행 확인', timeoutMs: 6500 }
+  run: { label: '코드 실행 확인', timeoutMs: 6500 },
+  acct: { label: '전용 계정', timeoutMs: 8000 }
 };
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -30,11 +31,13 @@ export async function toolFetch(env, name, path, init, uid) {
   const t = TOOLS[name];
   if (!t || !toolsOn(env)) return { ok: false, err: 'off' };
   const isWs = !!(init && init.headers && new Headers(init.headers).get('upgrade'));
+  const { timeoutMs, ...rest } = init || {};   // timeoutMs: 이 한 번만 도구 기본 시간 대신 쓴다(전용 계정 로그인은 오래 걸린다)
+  init = rest;
   const headers = new Headers((init && init.headers) || {});
   headers.set('authorization', 'Bearer ' + await toolsToken(env));
   headers.set('x-tool-user', await userHash(uid || 'anon'));
   try {
-    const r = await fetch(toolsBase(env) + '/t/' + name + path, { ...(init || {}), headers, ...(isWs ? {} : { signal: AbortSignal.timeout(t.timeoutMs) }) });
+    const r = await fetch(toolsBase(env) + '/t/' + name + path, { ...(init || {}), headers, ...(isWs ? {} : { signal: AbortSignal.timeout(timeoutMs || t.timeoutMs) }) });
     return { ok: true, r };
   } catch (e) { return { ok: false, err: 'net', msg: String(e && e.message || e).slice(0, 100) }; }
 }
@@ -50,7 +53,7 @@ export function oracleBrowser(env, uid) {
   return {
     async fetch(url, init) {
       const u = new URL(url);
-      const x = await toolFetch(env, 'browser', u.pathname + u.search, init, uid);
+      const x = await toolFetch(env, 'browser', u.pathname + u.search, u.searchParams.get('site') ? { ...(init || {}), timeoutMs: 70000 } : init, uid);
       if (!x.ok) throw new Error('oracle ' + x.err);
       return x.r;
     }

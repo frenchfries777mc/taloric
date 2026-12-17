@@ -3,6 +3,8 @@
 //   - 네트워크 없음: `unshare -U -n` 로 새 사용자·네트워크 공간에서 돈다(루프백도 꺼져 있다). 안쪽 서버·메타데이터·인터넷 어디에도 못 닿는다.
 //   - 권한 없음: 서비스 계정(taloric-tools)보다도 아무 권한 없는 매핑 안에서 돈다(nobody), 새 프로세스를 못 올리는 한도(nproc)와 파일 크기·열린 파일 한도.
 //   - 시간·메모리: 벽시계 WALL_MS(기본 3초)를 넘으면 프로세스 그룹째 죽인다. CPU 시간(cpu)과 데이터 메모리(data) 한도. 출력은 4천 자에서 자른다.
+//   - 서버 안쪽이 안 보인다: 새 프로세스 번호 공간(--pid, /proc 도 새로 올림)이라 서버 프로세스의 환경변수(비밀 값)를 못 읽고, /tmp 와 전용 계정 금고 폴더 위에는 빈 임시 저장소를 덮어서
+//     같은 서비스 계정이 쓰는 다른 파일(크롬 세션의 쿠키, 금고 파일: 둘 다 이 폴더 안에 둔다)도 못 본다. 덮지 못하면 코드는 돌지 않는다(닫힌다).
 //   - 깨끗한 환경: 새 임시 폴더에서, 비밀 값이 든 환경변수 없이(PATH·LANG 만), 표준 입력은 비어 있다. 끝나면 폴더를 지운다.
 //   - 사람마다 동시에 1개, 하루 200번, 서버 전체 동시 3개.
 // 코드는 어디에도 저장하지 않는다.
@@ -18,6 +20,7 @@ const LANGS = { js: 'js', python: 'python' };
 export default function makeRun(env = process.env, deps = {}) {
   const wall = clamp(env.TOOLS_RUN_WALL_MS, 500, 10000, 3000);
   const dataMb = clamp(env.TOOLS_RUN_DATA_MB, 64, 2048, 384);
+  const stateDir = deps.stateDir || env.TOOLS_STATE_DIR || '/var/lib/taloric-tools';
   const node = env.TOOLS_RUN_NODE || process.execPath, py = env.TOOLS_RUN_PYTHON || 'python3';
   const clean = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
   const hideDir = (s, dir) => s.split(dir + '/').join('').split(dir).join('.');   // 임시 폴더 이름은 결과에 남기지 않는다
@@ -31,7 +34,9 @@ export default function makeRun(env = process.env, deps = {}) {
       if (lang === 'python') { file = join(dir, 'main.py'); cmd = [py, '-I', '-B', file]; }
       else { file = join(dir, /^\s*(import\s[\w{*'"]|export\s)/m.test(code) ? 'main.mjs' : 'main.js'); cmd = [node, '--max-old-space-size=' + Math.floor(dataMb / 2), file]; }
       writeFileSync(file, code, { mode: 0o644 });
-      const sh = ['-U', '-n', '--', 'prlimit', '--data=' + dataMb * 1048576, '--cpu=' + Math.ceil(wall / 1000 + 1), '--nproc=64', '--fsize=1048576', '--nofile=64', '--core=0', '--', ...cmd];
+      // 안쪽에서 금고·크롬 세션이 있는 상태 폴더를 빈 tmpfs 로 덮고(있는데 못 덮으면 97 로 끝냄) 코드를 돌린다. 작업 폴더는 /tmp 밑이라 그대로 보인다.
+      const guard = 'if [ -d "$1" ]; then mount -t tmpfs tmpfs "$1" || { echo "unshare: mount state failed" >&2; exit 97; }; fi; shift; exec "$@"';
+      const sh = ['-U', '-r', '-n', '-m', '--pid', '--fork', '--mount-proc', '--', 'sh', '-c', guard, 'sh', stateDir, 'prlimit', '--data=' + dataMb * 1048576, '--cpu=' + Math.ceil(wall / 1000 + 1), '--nproc=64', '--fsize=1048576', '--nofile=64', '--core=0', '--', ...cmd];
       try { child = spawn(deps.unshare || 'unshare', sh, { cwd: dir, env: { PATH: '/usr/local/bin:/usr/bin:/bin', LANG: 'C.UTF-8', HOME: dir }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
       catch (e) { return finish({ ok: false, err: 'sandbox' }); }
       const timer = setTimeout(() => { timedOut = true; finish({ ok: false, timedOut: true, out: clean(out), err: clean(err) }); }, wall);

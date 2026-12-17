@@ -5,8 +5,9 @@
 const FAKE = 'https://fake.host';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function acquire(binding, keepMs) {
-  const r = await binding.fetch(FAKE + '/v1/devtools/browser?keep_alive=' + Math.floor(keepMs), { method: 'POST' });
+// site 가 있으면(Oracle 전용) 그 사이트의 Taloric 전용 계정으로 로그인된 브라우저를 달라는 뜻이다.
+export async function acquire(binding, keepMs, site) {
+  const r = await binding.fetch(FAKE + '/v1/devtools/browser?keep_alive=' + Math.floor(keepMs) + (site ? '&site=' + encodeURIComponent(site) : ''), { method: 'POST' });
   const t = await r.text();
   if (r.status !== 200) throw Object.assign(new Error('acquire ' + r.status + ' ' + t.slice(0, 120)), { status: r.status });
   let j; try { j = JSON.parse(t); } catch (e) { j = null; }
@@ -75,7 +76,7 @@ export class Page {
   send(method, params, ms) { return this.c.send(method, params, this.sid, ms); }
   // 이 페이지의 사건만 듣는다
   on(fn) { const off = this.c.on((m) => { if (m.sessionId === this.sid) fn(m); }); this.offs.push(off); return off; }
-  // opts: { view:{width,height,deviceScaleFactor}, allow(url, isDocument) → Promise<boolean> }
+  // opts: { view:{width,height,deviceScaleFactor}, allow(url, isDocument, { method, type }) → Promise<boolean> }
   async init(opts) {
     await this.send('Page.enable');
     if (opts.view) await this.send('Emulation.setDeviceMetricsOverride', { width: opts.view.width, height: opts.view.height, deviceScaleFactor: opts.view.deviceScaleFactor || 1, mobile: false });
@@ -83,7 +84,7 @@ export class Page {
       if (m.method === 'Page.javascriptDialogOpening') this.send('Page.handleJavaScriptDialog', { accept: false }, 5000).catch(() => {});
       if (m.method === 'Fetch.requestPaused') {
         const p = m.params || {}, rid = p.requestId, url = p.request && p.request.url || '';
-        Promise.resolve().then(() => opts.allow(url, p.resourceType === 'Document'))
+        Promise.resolve().then(() => opts.allow(url, p.resourceType === 'Document', { method: String(p.request && p.request.method || 'GET').toUpperCase(), type: p.resourceType }))
           .then((ok) => (ok ? this.send('Fetch.continueRequest', { requestId: rid }, 8000) : this.send('Fetch.failRequest', { requestId: rid, errorReason: 'BlockedByClient' }, 8000)))
           .catch(() => this.send('Fetch.failRequest', { requestId: rid, errorReason: 'BlockedByClient' }, 8000).catch(() => {}));
       }

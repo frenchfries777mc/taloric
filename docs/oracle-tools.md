@@ -25,9 +25,15 @@ Oracle 서버(ff777-host)에 도구 앱을 올려 두면 Taloric 의 Worker 가 
 
 - `run`: 코드 실행 확인. 코딩 답에 든 짧은 JS·파이썬(6천 자까지)을 돌려 결과만 돌려준다. 새 사용자·네트워크 공간(`unshare -U -n`, 루프백도 꺼짐)에서 돌고, `prlimit` 으로 메모리(data 384MB)·CPU·프로세스·파일 크기를 묶고, 벽시계 3초(`TOOLS_RUN_WALL_MS`)를 넘으면 프로세스 그룹째 죽인다. 새 임시 폴더, 비밀 없는 환경변수, 빈 표준 입력, 출력 4천 자 제한. `unshare` 가 안 되는 서버면 코드를 돌리지 않고 503 으로 닫는다. 동시 3개, 사람 동시 1개, 하루 200번. 한계: 보통 사용자와 똑같이 세상이 읽을 수 있는 파일은 읽을 수 있다(비밀 값 파일은 root 만 읽게 설치된다).
 
+- `acct`: 전용 계정 관리(목록·넣기·지우기). 비밀번호는 받기만 하고 돌려주지 않는다. 자세히는 `docs/site-accounts.md`.
+
 ## 코드 실행 확인 (화면)
 
 Worker `/run`(`worker/knowledge/coderun.js`, 로그인, 사람당 분당 6번, `CODERUN=off` 로 끔) → `run` 도구. 화면(`js/coderun.js`)은 **답을 먼저 보여 준 뒤** 그 답의 맨 앞 ```js·```python 블록을 따로 보내고, 결과를 👍/👎 줄 위에 붙인다. 6.5초 안에 안 오거나 Oracle 이 꺼져 있거나 자리가 없으면 아무것도 안 붙인다(답은 그대로). 입력을 기다리거나 브라우저·네트워크·서버를 쓰는 코드는 돌려 볼 뜻이 없어 부르지 않는다. 그래서 응답이 늦어지는 일은 없고, 결과가 답 아래에 0.1~3초 뒤 나타난다. 시험: `node worker/knowledge/coderun.test.mjs`, `node test/coderun.test.js`.
+
+## 자동 배포
+
+`oracle/knowledge/deploy.sh`(1분 타이머가 부른다)가 먼저 `oracle/tools/deploy.sh` 를 부른다: 코드(`server.js`, `netguard.js`, `vault.js`, `acct-login.js`, `tools/`, `sites/`)나 서비스 파일(`taloric-tools.service`)이 바뀌었으면 문법 검사 → 이전 코드 보관 → 교체 → 재시작 → `/health`, 안 되면 되돌린다. `package.json` 이 바뀐 커밋은 크롬 다운로드가 필요할 수 있어 건드리지 않고 `setup.sh` 를 다시 돌리라고 기록만 한다. 시험: `bash oracle/tools/deploy.test.sh`.
 
 ## 올리는 법
 

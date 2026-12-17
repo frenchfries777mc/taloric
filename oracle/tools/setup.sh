@@ -12,8 +12,10 @@ echo "== 1/4 코드와 계정"
 command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ] || { echo "Node 20 이상이 필요해요(서고 설치가 깔아 둠)"; exit 1; }
 id taloric-tools >/dev/null 2>&1 || useradd --system --home "$DIR" --shell /usr/sbin/nologin taloric-tools
 install -d -m 755 "$DIR" "$DIR/tools"
-cp "$HERE/server.js" "$HERE/netguard.js" "$HERE/package.json" "$HERE/package-lock.json" "$DIR/"
+install -d -m 755 "$DIR/sites"
+cp "$HERE/server.js" "$HERE/netguard.js" "$HERE/vault.js" "$HERE/acct-login.js" "$HERE/package.json" "$HERE/package-lock.json" "$DIR/"
 cp "$HERE"/tools/*.js "$DIR/tools/"
+cp "$HERE"/sites/*.js "$DIR/sites/"
 (cd "$DIR" && npm ci --omit=dev --silent)
 
 command -v python3 >/dev/null && command -v unshare >/dev/null && command -v prlimit >/dev/null || apt-get install -y -qq python3 util-linux   # 코드 실행 확인(run 도구)에 필요
@@ -36,27 +38,8 @@ chown -R root:root "$DIR"; chmod -R a+rX "$DIR"
 chmod 600 "$DIR/env"   # 비밀 값이 든 파일만 root 만 읽는다(systemd 가 root 로 읽어 서비스에 넘긴다)
 
 echo "== 4/4 서비스"
-cat > /etc/systemd/system/taloric-tools.service <<UNIT
-[Unit]
-Description=Taloric 도구 서버
-After=network-online.target
-[Service]
-User=taloric-tools
-WorkingDirectory=$DIR
-EnvironmentFile=$DIR/env
-ExecStart=/usr/bin/node server.js
-Restart=always
-Nice=10
-MemoryMax=2G
-TasksMax=512
-PrivateTmp=true
-Environment=HOME=/tmp
-ProtectHome=true
-ProtectSystem=full
-[Install]
-WantedBy=multi-user.target
-UNIT
+install -m 644 "$HERE/taloric-tools.service" /etc/systemd/system/taloric-tools.service
 systemctl daemon-reload; systemctl enable taloric-tools; systemctl restart taloric-tools
-sudo -u taloric-tools unshare -U -n true 2>/dev/null && echo "코드 실행 샌드박스 사용 가능" || echo "(이 서버는 새 네트워크 공간을 못 만들어 코드 실행 확인은 꺼진 채로 둡니다. 서버 브라우저는 영향 없음)"
+sudo -u taloric-tools unshare -U -r -n -m --pid --fork --mount-proc true 2>/dev/null && echo "코드 실행 샌드박스 사용 가능" || echo "(이 서버는 새 네트워크 공간을 못 만들어 코드 실행 확인은 꺼진 채로 둡니다. 서버 브라우저는 영향 없음)"
 sleep 2; curl -fsS http://127.0.0.1:8792/health && echo
 echo "완료. 터널의 공개 호스트 이름 tools 를 http://localhost:8792 로 연결하고, Worker 변수 ORACLE_TOOLS_URL 을 넣어 주세요(taloric-handoff/46 안내). 새 비밀 값은 없어요."
