@@ -81,23 +81,23 @@ async function restore(deps, date, opt) {
   return s;
 }
 
-function storage(env, f) {
-  f = f || fetch; const base = String(env.SUPABASE_URL).replace(/\/+$/, '') + '/storage/v1', h = { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY };
+function storage(env, f, bucket) {
+  f = f || fetch; const BK = bucket || BUCKET; const base = String(env.SUPABASE_URL).replace(/\/+$/, '') + '/storage/v1', h = { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY };
   const must = async (r, what) => { if (!r.ok) throw new Error('Storage ' + what + ' → HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200)); return r; };
   return {
     async ensureBucket() {
-      const r = await f(base + '/bucket', { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) });
+      const r = await f(base + '/bucket', { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ id: BK, name: BK, public: false }) });
       if (!r.ok && !/already exists|Duplicate/i.test(await r.text())) throw new Error('Storage 칸 만들기 → HTTP ' + r.status);
     },
-    async put(name, buf, type) { await must(await f(base + '/object/' + BUCKET + '/' + name, { method: 'POST', headers: { ...h, 'content-type': type, 'x-upsert': 'true' }, body: buf }), 'put ' + name); },
-    async get(name) { return Buffer.from(await (await must(await f(base + '/object/' + BUCKET + '/' + name, { headers: h }), 'get ' + name)).arrayBuffer()); },
+    async put(name, buf, type) { await must(await f(base + '/object/' + BK + '/' + name, { method: 'POST', headers: { ...h, 'content-type': type, 'x-upsert': 'true' }, body: buf }), 'put ' + name); },
+    async get(name) { return Buffer.from(await (await must(await f(base + '/object/' + BK + '/' + name, { headers: h }), 'get ' + name)).arrayBuffer()); },
     async list() {
       const out = [];
-      const top = await (await must(await f(base + '/object/list/' + BUCKET, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ prefix: '', limit: 100 }) }), 'list')).json();
-      for (const t of top) { if (t.id) { out.push(t.name); continue; } const sub = await (await must(await f(base + '/object/list/' + BUCKET, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ prefix: t.name, limit: 1000 }) }), 'list')).json(); sub.forEach((x) => out.push(t.name + '/' + x.name)); }
+      const top = await (await must(await f(base + '/object/list/' + BK, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ prefix: '', limit: 100 }) }), 'list')).json();
+      for (const t of top) { if (t.id) { out.push(t.name); continue; } const sub = await (await must(await f(base + '/object/list/' + BK, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ prefix: t.name, limit: 1000 }) }), 'list')).json(); sub.forEach((x) => out.push(t.name + '/' + x.name)); }
       return out;
     },
-    async remove(names) { for (let i = 0; i < names.length; i += 50) await must(await f(base + '/object/' + BUCKET, { method: 'DELETE', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: names.slice(i, i + 50) }) }), 'delete'); }
+    async remove(names) { for (let i = 0; i < names.length; i += 50) await must(await f(base + '/object/' + BK, { method: 'DELETE', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: names.slice(i, i + 50) }) }), 'delete'); }
   };
 }
 
