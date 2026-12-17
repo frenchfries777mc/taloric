@@ -30,7 +30,7 @@ const COLLECT = () => {
       const x = cx + dx * Math.max(r.width / 2 - 2, 20), y = cy + dy * Math.max(r.height / 2 - 2, 20);
       if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
       const t = document.elementFromPoint(x, y);
-      if (!(t && (t === e || e.contains(t)))) hit = false;
+      if (!(t && (t === e || e.contains(t)))) { hit = false; console.log('MISS', e.id || e.className, JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), Math.round(x), Math.round(y)]), t ? (t.tagName + '#' + t.id + '.' + t.className + ' ' + JSON.stringify(t.getBoundingClientRect())) : 'none'); }
     }
     out.push({ k: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).trim().split(/\s+/).slice(0, 2).join('.'), h: Math.round(r.height), radius: getComputedStyle(e).borderTopLeftRadius, hit });
   });
@@ -52,6 +52,7 @@ const COLLECT = () => {
       const no = await page.$('#landingNo'); if (no) await no.click().catch(() => {});
       await page.waitForTimeout(400);
       if (mode === 'settings') { await page.click('#settingsBtn'); await page.waitForTimeout(300); }
+      page.on('console', (m) => { if (/^MISS/.test(m.text())) console.log(vp.width, mode, m.text()); });
       const els = await page.evaluate(COLLECT);
       ok(els.length >= 5, mode + ' ' + vp.width + ': 잴 요소가 있다(' + els.length + ')');
       els.forEach((e) => {
