@@ -93,9 +93,20 @@
     numsOf(tip.say).forEach(function (n) { if (!ok[n] && bad.indexOf(n) < 0) bad.push(n); });
     return bad.length ? { ok: false, bad: bad.slice(0, 5) } : { ok: true, bad: [] };
   }
+  // 근거 없는 숫자가 든 문장만 버리고 나머지는 살린다(서버 gamebuddy.js 의 salvage 와 같다)
+  function salvage(tip, allow) {
+    var parts = String(tip.say || '').split(/(?<=[.!?。])\s+/).filter(Boolean);
+    if (parts.length < 2) return null;
+    var keep = parts.filter(function (p) { return guardTip({ say: p, seen: tip.seen }, allow).ok; });
+    if (!keep.length || keep.length === parts.length) return null;
+    return { say: keep.join(' '), conf: tip.conf === 'high' ? 'mid' : 'low' };
+  }
   function decide(tip, allow, mode) {
     if (!tip || !tip.say) return { status: 'quiet' };
-    if (!guardTip(tip, allow).ok) return { status: 'unsure', why: 'number' };
+    if (!guardTip(tip, allow).ok) {
+      var sv = salvage(tip, allow);
+      return sv ? { status: 'ok', say: sv.say, conf: sv.conf } : { status: 'unsure', why: 'number' };
+    }
     return { status: 'ok', say: tip.say, conf: tip.conf };
   }
 

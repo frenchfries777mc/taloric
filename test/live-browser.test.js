@@ -27,16 +27,28 @@ const LIVE = { v: 1, now: [{ g: 'stickseum', s: 'abc12345', st: { 킬: 3, 체력
   const errors = [];
   ctx.on('page', (p) => { p.on('pageerror', (e) => errors.push(String(e))); });
   await ctx.route('**/js/auth.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_AUTH }));
-  let calls = 0, body = LIVE;
+  let calls = 0, body = LIVE, buddy = [], clears = 0;
   await ctx.route('**/rest/v1/rpc/**', (r) => {
     const u = r.request().url();
     if (/taloric_live_get/.test(u)) { calls++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) }); }
+    if (/taloric_live_buddy/.test(u)) { buddy.push(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: 'true' }); }
+    if (/taloric_live_clear/.test(u)) { clears++; return r.fulfill({ contentType: 'application/json', body: 'true' }); }
     return r.fulfill({ contentType: 'application/json', body: 'null', status: 404 });
   });
   // 1) 내 활동이 꺼져 있으면(힌트 없음) 서버를 부르지 않고 띠도 없다
   const off = await ctx.newPage();
   await off.goto(base, { waitUntil: 'load' }); await off.waitForTimeout(2500);
   ok(calls === 0, '꺼져 있으면 부르지 않음'); ok(await off.$eval('#liveStrip', (e) => e.hidden).catch(() => true), '띠 없음');
+  // 1-2) 게임 곁이 켜져 있는 동안은 「내 활동」이 꺼져 있어도 지금 하는 판을 읽고, 끄면 닫고 올라간 기록을 지운다
+  ok(await off.evaluate(() => typeof TaloricLive.buddy === 'function'), 'buddy 가 있다');
+  await off.evaluate(() => TaloricLive.buddy(true));
+  ok(buddy.length === 1 && /"p_on":true/.test(buddy[0]), '게임 곁 켬을 서버에 알림: ' + buddy.join('|'));
+  const vw = await off.evaluate(() => TaloricLive.fetchView().then((g) => g && g.g));
+  ok(vw === 'stickseum', '게임 곁이 켜져 있으면 내 활동이 꺼져 있어도 기록을 읽는다: ' + vw);
+  await off.evaluate(() => TaloricLive.buddy(false));
+  ok(buddy.length === 2 && /"p_on":false/.test(buddy[1]), '게임 곁 끔을 서버에 알림');
+  ok(clears === 1, '내 활동이 꺼져 있으면 끝날 때 올라간 기록을 지움: ' + clears);
+  ok(await off.evaluate(() => TaloricLive.fetchView()) === null, '끄면 다시 읽지 않는다');
   await off.close();
   // 2) 켜져 있으면 띠가 뜬다
   const page = await ctx.newPage();

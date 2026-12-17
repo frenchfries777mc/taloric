@@ -42,6 +42,7 @@
     return panel;
   }
   function setOn(on) {
+    var L0 = root.TaloricLive; if (L0 && L0.buddy) { try { L0.buddy(!!on); } catch (e) { /* 기록 없이도 화면은 본다 */ } }   // 게임 곁이 켜져 있는 동안은 게임이 보내는 판 기록도 받는다
     if (btn) { btn.classList.toggle('on', !!on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     if (on) { if (!titleBefore) titleBefore = doc.title; doc.title = '● 공유 중 · ' + titleBefore; }
     else if (titleBefore) { doc.title = titleBefore; titleBefore = ''; }
@@ -207,7 +208,7 @@
     if (!L || !L.fetchView) return Promise.resolve(null);
     return L.fetchView().then(function (g) {
       if (!g || !g.g) return null;
-      return { game: g.g, state: L.stateText(g), ev: g.events.slice(-14).map(function (e) { return L.mmss(e.sec) + ' ' + e.text + (e.data.length ? ' (' + e.data.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ')' : ''); }) };
+      return { game: g.g, state: L.stateText(g), ev: g.events.slice(-30).map(function (e) { return L.mmss(e.sec) + ' ' + e.text + (e.data.length ? ' (' + e.data.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ')' : ''); }) };
     }, function () { return null; });
   }
   function post(frame, manual) {
@@ -241,7 +242,7 @@
     }).then(function (text) {
       clearTimeout(timer);
       var d = C.decide(C.parseTip(text), plan.allow, manual ? 'ask' : 'auto');
-      d.game = plan.game || ''; return d;
+      d.game = plan.game || ''; d.byLive = !!plan.byLive; return d;
     }, function () { clearTimeout(timer); return { status: 'fail' }; });
   }
   function ask(manual, cur) {
@@ -265,7 +266,7 @@
     }, function (e) { return S === s0 ? { status: 'fail', net: e && e.code === 'net' } : null; }).then(function (d) {
       if (!d || S !== s0) return;
       S.busy = false;
-      if (d.game && !S.game) S.game = String(d.game).slice(0, 30);
+      if (d.game && (!S.game || d.byLive)) S.game = String(d.game).slice(0, 30);   // 게임이 직접 알려 준 이름이 화면으로 짐작한 이름보다 믿을 만하다
       else if (!S.game) S.idTries++;
       if (d.status === 'stop') { end(d.line); return; }
       if (d.status === 'ok') say(d.say, d.conf === 'low' ? 'shy' : d.conf === 'mid' ? 'tilt' : 'happy', true, d.conf);

@@ -10,7 +10,7 @@
   var NAMES = { stickseum: 'Stickseum', crownenvoy: 'Crown Envoy', beaconfall: 'Beaconfall', isleport: 'Isleport', dummyparty: 'Dummy Party', vowkeep: 'Vowkeep', tumblecrown: 'Tumblecrown', gatecrash: 'Gatecrash', kitchendefense: 'Kitchen Defense', seumarena: 'SeumArena', boxtown: 'Boxtown', lodestar: 'Lodestar', ironline: 'Ironline', beaconscript: 'BeaconScript' };
   var KINDS = { start: '시작', kill: '킬', death: '죽음', round: '라운드', wave: '웨이브', level: '레벨업', win: '승리', lose: '패배', end: '끝', note: '메모' };
   var LIVE_SEC = 45, KEEP_SEC = 30 * 60;   // 이 안에 신호가 있으면 "하는 중", 끝난 판은 30분 동안 띠에 남는다
-  var KEY = /^[가-힣A-Za-z0-9 _.-]{1,12}$/;
+  var KEY = /^[가-힣A-Za-z0-9 _.-]{1,16}$/;
 
   function num(x, max) { x = Number(x); return isFinite(x) ? Math.min(Math.max(x, 0), max) : 0; }
   function str(x, n) { return typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
@@ -21,7 +21,7 @@
       if (out.length >= max || !KEY.test(k)) return;
       var v = o[k];
       if (typeof v === 'number' && isFinite(v)) out.push([k, Math.round(Math.min(Math.max(v, -1e9), 1e9) * 10) / 10]);
-      else if (typeof v === 'string' && str(v, 16)) out.push([k, str(v, 16)]);
+      else if (typeof v === 'string' && str(v, 24)) out.push([k, str(v, 24)]);
     });
     return out;
   }
@@ -38,10 +38,10 @@
       evs.forEach(function (e) {
         if (!e || e.g !== n.g || e.s !== n.s || !KINDS[e.k]) return;
         var t = num(e.t, 1e7), sec = Math.max(0, run - t);
-        events.push({ q: num(e.q, 1e9), sec: Math.round(sec), k: e.k, text: str(e.l, 24) || KINDS[e.k], data: flat(e.d, 8) });
+        events.push({ q: num(e.q, 1e9), sec: Math.round(sec), k: e.k, text: str(e.l, 24) || KINDS[e.k], data: flat(e.d, 16) });
       });
       events.sort(function (a, b) { return a.q - b.q; });
-      games.push({ g: n.g, name: NAMES[n.g] || n.g, s: n.s, live: !ended && age <= LIVE_SEC, ended: ended, ageSec: Math.round(age), runSec: Math.round(run), state: flat(n.st, 10), events: events });
+      games.push({ g: n.g, name: NAMES[n.g] || n.g, s: n.s, live: !ended && age <= LIVE_SEC, ended: ended, ageSec: Math.round(age), runSec: Math.round(run), state: flat(n.st, 40), events: events });
     });
     return { games: games };
   }
@@ -134,11 +134,32 @@
     // 지금 하는 판(게임 곁 훈수가 쓴다). 꺼져 있거나 하는 중인 판이 없으면 null. 5초 안에 읽은 값이 있으면 그대로 쓴다.
     function fetchView() {
       var pick = function (c) { var g = view(c); return g && g.live ? g : null; };
-      if (!want()) return Promise.resolve(null);
+      if (!want() && !buddyOn) return Promise.resolve(null);
       if (data && Date.now() - at < 5000) return Promise.resolve(pick(data));
       return rpc().then(function (j) { data = clean(j); at = Date.now(); return pick(data); }, function () { return null; });
     }
-    api.fetchBlock = fetchBlock; api.fetchView = fetchView; api.refresh = start;
+    // 게임 곁이 켜져 있는 동안은 「내 활동」이 꺼져 있어도 지금 하는 게임의 기록을 받는다(서버 taloric_live_buddy: 45분, 10분마다 갱신, 끄면 바로 닫힘).
+    // 「내 활동」이 꺼져 있었다면 끝날 때 올라간 기록도 지운다. 새 설정은 없다.
+    var buddyOn = false, buddyTimer = 0;
+    function call(name) {
+      var Au = root.TaloricAuth;
+      return (Au && Au.token ? Au.token() : Promise.resolve('')).then(function (t) {
+        if (!t) throw new Error('auth');
+        return root.fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: SB_KEY, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: name === 'taloric_live_buddy' ? JSON.stringify({ p_on: buddyOn }) : '{}' });
+      });
+    }
+    function buddy(on) {
+      on = !!on;
+      if (on === buddyOn) return Promise.resolve(buddyOn);
+      buddyOn = on;
+      if (buddyTimer) { root.clearInterval(buddyTimer); buddyTimer = 0; }
+      if (on) buddyTimer = root.setInterval(function () { if (buddyOn) call('taloric_live_buddy').catch(function () { /* 다음 번에 다시 */ }); }, 10 * 60 * 1000);
+      data = null;
+      return call('taloric_live_buddy').then(function () {
+        if (!on && !want()) return call('taloric_live_clear').catch(function () { /* 무시 */ });
+      }).catch(function () { /* 로그인이 없거나 서버가 못 받으면 기록 없이 화면만 본다 */ }).then(function () { return buddyOn; });
+    }
+    api.fetchBlock = fetchBlock; api.fetchView = fetchView; api.refresh = start; api.buddy = buddy;
     function init() {
       var Au = root.TaloricAuth;
       if (Au && Au.onChange) Au.onChange(function () { closed = {}; start(); });
