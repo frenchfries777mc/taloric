@@ -28,5 +28,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const big = Array.from({ length: 4 }, () => require('crypto').randomBytes(14 * 1048576).toString('base64'));
   const parts = B.pack(big); ok(parts.length >= 2 && parts.every((p) => p.length <= 49 * 1048576), '49MB 를 넘으면 반으로 나눈다');
   let empty = false; try { await B.backup({ ...deps, exportPage: async () => ({ docs: [], next: null }) }, '2028-01-01'); } catch (e) { empty = true; } ok(empty, '글이 하나도 없으면 백업하지 않는다');
+  const left = new Map(); let over = false;
+  try { await B.backup({ ...deps, maxTotal: 50, put: async (nm, b) => left.set(nm, b), remove: async (ns) => ns.forEach((x) => left.delete(x)) }, '2029-01-01'); } catch (e) { over = /한도/.test(e.message); }
+  ok(over && left.size === 0, '한도를 넘으면 올린 조각을 지우고 멈춘다');
   console.log('oracle-backup: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
