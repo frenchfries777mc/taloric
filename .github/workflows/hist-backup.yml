@@ -1,0 +1,56 @@
+name: hist-backup
+
+# 지우기로 한 게임 저장 기록(beaconfall_saves_hist) 행을 Supabase 파일 저장소(비공개 칸 save-backup)에 먼저 백업한다(backup).
+# 올린 파일을 다시 받아 지문·행 수·내용이 같은지 확인한다. DB 는 바꾸지 않는다.
+# restore 는 백업 파일의 행을 같은 id 로 다시 넣는다(이미 있는 id 는 건너뛴다, 기본 시험 실행).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'backup 또는 restore'
+        default: 'backup'
+      ids:
+        description: 'backup 일 때 행 id 들(쉼표)'
+        default: '38,28,10,32,31,30,29,27,26'
+      file:
+        description: 'restore 일 때 백업 파일 이름'
+        default: ''
+      dry_run:
+        description: 'restore 시험 실행'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hist-backup
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 시험 (바깥에 접속하지 않는다)
+        run: node test/hist-backup.test.js && node test/oracle-backup.test.js
+      - name: 실행
+        env:
+          SUPABASE_URL: https://kebsbuvuutilitwlvxzv.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_IDS: ${{ inputs.ids }}
+          IN_FILE: ${{ inputs.file }}
+          IN_DRY: ${{ inputs.dry_run }}
+        run: |
+          args=("$IN_MODE")
+          if [ "$IN_MODE" = "backup" ]; then args+=(--ids "$IN_IDS"); fi
+          if [ "$IN_MODE" = "restore" ]; then
+            args+=(--file "$IN_FILE")
+            if [ "$IN_DRY" != "false" ]; then args+=(--dry-run); fi
+          fi
+          node knowledge/hist-backup.js "${args[@]}"
