@@ -57,4 +57,10 @@ ok(Object.keys(C.LINES).every((k) => C.LINES[k] && !/[<>]/.test(C.LINES[k])), '�
   const c = C.haikuContent({ system: 'S', text: 'T' }, 'data:image/jpeg;base64,QUJD');
   ok(c.length === 2 && c[0].text === 'S\n\nT' && c[1].type === 'image' && c[1].source.data === 'QUJD' && c[1].source.media_type === 'image/jpeg', 'Haiku 길 content 블록');
 }
+{
+  const al = ['3'];
+  const d1 = C.decide(C.parseTip('{"say":"킬 3개로 앞서요. 체력이 77 남았어요.","conf":"high","seen":[]}'), al, 'auto');
+  ok(d1.status === 'ok' && d1.say === '킬 3개로 앞서요.' && d1.conf === 'mid', '화면 쪽도 나쁜 문장만 버리고 살림');
+  ok(C.decide(C.parseTip('{"say":"체력이 77 남았어요.","conf":"high","seen":[]}'), al, 'auto').status === 'unsure', '화면 쪽: 전부 나쁘면 버림');
+}
 console.log('gamebuddy core: ' + n + ' checks passed');
