@@ -858,13 +858,13 @@
     loginBtn.textContent = on ? '로그아웃' : '로그인';
     loginBtn.classList.toggle('pri', !on);
     loginTitle.textContent = on ? '로그아웃' : TITLE_DEFAULT;
-    acctNote.textContent = on ? '로그인됨' : NOTE_DEFAULT;
+    acctNote.textContent = on ? '' : NOTE_DEFAULT;
     acctWho.hidden = !on || !st.name;
     sideWho.hidden = !on || !st.name;
     sideLogin.hidden = on; topLogin.hidden = on;
     if (on && st.name) {
       acctName.textContent = st.name; sideName.textContent = st.name;
-      acctKind.textContent = st.ff ? 'Frenchfries777 계정' : '로그인한 계정';
+      acctKind.textContent = st.ff ? 'Frenchfries777 계정' : '';
       sideWho.setAttribute('aria-label', st.name + ' 계정 설정');
       paintAv(acctAv, st); paintAv(sideAv, st);
     }
