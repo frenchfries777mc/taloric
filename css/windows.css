@@ -1,0 +1,112 @@
+/* 픽셀 창 (2026-12 시안 「Taloric 창 디자인 시안」). 다른 css 뒤에 읽어서 창·팝업·카드의 모양만 덮는다.
+   - 모서리는 모두 네모(--r-* 를 0으로). 로그인 창(css/login.css)과 첫 화면(css/landing.css)은 예전 모양 그대로 둔다.
+   - 창: 3px 초록 테두리, 픽셀 그림자(6px 6px 0), 짙은 초록 제목 줄과 갈무리 글꼴 제목
+   - 주 단추: 라임 바탕 + 아래 4px 그림자, 누르면 내려앉는다. 보조 단추: 2px 초록 테두리 */
+:root, :root[data-theme="dark"] {
+  --r-1: 0; --r-2: 0; --r-pill: 0;
+  --win-bg: #06100a;
+  --win-head: #0b2414;
+  --win-shadow: #0f2414;
+  --win-line: #1d4a2a;
+  --btn-shadow: #6c8d06;
+  --px: "Galmuri11", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  /* 단추·탭 글꼴: 갈무리는 라틴 글자가 넓어서 다른 언어에서는 단추 줄이 넘친다. 한국어에서만 갈무리 */
+  --px-ui: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+html:lang(ko) { --px-ui: var(--px); }
+:root[data-theme="light"] {
+  --win-bg: #fff;
+  --win-head: #e6f3df;
+  --win-shadow: rgba(29, 143, 61, .28);
+  --win-line: rgba(29, 143, 61, .35);
+  --btn-shadow: #6c8d06;
+}
+/* 예전 모양을 지키는 곳 */
+.lg-back, .landing { --r-1: 8px; --r-2: 14px; --r-pill: 999px; }
+
+/* ---------- 창 틀 ---------- */
+.dlg, .pj-dlg, .act-card {
+  background: var(--win-bg);
+  border: 3px solid var(--green);
+  box-shadow: 6px 6px 0 var(--win-shadow);
+}
+.act-card { border-color: var(--green); }
+.dh { background: var(--win-head); border-bottom: 3px solid var(--green); }
+.dh h2, .pj-dlg h2 { font-family: var(--px); font-weight: 700; color: var(--lime); letter-spacing: .01em; }
+.act-title { font-family: var(--px); font-weight: 700; color: var(--lime); }
+.x, .fp-x {
+  width: 32px; height: 32px; font-size: 1rem;
+  background: var(--bg); border: 2px solid var(--green); color: var(--text);
+}
+.x:hover, .fp-x:hover { background: var(--hover); color: var(--lime); }
+
+/* 입력창 위에 뜨는 판: 폴더, 모델·말투, 게임 곁에 두기, 알림 */
+.folder-panel, .gb-panel, .mem-toast, .act-toast, .coach-toast, .ev-pop {
+  background: var(--win-bg);
+  border: 3px solid var(--green);
+  box-shadow: 6px 6px 0 var(--win-shadow);
+}
+.model-panel { padding: 8px; }
+.mp-sep { height: 0; margin: 6px; background: none; border-top: 2px dashed var(--win-line); }
+.mp-opt { border-width: 2px; }
+.mp-opt:hover, .mp-opt:focus-visible { border-color: var(--green); background: var(--hover); }
+.mp-opt.on:not([data-persona]) { background: var(--fill); border-color: var(--fill); color: var(--on-fill); box-shadow: 0 3px 0 var(--btn-shadow); }
+.mp-opt.on:not([data-persona])::after, .mp-opt.on:not([data-persona]) .mp-desc, .mp-opt.on:not([data-persona]) .mp-day { color: var(--on-fill); }
+.mp-opt[data-persona].on { border-color: var(--green); background: var(--hover); }
+.mp-opt[data-persona].on::after, .mp-opt.on::after { color: var(--lime); }
+.fp-head b, .gb-h { font-family: var(--px); font-weight: 700; color: var(--lime); }
+.fp-h { font-family: var(--px-ui); letter-spacing: .04em; }
+.fp-row { border-top: 2px solid var(--win-line); }
+
+/* ---------- 설정 창 안쪽 ---------- */
+.tabs { border-right: 3px solid var(--win-line); }
+.tabs button { border-width: 2px; font-family: var(--px-ui); font-weight: 700; }
+.tabs button[aria-selected="true"] { color: var(--lime); box-shadow: inset 4px 0 0 var(--fill); }
+.pane h4, .set-field legend { font-family: var(--px-ui); font-weight: 700; color: var(--muted); letter-spacing: .03em; }
+.pane.sub { border-top: 2px dashed var(--win-line); }
+.row { border-top: 2px solid var(--win-line); }
+.row:first-of-type { border-top: 0; }
+.seg-opt span { border-width: 2px; font-family: var(--px-ui); font-weight: 700; }
+.seg-opt input:checked + span { box-shadow: 0 3px 0 var(--btn-shadow); }
+.sw { border-width: 2px; }
+.sw::after { top: 3px; left: 3px; }
+@media (max-width: 760px) {
+  .tabs { border-bottom: 3px solid var(--win-line); }
+  .tabs button[aria-selected="true"] { box-shadow: inset 0 -4px 0 var(--fill); }
+}
+
+/* ---------- 단추 ---------- */
+/* 누르는 자리: 테두리가 2px 가 되면 안쪽 칸 기준으로 펼치는 ::before(app.css)가 테두리 끝에 못 미친다. 테두리까지 덮게 4px 더 넓힌다 */
+:is(.btn, .fp-btn, .tabs button, .panel-btn, .panel-tab, .mp-opt, .x, .fp-x)::before { width: max(calc(100% + 4px), var(--hit)); height: max(calc(100% + 4px), var(--hit)); }
+html:lang(ko) :is(.btn, .fp-btn) { border-width: 2px; font-family: var(--px-ui); font-weight: 700; }   /* 다른 언어는 글이 길어 설정 줄이 넘치지 않게 1px 테두리 그대로 */
+.btn.pri, .fp-btn.pri { box-shadow: 0 4px 0 var(--btn-shadow); }
+.btn.pri:active, .fp-btn.pri:active:not([disabled]) { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-shadow); }
+.btn.danger { border-color: var(--err-border); }
+.mem-input { border-width: 2px; }
+.mem-input:focus { border-color: var(--lime); }
+
+/* ---------- 채팅 속 카드 ---------- */
+.bubble.approve, .bubble.intent {
+  background: var(--win-bg);
+  border-width: 3px;
+  box-shadow: 6px 6px 0 var(--win-shadow);
+}
+.in-head { font-family: var(--px); }
+.in-quote { padding: 6px 10px; background: var(--win-head); border-left: 4px solid var(--fill); }
+.file-card, .pj-card, .pj-box, .sk-card, .snd-card, .panel-body { border-width: 2px; }
+.panel-btn, .panel-tab { border-width: 2px; }
+.panel-head { font-family: var(--px); }
+.act-tag { border-width: 2px; }
+.gb-steps { list-style: none; padding-left: 0; counter-reset: gbs; }
+.gb-steps li { display: flex; align-items: center; gap: 10px; margin: 6px 0; counter-increment: gbs; }
+.gb-steps li::before { content: counter(gbs); flex: none; display: grid; place-items: center; width: 24px; height: 24px; background: var(--green); color: #000; font-family: var(--px); font-weight: 700; font-size: .8125rem; }
+.gb-note { padding: 6px 10px; border: 2px dashed var(--win-line); }
+.gb-prev { border-width: 2px; }
+
+/* ---------- 프로젝트 만들기 창 ---------- */
+.pj-dlg { padding: 0 16px 16px; gap: 10px; }
+.pj-dlg h2 { margin: 0 -16px 4px; padding: 12px 16px; background: var(--win-head); border-bottom: 3px solid var(--green); font-size: 1rem; }
+.pj-dlg label { font-family: var(--px-ui); font-weight: 700; letter-spacing: .03em; }
+.pj-card.new { border-style: dashed; }
+
+@media (prefers-reduced-motion: reduce) { .btn.pri:active, .fp-btn.pri:active { transform: none; } }
