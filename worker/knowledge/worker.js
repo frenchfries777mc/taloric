@@ -1643,7 +1643,8 @@ async function gbApi(req, env) {
 
   const t0 = Date.now();
   const live = cleanLive(b.live);   // 게임이 직접 보낸 이번 판 기록(내 활동을 켠 사람만 화면이 보낸다)
-  let game = gameKey(b.game) || (live ? live.game : '');
+  let game = live ? live.game : gameKey(b.game);   // 게임이 직접 보낸 기록이 있으면 그 이름이 화면으로 짐작한 것보다 믿을 만하다(비슷하게 생긴 게임을 헷갈리지 않게)
+  const byLive = !!live;
   const vision = (messages, tokens, ms) => runLlama(env, CHAT_BASE, { messages, image: frame, max_tokens: tokens }, ms);
   // 게임을 아직 모르면 한 번 알아본다(화면은 몇 번 못 알아보면 id:0 을 보내 건너뛴다). 못 알아보면 규칙을 단정하지 않는 말만 한다.
   if (!game && b.id !== 0) {
@@ -1656,11 +1657,11 @@ async function gbApi(req, env) {
   try { text = aiText(await vision([{ role: 'system', content: TIP_SYSTEM }, { role: 'user', content: user }], GB_TIP_TOKENS, 20000)); }
   catch (e) {
     console.log(JSON.stringify({ gb: 'aifail', game, code: errCode(e), msg: errMsg(e), ms: Date.now() - t0 }));
-    return reply(req, { status: 'plan', system: TIP_SYSTEM, text: user, allow, game, mode, used });   // 화면이 Haiku 에게 같은 프롬프트로 묻는다
+    return reply(req, { status: 'plan', system: TIP_SYSTEM, text: user, allow, game, mode, used, byLive });   // 화면이 Haiku 에게 같은 프롬프트로 묻는다
   }
   const out = decide(parseTip(text), allow, mode);
   console.log(JSON.stringify({ gb: out.status, why: out.why || '', game, live: live && live.game === game ? 1 : 0, conf: out.conf || '', ms: Date.now() - t0 }));   // 말과 장면은 남기지 않는다
-  return reply(req, { ...out, game, used });
+  return reply(req, { ...out, game, used, byLive });
 }
 // ---------------------------------------------------------------------------------------------
 // 도구 속 질문창(siteask.js)이 쓰는 것들: 서고 찾기와 라마 한 번 호출

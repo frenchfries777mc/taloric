@@ -63,7 +63,33 @@
   var OTHER = /(친구|형|누나|언니|오빠|동생|걔|그\s*사람|남의|다른\s*사람|상대)(의|가|는|은)?\s*[^?]{0,10}(기록|랭크|계급|퀘스트|전적|몇\s*판)|[가-힣A-Za-z0-9_]{2,12}\s*(님|씨)(의|이|가)?\s*(기록|랭크|계급|퀘스트)/;
   function rankClass(q) { return RK && CC ? RK.classify(q, CC.findModes) : null; }
   function extras() { return [root.TaloricPatchFx, root.TaloricRecap].filter(Boolean); }   // 내 기록 포스터, 패치 영향 카드(js/recap.js, js/patchfx.js)
-  function wants(q) { return !!(rankClass(q) || (CC && CC.classify(q)) || extras().some(function (x) { return x.wants(q); })); }
+  // 계정 연동 부탁("frenchfries777 계정 연동해 줘", "연동 버튼 줘", "마스터리 보려면 연동 어떻게 해?"): AI 를 거치지 않고 연동 단추를 바로 준다.
+  // 다른 서비스 연결(GitHub, Google, Discord 같은 것)을 말한 말은 아니다. 해제는 설정 > 계정에서 한다.
+  var LINK_OTHER = /github|깃허브|google|구글|gmail|discord|디스코드|notion|노션|steam|스팀|dropbox|드롭박스|kaggle|캐글|hugging|허깅|cloudflare|클라우드플레어|youtube|유튜브|spotify|스포티파이|chess|체스|lichess|naver|네이버|kakao|카카오|supabase|확장|extension|api\s*키|폴더/i;
+  var LINK_FF = /frenchfries\s*777|french\s*fries\s*777|프렌치\s*프라이\S{0,2}\s*777|ff\s*777|스틱세움|stickseum|마스터리|mastery/i;
+  var LINK_WORD = /연동|link/i;
+  var LINK_ASK = /(계정|아이디|기록|마스터리)\s*(을|를|이|가|도|좀)?\s*연동|연동\s*(을|를|이|가|좀)?\s*(단추|버튼|해제|끊|해\s*줘|해\s*주|해\s*봐|하고\s*싶|하자|할래|할게|하기|해야|하려면|하는\s*(법|방법)|어떻게|어케|방법|시켜|좀|부탁|ㄱ|가\s*안|이\s*안|안\s*돼|안\s*되|\?|$)|^\s*연동\s*[?!.~]*\s*$|\blink\s+(my\s+)?(account|ff777|frenchfries)/i;
+  function linkAsk(q) {
+    var t = String(q == null ? '' : q).trim();
+    if (!t || t.length > 120 || !LINK_WORD.test(t)) return false;
+    var ff = LINK_FF.test(t);
+    if (!ff && LINK_OTHER.test(t)) return false;
+    return ff ? /연동|연결|link/i.test(t) : LINK_ASK.test(t);
+  }
+  var LINE_LINK_ASK = '아래 단추를 누르면 새 탭에서 Frenchfries777 계정으로 인증하고 연동돼요. 연동하면 마스터리, 랭크, 퀘스트 같은 내 기록을 볼 수 있어요.';
+  var LINE_LINK_LOGIN = '먼저 Taloric에 로그인해야 연동할 수 있어요. 아래 단추로 Frenchfries777 계정으로 로그인해 주세요.';
+  var LINE_LINKED = '이미 Frenchfries777 계정과 연동돼 있어요. 마스터리나 랭크를 물어보시면 바로 답해요. 해제는 설정 > 계정에서 할 수 있어요.';
+  var LINE_UNLINK = '연동 해제는 설정 > 계정의 「Frenchfries777 연동」 줄에서 할 수 있어요.';
+  function linkAnswer(q) {
+    var off = /해제|끊|풀어|풀기|취소|unlink/i.test(String(q || ''));
+    if (!signedIn()) return Promise.resolve({ lead: LINE_LINK_LOGIN, action: 'login' });
+    return status(true).then(function (s) {
+      if (s && s.linked) return { lead: off ? LINE_UNLINK : LINE_LINKED };
+      if (off) return { lead: '지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.', action: 'link' };
+      return { lead: LINE_LINK_ASK, action: 'link' };
+    });
+  }
+  function wants(q) { return !!(linkAsk(q) || rankClass(q) || (CC && CC.classify(q)) || extras().some(function (x) { return x.wants(q); })); }
 
   var LINE_LINK = 'Frenchfries777 계정을 연동해 주세요.', LINE_ON = '내 기록으로 계산하려면 내 활동을 켜야 해요.', LINE_NONE = '아직 기록이 없어요. 한 판 하면 내 숫자로 답해요.', LINE_OTHER = '내 기록만 볼 수 있어요.', LINE_FAIL = '지금은 내 기록을 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.';
 
@@ -88,6 +114,7 @@
   }
 
   function answer(q, signal) {
+    if (linkAsk(q)) return linkAnswer(q);
     var rc = rankClass(q);
     if (rc) return OTHER.test(q) ? Promise.resolve({ lead: LINE_OTHER }) : rankAnswer(rc, signal);
     var c = CC && CC.classify(q);
@@ -287,7 +314,7 @@
   }
   if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', initAccount); else initAccount(); }
 
-  var api = { wants: wants, answer: answer, startLink: startLink, claim: claim, finishLink: finishLink, onDone: onDone, unlink: unlink, status: status, attachAction: attachAction, attachExtra: attachExtra, myChars: myChars, paintAccount: paintAccount, unpack: unpack, LINES: { link: LINE_LINK, on: LINE_ON, none: LINE_NONE, other: LINE_OTHER } };
+  var api = { wants: wants, linkAsk: linkAsk, answer: answer, startLink: startLink, claim: claim, finishLink: finishLink, onDone: onDone, unlink: unlink, status: status, attachAction: attachAction, attachExtra: attachExtra, myChars: myChars, paintAccount: paintAccount, unpack: unpack, LINES: { link: LINE_LINK, on: LINE_ON, none: LINE_NONE, other: LINE_OTHER } };
   root.TaloricCoach = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

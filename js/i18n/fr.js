@@ -694,8 +694,8 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "지침 (선택, {#0}자까지)": "Consignes (facultatif, jusqu’à {#0} caractères)",
   "예: 토익 시험 대비 선생님처럼 답해요. 설명은 쉬운 한국어로.": "Ex. : réponds comme un professeur de préparation au TOEIC. Explique avec des mots simples.",
   "{#0} / {#1}자": "{#0} / {#1} caractères",
-  "자료는 만든 뒤에 올려요 · 지침과 자료는 답을 만들 때 Anthropic의 AI(Haiku)에게 전달돼요": "Les documents s’ajoutent après la création · Les consignes et documents sont transmis à l’IA d’Anthropic (Haiku) pour répondre",
-  "지침과 자료는 답을 만들 때 Anthropic의 AI(Haiku)에게 전달돼요": "Les consignes et documents sont transmis à l’IA d’Anthropic (Haiku) pour répondre",
+  "자료는 만든 뒤에 올려요 · 지침과 자료는 답을 만들 때 Anthropic의 AI에게 전달돼요": "Les documents s’ajoutent après la création · Les consignes et documents sont transmis à l’IA d’Anthropic pour répondre",
+  "지침과 자료는 답을 만들 때 Anthropic의 AI에게 전달돼요": "Les consignes et documents sont transmis à l’IA d’Anthropic pour répondre",
   "저장": "Enregistrer",
   "만들기": "Créer",
   "프로젝트 이름을 적어 주세요.": "Saisissez un nom de projet.",
@@ -705,7 +705,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "내 프로젝트 모두 지우기": "Supprimer tous mes projets",
   "프로젝트 쓰기": "Utiliser les projets",
   "지침과 글자 자료를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 {#0}개까지, 한 프로젝트에 자료 {#1}개 · 합쳐서 {#2}자까지예요. 기본은 꺼짐이에요.": "Réunissez consignes et documents texte au même endroit : chaque question du projet sera traitée en les prenant en compte. Jusqu’à {#0} projets, avec {#1} documents · {#2} caractères au total par projet. Désactivé par défaut.",
-  "질문마다 지침과 자료가 함께 AI(Haiku)에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 {#0}원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.": "Les consignes et documents sont transmis à l’IA (Haiku) à chaque question : une question coûte environ 0,7 ₩ normalement et environ {#0} ₩ quand les documents sont au maximum. Ils ne sont pas envoyés aux autres IA d’une réunion IA.",
+  "질문마다 지침과 자료가 함께 AI에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 {#0}원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.": "Les consignes et documents sont transmis à l’IA à chaque question : une question coûte environ 0,7 ₩ normalement et environ {#0} ₩ quand les documents sont au maximum. Ils ne sont pas envoyés aux autres IA d’une réunion IA.",
   "덮어쓰기": "Écraser",
   "비용이 드는 일": "Génère un coût",
   "내 파일": "Mes fichiers",
@@ -2561,5 +2561,10 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "추상적으로 생각하는 중": "Réflexion abstraite en cours",
   "붓을 드는 중": "Prise du pinceau",
   "캔버스를 꺼내는 중": "Sortie de la toile",
-  "파일 만드는 중": "Création du fichier"
+  "파일 만드는 중": "Création du fichier",
+  "아래 단추를 누르면 새 탭에서 Frenchfries777 계정으로 인증하고 연동돼요. 연동하면 마스터리, 랭크, 퀘스트 같은 내 기록을 볼 수 있어요.": "Appuyez sur le bouton ci-dessous pour vous vérifier avec votre compte Frenchfries777 dans un nouvel onglet et le lier. Une fois lié, vous verrez vos données comme la maîtrise, le rang et les quêtes.",
+  "먼저 Taloric에 로그인해야 연동할 수 있어요. 아래 단추로 Frenchfries777 계정으로 로그인해 주세요.": "Vous devez d’abord vous connecter à Taloric pour lier. Connectez-vous avec votre compte Frenchfries777 avec le bouton ci-dessous.",
+  "이미 Frenchfries777 계정과 연동돼 있어요. 마스터리나 랭크를 물어보시면 바로 답해요. 해제는 설정 > 계정에서 할 수 있어요.": "Votre compte Frenchfries777 est déjà lié. Demandez votre maîtrise ou votre rang et je réponds tout de suite. Vous pouvez le délier dans Réglages > Compte.",
+  "연동 해제는 설정 > 계정의 「Frenchfries777 연동」 줄에서 할 수 있어요.": "Vous pouvez délier dans Réglages > Compte, sur la ligne « Lien Frenchfries777 ».",
+  "지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.": "Aucun compte Frenchfries777 n’est lié pour l’instant. Appuyez sur le bouton ci-dessous pour en lier un."
 });

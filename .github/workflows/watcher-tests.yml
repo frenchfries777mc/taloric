@@ -404,6 +404,11 @@ jobs:
           createdb live
           psql -v ON_ERROR_STOP=1 -q -d live -f supabase/tests/auth_stub.sql -f supabase/tests/live.stub.sql
           psql -v ON_ERROR_STOP=1 -d live -f supabase/tests/live.test.sql
+      - name: 게임 곁 판 기록 SQL 시험 (기본 꺼짐, 게임 곁 켜면 저장·읽기, 끄면 바로 닫힘, 본인 것만, 내 활동과 따로, 직접 쓰기 막힘, 다시 실행)
+        run: |
+          createdb livebuddy
+          psql -v ON_ERROR_STOP=1 -q -d livebuddy -f supabase/tests/auth_stub.sql -f supabase/tests/live.stub.sql -f supabase/migrations/20261208100000_taloric_live.sql
+          psql -v ON_ERROR_STOP=1 -d livebuddy -f supabase/tests/live_buddy.test.sql
       - name: GitHub 표 SQL 시험 (다시 실행해도 같음, 로그인한 사람은 읽기·쓰기 모두 막힘)
         run: |
           createdb ghub

@@ -122,7 +122,7 @@
       return Promise.resolve().then(function () { return ask(judgePrompt(r, x.text)); }).then(function (out) {
         var v = parseJudge(out);
         if (v) { x.pass = v.pass; x.why = v.why || (v.pass ? '' : '기준에 안 맞음'); } else { x.judge = 'none'; x.why = '판정 못함'; }
-      }, function () { x.judge = 'none'; x.why = '판정 못함(Haiku 오류)'; }).then(function () { done++; if (onStep) onStep(done, jobs.length); return worker(); });
+      }, function () { x.judge = 'none'; x.why = '판정 못함(AI 오류)'; }).then(function () { done++; if (onStep) onStep(done, jobs.length); return worker(); });
     }
     return Promise.all([worker(), worker(), worker(), worker()]);
   }
@@ -258,12 +258,12 @@
         var inp = el('input'); inp.type = 'text'; inp.value = store(PREF + '.cmp2') || 'granite, gemma, glm'; inp.setAttribute('aria-label', 'LoRA 이름(쉼표로 구분)');
         var go = el('button', 'btn', cmpBusy ? '비교하는 중…' : '비교 실행'); go.type = 'button'; go.disabled = cmpBusy;
         var pre = el('pre', 'adm-pre', cmpOut || '');
-        var dg = el('button', 'btn', '라마 진단'); dg.type = 'button'; dg.disabled = cmpBusy;
+        var dg = el('button', 'btn', '모델 진단'); dg.type = 'button'; dg.disabled = cmpBusy;
         dg.onclick = function () {
           dg.disabled = true; dg.textContent = '진단하는 중…';
           probeCall((inp.value || '').split(/[\s,]+/).filter(Boolean).slice(0, 2)).then(function (j) {
-            dg.disabled = false; dg.textContent = '라마 진단';
-            cmpOut = j ? '== 라마 진단 (LoRA 없음 base 와 LoRA, 글틀 chat/raw)\n' + (j.rows || []).map(function (r) { return r.lora + ' ' + r.shape + ' | ' + (r.ok ? '성공 ' + r.ms + 'ms | ' + String(r.text).replace(/\s+/g, ' ') : '실패 ' + r.code + ' | ' + r.msg); }).join('\n') : '진단을 불러오지 못했어요.';
+            dg.disabled = false; dg.textContent = '모델 진단';
+            cmpOut = j ? '== 모델 진단 (LoRA 없음 base 와 LoRA, 글틀 chat/raw)\n' + (j.rows || []).map(function (r) { return r.lora + ' ' + r.shape + ' | ' + (r.ok ? '성공 ' + r.ms + 'ms | ' + String(r.text).replace(/\s+/g, ' ') : '실패 ' + r.code + ' | ' + r.msg); }).join('\n') : '진단을 불러오지 못했어요.';
             if (lastD) draw(lastD);
           });
         };

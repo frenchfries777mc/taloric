@@ -694,8 +694,8 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "지침 (선택, {#0}자까지)": "Instructions (optional, up to {#0} characters)",
   "예: 토익 시험 대비 선생님처럼 답해요. 설명은 쉬운 한국어로.": "e.g. Answer like a TOEIC prep teacher. Explain in simple English.",
   "{#0} / {#1}자": "{#0} / {#1} characters",
-  "자료는 만든 뒤에 올려요 · 지침과 자료는 답을 만들 때 Anthropic의 AI(Haiku)에게 전달돼요": "Add materials after creating · Instructions and materials are sent to Anthropic’s AI (Haiku) when it writes answers",
-  "지침과 자료는 답을 만들 때 Anthropic의 AI(Haiku)에게 전달돼요": "Instructions and materials are sent to Anthropic’s AI (Haiku) when it writes answers",
+  "자료는 만든 뒤에 올려요 · 지침과 자료는 답을 만들 때 Anthropic의 AI에게 전달돼요": "Add materials after creating · Instructions and materials are sent to Anthropic’s AI when it writes answers",
+  "지침과 자료는 답을 만들 때 Anthropic의 AI에게 전달돼요": "Instructions and materials are sent to Anthropic’s AI when it writes answers",
   "저장": "Save",
   "만들기": "Create",
   "프로젝트 이름을 적어 주세요.": "Please enter a project name.",
@@ -705,7 +705,7 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "내 프로젝트 모두 지우기": "Delete all my projects",
   "프로젝트 쓰기": "Use projects",
   "지침과 글자 자료를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 {#0}개까지, 한 프로젝트에 자료 {#1}개 · 합쳐서 {#2}자까지예요. 기본은 꺼짐이에요.": "Keep instructions and text materials in one place and every question inside that project is answered with them in mind. Up to {#0} projects, and {#1} materials · {#2} characters in total per project. Off by default.",
-  "질문마다 지침과 자료가 함께 AI(Haiku)에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 {#0}원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.": "Instructions and materials are sent to the AI (Haiku) with every question, so one question costs about ₩0.7 normally and about ₩{#0} when materials are full. They aren’t sent to the other AIs in an AI meeting.",
+  "질문마다 지침과 자료가 함께 AI에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 {#0}원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.": "Instructions and materials are sent to the AI with every question, so one question costs about ₩0.7 normally and about ₩{#0} when materials are full. They aren’t sent to the other AIs in an AI meeting.",
   "덮어쓰기": "Overwrite",
   "비용이 드는 일": "Costs money",
   "내 파일": "My files",
@@ -2561,5 +2561,10 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "추상적으로 생각하는 중": "Thinking abstractly",
   "붓을 드는 중": "Picking up the brush",
   "캔버스를 꺼내는 중": "Getting out the canvas",
-  "파일 만드는 중": "Making the file"
+  "파일 만드는 중": "Making the file",
+  "아래 단추를 누르면 새 탭에서 Frenchfries777 계정으로 인증하고 연동돼요. 연동하면 마스터리, 랭크, 퀘스트 같은 내 기록을 볼 수 있어요.": "Press the button below to verify with your Frenchfries777 account in a new tab and link it. Once linked, you can see your records like mastery, rank and quests.",
+  "먼저 Taloric에 로그인해야 연동할 수 있어요. 아래 단추로 Frenchfries777 계정으로 로그인해 주세요.": "You need to log in to Taloric first to link. Log in with your Frenchfries777 account using the button below.",
+  "이미 Frenchfries777 계정과 연동돼 있어요. 마스터리나 랭크를 물어보시면 바로 답해요. 해제는 설정 > 계정에서 할 수 있어요.": "Your Frenchfries777 account is already linked. Ask about your mastery or rank and I’ll answer right away. You can unlink it in Settings > Account.",
+  "연동 해제는 설정 > 계정의 「Frenchfries777 연동」 줄에서 할 수 있어요.": "You can unlink in Settings > Account, on the “Frenchfries777 link” row.",
+  "지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.": "No Frenchfries777 account is linked right now. Press the button below to link one."
 });
