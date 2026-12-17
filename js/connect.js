@@ -26,6 +26,15 @@
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j || {} }; }); });
   }
 
+  // 서버(지식 Worker)의 /web/* 를 로그인 토큰으로 부른다(전용 계정). 돌려주는 값: { s, j }
+  function webCall(op, body) {
+    var a = A();
+    return (a && a.token ? a.token() : Promise.resolve('')).then(function (t) {
+      if (!t || !base()) { var e = new Error('login'); e.code = 'login'; throw e; }
+      return root.fetch(base() + '/web/' + op, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify(body || {}) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j || {} }; }); });
+  }
+
   // ---------- 어댑터 ----------
   function register(a) {
     if (!a || !a.id || typeof a.status !== 'function') return;
@@ -75,15 +84,49 @@
         var had = adapters.filter(function (x) { return x.id === av.service; })[0];
         if (!had) { adapters.push(a); adapters.sort(function (x, y) { return x.order - y.order; }); }
       });
+      return loadAccts();
     }, function () { /* 줄이 안 보일 뿐이다 */ });
+  }
+
+  // 전용 계정(관리자만 보임): Taloric 이 사이트에 로그인할 때 쓰는 공용 계정. 아이디·비밀번호는 두 칸 창에서 넣으면 Oracle 서버 금고로만 가고 다시 보이지 않는다.
+  var acctRows = {};
+  function loadAccts() {
+    adapters = adapters.filter(function (x) { return !/^acct-/.test(x.id); });
+    if (!isAdmin) return Promise.resolve();
+    return webCall('sites', {}).then(function (r) {
+      if (r.s !== 200 || !r.j.admin) return;
+      (r.j.sites || []).forEach(function (site) {
+        if (!site || !/^[a-z][a-z0-9-]{1,23}$/.test(String(site.id))) return;
+        acctRows[site.id] = site;
+        var a = {
+          id: 'acct-' + site.id, name: String(site.label || site.id).slice(0, 40) + ' 전용 계정', order: 60, needLogin: true, server: true,
+          status: function () { var on = !!acctRows[site.id].ready; return Promise.resolve({ linked: on, sub: on ? '계정 있음' : '계정 없음' }); },
+          connect: function () { openAcctDialog(site); },
+          disconnect: function () { return webCall('acct_del', { site: site.id }).then(function (x) { if (x.s !== 200) throw new Error('http'); acctRows[site.id].ready = false; }); }
+        };
+        adapters.push(a);
+      });
+      adapters.sort(function (x, y) { return x.order - y.order; });
+    }, function () { /* 줄이 안 보일 뿐이다 */ });
+  }
+  function openAcctDialog(site) {
+    openDialog({
+      title: String(site.label || site.id) + ' 전용 계정', plain: true, keyLabel: '아이디', needModel: true, model2: { label: '비밀번호', secret: true, empty: '비밀번호를 넣어 주세요.' }, emptyKey: '아이디를 넣어 주세요.',
+      submit: function (v) {
+        return webCall('acct_set', { site: site.id, user: v.key, pass: v.model }).then(function (r) {
+          return r.s === 200 && r.j.ok ? { ok: true } : { error: r.s === 403 ? '관리자만 할 수 있어요.' : r.s === 400 ? '아이디나 비밀번호 모양이 맞지 않아요.' : r.s === 503 ? '지금은 저장할 수 없어요.' : '저장하지 못했어요.' };
+        });
+      }
+    });
   }
 
   // ---------- 줄 ----------
   function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  var GROUPS = [{ id: 'login', title: '로그인으로 연결' }, { id: 'name', title: '계정 이름으로 연결' }, { id: 'token', title: '토큰·키 붙여넣기' }];
+  var GROUPS = [{ id: 'login', title: '로그인으로 연결' }, { id: 'name', title: '계정 이름으로 연결' }, { id: 'token', title: '토큰·키 붙여넣기' }, { id: 'acct', title: '전용 계정' }];
   // 로그인→허용으로 되는 서비스(Worker 가 oauth 를 알려 준 것, GitHub, FF777)는 로그인, 이름만 넣는 서비스는 이름, 나머지는 토큰·키
   function groupOf(a) {
     var si = serviceInfo[a.id] || {};
+    if (/^acct-/.test(a.id)) return 'acct';
     if (si.group) return si.group;
     return oauthOf[a.id] || a.id === 'github' || a.id === 'ff777' ? 'login' : 'token';
   }

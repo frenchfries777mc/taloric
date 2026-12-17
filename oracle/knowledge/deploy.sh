@@ -11,6 +11,9 @@ PORT=$(grep -s '^PORT=' "$DIR/env" | cut -d= -f2); PORT=${PORT:-8791}
 log() { echo "[kb-deploy] $*"; }
 healthy() { for _ in $(seq 1 ${KB_TRIES:-15}); do curl -fsS -m 3 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 
+# 도구 서버(oracle/tools)도 같은 타이머로 배포한다. 거기서 실패해도 서고 배포에는 영향이 없다.
+[ -f "$SRC/oracle/tools/deploy.sh" ] && { bash "$SRC/oracle/tools/deploy.sh" || true; }
+
 new=$(git -C "$SRC" rev-parse HEAD) || exit 1
 [ "$new" = "$(cat "$DIR/.failed" 2>/dev/null || true)" ] && exit 0
 

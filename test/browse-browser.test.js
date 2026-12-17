@@ -89,7 +89,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     r.actBeforeAllow = reqs.filter((q) => q.path === 'act').length;
     btns.find((b) => b.textContent === '허용').click();
     await wait(() => !node2.querySelector('.wa-card button'));
-    r.srvText = node2.querySelector('.wa-card').textContent; r.srvPaths = reqs.map((q) => q.path).join(',');
+    r.srvText = node2.querySelector('.wa-card').textContent; r.srvPaths = reqs.map((q) => q.path).filter((x) => x !== 'sites').join(',');   // sites = 전용 계정 사이트 목록 조회(일이 시작될 때 한 번)
     r.srvAuth = reqs.every((q) => q.auth === 'Bearer tok'); r.srvSid = reqs.filter((q) => q.path === 'act').map((q) => q.body.sid + (q.body.confirm ? '+c' : '')).join('/'); r.srvEnd = reqs[reqs.length - 1].body.sid;
     return r;
   });

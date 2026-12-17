@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { webApi, isPrivateIp, publicHost, urlOk, resolvesPublic, signTok, verifyTok, cleanAct, cardLike } from './webrun.js';
+import { webApi, isPrivateIp, publicHost, urlOk, resolvesPublic, signTok, verifyTok, cleanAct, cardLike, _resetSites } from './webrun.js';
 import { PAGE_JS } from './webpage.js';
 import { spawn } from 'node:child_process';
 const require = createRequire(import.meta.url);
@@ -147,12 +147,14 @@ try { chromium = require('playwright').chromium; } catch (e) { console.log('webr
 if (chromium) {
   const dir = mkdtempSync(join(tmpdir(), 'webrun-'));
   execSync('openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 2 -subj "/CN=shop.example.com" 2>/dev/null', { cwd: dir });
-  const orders = { pay: 0, order: 0 }, seen = [];
+  const orders = { pay: 0, order: 0, write: 0, read: 0, logout: 0, other: 0 }, seen = [];
   const html = (b) => '<!doctype html><meta charset=utf-8><title>가게</title><body>' + b;
   const srv = https.createServer({ key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) }, (q, r) => {
-    const u = new URL(q.url, 'https://shop.example.com'); seen.push(q.method + ' ' + u.pathname);
+    const u = new URL(q.url, 'https://shop.example.com'); seen.push(q.method + ' ' + u.pathname); if (/^other\./.test(q.headers.host || '')) orders.other++;
     const send = (s, h) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(h || s); };
-    if (q.method === 'POST') { let body = ''; q.on('data', (c) => { body += c; }); q.on('end', () => { if (u.pathname === '/pay') orders.pay++; if (u.pathname === '/order') orders.order++; send(0, html('<h1>접수됨 ' + u.pathname + '</h1>')); }); return; }
+    if (q.method === 'POST') { let body = ''; q.on('data', (c) => { body += c; }); q.on('end', () => { if (u.pathname === '/pay') orders.pay++; if (u.pathname === '/order') orders.order++; if (u.pathname === '/api/write') orders.write++; if (u.pathname === '/api/read') orders.read++; send(0, html('<h1>접수됨 ' + u.pathname + '</h1>')); }); return; }
+    if (u.pathname === '/logout') { orders.logout++; return send(0, html('<h1>나갔어요</h1>')); }
+    if (u.pathname === '/acct') return send(0, html('<h1>계정 화면</h1><button type=button onclick="fetch(\'/api/write\',{method:\'POST\'}).then(()=>{this.textContent=\'쓰기 됨\'}).catch(()=>{this.textContent=\'쓰기 막힘\'})">쓰기 시도</button> <button type=button onclick="fetch(\'/api/read\',{method:\'POST\'}).then(()=>{this.textContent=\'읽기 됨\'}).catch(()=>{this.textContent=\'읽기 막힘\'})">읽기 시도</button> <a href="https://other.example.com/x">밖으로</a> <a href="/logout">나가기</a><form method=post action=/order><button type=submit>주문하기</button></form>'));
     if (u.pathname === '/search') return send(0, html('<h1>결과</h1><a href="/item/1">생수 2L ' + (u.searchParams.get('q') || '') + '</a><a href="/item/2">탄산수</a>'));
     if (u.pathname === '/item/1') return send(0, html('<h1>생수 2L</h1><button type=button id=add onclick="this.textContent=\'담았어요\'">장바구니 담기</button><form method=post action=/pay><button type=submit>결제하기</button></form>'));
     if (u.pathname === '/second') return send(0, html('<h1>두번째 창</h1>'));
@@ -282,6 +284,96 @@ if (chromium) {
     // 서버가 막으면 이유를 말하고 닫는다
     const io3 = { server: true, ai: async () => '{"url":"https://internal.example.com/","goal":"x"}', log() {}, call: (op, args) => (op === 'ping' ? Promise.resolve({ ok: true }) : web(op, args)) };
     const r3 = await BR.runTask('사설 주소 열어 줘', '', io3); ok(!r3.ok && /열 수 없어요/.test(r3.text), '사설로 풀리는 시작 주소는 막힌다: ' + r3.text);
+
+    // ── 전용 계정 세션: 가짜 Oracle(도구 서버)이 같은 크롬을 "이미 로그인된 브라우저"로 내준다. 사이트 안에 가두고, 바꾸는 요청과 돈·삭제·전송은 막는지 ──
+    {
+      const realFetch0 = globalThis.fetch, oracleLog = [], oMap = new Map(); let oSeq = 0, failLogin = '';
+      const sitesList = [{ id: 'shop', label: '가게', hosts: ['shop.example.com'], ready: true, readPost: ['/api/read$'], deny: ['/logout$'] }, { id: 'idle', label: '빈 곳', hosts: ['idle.example.com'], ready: false, readPost: [], deny: [] }];
+      globalThis.fetch = async (url, init = {}) => {
+        const u = new URL(String(url));
+        if (u.host !== 'tools.test') return realFetch0(url, init);
+        const h = new Headers(init.headers);
+        if (u.pathname === '/t/acct/') { const b = JSON.parse(init.body || '{}'); oracleLog.push({ acct: b }); return b.op === 'list' ? new Response(JSON.stringify({ ok: true, sites: sitesList }), { status: 200 }) : new Response(JSON.stringify({ ok: true }), { status: 200 }); }
+        const m = /^\/t\/browser(\/v1\/devtools\/browser(?:\/([\w-]+))?)$/.exec(u.pathname);
+        if (!m) return new Response('no', { status: 404 });
+        if (init.method === 'POST') {
+          oracleLog.push({ launch: u.searchParams.get('site') || '' });
+          if (failLogin) return new Response(JSON.stringify({ error: 'acct_login', why: failLogin }), { status: 502 });
+          const r = await binding.fetch('https://fake.host/v1/devtools/browser', { method: 'POST' }), id = 'o_' + String(++oSeq).padStart(24, '0'); oMap.set(id, (await r.json()).sessionId);
+          return new Response(JSON.stringify({ sessionId: id }), { status: 200 });
+        }
+        return binding.fetch('https://fake.host/v1/devtools/browser/' + oMap.get(m[2]), init);
+      };
+      const AENV = { ...ENV2, ORACLE_TOOLS_URL: 'https://tools.test', ORACLE_TOKEN: 'k'.repeat(40), WEB_USER_DAY: '99', WEB_DAY_MAX: '99' };
+      const adm = { v: false };
+      const A = (op, body) => post(op, body, AENV, { ...deps, isAdmin: async () => adm.v });
+      const first = (sn, kind, re) => sn.els.find((e) => e.k === kind && re.test(e.t));
+      try {
+        _resetSites();
+        let r = await A('sites', {}); ok(r.status === 200 && !r.j.admin && r.j.sites.length === 1 && r.j.sites[0].id === 'shop' && !('readPost' in r.j.sites[0]), '일반 사용자는 계정이 있는 사이트만 보고 규칙은 못 본다: ' + JSON.stringify(r.j));
+        adm.v = true; r = await A('sites', {}); ok(r.j.admin && r.j.sites.length === 2, '관리자는 계정이 없는 사이트도 보인다'); adm.v = false;
+        r = await post('sites', {}, ENV2, deps); eq(r.j, { ok: true, admin: false, sites: [] }, 'Oracle 이 꺼져 있으면 빈 목록');
+        // 넣기·지우기: 관리자만, 비밀번호는 Oracle 로만 가고 답·로그에 없다
+        const logs = []; const oldLog = console.log; console.log = (...a) => { logs.push(a.join(' ')); };
+        try {
+          r = await A('acct_set', { site: 'shop', user: 'bot', pass: 'S3cret-PW-zzz' }); eq(r.status, 403, '관리자가 아니면 거절');
+          ok(!oracleLog.some((x) => x.acct && x.acct.op === 'set'), '거절되면 Oracle 에 가지도 않는다');
+          adm.v = true; r = await A('acct_set', { site: 'shop', user: 'bot', pass: 'S3cret-PW-zzz' });
+          ok(r.status === 200 && r.j.ok && !JSON.stringify(r.j).includes('S3cret'), '관리자는 넣을 수 있고 답에 비밀번호가 없다');
+          const sent = oracleLog.filter((x) => x.acct && x.acct.op === 'set').pop(); ok(sent && sent.acct.pass === 'S3cret-PW-zzz' && sent.acct.site === 'shop', '비밀번호는 그대로 Oracle 로 간다');
+          eq((await A('acct_set', { site: 'shop', user: 5, pass: 'x' })).status, 400, '모양이 틀리면 400'); eq((await A('acct_set', { site: '../x', user: 'a', pass: 'b' })).status, 400, '사이트 이름 모양 검사');
+          eq((await A('acct_del', { site: 'shop' })).j.ok, true, '지우기');
+          adm.v = false; eq((await A('acct_del', { site: 'shop' })).status, 403, '지우기도 관리자만');
+        } finally { console.log = oldLog; }
+        ok(!logs.join('\n').includes('S3cret'), 'Worker 로그에 비밀번호가 없다');
+        _resetSites();
+        // 시작: 계정이 없거나 사이트 밖이면 열지 않는다, 로그인 못 하면 이유를 알린다
+        const beginSite = (site, url) => A('begin', { url, goal: 'x', site }).then((x) => x.j);
+        const used0 = used;
+        eq((await beginSite('idle', 'https://idle.example.com/')).err, 'acct_off', '계정이 없는 사이트는 열지 않는다');
+        eq((await beginSite('nope', 'https://shop.example.com/')).err, 'acct_off', '모르는 사이트');
+        eq((await beginSite('Bad Name', 'https://shop.example.com/')).err, 'bad_site', '이름 모양');
+        eq((await beginSite('shop', 'https://other.example.com/')).err, 'site_host', '사이트 밖 주소로는 시작하지 않는다');
+        ok(used === used0 && !oracleLog.some((x) => x.launch === 'shop'), '거절된 요청은 한도도 브라우저도 쓰지 않는다');
+        failLogin = 'captcha'; r = await beginSite('shop', 'https://shop.example.com/acct'); ok(r.ok === false && r.err === 'acct_login' && r.why === 'captcha', '캡차면 acct_login + 이유: ' + JSON.stringify(r)); failLogin = '';
+        ok(oracleLog.some((x) => x.launch === 'shop'), '전용 계정 세션은 Oracle 에 site 를 붙여 요청한다');
+        const noOracle = await post('begin', { url: 'https://shop.example.com/acct', goal: 'x', site: 'shop' }, { ...ENV2, WEB_ORACLE: 'off', ORACLE_TOOLS_URL: 'https://tools.test', ORACLE_TOKEN: 'k'.repeat(40) }, deps);
+        eq(noOracle.j.err, 'acct_off', 'Oracle 를 끄면 Cloudflare 로 돌리지 않고 멈춘다(비밀번호가 Oracle 밖으로 안 나간다)');
+        // 일반 사용자 세션
+        const before = { ...orders };
+        let b = await beginSite('shop', 'https://shop.example.com/acct'); ok(b.ok && b.site === 'shop' && b.host === 'shop.example.com', '열렸다: ' + JSON.stringify(b));
+        let sidA = b.sid; ok(JSON.parse(Buffer.from(sidA.split('.')[0], 'base64url').toString()).k === 'shop', '표에 사이트가 실려 있다');
+        const snapA = async () => { const x = (await A('snap', { sid: sidA })).j; assert.ok(x.ok, 'snap ' + JSON.stringify(x)); sidA = x.sid || sidA; return x; };
+        const actA = async (sn, a, extra) => { const x = (await A('act', { sid: sidA, sn: sn.snap.sn, a, ...(extra || {}) })).j; sidA = x.sid || sidA; return x; };
+        let sn = await snapA(); ok(first(sn.snap, 'button', /쓰기 시도/), '화면을 읽는다: ' + sn.snap.els.map((e) => e.k + ':' + e.t).join('|'));
+        ok((await actA(sn, { do: 'click', n: first(sn.snap, 'button', /쓰기 시도/).n })).ok, '쓰기 시도를 누른다');
+        sn = await snapA(); ok(first(sn.snap, 'button', /쓰기 막힘/) && orders.write === before.write, '바꾸는 요청(POST)은 막히고 서버에 가지 않는다');
+        ok((await actA(sn, { do: 'click', n: first(sn.snap, 'button', /읽기 시도/).n })).ok, '읽기 시도를 누른다');
+        sn = await snapA(); ok(first(sn.snap, 'button', /읽기 됨/) && orders.read === before.read + 1, '사이트 규칙이 허용한 읽기용 POST 는 간다');
+        eq((await actA(sn, { do: 'click', n: first(sn.snap, 'button', /주문하기/).n })).err, 'acct_readonly', '돈·전송으로 보이는 동작은 허용 카드도 없이 거절');
+        ok(orders.order === before.order, '주문은 가지 않았다');
+        eq((await actA(sn, { do: 'goto', url: 'https://other.example.com/' })).err, 'blocked_host', '사이트 밖으로 이동하지 않는다');
+        await actA(sn, { do: 'click', n: first(sn.snap, 'link', /밖으로/).n }); await snapA().catch(() => {});
+        ok(orders.other === before.other, '링크로도 사이트 밖에 닿지 않는다');
+        sn = await snapA().catch(() => null);
+        if (sn && first(sn.snap, 'link', /나가기/)) { await actA(sn, { do: 'click', n: first(sn.snap, 'link', /나가기/).n }); }
+        ok(orders.logout === before.logout, '로그아웃 같은 막을 주소(deny)는 가지 않는다');
+        ok((await A('end', { sid: sidA })).j.ok, '닫는다');
+        // 관리자 세션: 바꾸는 요청은 되지만 주문은 여전히 허용 카드를 거친다
+        adm.v = true;
+        b = await beginSite('shop', 'https://shop.example.com/acct'); sidA = b.sid; ok(JSON.parse(Buffer.from(sidA.split('.')[0], 'base64url').toString()).a === true, '관리자 표시가 표에 있다');
+        sn = await snapA(); await actA(sn, { do: 'click', n: first(sn.snap, 'button', /쓰기 시도/).n }); sn = await snapA();
+        ok(first(sn.snap, 'button', /쓰기 됨/) && orders.write === before.write + 1, '관리자는 바꾸는 요청도 간다');
+        eq((await actA(sn, { do: 'click', n: first(sn.snap, 'button', /주문하기/).n })).err, 'confirm', '관리자도 주문은 허용 카드를 거친다');
+        await A('end', { sid: sidA }); adm.v = false;
+        // 다른 사람의 표·위조된 표
+        const forged = await signTok(AENV, { s: 'o_' + '1'.repeat(24), u: UID, n: 0, e: Date.now() + 60000, t: T0, k: 'shop', a: true });
+        const parts = forged.split('.'); const body = JSON.parse(Buffer.from(parts[0], 'base64url').toString()); body.a = true; body.k = 'shop'; body.u = UID2;
+        eq((await A('snap', { sid: Buffer.from(JSON.stringify(body)).toString('base64url') + '.' + parts[1] })).j.err, 'expired', '내용을 고친 표는 거절');
+        ok(await verifyTok(AENV, forged, UID) && !(await verifyTok(AENV, await signTok(AENV, { s: 'o_' + '1'.repeat(24), u: UID, n: 0, e: Date.now() + 60000, t: T0, k: 'BAD NAME' }), UID)), '사이트 이름 모양이 틀린 표는 거절');
+        eq((await A('snap', { sid: await signTok(AENV, { s: 'o_' + '2'.repeat(24), u: UID, n: 0, e: Date.now() + 60000, t: T0, k: 'gone-site' }) })).j.err, 'acct_off', '사이트 규칙이 사라졌으면 acct_off');
+      } finally { globalThis.fetch = realFetch0; _resetSites(); }
+    }
   } finally {
     for (const c of sessions.values()) { try { c.proc.kill('SIGKILL'); } catch (e) { /* 이미 끝났다 */ } }
     srv.close();

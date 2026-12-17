@@ -1,0 +1,21 @@
+[Unit]
+Description=Taloric 도구 서버
+After=network-online.target
+[Service]
+User=taloric-tools
+WorkingDirectory=/opt/taloric-tools
+EnvironmentFile=/opt/taloric-tools/env
+ExecStart=/usr/bin/node server.js
+Restart=always
+Nice=10
+MemoryMax=2G
+TasksMax=512
+PrivateTmp=true
+Environment=HOME=/tmp
+ProtectHome=true
+ProtectSystem=full
+# 전용 계정 금고(accounts.json)와 크롬 세션 폴더가 있는 곳. 서비스 계정만 읽는다(0700). 코드 실행 샌드박스는 이 폴더를 빈 곳으로 덮고 돈다.
+StateDirectory=taloric-tools
+StateDirectoryMode=0700
+[Install]
+WantedBy=multi-user.target

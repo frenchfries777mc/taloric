@@ -10,9 +10,13 @@
 // - 일 하나는 최대 WEB_TASK_MS(6분), 동작 WEB_MAX_ACTS(30)번. 표(sid)에 사람·남은 시간·동작 수가 서명돼 있어 다른 사람이 못 쓰고, 끝나면 브라우저를 닫는다.
 // - 돈·삭제·전송·가입·로그아웃·POST 양식은 AI 말과 무관하게 여기서 알아채 confirm 을 받기 전에는 하지 않는다. 비밀번호·카드 칸에는 입력하지 않고, 카드번호처럼 보이는 글도 입력하지 않는다.
 // - 이 브라우저에는 로그인이 없다(쿠키·계정 없음). 로그인이 필요한 사이트는 못 한다고 알린다.
+// - 예외: Taloric 전용 계정이 있는 사이트(Oracle 도구 acct 의 목록). begin 에 site 를 주면 Oracle 이 크롬을 띄운 직후 그 계정으로 먼저 로그인해 두고 세션을 준다.
+//   비밀번호는 Oracle 금고에만 있고 이 Worker·DB·AI 는 모른다(관리자가 넣을 때 이 Worker 를 그대로 지나가기만 한다). 이 계정은 모든 사용자가 같이 쓰므로 읽기 위주로 가둔다:
+//   사이트 밖 문서 이동 금지, 바꾸는 요청(POST 등)은 사이트 규칙의 readPost 말고는 막기, 돈·삭제·전송으로 보이는 동작은 관리자 말고는 아예 거절(허용 카드도 없음), 로그아웃 같은 deny 주소 차단.
+//   캡차·2단계 인증이 걸린 사이트는 로그인하지 못하고 acct_login 으로 알린다.
 import { PAGE_JS } from './webpage.js';
 import { acquire, connect, Page } from './cdp.js';
-import { toolsOn, oracleBrowser } from './oracletool.js';
+import { toolsOn, oracleBrowser, callTool } from './oracletool.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KEEP_MS = 120000, VIEW = { width: 1000, height: 700, deviceScaleFactor: 0.65 };   // 화면 사진은 650x455 로 작게
@@ -29,7 +33,11 @@ const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTime
 // ---------------------------------------------------------------------------------------------
 let oracleDownUntil = 0;
 const bindingFor = (env, uid, sessionId) => (/^o_/.test(String(sessionId)) ? oracleBrowser(env, uid) : env.BROWSER);
-async function launchBrowser(env, uid) {
+async function launchBrowser(env, uid, site) {
+  if (site) {   // 전용 계정 세션은 Oracle 에서만 열린다(비밀번호가 Oracle 밖으로 나가지 않는다). 안 되면 Cloudflare 로 돌리지 않고 실패.
+    if (!toolsOn(env) || String(env.WEB_ORACLE || '').toLowerCase() === 'off') throw Object.assign(new Error('acct_off'), { acct: 'acct_off' });
+    return within(acquire(oracleBrowser(env, uid), KEEP_MS, site), 70000, 'oracle');
+  }
   if (toolsOn(env) && String(env.WEB_ORACLE || '').toLowerCase() !== 'off' && Date.now() >= oracleDownUntil) {
     try { return await within(acquire(oracleBrowser(env, uid), KEEP_MS), 12000, 'oracle'); }
     catch (e) {
@@ -41,6 +49,27 @@ async function launchBrowser(env, uid) {
   if (!env.BROWSER) throw Object.assign(new Error('no browser'), { status: 503 });
   return acquire(env.BROWSER, KEEP_MS);
 }
+
+// ---------------------------------------------------------------------------------------------
+// 전용 계정 사이트 규칙(Oracle 의 acct 도구가 알려 준다. 비밀번호는 없다). 1분 기억한다.
+// ---------------------------------------------------------------------------------------------
+const SITE_ID = /^[a-z][a-z0-9-]{1,23}$/;
+const polCache = { t: 0, v: null };
+export const _resetSites = () => { polCache.t = 0; polCache.v = null; };
+const rx = (a) => (Array.isArray(a) ? a : []).slice(0, 20).map((x) => { try { return new RegExp(String(x)); } catch (e) { return null; } }).filter(Boolean);
+async function sitePolicies(env, uid, force) {
+  if (!force && polCache.v && Date.now() - polCache.t < 60000) return polCache.v;
+  if (!toolsOn(env)) return null;
+  const r = await callTool(env, 'acct', { op: 'list' }, uid);
+  if (!r.ok || !r.body || !Array.isArray(r.body.sites)) return null;
+  const v = r.body.sites.filter((x) => x && SITE_ID.test(String(x.id)) && Array.isArray(x.hosts) && x.hosts.length).map((x) => ({
+    id: String(x.id), label: String(x.label || x.id).slice(0, 40), hosts: x.hosts.map((h) => String(h).toLowerCase()).slice(0, 8), ready: x.ready === true, readPost: rx(x.readPost), deny: rx(x.deny)
+  }));
+  polCache.t = Date.now(); polCache.v = v;
+  return v;
+}
+const hostIn = (site, host) => { const h = String(host || '').toLowerCase().replace(/\.$/, ''); return site.hosts.some((x) => h === x || h.endsWith('.' + x)); };
+const sitePublic = (p) => ({ id: p.id, label: p.label, hosts: p.hosts, ready: p.ready });
 
 // ---------------------------------------------------------------------------------------------
 // 주소 검사
@@ -118,7 +147,7 @@ async function hmacKey(env) {
   return crypto.subtle.importKey('raw', new TextEncoder().encode('taloric-web|' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 }
 export async function signTok(env, p) {
-  const body = b64(new TextEncoder().encode(JSON.stringify({ s: p.s, u: p.u, n: p.n, e: p.e, t: p.t })));
+  const body = b64(new TextEncoder().encode(JSON.stringify({ s: p.s, u: p.u, n: p.n, e: p.e, t: p.t, ...(p.k ? { k: p.k, a: p.a === true } : {}) })));
   return body + '.' + b64(await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(body)));
 }
 export async function verifyTok(env, tok, uid) {
@@ -130,7 +159,7 @@ export async function verifyTok(env, tok, uid) {
     let d = 0; for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ m[2].charCodeAt(i);
     if (d !== 0) return null;
     const p = JSON.parse(new TextDecoder().decode(unb64(m[1])));
-    if (!p || p.u !== uid || typeof p.s !== 'string' || !/^[\w-]{8,80}$/.test(p.s) || !Number.isInteger(p.n) || p.n < 0 || !(p.e > Date.now()) || typeof p.t !== 'string' || !/^[\w-]{8,80}$/.test(p.t)) return null;
+    if (!p || p.u !== uid || typeof p.s !== 'string' || !/^[\w-]{8,80}$/.test(p.s) || !Number.isInteger(p.n) || p.n < 0 || !(p.e > Date.now()) || typeof p.t !== 'string' || !/^[\w-]{8,80}$/.test(p.t) || (p.k !== undefined && (typeof p.k !== 'string' || !SITE_ID.test(p.k)))) return null;
     return p;
   } catch (e) { return null; }
 }
@@ -160,16 +189,29 @@ export function cardLike(text) {
 // 브라우저 (cdp.js)
 // ---------------------------------------------------------------------------------------------
 // 페이지가 보내는 요청 검사: https 아닌 것, 사설 이름, 문서(이동) 요청의 이름이 사설 주소로 풀리는 것은 막는다.
-async function allowReq(url, isDoc, deps) {
+async function allowReq(url, isDoc, deps, site, info) {
   if (/^(data|blob|about):/i.test(url)) return true;
   let x; try { x = new URL(url); } catch (e) { return false; }
   if (x.protocol !== 'https:' && x.protocol !== 'wss:') return false;
   if ((x.port && x.port !== '443') || x.username || x.password || !publicHost(x.hostname)) return false;
+  if (site) {   // 전용 계정 세션: 사이트 안에 가두고, 바꾸는 요청은 막는다
+    if (site.deny.some((r) => r.test(url))) return false;
+    if (isDoc && !hostIn(site, x.hostname)) return false;
+    const m = String(info && info.method || 'GET').toUpperCase();
+    if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS' && !site.admin && !site.readPost.some((r) => r.test(url))) return false;
+  }
   return isDoc ? resolvesPublic(x.hostname, deps) : true;
 }
-const guardOpts = (deps) => ({ view: VIEW, allow: (u, d) => allowReq(u, d, deps) });
+const guardOpts = (deps, site) => ({ view: VIEW, allow: (u, d, i) => allowReq(u, d, deps, site, i) });
 // 연결하고 일을 한 뒤 연결만 끊는다(브라우저는 keep_alive 동안 남는다). 없어졌으면 gone.
 async function withBrowser(env, deps, tok, fn) {
+  let site = null;
+  if (tok.k) {   // 전용 계정 세션이면 사이트 규칙을 다시 읽는다(규칙은 표에 안 싣는다)
+    let pols = null; try { pols = await sitePolicies(env, tok.u); } catch (e) { pols = null; }
+    const p = pols && pols.find((x) => x.id === tok.k);
+    if (!p) return { ok: false, err: 'acct_off' };
+    site = { ...p, admin: tok.a === true };
+  }
   let conn;
   try { conn = await within(connect(bindingFor(env, tok.u, tok.s), tok.s), 15000, 'connect'); } catch (e) { return { ok: false, err: 'gone' }; }
   let page;
@@ -179,14 +221,14 @@ async function withBrowser(env, deps, tok, fn) {
     // 새 창이 열렸으면 마지막으로 열린 창의 주소를 첫 창에서 열고 나머지는 닫는다(창은 하나만 본다)
     const extra = pages.filter((p) => p.targetId !== tok.t);
     page = await Page.attach(conn, tok.t);
-    await page.init(guardOpts(deps));
+    await page.init(guardOpts(deps, site));
     if (extra.length) {
-      const eu = urlOk(extra[extra.length - 1].url);
+      const eu = urlOk(extra[extra.length - 1].url); const euOk = eu && (!site || hostIn(site, new URL(eu).hostname));
       for (const p of extra) await conn.closeTarget(p.targetId);
-      if (eu) { try { await page.goto(eu, 15000); } catch (e) { /* 열지 못해도 이어 간다 */ } }
+      if (euOk) { try { await page.goto(eu, 15000); } catch (e) { /* 열지 못해도 이어 간다 */ } }
     }
     await page.eval(PAGE_JS);
-    return await fn(page, conn);
+    return await fn(page, conn, site);
   } catch (e) {
     return { ok: false, err: /Session closed|Target closed|No target|not found|closed/i.test(String(e && e.message)) ? 'gone' : 'error', msg: String(e && e.message || e).slice(0, 120) };
   } finally { if (page) page.dispose(); conn.close(); }
@@ -203,11 +245,11 @@ async function shot(page) {
   try { const b = await page.shot(); return typeof b === 'string' && b.length < 240000 && /^[A-Za-z0-9+/=]+$/.test(b) ? b : ''; } catch (e) { return ''; }
 }
 // 지금 주소가 허용된 곳인지(리다이렉트로 사설 주소에 닿았거나 https 가 아니면 빈 페이지로 돌리고 false)
-async function stillOk(page, deps) {
+async function stillOk(page, deps, site) {
   const u = await page.url();
   if (u === 'about:blank' || /^chrome-error:/.test(u)) return true;
   let x; try { x = new URL(u); } catch (e) { x = null; }
-  if (x && x.protocol === 'https:' && publicHost(x.hostname) && (!x.port || x.port === '443') && await resolvesPublic(x.hostname, deps)) return true;
+  if (x && x.protocol === 'https:' && publicHost(x.hostname) && (!x.port || x.port === '443') && (!site || hostIn(site, x.hostname)) && await resolvesPublic(x.hostname, deps)) return true;
   try { await page.goto('about:blank', 5000); } catch (e) { /* 돌리지 못해도 끝낸다 */ }
   return false;
 }
@@ -219,7 +261,7 @@ export async function webApi(req, env, parts, deps) {
   const { reply, authUser, rest, isAdmin } = deps;
   if (String(env.WEB || '').toLowerCase() === 'off' || (!env.BROWSER && !toolsOn(env))) return reply(req, { error: 'off' }, 503);
   const op = parts[1];
-  if (!['begin', 'snap', 'act', 'end'].includes(op) || parts.length !== 2) return reply(req, { error: 'not found' }, 404);
+  if (!['begin', 'snap', 'act', 'end', 'sites', 'acct_set', 'acct_del'].includes(op) || parts.length !== 2) return reply(req, { error: 'not found' }, 404);
   const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
   const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
   if (recent.length >= num(env.WEB_PER_MIN, 120)) return reply(req, { error: 'rate' }, 429);
@@ -232,20 +274,55 @@ export async function webApi(req, env, parts, deps) {
 
   const maxActs = Math.floor(num(env.WEB_MAX_ACTS, 30)), taskMs = num(env.WEB_TASK_MS, 360000);
 
+  // 전용 계정: 어느 사이트에 계정이 있는지(관리자는 계정이 없는 사이트도 보여 넣게 한다), 관리자가 계정 넣기·지우기.
+  // 비밀번호는 Oracle 로 그대로 넘기기만 하고 여기 어디에도 남기지 않는다(로그·표·답에 안 싣는다).
+  if (op === 'sites' || op === 'acct_set' || op === 'acct_del') {
+    if (!toolsOn(env)) return reply(req, op === 'sites' ? { ok: true, admin: false, sites: [] } : { error: 'off' }, op === 'sites' ? 200 : 503);
+    let admin = false; try { admin = await isAdmin(env, uid); } catch (e) { admin = false; }
+    if (op === 'sites') {
+      let pols = null; try { pols = await sitePolicies(env, uid, true); } catch (e) { pols = null; }
+      return reply(req, { ok: true, admin, sites: (pols || []).filter((p) => admin || p.ready).map(sitePublic) });
+    }
+    if (!admin) return reply(req, { error: 'admin' }, 403);
+    const site = typeof b.site === 'string' ? b.site : '';
+    if (!SITE_ID.test(site)) return reply(req, { error: 'bad' }, 400);
+    const r = op === 'acct_set'
+      ? (typeof b.user === 'string' && typeof b.pass === 'string' ? await callTool(env, 'acct', { op: 'set', site, user: b.user, pass: b.pass }, uid) : { ok: false, status: 400 })
+      : await callTool(env, 'acct', { op: 'del', site }, uid);
+    _resetSites();
+    console.log(JSON.stringify({ web: op, site, ok: r.ok ? 1 : 0, status: r.status || 0 }));
+    return r.ok ? reply(req, { ok: true }) : reply(req, { error: r.status === 400 ? 'bad' : r.status === 404 ? 'no_site' : 'fail' }, r.status === 400 ? 400 : r.status === 404 ? 404 : 502);
+  }
+
   if (op === 'begin') {
     const url = urlOk(b.url);
     if (!url) return reply(req, { ok: false, err: 'bad_url' });
     if (!(await resolvesPublic(new URL(url).hostname, deps))) return reply(req, { ok: false, err: 'blocked_host' });
-    let hit;
+    const siteId = typeof b.site === 'string' ? b.site : '';
+    let acct = null;
+    if (siteId) {   // 전용 계정으로 시작: 계정이 있는 사이트이고 시작 주소가 그 사이트 안일 때만
+      if (!SITE_ID.test(siteId)) return reply(req, { ok: false, err: 'bad_site' });
+      let pols = null; try { pols = await sitePolicies(env, uid, true); } catch (e) { pols = null; }
+      acct = pols && pols.find((p) => p.id === siteId && p.ready);
+      if (!acct) return reply(req, { ok: false, err: 'acct_off' });
+      if (!hostIn(acct, new URL(url).hostname)) return reply(req, { ok: false, err: 'site_host' });
+    }
+    let hit, admin = false;
     try {
-      const admin = await isAdmin(env, uid);
+      admin = await isAdmin(env, uid);
       hit = await rest(env, 'rpc/taloric_web_hit', { method: 'POST', body: { p_user: uid, p_user_max: admin ? 100000 : Math.floor(num(env.WEB_USER_DAY, 5)), p_total_max: Math.floor(num(env.WEB_DAY_MAX, 30)) } });
     } catch (e) { return reply(req, { error: 'setup' }, 503); }
     if (!hit || hit.ok !== true) return reply(req, { error: 'limit', reason: hit && hit.reason === 'total' ? 'total' : 'user' }, 429);
     let sessionId;
-    try { sessionId = await within(launchBrowser(env, uid), 40000, 'launch'); }
+    try { sessionId = await within(launchBrowser(env, uid, acct ? acct.id : ''), acct ? 80000 : 40000, 'launch'); }
     catch (e) {
-      console.log(JSON.stringify({ web: 'launchfail', msg: String(e && e.message || e).slice(0, 160) }));
+      console.log(JSON.stringify({ web: 'launchfail', site: acct ? acct.id : '', msg: String(e && e.message || e).slice(0, 160) }));
+      if (acct) {   // 전용 계정: 로그인 못 함(캡차·2단계 인증·틀린 비밀번호)과 꺼짐을 구분해서 알린다
+        const m = String(e && e.message || '');
+        const why = (/"why":"(captcha|otp|nav|failed)"/.exec(m) || [])[1] || '';
+        if (/acct_login/.test(m)) return reply(req, { ok: false, err: 'acct_login', why });
+        if (e && e.acct || /no_acct|no_site|acct_off/.test(m)) return reply(req, { ok: false, err: 'acct_off' });
+      }
       return reply(req, { ok: false, err: e && e.status === 429 || /429|limit/i.test(String(e && e.message)) ? 'browser_limit' : 'launch' });
     }
     let conn, out, page, targetId = '';
@@ -254,10 +331,10 @@ export async function webApi(req, env, parts, deps) {
       const pages = await conn.pages();
       targetId = pages.length ? pages[0].targetId : await conn.newPage();
       page = await Page.attach(conn, targetId);
-      await page.init(guardOpts(deps));
+      await page.init(guardOpts(deps, acct ? { ...acct, admin } : null));
       await page.goto(url, 20000);
       await page.settle();
-      out = (await stillOk(page, deps)) ? { ok: true, host: new URL(await page.url()).hostname } : { ok: false, err: 'blocked_host' };
+      out = (await stillOk(page, deps, acct)) ? { ok: true, host: new URL(await page.url()).hostname } : { ok: false, err: 'blocked_host' };
     } catch (e) { out = { ok: false, err: 'nav_fail', msg: String(e && e.message || e).slice(0, 160) }; }
     if (page) page.dispose();
     if (!out.ok) {
@@ -266,8 +343,8 @@ export async function webApi(req, env, parts, deps) {
       return reply(req, { ok: false, err: out.err });
     }
     conn.close();
-    console.log(JSON.stringify({ web: 'begin', ok: 1, host: out.host, day: hit.user_n }));
-    return reply(req, { ok: true, host: out.host, sid: await signTok(env, { s: sessionId, u: uid, n: 0, e: Date.now() + taskMs, t: targetId }) });
+    console.log(JSON.stringify({ web: 'begin', ok: 1, host: out.host, site: acct ? acct.id : '', day: hit.user_n }));
+    return reply(req, { ok: true, host: out.host, ...(acct ? { site: acct.id } : {}), sid: await signTok(env, { s: sessionId, u: uid, n: 0, e: Date.now() + taskMs, t: targetId, ...(acct ? { k: acct.id, a: admin } : {}) }) });
   }
 
   const tok = await verifyTok(env, b.sid, uid);
@@ -282,8 +359,8 @@ export async function webApi(req, env, parts, deps) {
   }
 
   if (op === 'snap') {
-    const r = await withBrowser(env, deps, tok, async (page) => {
-      if (!(await stillOk(page, deps))) return { ok: false, err: 'left_site' };
+    const r = await withBrowser(env, deps, tok, async (page, conn, site) => {
+      if (!(await stillOk(page, deps, site))) return { ok: false, err: 'left_site' };
       const snap = await ev(page, 'window.__tl.snap()');
       return { ok: true, snap, shot: await shot(page) };
     });
@@ -295,8 +372,9 @@ export async function webApi(req, env, parts, deps) {
   if (!a) return reply(req, { ok: false, err: 'bad' });
   if (tok.n >= maxActs) return reply(req, { ok: false, err: 'steps' });
   const confirmed = b.confirm === true;
-  const r = await withBrowser(env, deps, tok, async (page) => {
+  const r = await withBrowser(env, deps, tok, async (page, conn, site) => {
     if (a.do === 'goto') {
+      if (site && !hostIn(site, new URL(a.url).hostname)) return { ok: false, err: 'blocked_host' };
       if (!(await resolvesPublic(new URL(a.url).hostname, deps))) return { ok: false, err: 'blocked_host' };
       try { await page.goto(a.url, 20000); } catch (e) { return { ok: false, err: 'nav_fail' }; }
       await page.settle();
@@ -310,6 +388,7 @@ export async function webApi(req, env, parts, deps) {
     } else {
       const p = await ev(page, 'window.__tl.prep(' + JSON.stringify(b.sn) + ',' + JSON.stringify(a.n == null ? null : a.n) + ',' + JSON.stringify({ do: a.do, key: a.key, risk: a.risk }) + ')');
       if (!p || !p.ok) return { ok: false, err: (p && p.err) || 'bad' };
+      if (p.why && site && !site.admin) return { ok: false, err: 'acct_readonly', why: p.why, noStep: true };   // 공유 계정: 돈·삭제·전송으로 보이는 동작은 허용 카드도 없이 거절
       if (p.why && !confirmed) {
         await ev(page, 'window.__tl.mark()');
         const s = await shot(page);
@@ -332,16 +411,16 @@ export async function webApi(req, env, parts, deps) {
         await page.press(a.key);
       }
       await page.settle();
-      if (!(await stillOk(page, deps))) return { ok: false, err: 'left_site' };
+      if (!(await stillOk(page, deps, site))) return { ok: false, err: 'left_site' };
       return { ok: true, did: a.do, t: p.label || '' };
     }
-    if (!(await stillOk(page, deps))) return { ok: false, err: 'left_site' };
+    if (!(await stillOk(page, deps, site))) return { ok: false, err: 'left_site' };
     return { ok: true, did: a.do };
   });
   const keep = r.noStep ? tok.n : tok.n + 1;
   delete r.noStep;
   console.log(JSON.stringify({ web: 'act', do: a.do, ok: r.ok ? 1 : 0, err: r.err || '', msg: r.msg || '' }));
-  const sid = r.err === 'gone' || r.err === 'left_site' ? undefined : await signTok(env, { s: tok.s, u: uid, n: keep, e: tok.e, t: tok.t });
+  const sid = r.err === 'gone' || r.err === 'left_site' ? undefined : await signTok(env, { s: tok.s, u: uid, n: keep, e: tok.e, t: tok.t, k: tok.k, a: tok.a });
   delete r.msg;
   return reply(req, { ...r, ...(sid ? { sid } : {}) });
 }

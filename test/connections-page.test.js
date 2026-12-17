@@ -40,6 +40,9 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/remove') { st.conn = []; return J({ ok: true }); }
       if (u.pathname === '/connections/oauthstart') return J({ url: 'https://example.test/authorize?client_id=x' });
       if (u.pathname === '/connections/oauthapp') return J({ ok: true });
+      if (u.pathname === '/web/sites') return J({ ok: true, admin: !!st.admin, sites: st.acct || [] });
+      if (u.pathname === '/web/acct_set') { st.acct = (st.acct || []).map((x) => (x.id === b.site ? { ...x, ready: true } : x)); return J({ ok: true }); }
+      if (u.pathname === '/web/acct_del') { st.acct = (st.acct || []).map((x) => (x.id === b.site ? { ...x, ready: false } : x)); return J({ ok: true }); }
       if (u.pathname === '/connections/oauthfinish') { st.conn = [{ service: 'oauthsvc', label: '내 계정' }]; return J({ ok: true, service: 'oauthsvc', label: '내 계정' }); }
       if (u.pathname === '/connections/sqlschema') return J({ project: { ref: 'a'.repeat(20), name: 'shop' }, schema: 'users(id uuid, email text, created_at timestamptz)\n' });
       if (u.pathname === '/connections/sqlplan') {
@@ -134,6 +137,33 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await new Promise((r) => setTimeout(r, 300));
     const sc = st.calls.filter((c) => c.p === '/connections/oauthstart').pop();
     ok(sc && sc.b.service === 'oauthsvc' && /^[0-9a-f]{64}$/.test(sc.b.st_hash) && /\/connect\.html$/.test(sc.b.next), '새 탭을 열고 서버에 로그인 주소를 청한다(st 해시, 돌아올 주소)');
+    await ctx.close();
+  }
+  {
+    // 전용 계정(관리자만): 두 칸 창으로 아이디·비밀번호를 넣으면 서버로 가고, 일반 사용자에게는 줄이 없다
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.admin = true; st.acct = [{ id: 'ff777', label: 'FF777', hosts: ['frenchfries777.com'], ready: false }];
+    await page.reload(); await page.waitForSelector('#rows [data-id="acct-ff777"]');
+    ok((await page.textContent('#rows [data-id="acct-ff777"]')).includes('FF777 전용 계정') && (await page.textContent('#rows [data-id="acct-ff777"] .t span')) === '계정 없음', '관리자에게는 전용 계정 줄이 보인다');
+    await page.click('#rows [data-id="acct-ff777"] .btn');
+    ok(await page.isVisible('#dlgBack') && (await page.textContent('#dlgTitle')).includes('전용 계정') && (await page.textContent('#keyLabel')) === '아이디' && (await page.textContent('#modelLabel')) === '비밀번호' && (await page.getAttribute('#fKey', 'type')) === 'text' && (await page.getAttribute('#fModel', 'type')) === 'password', '두 칸 창: 아이디(보이는 칸)와 비밀번호(가려진 칸)');
+    await page.fill('#fKey', 'taloric'); await page.fill('#fModel', 'pw-for-test'); await page.click('#dlgGo');
+    await page.waitForSelector('#dlgBack', { state: 'hidden' });
+    const sc = st.calls.filter((c) => c.p === '/web/acct_set').pop();
+    ok(sc && sc.b.site === 'ff777' && sc.b.user === 'taloric' && sc.b.pass === 'pw-for-test', '아이디·비밀번호가 서버로 간다');
+    await page.waitForFunction(() => /계정 있음/.test(document.querySelector('#rows [data-id="acct-ff777"] .t span').textContent));
+    ok(!(await page.content()).includes('pw-for-test') && (await page.inputValue('#fModel')) === '' && (await page.inputValue('#fKey')) === '', '넣은 뒤 화면과 입력 칸에 비밀번호가 남지 않는다');
+    await page.click('#rows [data-id="acct-ff777"] .btn');
+    await page.waitForFunction(() => /계정 없음/.test(document.querySelector('#rows [data-id="acct-ff777"] .t span').textContent));
+    ok(st.calls.some((c) => c.p === '/web/acct_del' && c.b.site === 'ff777'), '해제하면 서버에서 지운다');
+    await ctx.close();
+  }
+  {
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.admin = false; st.acct = [{ id: 'ff777', label: 'FF777', hosts: ['frenchfries777.com'], ready: true }];
+    await page.reload(); await page.waitForSelector('#rows .row');
+    await page.waitForTimeout(400);
+    ok(!(await page.$('#rows [data-id="acct-ff777"]')) && !st.calls.some((c) => c.p === '/web/sites'), '일반 사용자에게는 줄도 없고 서버에 묻지도 않는다');
     await ctx.close();
   }
   {

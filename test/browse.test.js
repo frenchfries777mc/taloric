@@ -171,5 +171,42 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { a
   r = rig([PLAN, '{"do":"click","n":0,"say":"결제"}'], risky);   // confirm 을 못 받는 쪽(확장)에는 이 길이 없다
   res = await B.runTask('x', '', r.io); ok(res.steps === 1, '확장 길은 그대로');
 
+  // ── 전용 계정 사이트(연결 없이 바로): 계획에 site 가 실리고, begin 에 넘어가고, 공용 계정 규칙이 AI 에게 간다 ──
+  const SITES = [{ id: 'ff777', label: 'FF777', hosts: ['frenchfries777.com'] }];
+  ok(/전용 계정이 있는 사이트/.test(B.planPrompt('x', '', [], true, SITES)) && /ff777=FF777\(frenchfries777\.com\)/.test(B.planPrompt('x', '', [], true, SITES)) && /"site"/.test(B.planPrompt('x', '', [], true, SITES)), '사이트 목록이 계획 프롬프트에 실린다');
+  ok(!/전용 계정/.test(B.planPrompt('x', '', [], true, [])) && !/전용 계정/.test(B.planPrompt('x', '', [], true)) && !/"site"/.test(B.planPrompt('x', '', [])), '목록이 없으면 이전과 같다');
+  eq(B.parsePlan('{"url":"https://frenchfries777.com/games/","goal":"랭킹 보기","site":"ff777"}', 'x', SITES), { url: 'https://frenchfries777.com/games/', goal: '랭킹 보기', site: 'ff777' }, '사이트 안 주소면 site 가 붙는다');
+  eq(B.parsePlan('{"url":"","goal":"랭킹","site":"ff777"}', 'x', SITES).url, 'https://frenchfries777.com/', '주소가 비면 사이트 첫 화면');
+  eq(B.parsePlan('{"url":"https://evil.test/","goal":"x","site":"ff777"}', 'x', SITES), { url: 'https://evil.test/', goal: 'x' }, '사이트 밖 주소면 전용 계정을 쓰지 않는다');
+  eq(B.parsePlan('{"url":"https://frenchfries777.com.evil.test/","goal":"x","site":"ff777"}', 'x', SITES).site, undefined, '이름만 비슷한 주소는 아님');
+  eq(B.parsePlan('{"url":"https://frenchfries777.com/","goal":"x","site":"zzz"}', 'x', SITES).site, undefined, '목록에 없는 id 는 버린다');
+  eq(B.parsePlan('{"url":"https://frenchfries777.com/","goal":"x","site":"ff777"}', 'x', []).site, undefined, '목록이 없으면 site 를 안 쓴다');
+  ok(/전용 계정으로 이미 로그인돼 있어요/.test(B.stepPrompt('x', 1, snap, [], true, 'FF777')) && /읽고 찾아보는 일만/.test(B.stepPrompt('x', 1, snap, [], true, 'FF777')) && !/로그인된 계정이 없어서/.test(B.stepPrompt('x', 1, snap, [], true, 'FF777')), '공용 계정이면 AI 에게 읽기만 하라고 알린다');
+  ok(!/비밀번호는 모르고/.test(B.stepPrompt('x', 1, snap, [], true)), '일반 서버 브라우저 문구는 그대로');
+  {
+    const PLAN_S = '{"url":"https://frenchfries777.com/","goal":"랭킹 보기","site":"ff777"}';
+    r = rig([PLAN_S, '{"do":"done","text":"1위는 A"}'], sv()); r.io.server = true; r.io.sites = async () => SITES;
+    res = await B.runTask('FF777 랭킹 알려 줘', '', r.io);
+    const bg = r.calls.filter((c) => c[0] === 'begin')[0];
+    ok(res.ok && bg[1].site === 'ff777' && bg[1].url === 'https://frenchfries777.com/', 'begin 에 site 가 넘어간다');
+    ok(/FF777 의 Taloric 전용 계정으로/.test(r.prompts[r.prompts.length - 1]), '단계 프롬프트에 사이트 이름이 들어간다');
+    r = rig([PLAN, '{"do":"done","text":"x"}'], sv()); r.io.server = true; r.io.sites = async () => SITES;
+    await B.runTask('x', '', r.io); ok(!('site' in r.calls.filter((c) => c[0] === 'begin')[0][1]), '사이트 일이 아니면 site 를 안 보낸다');
+    r = rig([PLAN_S], (op, a, calls) => (op === 'begin' ? { ok: false, err: 'acct_login', why: 'captcha' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;
+    res = await B.runTask('x', '', r.io); ok(!res.ok && /캡차/.test(res.text), '캡차면 이유를 말한다: ' + res.text);
+    r = rig([PLAN_S], (op, a, calls) => (op === 'begin' ? { ok: false, err: 'acct_login', why: 'otp' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;
+    res = await B.runTask('x', '', r.io); ok(!res.ok && /2단계 인증/.test(res.text), '2단계 인증이면 이유를 말한다');
+    r = rig([PLAN_S], (op, a, calls) => (op === 'begin' ? { ok: false, err: 'acct_off' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;
+    res = await B.runTask('x', '', r.io); ok(!res.ok && /지금 쓸 수 없어요/.test(res.text), '꺼져 있으면 그렇게 말한다');
+    r = rig([PLAN_S, '{"do":"click","n":0,"say":"보내기","risk":true}', '{"do":"done","text":"읽기만 했어요"}'], (op, a, calls) => (op === 'act' ? { ok: false, err: 'acct_readonly', sid: 'R1' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;
+    res = await B.runTask('x', '', r.io); ok(res.ok && /읽기만 할 수 있어요/.test(r.prompts[r.prompts.length - 1]), '공용 계정이 거절한 동작은 AI 에게 읽기 전용이라고 알린다');
+  }
+  // 후보 모으기: 전용 계정 사이트 이름이 나온 말도 후보(하려는 일이 맞는지는 하이쿠가 정한다)
+  globalThis.TALORIC_CONFIG = { knowledgeUrl: 'https://k.test' }; globalThis.TaloricAuth = { state: () => ({ signedIn: true }), token: () => Promise.resolve('t') };
+  B._sites(SITES); B._ready(true);
+  ok(B.acctMention('FF777 랭킹 알려 줘') && B.acctMention('frenchfries777.com 에서 확인') && !B.acctMention('오늘 날씨') && B.wanted('FF777 랭킹 알려 줘'), '사이트 이름이 나오면 후보');
+  B._sites([]); ok(!B.acctMention('FF777 랭킹') && !B.wanted('FF777 랭킹 알려 줘'), '목록이 없으면 후보가 아니다(이전과 같다)');
+  B._ready(false); delete globalThis.TALORIC_CONFIG; delete globalThis.TaloricAuth;
+
   console.log('browse.test.js: ' + n + ' 검사 통과');
 })().catch((e) => { console.error(e); process.exit(1); });
