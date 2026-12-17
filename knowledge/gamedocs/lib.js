@@ -20,7 +20,7 @@ const GAMES = {
   'weapons-guide.md': { game: 'gatecrash', name: '게이트크래시(Gatecrash)', url: BASE + 'games/gatecrash/' },
   'combat-guide.md': { game: 'isleport', name: '아일포트(Isleport)', url: BASE + 'games/isleport/' },
   'stickseum-1.1-character-data.md': { game: 'stickseum', name: '스틱세움(Stickseum)', url: BASE + 'games/stickseum/' },
-  'vowkeep-roles-guide.md': { game: 'vowkeep', name: '바우킵(Vowkeep)', url: BASE + 'games/vowkeep/' },
+  'vowkeep-roles-guide.md': { game: 'vowkeep', name: '보우킵(Vowkeep)', url: BASE + 'games/vowkeep/' },
   'tumblecrown-roles-b323.md': { game: 'tumblecrown', name: '텀블크라운(Tumble Crown)', url: BASE + 'games/tumblecrown/' },
   'AI_REFERENCE.md': { game: 'lodestar', name: '로드스타(Lodestar)', url: BASE + 'prototypes/' },
   'kitchendefense-guide-2026-11-29.md': { game: 'kitchendefense', name: '주방 사수대(Kitchen Defense)', url: BASE + 'prototypes/' },
