@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'backup(백업) 또는 restore(복원)'
+        description: 'backup(백업), restore(복원), purge(그 날짜 백업 파일 지우기)'
         default: 'backup'
       date:
         description: 'restore 일 때 백업 날짜(YYYY-MM-DD)'
@@ -47,6 +47,7 @@ jobs:
           IN_DRY: ${{ inputs.dry_run }}
         run: |
           args=("$IN_MODE")
+          if [ "$IN_MODE" = "purge" ]; then args+=(--date "$IN_DATE"); fi
           if [ "$IN_MODE" = "restore" ]; then
             args+=(--date "$IN_DATE")
             if [ "$IN_DRY" != "false" ]; then args+=(--dry-run); fi
