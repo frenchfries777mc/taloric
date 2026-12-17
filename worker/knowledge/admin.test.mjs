@@ -158,14 +158,10 @@ r = await call('/search', { e: env }); ok(r.s === 405, '검색 경로는 그대�
   ok(pb.length === 2 && pb.every((x) => x.ok) && pl.length === 2 && pl.every((x) => !x.ok && x.msg.includes('3043') && x.code === 'fail'), '베이스는 성공, LoRA 는 실패 문구가 그대로 보인다');
 }
 
-{ // 관리자 화면은 채팅과 다른 분당 한도를 쓴다(채팅 한도에 걸려도 관리자 확인은 된다)
-  const e2 = { ...env, RATE_PER_MIN: '2' };
-  const codes = [];
-  for (let i = 0; i < 6; i++) codes.push((await call('/admin/overview?probe=1', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: e2, ip: '7.7.7.7' })).s);
-  ok(codes.every((c) => c === 200), '채팅 한도(분당 2)보다 많이 확인해도 관리자 확인은 200');
-  const e3 = { ...env, ADMIN_PER_MIN: '3' }, c3 = [];
-  for (let i = 0; i < 5; i++) c3.push((await call('/admin/overview?probe=1', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: e3, ip: '6.6.6.6' })).s);
-  ok(c3.slice(0, 3).every((c) => c === 200) && c3[3] === 429, '관리자 화면도 자기 한도(ADMIN_PER_MIN)는 있다');
+{   // 화면이 열릴 때 관리자 확인이 여러 번 불려도(일반 한도는 분당 30) 429 가 나서 관리자 탭이 사라지면 안 된다
+  const e2 = { ...env }; delete e2.RATE_PER_MIN;
+  let bad = 0; for (let i = 0; i < 50; i++) { const x = await call('/admin/overview?probe=1', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: e2, ip: '7.7.7.7' }); if (x.s !== 200) bad++; }
+  ok(bad === 0, '관리자 확인 50번을 한꺼번에 불러도 429 가 없다(일반 한도와 따로 센다): 실패 ' + bad);
 }
 
 console.log('worker/knowledge admin: ' + n + ' ok');
