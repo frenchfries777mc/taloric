@@ -13,7 +13,7 @@
 
   // 입력에서 게임 이름 알아보기(서버가 장면에서 알아보기 전에 먼저 알려 주면 한 번 덜 부른다)
   var GAMES = {
-    stickseum: /stick\s?seum|스틱\s?(?:세|시)움/i, crownenvoy: /crown\s?envoy|크라운\s?엔보이/i, tumblecrown: /tumble\s?crown|텀블\s?크라운/i, vowkeep: /vow\s?keep|보우\s?킵/i,
+    stickseum: /stick\s?seum|스틱\s?(?:세|시)움/i, crownenvoy: /crown\s?envoy|크라운\s?엔보이/i, tumblecrown: /tumble\s?crown|텀블\s?크라운/i, vowkeep: /vow\s?keep|(?:보|바)우\s?킵/i,
     isleport: /isle\s?port|아일\s?포트/i, dummyparty: /dummy\s?party|더미\s?파티/i, gatecrash: /gate\s?crash|게이트\s?크래시/i, beaconfall: /beacon\s?fall|비콘\s?폴/i,
     boxtown: /box\s?town|박스\s?타운/i, lodestar: /lode\s?star|로드\s?스타/i, kitchendefense: /kitchen\s?defen[cs]e|주방\s?사수대/i, seumarena: /seum\s?arena|(?:세|스)움\s?아레나/i,
     ironline: /iron\s?line|아이언\s?라인/i, beaconscript: /beacon\s?script|비콘\s?스크립트/i

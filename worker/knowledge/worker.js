@@ -83,7 +83,7 @@ export function detectLang(q) {
 // 점수(score)와 기준선(MIN_SCORE)은 건드리지 않는다: 어느 글이 들어오는지는 그대로고, 들어온 글의 순서만 바뀐다.
 const GAME_NAMES = {
   stickseum: /stick\s?seum|스틱\s?(?:세|시)움/i, crownenvoy: /crown\s?envoy|크라운\s?엔보이/i, tumblecrown: /tumble\s?crown|텀블\s?크라운/i,
-  vowkeep: /vow\s?keep|보우\s?킵/i, isleport: /isle\s?port|아일\s?포트/i, dummyparty: /dummy\s?party|더미\s?파티/i,
+  vowkeep: /vow\s?keep|(?:보|바)우\s?킵/i, isleport: /isle\s?port|아일\s?포트/i, dummyparty: /dummy\s?party|더미\s?파티/i,
   gatecrash: /gate\s?crash|게이트\s?크래시/i, beaconfall: /beacon\s?fall|비콘\s?폴/i
 };
 // 이 사이트의 나머지 자체 게임(위에 없는 것). 한글 이름만 쓴 질문도 알아듣게 하려고 CALC_GAMES 와 검색 확장이 함께 쓴다.
