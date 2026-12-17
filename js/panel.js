@@ -125,7 +125,7 @@
     return ag.disagreements ? ag.answered + '개 AI의 답이 서로 달라요 (' + ag.disagreements + '곳)' : ag.answered + '개 AI가 같은 내용으로 답했어요';
   }
 
-  var SEAT_NAMES = { haiku: 'Haiku', gemma: 'Gemma 4', taloric: 'taloric', gemini: 'Gemini', pollinations: 'Pollinations', llm7: 'LLM7', glm: 'GLM', qwen: 'Qwen (내 기기)' };
+  var SEAT_NAMES = { haiku: 'Claude', gemma: 'Gemma 4', taloric: 'taloric', gemini: 'Gemini', pollinations: 'Pollinations', llm7: 'LLM7', glm: 'GLM', qwen: 'Qwen (내 기기)' };
   var SEAT_ART = ['haiku', 'gemini', 'gemma', 'taloric'];   // 그림이 있는 자리(js/sprite-frames.js)
   var ERR_TEXT = { timeout: '시간 초과', limit: '한도 도달', gone: '쉬는 중', private: '개인정보처럼 보여 보내지 않았어요', fail: '못 답했어요', empty: '빈 답' };
 
@@ -164,7 +164,7 @@
     var found = ctx.found && ctx.found.results ? ctx.found : { results: [], block: '' };   // 없어도 된다
     var qUse = ctx.q, haikuSelf = !!ctx.live && !String(ctx.answer || '').trim(), ended = false, ac = typeof AbortController !== 'undefined' ? new AbortController() : null, seats = [], by = {}, finished = false, synthStarted = false, startedAt = Date.now(), serverDone = false, failed = false, stopped = false, timer = null;
     function seat(id, label, extra) { if (!by[id]) { by[id] = { id: id, label: label || SEAT_NAMES[id] || id, state: 'wait', text: '', notice: '' }; seats.push(by[id]); } if (extra) for (var k in extra) by[id][k] = extra[k]; return by[id]; }
-    seat('haiku', 'Haiku', haikuSelf ? { state: 'wait' } : { state: 'ok', text: clean(ctx.answer) });   // 회의 화면에서는 Haiku 도 아직 답하는 중이다
+    seat('haiku', 'Claude', haikuSelf ? { state: 'wait' } : { state: 'ok', text: clean(ctx.answer) });   // 회의 화면에서는 Haiku 도 아직 답하는 중이다
     var synth = null, synthState = 'wait', selected = 'sum';
     var tabsEl = el('div', 'panel-tabs'), paneEl = el('div', 'panel-pane'), headEl = el('p', 'panel-head'), statusEl = el('div', 'panel-sts');
     tabsEl.setAttribute('role', 'tablist'); paneEl.setAttribute('role', 'tabpanel'); paneEl.setAttribute('aria-live', 'polite');
