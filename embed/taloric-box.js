@@ -1,6 +1,6 @@
 /* 도구 속 Taloric 질문창 (의존 없음, 약 7KB)
    붙이는 법: 페이지의 </body> 앞에 한 줄.
-     <script src="https://taloric.frenchfries777.com/embed/taloric-box.js" defer data-tool="스틱시움"></script>
+     <script src="https://taloric.frenchfries777.com/embed/taloric-box.js" defer data-tool="스틱세움"></script>
    - 오른쪽 아래 「Taloric」 단추를 누르면 작은 질문창이 열린다. 사용자가 보내기를 눌러야 AI 가 불린다(자동 호출 없음).
    - 같은 브라우저에서 frenchfries777.com 에 로그인해 있으면 그 허브 계정의 오늘 몫으로 답하고(Taloric 채팅과 같은 몫), 로그인하지 않았으면 무료 답이 나온다.
    - 도구가 아는 정보를 질문에 같이 보내려면 페이지에서 정해 준다(질문을 보낼 때마다 새로 읽는다):

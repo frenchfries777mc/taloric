@@ -59,12 +59,12 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
   ok(F.render(host(), { id: 'x', fb: msg.fb }, {}) === null && F.render(host(), { id: 'ans-1234' }, {}) === null && F.render(null, msg, {}) === null, '번호나 평가 정보가 없으면 안 그린다');
 
   // ---- 누르기 흐름 ----
-  let saves = 0; const ctx = { question: () => '스틱시움 보스 공략', save: () => { saves++; } };
+  let saves = 0; const ctx = { question: () => '스틱세움 보스 공략', save: () => { saves++; } };
   const h = host(), box = F.render(h, msg, ctx), up = box.children[0], dn = box.children[1], why = box.find('fb-why');
   ok(up.attrs['aria-pressed'] === 'false' && why.hidden === true, '처음엔 아무것도 안 눌렸고 이유 칸은 숨김');
   calls = []; up.onclick(); await settle();
   let sent = JSON.parse(calls[0].init.body);
-  ok(calls[0].url === 'https://k.test/feedback' && calls[0].init.method === 'POST' && calls[0].init.headers.authorization === 'Bearer tok.aaaaaaaaaaaaaaaaaaaaaaaa' && sent.vote === 1 && sent.question === '스틱시움 보스 공략', '👍: 서버로 보낸다');
+  ok(calls[0].url === 'https://k.test/feedback' && calls[0].init.method === 'POST' && calls[0].init.headers.authorization === 'Bearer tok.aaaaaaaaaaaaaaaaaaaaaaaa' && sent.vote === 1 && sent.question === '스틱세움 보스 공략', '👍: 서버로 보낸다');
   ok(msg.fb.vote === 1 && up.attrs['aria-pressed'] === 'true' && saves === 1 && box.find('fb-note').textContent === '기록했어요', '보낸 뒤에 상태와 기록이 바뀐다');
   calls = []; up.onclick(); await settle();
   ok(calls[0].init.method === 'DELETE' && calls[0].url === 'https://k.test/feedback/ans-1234' && msg.fb.vote === 0 && up.attrs['aria-pressed'] === 'false' && box.find('fb-note').textContent === '취소했어요', '같은 표를 다시 누르면 취소');

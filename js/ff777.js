@@ -1,5 +1,5 @@
 /* Taloric × FF777 (챗 · FF777 +). 대화 안에 내장돼 있어서 칩도 메뉴도 새 설정 스위치도 없다.
-   "FF777 안 읽은 채팅 있어?", "FF777에서 다혜한테 내일 7시에 보자고 보내줘", "FF777 스틱시움 골드 1000이면 몇 코인?"을 알아본다.
+   "FF777 안 읽은 채팅 있어?", "FF777에서 다혜한테 내일 7시에 보자고 보내줘", "FF777 스틱세움 골드 1000이면 몇 코인?"을 알아본다.
    저장하는 비밀이 없다: FF777 은 Taloric 로그인과 같은 Supabase 프로젝트라서, 로그인한 사용자의 토큰으로 사이트가 이미 정해 둔 규칙(RLS, 함수) 안에서만 일한다.
    서비스 키는 쓰지 않는다. 그래서 남의 계정이나 관리자 기능은 말로 시켜도 서버가 거절한다.
    1) 말이 FF777 일인지 글자 규칙으로 알아본다(애매하면 부르지 않는다. 방법을 묻는 질문은 평소 답으로).
@@ -88,7 +88,7 @@
     return m ? m[1] : '';
   }
   // 게시물: 따옴표 둘이면 제목·본문, 하나면 그 글이 본문(제목은 앞부분). 게임 이름이 있으면 그 게시판, 없으면 자유(free)
-  var BOARDS = { free: /자유/, stickseum: /스틱시움|stickseum/i, beaconfall: /비콘폴|beaconfall/i, seumarena: /스음아레나|seumarena/i, devlog: /개발\s*일지|devlog/i };
+  var BOARDS = { free: /자유/, stickseum: /스틱(?:세|시)움|stickseum/i, beaconfall: /비콘폴|beaconfall/i, seumarena: /(?:세|스)[움음]\s*아레나|seumarena/i, devlog: /개발\s*일지|devlog/i };
   function postSlots(q, qs) {
     qs = qs || quotes(q);
     var board = 'free', k; for (k in BOARDS) if (BOARDS[k].test(q) && k !== 'devlog') { board = k; break; }
@@ -103,7 +103,7 @@
   }
 
   // 허브 코인 계산. rates: [{game, unit, per_coin}] (사이트의 ff_coin_rates)
-  var GAMEWORD = { stickseum: /스틱시움|stickseum|골드|gold/i, beaconfall: /비콘폴|beaconfall|beacoin|비코인/i, crownenvoy: /크라운\s*엔보이|crownenvoy|\bcc\b/i,
+  var GAMEWORD = { stickseum: /스틱(?:세|시)움|stickseum|골드|gold/i, beaconfall: /비콘폴|beaconfall|beacoin|비코인/i, crownenvoy: /크라운\s*엔보이|crownenvoy|\bcc\b/i,
     dummyparty: /더미\s*파티|dummyparty|\bdc\b/i, vowkeep: /보우\s*킵|vowkeep|\bvc\b/i, tumblecrown: /텀블\s*크라운|tumblecrown|\btc\b/i, gatecrash: /게이트\s*크래시|gatecrash|\bgc\b/i };
   function pickRate(q, rates) {
     var found = null;
@@ -505,7 +505,7 @@
   function readCalc(cl, me, q) {
     return Promise.all([cl.from('ff_coin_rates').select('game,unit,per_coin').eq('active', true).then(ok), cl.from('ff_coins').select('coins,earned,streak,last_day').eq('user_id', me).maybeSingle().then(ok)]).then(function (R) {
       var r = calc(q, R[0] || [], R[1] || {});
-      if (!r) return { lead: '계산할 값을 못 찾았어요. 예: 스틱시움 골드 1000은 몇 코인?' };
+      if (!r) return { lead: '계산할 값을 못 찾았어요. 예: 스틱세움 골드 1000은 몇 코인?' };
       return info('코인 계산', r.rows, r.lead);
     });
   }

@@ -28,7 +28,7 @@ const SHOTS = process.env.SHOTS;
       const m = document.createElement('div'); m.className = 'msg bot'; const b = document.createElement('div'); b.className = 'bubble'; m.appendChild(b);
       window.TaloricMarkdown.render(b, '방향키로 **캐릭터를** 움직이고 스페이스바로 점프해요.\n\n그리고 전혀 다른 이야기도 해요.');
       document.body.appendChild(m); document.body.style.padding = '60px 12px';
-      const ev = { state: 'ok', top: 0.9, min: 0.8, sent: 1, items: [{ rank: 1, id: 'a', title: '스틱시움 시작하기', heading: '조작', kind: 'game', score: 0.9, snippet: '방향키로 캐릭터를 움직이고 스페이스바로 점프해요.', sent: true, said: ['방향키로 캐릭터를 움직이고 스페이스바로 점프해요.'] }] };
+      const ev = { state: 'ok', top: 0.9, min: 0.8, sent: 1, items: [{ rank: 1, id: 'a', title: '스틱세움 시작하기', heading: '조작', kind: 'game', score: 0.9, snippet: '방향키로 캐릭터를 움직이고 스페이스바로 점프해요.', sent: true, said: ['방향키로 캐릭터를 움직이고 스페이스바로 점프해요.'] }] };
       window.TaloricEvidence.render(m, ev);
       return { spans: m.querySelectorAll('.ev-s').length, text: b.textContent };
     });
@@ -38,7 +38,7 @@ const SHOTS = process.env.SHOTS;
     if (mobile) await first.tap(); else await first.hover();
     await page.waitForSelector('.ev-pop');
     const pop = await page.locator('.ev-pop').innerText();
-    ok(/스틱시움 시작하기 › 조작/.test(pop) && /점프해요/.test(pop), name + ': 카드에 제목과 원문 ' + pop);
+    ok(/스틱세움 시작하기 › 조작/.test(pop) && /점프해요/.test(pop), name + ': 카드에 제목과 원문 ' + pop);
     const box = await page.locator('.ev-pop').boundingBox();
     ok(box.x >= 0 && box.x + box.width <= vp.width, name + ': 카드가 화면 안');
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'ev-hover-' + name + '.png') }); }

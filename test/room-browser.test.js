@@ -75,7 +75,7 @@ const FAKE = `
     await page.goto(base + (hash || '')); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
     return page;
   };
-  const roomData = { title: '스틱시움 팀 짜기', expires_at: new Date(Date.now() + 5 * 86400000).toISOString(), updated_at: new Date().toISOString(), mode: 'room', messages: [
+  const roomData = { title: '스틱세움 팀 짜기', expires_at: new Date(Date.now() + 5 * 86400000).toISOString(), updated_at: new Date().toISOString(), mode: 'room', messages: [
     { role: 'user', text: '4명 팀 짜는 법', ts: 1 }, { role: 'bot', text: '역할을 나누세요', ts: 2 }] };
   const T = 1700000000000;
   const convo = { id: 'conv-room-0001', title: '팀 짜기', updated: T, messages: [{ role: 'user', text: '4명 팀 짜는 법', ts: T - 40 }, { role: 'bot', text: '역할을 나누세요', ts: T - 30 }] };
@@ -114,7 +114,7 @@ const FAKE = `
     { id: 1, member: 2, role: 'user', text: '내 생각엔 탱커가 필요해', ts: 1 }, { id: 2, member: 2, role: 'bot', text: '탱커는 필수예요', ts: 2 }, { id: 3, member: 1, role: 'user', text: '그럼 힐러는?', ts: 3 }] } }, null, '#/s/' + TOKEN);
   await p0.waitForSelector('.sh-band');
   await p0.waitForFunction(() => document.querySelectorAll('.sh-msgs .msg').length >= 5);
-  ok((await p0.textContent('.sh-ro')) === '같이 쓰기' && (await p0.textContent('.sh-bt')) === '스틱시움 팀 짜기', '방 띠');
+  ok((await p0.textContent('.sh-ro')) === '같이 쓰기' && (await p0.textContent('.sh-bt')) === '스틱세움 팀 짜기', '방 띠');
   const labels = await p0.$$eval('.rm-who', (l) => l.map((x) => x.textContent));
   ok(labels.join('|') === '손님 2|Taloric · 손님 2 님 질문|방장', '이름표: 사람마다, AI 는 누구 질문인지: ' + labels.join('|'));
   ok((await p0.$$('.sh-msgs .msg')).length === 5, '처음 사본 2개 + 방 글 3개');
@@ -171,7 +171,7 @@ const FAKE = `
   await p1.click('.sh-band .btn:has-text("내 대화로 복사")');
   await p1.waitForSelector('.sh-view', { state: 'detached' });
   const L = await p1.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos') || '[]'));
-  const copied = L.find((c) => c.title === '스틱시움 팀 짜기');
+  const copied = L.find((c) => c.title === '스틱세움 팀 짜기');
   ok(copied && copied.memN === copied.messages.length && copied.messages.some((m) => m.text === '[손님 2] 먼저 왔어요') && copied.messages.some((m) => m.text === '탱커는 몇 명이 좋아?'), '복사: 다른 사람 말에는 이름표, 내 말은 그대로, 기억 추출 대상에서 뺌');
   await p1.close();
 

@@ -55,7 +55,7 @@ const sse = (parts) => parts.map((t) => 'data: ' + JSON.stringify({ t })).join('
   ok(await page.evaluate(() => !document.getElementById('soundSw') && ![...document.querySelectorAll('#settingsTabs button')].some((b) => b.textContent === '소리 만들기')), '소리 만들기 설정 스위치는 없음(항상 켜짐)');
 
   // 1) 소리가 아닌 질문에는 소리 안내가 안 붙는다
-  await sent('스틱시움 조작법 알려줘'); await page.waitForFunction(() => /방향키로 움직여요/.test(document.body.textContent), null, { timeout: 8000 });
+  await sent('스틱세움 조작법 알려줘'); await page.waitForFunction(() => /방향키로 움직여요/.test(document.body.textContent), null, { timeout: 8000 });
   ok(!/소리 만들기 켜짐/.test(lastReq()), '보통 질문에는 소리 안내가 안 붙음'); ok(await page.locator('.snd-card').count() === 0, '카드 없음');
 
   // 2) 배경음악 부탁: 안내가 붙고, 답이 오면 카드가 뜨고 숫자 점검이 보인다

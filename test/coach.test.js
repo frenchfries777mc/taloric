@@ -35,14 +35,14 @@ const gz = (o) => ({ v: 1, z: 1, d: zlib.gzipSync(Buffer.from(JSON.stringify(o))
 const fresh = () => { Object.keys(mem).forEach((k) => delete mem[k]); calls = []; opened = []; signed = true; rpcs = {}; Co.status(true); };
 
 (async () => {
-  ok(Co.wants('실버까지 몇 판 남았어?') && Co.wants('이번 주 퀘스트 다 깨면?') && !Co.wants('스틱시움이 뭐야?') && !Co.wants(''), '질문 알아보기');
+  ok(Co.wants('실버까지 몇 판 남았어?') && Co.wants('이번 주 퀘스트 다 깨면?') && !Co.wants('스틱세움이 뭐야?') && !Co.wants(''), '질문 알아보기');
 
   // 로그아웃: 한 줄 + 로그인 단추
   signed = false;
   let r = await Co.answer('실버까지 몇 판 남았어?');
   ok(r.lead === '' + Co.LINES.link && r.action === 'login' && !r.card, '로그아웃: 연동 한 줄과 단추 하나, 일반 정보 없음: ' + JSON.stringify(r));
   ok(calls.length === 0, '로그아웃이면 서버를 부르지 않는다');
-  ok((await Co.answer('스틱시움이 뭐야?')) === null, '코치 질문이 아니면 null(평소 답으로)');
+  ok((await Co.answer('스틱세움이 뭐야?')) === null, '코치 질문이 아니면 null(평소 답으로)');
 
   // 로그인했지만 연동 전
   signed = true; rpcs = { taloric_coach_status: { v: 1, login: true, linked: false } };

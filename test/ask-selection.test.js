@@ -7,11 +7,11 @@ const E = require('../embed/ask-taloric.js'), A = require('../js/ask-selection.j
 const LOC = { origin: 'https://frenchfries777.com', pathname: '/wiki/', hash: '#stickseum/getting-started', search: '?token=secret' };
 
 // 보내는 쪽 → 받는 쪽 왕복(한글, 이모지, 줄바꿈)
-const raw = '스틱시움은 방향키로 움직여요 😀\n\n둘째 줄';
-const link = E.link('https://t.example/taloric', E.payload(raw, '  스틱시움   시작하기 ', LOC));
+const raw = '스틱세움은 방향키로 움직여요 😀\n\n둘째 줄';
+const link = E.link('https://t.example/taloric', E.payload(raw, '  스틱세움   시작하기 ', LOC));
 ok(/^https:\/\/t\.example\/taloric\/#ask=[A-Za-z0-9_-]+$/.test(link), '링크 모양: ' + link);
 const q = A.parseHash(link.slice(link.indexOf('#')));
-ok(q && q.t === raw && q.title === '스틱시움 시작하기', '왕복: ' + JSON.stringify(q));
+ok(q && q.t === raw && q.title === '스틱세움 시작하기', '왕복: ' + JSON.stringify(q));
 ok(q.url === 'https://frenchfries777.com/wiki/#stickseum/getting-started', '주소는 쿼리 없이 쪽 이름만: ' + q.url);
 ok(!link.includes('secret'), '쿼리(토큰)는 안 넘어감');
 
@@ -48,8 +48,8 @@ ok(!A.block({ t: '가나다라' }).includes('title=') && !A.block({ t: '가나�
 
 // 검색어: 질문이 짧아도 고른 글로 찾는다, 300자 상한, 고른 글이 없으면 그대로
 ok(A.searchQuery('뭐야?', null) === '뭐야?', '고른 글 없음');
-const sq = A.searchQuery('뭐야?', { t: '방향키로 움직여요', title: '스틱시움' });
-ok(sq === '뭐야? 스틱시움 방향키로 움직여요', '질문 + 제목 + 글: ' + sq);
+const sq = A.searchQuery('뭐야?', { t: '방향키로 움직여요', title: '스틱세움' });
+ok(sq === '뭐야? 스틱세움 방향키로 움직여요', '질문 + 제목 + 글: ' + sq);
 ok(A.searchQuery('q', { t: '가'.repeat(1000) }).length === 300, '검색어 300자');
 
 // 켜짐/꺼짐: 설정 flag

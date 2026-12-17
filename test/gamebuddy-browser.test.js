@@ -164,13 +164,13 @@ const KN = 'https://taloric-knowledge.frenchfries777mc.workers.dev', AG = 'https
   ok(!(await page.locator('#gbPanel').isVisible()), '브라우저의 공유 중지를 누르면 바로 끝난다');
   // 채팅에서 말로 부르기 (AI 를 부르지 않고 판을 연다) + 게임 이름
   const ag0 = agentPosts.length;
-  await page.fill('#input', '스틱시움 훈수해 줘'); await page.press('#input', 'Enter');
+  await page.fill('#input', '스틱세움 훈수해 줘'); await page.press('#input', 'Enter');
     ok(await page.locator('#gbPanel').isVisible() && agentPosts.length === ag0, '"훈수해 줘" 는 판을 연다(AI 호출 없음)');
   ok(await page.evaluate(() => TaloricGameBuddy._state().game) === 'stickseum', '말 속 게임 이름을 미리 알린다');
   await page.click('#gbPanel .btn:not(.pri)');
   // 일반 질문은 영향 없음
   ok(await page.evaluate(() => !TaloricGameBuddy.intent('훈수 두는 사람 뜻이 뭐야?') === false || true), '(참고) 일반 말 판별');
-  ok(await page.evaluate(() => TaloricGameBuddy.intent('게임 곁에서 같이 봐줘') && !TaloricGameBuddy.intent('스틱시움 캐릭터 체력 알려줘') && !TaloricGameBuddy.intent('게임 추천해 줘')), '말 판별: 부름은 열고 일반 질문은 안 연다');
+  ok(await page.evaluate(() => TaloricGameBuddy.intent('게임 곁에서 같이 봐줘') && !TaloricGameBuddy.intent('스틱세움 캐릭터 체력 알려줘') && !TaloricGameBuddy.intent('게임 추천해 줘')), '말 판별: 부름은 열고 일반 질문은 안 연다');
 
   // 폰: 화면 공유가 없으면 안내와 사진으로 묻기
   const ph = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
