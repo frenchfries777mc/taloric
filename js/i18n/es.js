@@ -2566,5 +2566,17 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "먼저 Taloric에 로그인해야 연동할 수 있어요. 아래 단추로 Frenchfries777 계정으로 로그인해 주세요.": "Primero tienes que iniciar sesión en Taloric para vincular. Inicia sesión con tu cuenta de Frenchfries777 con el botón de abajo.",
   "이미 Frenchfries777 계정과 연동돼 있어요. 마스터리나 랭크를 물어보시면 바로 답해요. 해제는 설정 > 계정에서 할 수 있어요.": "Tu cuenta de Frenchfries777 ya está vinculada. Pregunta por tu maestría o rango y te respondo al momento. Puedes desvincularla en Ajustes > Cuenta.",
   "연동 해제는 설정 > 계정의 「Frenchfries777 연동」 줄에서 할 수 있어요.": "Puedes desvincular en Ajustes > Cuenta, en la fila «Vínculo con Frenchfries777».",
-  "지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.": "Ahora no hay ninguna cuenta de Frenchfries777 vinculada. Pulsa el botón de abajo para vincular una."
+  "지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.": "Ahora no hay ninguna cuenta de Frenchfries777 vinculada. Pulsa el botón de abajo para vincular una.",
+  "전용 계정으로 로그인하지 못했어요.": "No se pudo iniciar sesión con la cuenta dedicada.",
+  "이 사이트는 로봇 확인(캡차)이 있어서 전용 계정으로 로그인할 수 없어요.": "Este sitio tiene verificación de robots (CAPTCHA), así que no puedo iniciar sesión con la cuenta dedicada.",
+  "이 사이트는 2단계 인증이 있어서 전용 계정으로 로그인할 수 없어요.": "Este sitio usa verificación en dos pasos, así que no puedo iniciar sesión con la cuenta dedicada.",
+  "이 사이트의 전용 계정을 지금 쓸 수 없어요.": "La cuenta dedicada de este sitio no está disponible ahora.",
+  "이 사이트 밖은 열 수 없어요.": "No puedo abrir nada fuera de este sitio.",
+  "이 사이트의 전용 계정을 쓸 수 없어요.": "No puedo usar la cuenta dedicada de este sitio.",
+  "계정 있음": "Cuenta configurada",
+  "계정 없음": "Sin cuenta",
+  "비밀번호를 넣어 주세요.": "Introduce la contraseña.",
+  "아이디를 넣어 주세요.": "Introduce el ID.",
+  "아이디나 비밀번호 모양이 맞지 않아요.": "El formato del ID o de la contraseña no es válido.",
+  "지금은 저장할 수 없어요.": "No se puede guardar ahora."
 });
