@@ -110,6 +110,16 @@ const R = (o) => Object.assign({ title: '스틱세움 시작하기', url: 'https
     K._judge(() => true);
     const jy = await K.lookup('스틱세움 조작 알려줘', undefined, undefined, { judge: true });
     ok(!jy.skipped && jy.results.length === 1 && jy.block.includes('<doc n="1"'), 'yes: 결과를 붙인다');
+    // Taloric 자신을 묻는 말(self)이면 검색어에 Taloric 을 넣어 다시 찾는다(사용 안내 글이 기준선 아래로 밀리지 않게). 이미 들어 있으면 그대로, 다시 찾기가 비면 처음 결과.
+    const qs = [];
+    globalThis.fetch = async (url, init) => { qs.push(JSON.parse(init.body).q); return new Response(JSON.stringify({ results: [R()], memories: [], top: 0.9, min: 0.8 }), { status: 200 }); };
+    K._judge(() => ({ yes: true, self: true }));
+    const js = await K.lookup('너 앱으로 설치하는 법', undefined, undefined, { judge: true });
+    ok(qs.length === 2 && qs[0] === '너 앱으로 설치하는 법' && qs[1] === 'Taloric 너 앱으로 설치하는 법' && js.results.length === 1, 'self: Taloric 을 붙여 다시 찾는다');
+    qs.length = 0;
+    await K.lookup('Taloric 무료야?', undefined, undefined, { judge: true });
+    ok(qs[1] === 'Taloric 무료야?', 'self: 이미 Taloric 이 있으면 그대로');
+    K._judge(() => true);
     K._judge(() => false);
     const jo = await K.lookup('야', undefined, undefined, { judge: false });
     ok(!jo.skipped && jo.results.length === 1, 'judge 를 안 켜면 예전과 같다(도구 검색 등)');
