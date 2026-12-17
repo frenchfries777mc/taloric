@@ -1769,9 +1769,10 @@ export default {
     if (isWeb) {   // 한 일에 두 번씩(읽기·동작) 부르니 일반 분당 한도 대신 webrun.js 의 따로 센 한도를 쓴다
       try { return await webApi(req, env, parts, githubDeps); } catch (e) { console.log(JSON.stringify({ web: 'crash', msg: errMsg(e) })); return reply(req, { error: 'web' }, 502); }
     }
-    const ip = req.headers.get('cf-connecting-ip') || 'x', now = Date.now();
+    // 관리자 확인(/admin/*)은 화면이 열릴 때마다 여러 번 불려서 일반 한도(분당 30)에 같이 세면 429 가 나고, 그러면 화면이 관리자가 아닌 줄 안다. 따로 센다.
+    const ip = (isAdmin ? 'adm:' : '') + (req.headers.get('cf-connecting-ip') || 'x'), now = Date.now();
     const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
-    if (recent.length >= num(env.RATE_PER_MIN, 30)) return reply(req, { error: 'rate' }, 429);
+    if (recent.length >= (isAdmin ? 120 : num(env.RATE_PER_MIN, 30))) return reply(req, { error: 'rate' }, 429);
     recent.push(now); hits.set(ip, recent); if (hits.size > 2000) hits.clear();
 
     if (isWebRead) {   // 한도는 webread.js 가 따로 센다(주소 읽기 분당, 검색 하루)

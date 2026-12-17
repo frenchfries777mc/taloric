@@ -158,4 +158,10 @@ r = await call('/search', { e: env }); ok(r.s === 405, '검색 경로는 그대�
   ok(pb.length === 2 && pb.every((x) => x.ok) && pl.length === 2 && pl.every((x) => !x.ok && x.msg.includes('3043') && x.code === 'fail'), '베이스는 성공, LoRA 는 실패 문구가 그대로 보인다');
 }
 
+{   // 화면이 열릴 때 관리자 확인이 여러 번 불려도(일반 한도는 분당 30) 429 가 나서 관리자 탭이 사라지면 안 된다
+  const e2 = { ...env }; delete e2.RATE_PER_MIN;
+  let bad = 0; for (let i = 0; i < 50; i++) { const x = await call('/admin/overview?probe=1', { tok: 'owner.aaaaaaaaaaaaaaaaaaaaaaaa', e: e2, ip: '7.7.7.7' }); if (x.s !== 200) bad++; }
+  ok(bad === 0, '관리자 확인 50번을 한꺼번에 불러도 429 가 없다(일반 한도와 따로 센다): 실패 ' + bad);
+}
+
 console.log('worker/knowledge admin: ' + n + ' ok');
