@@ -10,7 +10,10 @@
   --win-line: #1d4a2a;
   --btn-shadow: #6c8d06;
   --px: "Galmuri11", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  /* 단추·탭 글꼴: 갈무리는 라틴 글자가 넓어서 다른 언어에서는 단추 줄이 넘친다. 한국어에서만 갈무리 */
+  --px-ui: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
+html:lang(ko) { --px-ui: var(--px); }
 :root[data-theme="light"] {
   --win-bg: #fff;
   --win-head: #e6f3df;
@@ -52,18 +55,18 @@
 .mp-opt[data-persona].on { border-color: var(--green); background: var(--hover); }
 .mp-opt[data-persona].on::after, .mp-opt.on::after { color: var(--lime); }
 .fp-head b, .gb-h { font-family: var(--px); font-weight: 700; color: var(--lime); }
-.fp-h { font-family: var(--px); letter-spacing: .04em; }
+.fp-h { font-family: var(--px-ui); letter-spacing: .04em; }
 .fp-row { border-top: 2px solid var(--win-line); }
 
 /* ---------- 설정 창 안쪽 ---------- */
 .tabs { border-right: 3px solid var(--win-line); }
-.tabs button { border-width: 2px; font-family: var(--px); font-weight: 700; }
+.tabs button { border-width: 2px; font-family: var(--px-ui); font-weight: 700; }
 .tabs button[aria-selected="true"] { color: var(--lime); box-shadow: inset 4px 0 0 var(--fill); }
-.pane h4, .set-field legend { font-family: var(--px); font-weight: 700; color: var(--muted); letter-spacing: .03em; }
+.pane h4, .set-field legend { font-family: var(--px-ui); font-weight: 700; color: var(--muted); letter-spacing: .03em; }
 .pane.sub { border-top: 2px dashed var(--win-line); }
 .row { border-top: 2px solid var(--win-line); }
 .row:first-of-type { border-top: 0; }
-.seg-opt span { border-width: 2px; font-family: var(--px); font-weight: 700; }
+.seg-opt span { border-width: 2px; font-family: var(--px-ui); font-weight: 700; }
 .seg-opt input:checked + span { box-shadow: 0 3px 0 var(--btn-shadow); }
 .sw { border-width: 2px; }
 .sw::after { top: 3px; left: 3px; }
@@ -75,7 +78,7 @@
 /* ---------- 단추 ---------- */
 /* 누르는 자리: 테두리가 2px 가 되면 안쪽 칸 기준으로 펼치는 ::before(app.css)가 테두리 끝에 못 미친다. 테두리까지 덮게 4px 더 넓힌다 */
 :is(.btn, .fp-btn, .tabs button, .panel-btn, .panel-tab, .mp-opt, .x, .fp-x)::before { width: max(calc(100% + 4px), var(--hit)); height: max(calc(100% + 4px), var(--hit)); }
-.btn, .fp-btn { border-width: 2px; font-family: var(--px); font-weight: 700; }
+.btn, .fp-btn { border-width: 2px; font-family: var(--px-ui); font-weight: 700; }
 .btn.pri, .fp-btn.pri { box-shadow: 0 4px 0 var(--btn-shadow); }
 .btn.pri:active, .fp-btn.pri:active:not([disabled]) { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-shadow); }
 .btn.danger { border-color: var(--err-border); }
@@ -103,7 +106,7 @@
 /* ---------- 프로젝트 만들기 창 ---------- */
 .pj-dlg { padding: 0 16px 16px; gap: 10px; }
 .pj-dlg h2 { margin: 0 -16px 4px; padding: 12px 16px; background: var(--win-head); border-bottom: 3px solid var(--green); font-size: 1rem; }
-.pj-dlg label { font-family: var(--px); font-weight: 700; letter-spacing: .03em; }
+.pj-dlg label { font-family: var(--px-ui); font-weight: 700; letter-spacing: .03em; }
 .pj-card.new { border-style: dashed; }
 
 @media (prefers-reduced-motion: reduce) { .btn.pri:active, .fp-btn.pri:active { transform: none; } }
