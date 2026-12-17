@@ -360,7 +360,7 @@
     var warn = el('p', 'pj-sub bad'); dlg.appendChild(warn);
     function upd() { cnt.textContent = num(ins.value.length) + ' / ' + num(P.LIMITS.instructions) + '자'; var k = P.piiKinds(ins.value); warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + '). 지침은 AI에게 전달돼요.' : ''; warn.hidden = !k.length; }
     ins.addEventListener('input', upd); upd();
-    dlg.appendChild(el('p', 'pj-sub', (p ? '' : '자료는 만든 뒤에 올려요 · ') + '지침과 자료는 답을 만들 때 Anthropic의 AI(Haiku)에게 전달돼요'));
+    dlg.appendChild(el('p', 'pj-sub', (p ? '' : '자료는 만든 뒤에 올려요 · ') + '지침과 자료는 답을 만들 때 Anthropic의 AI에게 전달돼요'));
     var err = el('p', 'pj-sub bad'); err.setAttribute('role', 'alert'); err.hidden = true; dlg.appendChild(err);
     var acts = el('div', 'pj-acts end'), go = btn(p ? '저장' : '만들기', 'btn pri', function () {
       go.disabled = true; err.hidden = true;
@@ -396,7 +396,7 @@
       P.setEnabled(want).then(function () { return want ? P.load() : null; }).catch(function (e) { smsg.textContent = P.errText(e); smsg.classList.add('bad'); }).then(function () { sw.disabled = false; if (!want) leave(); drawSettings(); renderNav(); });
     });
     row.appendChild(t); row.appendChild(sw); box.appendChild(row);
-    box.appendChild(el('p', 'pj-sub', '질문마다 지침과 자료가 함께 AI(Haiku)에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.'));
+    box.appendChild(el('p', 'pj-sub', '질문마다 지침과 자료가 함께 AI에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.'));
     smsg = el('p', 'wp-msg'); smsg.setAttribute('role', 'status'); box.appendChild(smsg);
     wipeBtn = btn('내 프로젝트 모두 지우기', 'btn danger small', function () {
       if (!ui.wipe) { ui.wipe = true; clearTimeout(ui.tm); ui.tm = setTimeout(function () { ui.wipe = false; drawSettings(); }, 3000); drawSettings(); return; }
