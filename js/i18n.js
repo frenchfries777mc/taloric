@@ -29,6 +29,7 @@
     return list[0] ? 'en' : 'ko';   // 지원하지 않는 언어(독일어 등)는 영어로, 언어 정보가 아예 없으면 한국어
   }
   var cur = stored() || fromBrowser();
+  markLang(); function markLang() { try { if (doc && doc.documentElement) doc.documentElement.lang = cur; } catch (e) { /* 무시 */ } }   // html lang 을 화면 언어와 맞춘다(글꼴 규칙 :lang(ko), 화면 읽기 프로그램)
 
   // ---- 표: 언어별 { 한국어: 번역 } 와 {0} 이 있는 틀 ----
   var maps = {}, tpls = {}, listeners = [], pending = {};
@@ -172,7 +173,7 @@
     if (LANGS.indexOf(lang) < 0 || lang === cur) return;
     try { root.localStorage.setItem(KEY, lang); } catch (e) { /* 저장이 막혀도 이 탭에서는 바뀐다 */ }
     load(lang, function () {
-      cur = lang; rescan();
+      cur = lang; markLang(); rescan();
       listeners.slice().forEach(function (f) { try { f(cur); } catch (e) { /* 듣는 쪽 오류는 무시 */ } });
       try { doc.dispatchEvent(new CustomEvent('taloric:lang', { detail: cur })); } catch (e) { /* 무시 */ }
       sync();
