@@ -11,16 +11,16 @@ const LICENSE = 'Frenchfries777 자체 자료';
 const BASE = 'https://frenchfries777.com/';
 // 파일 이름 → 게임. 같은 이름이 여러 폴더에 있으면 먼저 나온 것만 쓴다(내용이 같은 파일은 지문으로 한 번만).
 const GAMES = {
-  'characters-ai.md': { game: 'seumarena', name: '스움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
-  'seumarena-characters-ai.md': { game: 'seumarena', name: '스움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
+  'characters-ai.md': { game: 'seumarena', name: '세움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
+  'seumarena-characters-ai.md': { game: 'seumarena', name: '세움아레나(SeumArena)', url: BASE + 'seumarena/site/' },
   'beaconscript-ai-reference-2026-11-29.md': { game: 'beaconscript', name: '비콘스크립트(BeaconScript .bs 모드 언어)', url: BASE + 'games/beaconfall/' },
   'beaconfall-balance.md': { game: 'beaconfall', name: '비콘폴(Beaconfall)', url: BASE + 'games/beaconfall/' },
   'crownenvoy-guide.md': { game: 'crownenvoy', name: '크라운 엔보이(Crown Envoy)', url: BASE + 'games/crownenvoy/' },
   'dummyparty-guide.md': { game: 'dummyparty', name: '더미파티(Dummy Party)', url: BASE + 'games/dummyparty/' },
   'weapons-guide.md': { game: 'gatecrash', name: '게이트크래시(Gatecrash)', url: BASE + 'games/gatecrash/' },
   'combat-guide.md': { game: 'isleport', name: '아일포트(Isleport)', url: BASE + 'games/isleport/' },
-  'stickseum-1.1-character-data.md': { game: 'stickseum', name: '스틱시움(Stickseum)', url: BASE + 'games/stickseum/' },
-  'vowkeep-roles-guide.md': { game: 'vowkeep', name: '바우킵(Vowkeep)', url: BASE + 'games/vowkeep/' },
+  'stickseum-1.1-character-data.md': { game: 'stickseum', name: '스틱세움(Stickseum)', url: BASE + 'games/stickseum/' },
+  'vowkeep-roles-guide.md': { game: 'vowkeep', name: '보우킵(Vowkeep)', url: BASE + 'games/vowkeep/' },
   'tumblecrown-roles-b323.md': { game: 'tumblecrown', name: '텀블크라운(Tumble Crown)', url: BASE + 'games/tumblecrown/' },
   'AI_REFERENCE.md': { game: 'lodestar', name: '로드스타(Lodestar)', url: BASE + 'prototypes/' },
   'kitchendefense-guide-2026-11-29.md': { game: 'kitchendefense', name: '주방 사수대(Kitchen Defense)', url: BASE + 'prototypes/' },

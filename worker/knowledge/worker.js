@@ -82,13 +82,13 @@ export function detectLang(q) {
 // 질문이 이 사이트의 게임에 대한 것이면, 게임 규칙·공략 글이 "시작하기" 글보다 앞에 오게 순서만 조정한다.
 // 점수(score)와 기준선(MIN_SCORE)은 건드리지 않는다: 어느 글이 들어오는지는 그대로고, 들어온 글의 순서만 바뀐다.
 const GAME_NAMES = {
-  stickseum: /stick\s?seum|스틱\s?시움/i, crownenvoy: /crown\s?envoy|크라운\s?엔보이/i, tumblecrown: /tumble\s?crown|텀블\s?크라운/i,
-  vowkeep: /vow\s?keep|보우\s?킵/i, isleport: /isle\s?port|아일\s?포트/i, dummyparty: /dummy\s?party|더미\s?파티/i,
+  stickseum: /stick\s?seum|스틱\s?(?:세|시)움/i, crownenvoy: /crown\s?envoy|크라운\s?엔보이/i, tumblecrown: /tumble\s?crown|텀블\s?크라운/i,
+  vowkeep: /vow\s?keep|(?:보|바)우\s?킵/i, isleport: /isle\s?port|아일\s?포트/i, dummyparty: /dummy\s?party|더미\s?파티/i,
   gatecrash: /gate\s?crash|게이트\s?크래시/i, beaconfall: /beacon\s?fall|비콘\s?폴/i
 };
 // 이 사이트의 나머지 자체 게임(위에 없는 것). 한글 이름만 쓴 질문도 알아듣게 하려고 CALC_GAMES 와 검색 확장이 함께 쓴다.
 const EXTRA_GAME_NAMES = {
-  boxtown: /box\s?town|박스\s?타운/i, lodestar: /lode\s?star|로드\s?스타/i, kitchendefense: /kitchen\s?defen[cs]e|주방\s?사수대/i, seumarena: /seum\s?arena|스움\s?아레나/i,
+  boxtown: /box\s?town|박스\s?타운/i, lodestar: /lode\s?star|로드\s?스타/i, kitchendefense: /kitchen\s?defen[cs]e|주방\s?사수대/i, seumarena: /seum\s?arena|(?:세|스)움\s?아레나/i,
   ironline: /iron\s?line|아이언\s?라인/i, beaconscript: /beacon\s?script|비콘\s?스크립트/i
 };
 // 자료는 영어 이름으로 적혀 있어서 "비콘폴 봄"처럼 한글 이름만 쓰면 임베딩이 자료와 멀어져 기준선 아래로 떨어진다. 질문에 한글 이름만 있으면 영어 이름을 덧붙여 찾는다(의도 판단이 아니라 이름 표).

@@ -27,7 +27,7 @@ ok(t1.some((k) => k.t === '기사') && t1[0].t.length >= t1[t1.length - 1].t.len
 const t2 = A.termsFor(IDX, ['stickseum', 'seumarena']);
 ok(!t2.some((k) => k.t === '사무라이') && t2.some((k) => k.t === '기사') && t2.some((k) => k.t === '네온'), '두 게임에 다 있는 사무라이는 뺌');
 const t3 = A.termsFor(IDX, ['stickseum', 'tumblecrown']);
-ok(!t3.some((k) => k.t === '기사') && t3.some((k) => k.t === '사무라이'), '스틱시움·텀블크라운: 기사는 뺌');
+ok(!t3.some((k) => k.t === '기사') && t3.some((k) => k.t === '사무라이'), '스틱세움·텀블크라운: 기사는 뺌');
 
 // 찾기 규칙
 const P = (texts, terms, max) => A.plan(Array.isArray(texts) ? texts : [texts], terms || t1, max);
@@ -55,7 +55,7 @@ ok(P('').length === 0 && P('그림이 없는 글이에요').length === 0, '없�
 
 // 중심 대상 고르기
 const F = (t, terms) => A.focus(Array.isArray(t) ? t : [t], terms || t1);
-let f = F(['스틱시움의 칸은 독침을 써요.', '칸의 독침은 빠르고 기사는 느려요. 칸이 강해요.']);
+let f = F(['스틱세움의 칸은 독침을 써요.', '칸의 독침은 빠르고 기사는 느려요. 칸이 강해요.']);
 ok(f && f.e.f.endsWith('khan.webp') && f.n === 3 && f.i === 0, '가장 많이 나온 칸이 중심: ' + JSON.stringify(f));
 ok(F('사무라이는 칼을 써요.') && F('사무라이는 칼을 써요.').e.f.endsWith('samurai.webp'), '첫 글 조각에 한 번만 나와도 중심');
 ok(F(['사무라이 이야기예요.', '자세한 내용은 아래에 있어요. 기사단은 따로예요. 사무라이는 칼을 써요.']).n === 2, '여러 번 나오면 중심(기사단은 안 셈)');

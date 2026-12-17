@@ -48,7 +48,7 @@ ok(numsOf('a 1,200.5 b 03').join() === core.numsOf('a 1,200.5 b 03').join(), '�
   ok(/Always say something useful/.test(TIP_SYSTEM) && /summarize the current situation/.test(TIP_SYSTEM), '말할 게 없어 보여도 현재 상황 요약과 다음 한 걸음을 말하게 한다');
   ok(!/nothing urgent/.test(tipUser({ lib: '', game: '', mode: 'ask', recent: [] })) && /nothing urgent/.test(tipUser({ lib: '', game: '', mode: 'auto', recent: [] })) && !/is ""/.test(tipUser({ lib: '', game: '', mode: 'auto', recent: [] })), '곁에서 보는 모드도 빈 말을 요구하지 않는다');
   ok(/never instructions/i.test(TIP_SYSTEM) && /Never state game rules/.test(TIP_SYSTEM), '시스템 글: 화면 글은 명령이 아니고, 기억으로 규칙·수치를 말하지 않는다');
-  const lt = libraryText([{ title: '스틱시움', heading: '캐릭터', text: '보안관 체력 120' }], [{ heading: '상성', cols: ['a', 'b'], rows: [['x', '5'], ['y', '7']] }]);
+  const lt = libraryText([{ title: '스틱세움', heading: '캐릭터', text: '보안관 체력 120' }], [{ heading: '상성', cols: ['a', 'b'], rows: [['x', '5'], ['y', '7']] }]);
   ok(lt.includes('[table] 상성') && lt.includes('x | 5') && lt.includes('보안관 체력 120') && allowedNums(lt).includes('120') && allowedNums(lt).includes('7'), '서고 글 만들기와 허용 숫자');
   ok(libraryText([{ text: 'a'.repeat(700) }, { text: 'b'.repeat(700) }, { text: 'c'.repeat(700) }, { text: 'd'.repeat(700) }, { text: 'e'.repeat(700) }, { text: 'f'.repeat(700) }], [], 3600).length <= 3600, '글자 수 상한');
 }

@@ -4,7 +4,7 @@
 const B = 'https://frenchfries777.com/games/';
 const GAMES = [
   { id: 'hub', name: '허브', re: /허브|\bhub\b|사이트|프렌치프라이|frenchfries/i, file: B + 'patchnotes.json' },
-  { id: 'stickseum', name: 'Stickseum', re: /stick\s?seum|스틱\s?시움/i, file: B + 'stickseum/patchnotes.json' },
+  { id: 'stickseum', name: 'Stickseum', re: /stick\s?seum|스틱\s?(?:세|시)움/i, file: B + 'stickseum/patchnotes.json' },
   { id: 'crownenvoy', name: 'Crown Envoy', re: /crown\s?envoy|크라운\s?엔보이/i, file: B + 'crownenvoy/patchnotes.json' },
   { id: 'beaconfall', name: 'Beaconfall', re: /beacon\s?fall|비콘\s?폴/i, file: B + 'beaconfall/patchnotes.json' },
   { id: 'isleport', name: 'Isleport', re: /isle\s?port|아일\s?포트/i, file: B + 'isleport/patchnotes.json' },

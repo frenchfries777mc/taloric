@@ -183,7 +183,22 @@
         .then(function (r) { clearTimeout(timer); return r.ok ? r.json().catch(function () { return null; }) : null; }, function () { clearTimeout(timer); return null; });
     });
   }
-  var probe = function () { return call('/admin/overview?probe=1').then(function (j) { return !!(j && j.admin === true); }); };
+  // 확인용 요청: 'yes'(관리자), 'no'(서버가 관리자가 아니라고 함, 404), 'unknown'(한도 429·토큰 갱신 중 401·서버 오류·끊김).
+  // 'unknown' 이면 탭을 그대로 두고 잠시 뒤 다시 본다(예전에는 한도에 한 번 걸려도 관리자 탭이 사라졌다).
+  function probe() {
+    var A = root.TaloricAuth, base = cfgUrl();
+    if (!base || !A || !A.token) return Promise.resolve('unknown');
+    return A.token().then(function (t) {
+      if (!t) return 'unknown';
+      var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, TIMEOUT);
+      return fetch(base + '/admin/overview?probe=1', { signal: ctl.signal, headers: { authorization: 'Bearer ' + t } }).then(function (r) {
+        clearTimeout(timer);
+        if (r.status === 404) return 'no';
+        if (!r.ok) return 'unknown';
+        return r.json().then(function (j) { return j && j.admin === true ? 'yes' : 'no'; }, function () { return 'unknown'; });
+      }, function () { clearTimeout(timer); return 'unknown'; });
+    }, function () { return 'unknown'; });
+  }
   var overview = function () { return call('/admin/overview').then(function (j) { return j && j.admin === true ? j : null; }); };
   var insights = function () { return call('/admin/feedback').then(function (j) { return j && j.admin === true ? j : null; }); };
   var compareCall = function (loras, mode, from) { return call('/admin/lora-compare', { loras: loras, mode: mode, from: from }, 60000).then(function (j) { return j && j.admin === true ? j : null; }); };
@@ -196,7 +211,7 @@
   function mount() {
     var doc = root.document, S = root.TaloricSettings, A = root.TaloricAuth;
     if (!doc || !S || !S.removeSection || !A || !cfgUrl()) return;
-    var pane = null, checkedFor = '', probeSeq = 0;
+    var pane = null, checkedFor = '', probeSeq = 0, retries = 0;
     function el(tag, cls, text) { var e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
     function build() {
@@ -358,9 +373,12 @@
       if (checkedFor === mark) return;
       checkedFor = mark;
       var mine = ++probeSeq;
-      probe().then(function (ok) {
+      probe().then(function (res) {
         if (mine !== probeSeq || !A.state().signedIn) return;
-        if (ok && !pane) pane = build(); else if (!ok && pane) drop();
+        if (res === 'yes') { retries = 0; if (!pane) pane = build(); return; }
+        if (res === 'no') { retries = 0; if (pane) { S.removeSection(pane); pane = null; } return; }
+        // 모르면 탭은 그대로 두고 몇 번만 다시 본다(20초, 40초, 80초)
+        if (retries < 3) { var wait = 20000 * Math.pow(2, retries++); var h = setTimeout(function () { if (mine === probeSeq) { checkedFor = ''; check(); } }, wait); if (h && h.unref) h.unref(); }
       });
     }
     A.onChange(check); check();

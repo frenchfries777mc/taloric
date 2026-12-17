@@ -7,7 +7,7 @@ globalThis.TALORIC_CONFIG = { knowledgeUrl: 'https://k.test/' };
 globalThis.TaloricKnowledge = require('../js/knowledge.js');
 const E = require('../js/evidence.js');
 
-const R = (o) => Object.assign({ id: 'wiki/stickseum/start', title: '스틱시움 시작하기', url: 'https://frenchfries777.com/wiki/#stickseum/start', category: '게임', heading: '조작', license: '', text: '방향키로 캐릭터를 움직이고 스페이스바로 점프해요.', score: 0.86 }, o);
+const R = (o) => Object.assign({ id: 'wiki/stickseum/start', title: '스틱세움 시작하기', url: 'https://frenchfries777.com/wiki/#stickseum/start', category: '게임', heading: '조작', license: '', text: '방향키로 캐릭터를 움직이고 스페이스바로 점프해요.', score: 0.86 }, o);
 
 // 기본 만들기
 let ev = E.build({ results: [R(), R({ title: '위키 글', url: 'https://ko.wikipedia.org/wiki/A', category: '', id: 'wp/A', license: 'CC BY-SA 4.0', score: 0.81, text: '위키백과의 전혀 다른 설명입니다 날씨와 계절' })], top: 0.86, min: 0.79, sent: 2, failed: false }, { answer: '방향키로 캐릭터를 움직이고 스페이스바로 점프해요. 그리고 다른 이야기도 해요.' });

@@ -12,8 +12,8 @@ ok(I.enabled() === true, '기본은 켜짐'); I.setEnabled(false); ok(I.enabled(
 
 // 보통 대화와 질문에는 묻지 않는다
 const quiet = [
-  '안녕', '스틱시움은 어떻게 하는 게임이야?', '오늘 날씨 어때?', '아재개그 하나 해줘', '게임에서 랭크 올리는 방법 좀 알려줘',
-  '스틱시움에서 보스를 잡으려면 어떤 순서로 스킬을 쓰는 게 좋은지 자세히 설명해 줘', '내 닉네임 바꿔도 되나요?', '내 목표가 뭐였지 기억나?',
+  '안녕', '스틱세움은 어떻게 하는 게임이야?', '오늘 날씨 어때?', '아재개그 하나 해줘', '게임에서 랭크 올리는 방법 좀 알려줘',
+  '스틱세움에서 보스를 잡으려면 어떤 순서로 스킬을 쓰는 게 좋은지 자세히 설명해 줘', '내 닉네임 바꿔도 되나요?', '내 목표가 뭐였지 기억나?',
   '이 파일은 어떻게 고쳐?', 'a.txt 를 지우면 되돌릴 수 있어?', '표는 어떻게 만들어요?', '목표 표시줄이 어디 있는지 알려줘'
 ];
 quiet.forEach((t) => { ok(kind(t, F) === null, '묻지 않음(폴더 연결): ' + t); ok(kind(t, NF) === null, '묻지 않음: ' + t); });
@@ -62,7 +62,7 @@ ok(!/[<>]/.test(I.check('a.txt 파일을 <b>고쳐</b> 줘 제발', F).desc), '�
 const PV = 'README.md 파일로 회의 내용을 정리해서 만들어줘';
 const fu = I.check('그거 다시 해 줘', { folder: false, watch: true, prev: PV });
 ok(fu && fu.kind === 'make' && fu.quote === '그거 다시 해 줘' && /앞서 하신 말씀 「README\.md/.test(fu.desc), '앞 말을 이어서 묻는다: ' + JSON.stringify(fu));
-ok(I.check('그거 다시 해 줘', { folder: false, watch: true, prev: '스틱시움은 어떤 게임이야 알려줘' }) === null, '앞 말이 큰 작업이 아니면 묻지 않는다');
+ok(I.check('그거 다시 해 줘', { folder: false, watch: true, prev: '스틱세움은 어떤 게임이야 알려줘' }) === null, '앞 말이 큰 작업이 아니면 묻지 않는다');
 ok(I.check('고마워 잘 했어', { folder: false, watch: true, prev: PV }) === null, '앞 말을 가리키지 않는 짧은 말은 묻지 않는다');
 ok(I.check('그거 다시 해 줘', { folder: false, watch: true }) === null && I.check('그거 다시 해 줘', NF) === null, '앞 말이 없으면 묻지 않는다');
 ok(I.check('그거 다시 해 줘', { folder: false, watch: true, prev: 'https://shop.example.com/item/1 페이지 가격이 5만원 아래로 내려가면 알려줘' }) === null, '감시는 앞 말로 이어 가지 않는다');

@@ -20,9 +20,10 @@ globalThis.TaloricAuth = { state: () => ({ signedIn: signed, name, ff: false }),
 globalThis.TaloricSettings = S;
 globalThis.TALORIC_CONFIG = { knowledgeUrl: 'https://k.test/' };
 const OV = { admin: true, at: '2026-11-29T07:00:00Z', users: 3, db: { mb: 76, limitMb: 500, pct: 15.2, level: 'ok' }, library: { docs: 10, chunks: 20, pending: 0, categories: [{ category: 'wiki', docs: 10, chunks: 20, pending: 0, lastSync: '2026-11-29T05:00:00Z' }] }, wikipedia: null, runs: [], eval: null, memory: { users_on: 1, users_with_items: 1, items: 2, auto_items: 1 }, watcher: null, usage: null };
-let INS = null, posts = [], postOut = { status: 'wikipedia', changed: true };
+let INS = null, posts = [], postOut = { status: 'wikipedia', changed: true }, probeStatus = 200;
 globalThis.fetch = async (url, init) => {
   urls.push(String(url));
+  if (probeStatus !== 200 && /probe=1/.test(url)) return new Response('{"error":"rate"}', { status: probeStatus });
   if (!isAdmin) return new Response('{"error":"not found"}', { status: 404 });
   if (init && init.method === 'POST') { posts.push({ url: String(url), body: JSON.parse(init.body), auth: init.headers.authorization }); return new Response(JSON.stringify(postOut), { status: 200 }); }
   if (/\/admin\/feedback$/.test(url)) return INS ? new Response(JSON.stringify(INS), { status: 200 }) : new Response('{}', { status: 500 });
@@ -98,6 +99,11 @@ ok(A.runLine({ summary: { added: 1500, note: 'ok' } }) === 'added 1,500 · note 
   ok(panes.length === 1, '다시 로그인하면 다시 생긴다');
   listeners.forEach((f) => f({})); await settle();
   ok(panes.length === 1, '같은 상태로 여러 번 알려도 탭은 하나');
+  for (const st of [429, 401, 502]) {
+    probeStatus = st; name = '주인' + st; listeners.forEach((f) => f({})); await settle();
+    ok(panes.length === 1, '확인 요청이 ' + st + ' 이어도 관리자 탭은 그대로');
+  }
+  probeStatus = 200; name = '주인';
 
   // 일반 사용자
   panes.length = 0; listeners = []; isAdmin = false; urls = []; name = '손님';
