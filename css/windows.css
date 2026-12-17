@@ -73,6 +73,8 @@
 }
 
 /* ---------- 단추 ---------- */
+/* 누르는 자리: 테두리가 2px 가 되면 안쪽 칸 기준으로 펼치는 ::before(app.css)가 테두리 끝에 못 미친다. 테두리까지 덮게 4px 더 넓힌다 */
+:is(.btn, .fp-btn, .tabs button, .panel-btn, .panel-tab, .mp-opt, .x, .fp-x)::before { width: max(calc(100% + 4px), var(--hit)); height: max(calc(100% + 4px), var(--hit)); }
 .btn, .fp-btn { border-width: 2px; font-family: var(--px); font-weight: 700; }
 .btn.pri, .fp-btn.pri { box-shadow: 0 4px 0 var(--btn-shadow); }
 .btn.pri:active, .fp-btn.pri:active:not([disabled]) { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-shadow); }
