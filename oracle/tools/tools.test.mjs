@@ -81,7 +81,7 @@ eq((await loadTools({}, new URL('./tools/', import.meta.url).pathname)).map((t) 
     const q = http.request({ host: '127.0.0.1', port: P3, method: 'POST', path: '/t/run/', headers: { authorization: 'Bearer ' + TOKEN, 'x-tool-user': user, 'content-type': 'application/json' } }, (r) => { let d = ''; r.on('data', (c) => d += c); r.on('end', () => res({ status: r.statusCode, j: JSON.parse(d) })); });
     q.on('error', rej); q.end(body);
   });
-  let r = await run('js', 'console.log(1+1)'); ok(r.status === 200 && r.j.ok && r.j.out === '2\n' && r.j.exit === 0, 'JS 가 돈다'); ok(r.j.ms < 1500, '가벼운 코드는 금방 끝난다(' + r.j.ms + 'ms)');
+  let r = await run('js', 'console.log(1+1)'); ok(r.status === 200 && r.j.ok && r.j.out === '2\n' && r.j.exit === 0, 'JS 가 돈다: ' + JSON.stringify(r)); ok(r.j.ms < 1500, '가벼운 코드는 금방 끝난다(' + r.j.ms + 'ms)');
   r = await run('python', 'print(sum(range(10)))'); ok(r.j.ok && r.j.out === '45\n', '파이썬이 돈다');
   r = await run('python', 'print(1/0)'); ok(!r.j.ok && r.j.exit === 1 && /ZeroDivisionError/.test(r.j.err) && !/tl-run-/.test(r.j.err), '오류는 오류로 돌려주고 임시 폴더 이름은 숨긴다');
   r = await run('js', 'import fs from "node:fs"; console.log(typeof fs.readFileSync)'); ok(r.j.ok && /function/.test(r.j.out), 'import 문은 모듈로 돈다');
