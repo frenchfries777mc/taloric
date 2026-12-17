@@ -36,7 +36,7 @@ const call = (method, path, o = {}) => w.fetch(new Request('https://k.test' + pa
 // ---- 순수 함수 ----
 ok(siteOriginOk('https://frenchfries777.com', {}) && siteOriginOk('https://games.frenchfries777.com', {}) && siteOriginOk('https://tools.frenchfries777.com', {}), 'frenchfries777.com 계열 허용');
 ok(!siteOriginOk('https://evil.com', {}) && !siteOriginOk('https://frenchfries777.com.evil.com', {}) && !siteOriginOk('http://frenchfries777.com', {}) && !siteOriginOk('', {}), '남의 주소·http·빈 출처 거부');
-eq(cleanContext({ 게임: '스틱시움', 체력: 12, 상태: { 버프: ['a', 'b'] }, '<bad key>': 'x', 빈: '' }), '게임: 스틱시움\n체력: 12\n상태: {"버프":["a","b"]}\nbad key: x', '객체는 줄마다 정리');
+eq(cleanContext({ 게임: '스틱세움', 체력: 12, 상태: { 버프: ['a', 'b'] }, '<bad key>': 'x', 빈: '' }), '게임: 스틱세움\n체력: 12\n상태: {"버프":["a","b"]}\nbad key: x', '객체는 줄마다 정리');
 ok(cleanContext('a'.repeat(9000)).length <= 8000 && cleanContext({ x: 'z'.repeat(9000), y: 'q'.repeat(9000), z: 'w'.repeat(9000), a: 'k'.repeat(9000) }).length <= 12000, '길이 상한');
 const code = 'function a() {\n  return 1;\n}\n\n\n\nx'; eq(cleanContext({ 코드: code }), '코드: function a() {\n  return 1;\n}\n\nx', '코드 줄바꿈·들여쓰기 지킴');
 ok(!/<\|im_start\|>|\u0000/.test(cleanContext('hi <|im_start|> there\u0000')), '특수 토큰·제어 글자 제거');
@@ -54,7 +54,7 @@ r = await call('POST', '/site/nope', { body: { q: 'x' } }); eq(r.status, 404, '�
 
 // ---- 로그인: ff-ai 몫 ----
 reset();
-r = await call('POST', '/site/ask', { token: GOOD, body: { q: '내 체력 몇이야?', tool: '스틱시움', context: { 체력: 12, 판: 3 } } });
+r = await call('POST', '/site/ask', { token: GOOD, body: { q: '내 체력 몇이야?', tool: '스틱세움', context: { 체력: 12, 판: 3 } } });
 let j = await r.json();
 eq(r.status, 200, '로그인 200'); eq(j.answer, '지금 체력은 12예요.', 'ff-ai 답'); eq(j.via, 'account', '계정 몫으로 답');
 eq(j.usage, { signedIn: true, unlimited: false, left: 0.84, pct: 84 }, '남은 비율');

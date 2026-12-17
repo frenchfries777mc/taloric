@@ -5,9 +5,9 @@ const { chromium } = require('playwright');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const PAGE = '<!doctype html><meta charset="utf-8"><body><div id="thread">' +
   '<div class="msg user"><div class="bubble" id="u">제 질문은 이것입니다 길게 적은 질문 글자 수를 채웁니다 아주 길게</div></div>' +
-  '<div class="msg bot" id="a"><div class="bubble" id="ab"><p id="p1">스틱시움은 방향키로 움직이고 스페이스바로 점프하는 게임이에요. 처음에는 쉬운 판부터 시작해요.</p><p id="p2">두 번째 문단도 충분히 길게 써서 복사할 만한 글이 되게 합니다 정말로요.</p><pre id="code"><code>const a = 1;\nconst b = 2;\nconsole.log(a + b);</code></pre></div>' +
+  '<div class="msg bot" id="a"><div class="bubble" id="ab"><p id="p1">스틱세움은 방향키로 움직이고 스페이스바로 점프하는 게임이에요. 처음에는 쉬운 판부터 시작해요.</p><p id="p2">두 번째 문단도 충분히 길게 써서 복사할 만한 글이 되게 합니다 정말로요.</p><pre id="code"><code>const a = 1;\nconst b = 2;\nconsole.log(a + b);</code></pre></div>' +
   '<div class="sources cards"><a class="source-chip"><span class="ttl">Wikipedia 스틱</span></a></div>' +
-  '<div class="evidence"><div class="ev-panel"><ol class="ev-list"><li class="ev-item"><div class="ev-head"><a class="ev-ttl">스틱시움 시작하기 › 조작</a></div></li><li class="ev-item weak"><span class="ev-ttl">약한 글</span></li></ol></div></div></div>' +
+  '<div class="evidence"><div class="ev-panel"><ol class="ev-list"><li class="ev-item"><div class="ev-head"><a class="ev-ttl">스틱세움 시작하기 › 조작</a></div></li><li class="ev-item weak"><span class="ev-ttl">약한 글</span></li></ol></div></div></div>' +
   '<div class="msg bot" id="b"><div class="bubble" id="bb"><p id="p3">자료 없이 답한 글인데 이것도 충분히 길어서 복사하면 주소 줄만 붙어야 합니다.</p></div></div></div></body>';
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage(), errors = [];
@@ -25,9 +25,9 @@ const PAGE = '<!doctype html><meta charset="utf-8"><body><div id="thread">' +
   }, [sel, endSel]);
 
   let r = await grab('#p1');
-  ok(r.prevented && r.plain.endsWith('\n\n— Taloric 서고 · 스틱시움 시작하기, Wikipedia 스틱\nhttps://taloric.frenchfries777.com'), '근거 있는 답: ' + JSON.stringify(r.plain));
-  ok(r.plain.startsWith('스틱시움은 방향키로') && !r.plain.includes('약한 글'), '본문 그대로, 약한 근거 제외');
-  ok(r.html.includes('href="https://taloric.frenchfries777.com"') && r.html.includes('스틱시움은'), 'html 에도 붙음');
+  ok(r.prevented && r.plain.endsWith('\n\n— Taloric 서고 · 스틱세움 시작하기, Wikipedia 스틱\nhttps://taloric.frenchfries777.com'), '근거 있는 답: ' + JSON.stringify(r.plain));
+  ok(r.plain.startsWith('스틱세움은 방향키로') && !r.plain.includes('약한 글'), '본문 그대로, 약한 근거 제외');
+  ok(r.html.includes('href="https://taloric.frenchfries777.com"') && r.html.includes('스틱세움은'), 'html 에도 붙음');
 
   r = await grab('#p1', '#p2');
   ok(r.prevented && (r.plain.match(/— Taloric/g) || []).length === 1 && r.plain.includes('두 번째 문단'), '문단 둘 선택해도 꼬리는 한 번');

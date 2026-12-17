@@ -110,7 +110,7 @@ t = C.parse('<taloric-sound><img src=x onerror=alert(1)></taloric-sound>', true)
 
 // ---- 소리 부탁 판별(AI 를 더 부르지 않는다) ----
 ['점프 효과음 만들어 줘', '8비트 배경음악 작곡해줘', '보스전 BGM 하나 만들어줘', '칩튠으로 동전 먹는 소리 만들어줘', '타격감 있는 폭발 소리 만들어 줘', '레벨업 효과음 좀 찍어줘', 'chiptune 음악 하나 부탁해'].forEach((x) => ok(C.wants(x, false), '소리 부탁: ' + x));
-['음악 추천해줘', '효과음이 뭐야?', '스틱시움 조작법 알려줘', '오늘 날씨 어때', '노래 가사 알려줘', '점프 키가 뭐야', '안녕'].forEach((x) => ok(!C.wants(x, false), '소리 부탁 아님: ' + x));
+['음악 추천해줘', '효과음이 뭐야?', '스틱세움 조작법 알려줘', '오늘 날씨 어때', '노래 가사 알려줘', '점프 키가 뭐야', '안녕'].forEach((x) => ok(!C.wants(x, false), '소리 부탁 아님: ' + x));
 ok(C.wants('이 박자는 조금 빨라', true), '소리 카드 뒤의 고쳐 달라는 말'); ok(!C.wants('이 박자는 조금 빨라', false), '카드가 없었으면 아님'); ok(C.wants('베이스를 더 낮게 해줘', true), '파트 고치기'); ok(!C.wants('고마워', true), '인사는 아님');
 // ---- 안내와 되돌려 보내기 ----
 const ins = C.instruction(); ok(ins.includes('<taloric-sound>') && ins.includes('180') === false || ins.includes('<taloric-sound>'), '안내에 태그 모양'); ok(/최대 8개/.test(ins) && /64/.test(ins) && /3초/.test(ins), '한도가 안내에 있음');

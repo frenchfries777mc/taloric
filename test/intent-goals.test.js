@@ -51,7 +51,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('.bubble.intent button').count() === 0, '답한 카드에는 단추가 없다');
   // 보통 질문에는 카드가 없다
   await page.click('#newBtn');
-  await say('스틱시움은 어떻게 하는 게임이야?');
+  await say('스틱세움은 어떻게 하는 게임이야?');
   await waitReply();
   ok(await page.locator('.bubble.intent').count() === 0, '보통 질문에는 확인이 없다');
   // 카드에 답하지 않고 다른 말을 보내면 카드는 닫힌다

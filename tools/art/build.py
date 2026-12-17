@@ -92,7 +92,7 @@ def scene(src, dst):
     save(Image.open(src).convert('RGB').resize((640, 360), Image.LANCZOS), dst, quality=72)
 
 # ---- 목록 만들기 ----
-ONE_OK = {'칸', '펠'}   # 한 글자여도 넣는 이름(스틱시움 캐릭터)
+ONE_OK = {'칸', '펠'}   # 한 글자여도 넣는 이름(스틱세움 캐릭터)
 entries = []   # dict(game, kind, id, name, aliases, file, src, scene)
 used = {}
 def add(game, kind, id_, name, src, dst_rel, aliases=(), is_scene=False, solo=False):
@@ -108,7 +108,7 @@ def idx_lines(path):
 
 def run():
     n = 0
-    # 스움아레나 캐릭터(코드 id 그대로)
+    # 세움아레나 캐릭터(코드 id 그대로)
     G = 'seumarena'
     for line in idx_lines(f'{SRC}/{G}/_index.md'):
         m = re.match(r'- (\d+-char-([a-z]+))\.png: 캐릭터 화면: (.+)$', line.strip())
@@ -116,7 +116,7 @@ def run():
         f, cid, name = m.groups()
         rel = f'{G}/characters/{cid}.webp'; src = f'{SRC}/{G}/{f}.png'
         if add(G, 'characters', cid, name.strip(), src, rel): portrait(src, (333, 140, 491, 298), f'{OUT}/{rel}'); n += 1
-    # 스틱시움 캐릭터(필요 목록의 id 로 맞춤)
+    # 스틱세움 캐릭터(필요 목록의 id 로 맞춤)
     G = 'stickseum'; REN = {'kan': 'khan', 'shade': 'neon', 'kadas': 'kardas', 'cleon': 'creon', 'tell': 'wilhelm'}
     for line in idx_lines(f'{SRC}/{G}/_index.md'):
         m = re.match(r'- (\d+-char-([a-z]+))\.png : 캐릭터 (.+?) \(', line.strip())

@@ -80,7 +80,7 @@ const FAKE = `
     return page;
   };
   const T = 1700000000000;
-  const convo = { id: 'conv-share-0001', title: '스틱시움 팀 짜기', updated: T, messages: [
+  const convo = { id: 'conv-share-0001', title: '스틱세움 팀 짜기', updated: T, messages: [
     { role: 'user', text: '4명 팀 짜는 법', ts: T - 40 },
     { role: 'bot', text: '역할을 나누세요', ts: T - 30, sources: [{ title: '가이드', url: 'https://ko.wikipedia.org/wiki/x' }] },
     { role: 'user', text: '내 키 sk-ant-api03-abcdefghijklmnopqrstuvwx 로 연결해도 돼?', ts: T - 20 },
@@ -148,11 +148,11 @@ const FAKE = `
   await pm.close();
 
   // ===== 링크를 연 사람(로그인 없이) =====
-  const openData = {}; openData[TOKEN] = { title: '스틱시움 팀 짜기', expires_at: new Date(Date.now() + 5 * 86400000).toISOString(), updated_at: new Date().toISOString(), messages: [
+  const openData = {}; openData[TOKEN] = { title: '스틱세움 팀 짜기', expires_at: new Date(Date.now() + 5 * 86400000).toISOString(), updated_at: new Date().toISOString(), messages: [
     { role: 'user', text: '4명 팀 짜는 법', ts: 1 }, { role: 'bot', text: '**역할**을 나누세요 <img src=x onerror=alert(1)>', ts: 2, sources: [{ title: '가이드', url: 'https://ko.wikipedia.org/wiki/x' }, { title: '나쁜', url: 'https://evil.example/x' }] }] };
   const p2 = await open({ __startSigned: false, __openData: openData }, null, '#/s/' + TOKEN);
   await p2.waitForSelector('.sh-band');
-  ok((await p2.textContent('.sh-ro')) === '읽기 전용' && (await p2.textContent('.sh-bt')) === '스틱시움 팀 짜기' && /5일 남음/.test(await p2.textContent('.sh-exp')), '읽기 전용 띠와 남은 날');
+  ok((await p2.textContent('.sh-ro')) === '읽기 전용' && (await p2.textContent('.sh-bt')) === '스틱세움 팀 짜기' && /5일 남음/.test(await p2.textContent('.sh-exp')), '읽기 전용 띠와 남은 날');
   ok((await p2.$$('.sh-msgs .msg')).length === 2 && (await p2.$('.sh-msgs strong')) !== null && !(await p2.$('.sh-msgs img')), '말풍선과 마크다운, 위험한 태그는 그려지지 않음');
   ok((await p2.$$('.sh-msgs a.source-chip')).length === 1, '출처는 허용된 주소만');
   ok(await p2.$eval('.sh-lockbox', (b) => b.textContent.includes('이어 쓰려면')) && !(await p2.isVisible('#shareBtn')), '입력창은 잠김, 공유 버튼 없음');
@@ -161,7 +161,7 @@ const FAKE = `
   await p2.click('.sh-band .btn.pri');
   await p2.waitForSelector('.sh-view', { state: 'detached' });
   const L = await local(p2);
-  ok(L.length === 1 && L[0].title === '스틱시움 팀 짜기' && L[0].messages.length === 2 && L[0].memN === 2 && L[0].id !== TOKEN, '복사해서 이어 쓰기: 새 대화가 생기고 기억 추출 대상에서 뺌');
+  ok(L.length === 1 && L[0].title === '스틱세움 팀 짜기' && L[0].messages.length === 2 && L[0].memN === 2 && L[0].id !== TOKEN, '복사해서 이어 쓰기: 새 대화가 생기고 기억 추출 대상에서 뺌');
   ok((await p2.evaluate(() => location.hash)) === '' && (await p2.$$('#thread .msg')).length === 2 && (await p2.evaluate(() => window.__calls)).join() === 'taloric_share_open', '주소 조각이 지워지고 대화가 열리며 서버에는 아무것도 안 올라감');
   await p2.close();
 

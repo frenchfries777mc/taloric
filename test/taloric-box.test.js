@@ -11,14 +11,14 @@ ok(B.findToken(mem({ 'sb-x-auth-token': JSON.stringify({ access_token: tok, expi
 ok(B.findToken(mem({ 'sb-x-auth-token': 'not json', other: tok }), 1000) === '', '망가진 값·다른 키 무시');
 ok(B.findToken(mem({ 'sb-x-auth-token': JSON.stringify({ currentSession: { access_token: tok } }) }), 1000) === tok, '옛 세션 모양도 읽음');
 
-const page = B.pageInfo({ origin: 'https://games.frenchfries777.com', pathname: '/play/' }, '  스틱시움  ');
-let b = B.buildBody('체력?', '스틱시움', { 체력: 12, 페이지: '내가 정함' }, page);
-ok(b.q === '체력?' && b.tool === '스틱시움' && b.context.체력 === 12 && b.context.페이지 === '내가 정함' && b.context.주소 === 'https://games.frenchfries777.com/play/', '페이지가 준 값이 자동 값을 이긴다');
+const page = B.pageInfo({ origin: 'https://games.frenchfries777.com', pathname: '/play/' }, '  스틱세움  ');
+let b = B.buildBody('체력?', '스틱세움', { 체력: 12, 페이지: '내가 정함' }, page);
+ok(b.q === '체력?' && b.tool === '스틱세움' && b.context.체력 === 12 && b.context.페이지 === '내가 정함' && b.context.주소 === 'https://games.frenchfries777.com/play/', '페이지가 준 값이 자동 값을 이긴다');
 b = B.buildBody('가'.repeat(5000), '', '문장 정보', null);
 ok(b.q.length === 4000 && b.context.정보 === '문장 정보' && !('tool' in b), '질문 4000자, 글 context');
 ok(B.errText('daily_limit').indexOf('다 썼어요') >= 0 && B.errText('x').indexOf('답할 수 없어요') >= 0, '오류 글');
 
-const SITE = (extra) => '<!doctype html><meta charset="utf-8"><title>스틱시움</title><body><p>게임</p><script src="/embed/taloric-box.js" data-api="http://localhost:1" data-tool="스틱시움" ' + (extra || '') + ' defer></script><script>window.addEventListener("DOMContentLoaded",function(){TaloricBox.setContext(function(){return {체력:12}})})</script></body>';
+const SITE = (extra) => '<!doctype html><meta charset="utf-8"><title>스틱세움</title><body><p>게임</p><script src="/embed/taloric-box.js" data-api="http://localhost:1" data-tool="스틱세움" ' + (extra || '') + ' defer></script><script>window.addEventListener("DOMContentLoaded",function(){TaloricBox.setContext(function(){return {체력:12}})})</script></body>';
 let chromium = null; try { chromium = require('playwright').chromium; } catch (e) { /* 크롬이 없으면 화면 시험은 건너뛴다 */ }
 if (!chromium) { console.log('taloric-box.test.js: ' + n + '개 통과 (화면 시험은 Playwright 가 없어 건너뜀)'); process.exit(0); }
 const srv = http.createServer((q, r) => {
@@ -50,7 +50,7 @@ const srv = http.createServer((q, r) => {
   await p.locator('textarea').fill('내 체력 몇이야?'); await p.locator('.row button').click();
   await p.locator('.out').filter({ hasText: '체력은 12예요.' }).waitFor({ timeout: 3000 });
   ok(asks.length === 1 && asks[0].auth === 'Bearer ' + tok, '로그인 토큰을 붙여 보낸다');
-  ok(asks[0].body.tool === '스틱시움' && asks[0].body.context.체력 === 12 && asks[0].body.context.주소 === base + '/s.html' && !/\?/.test(asks[0].body.context.주소), 'context 와 페이지 정보');
+  ok(asks[0].body.tool === '스틱세움' && asks[0].body.context.체력 === 12 && asks[0].body.context.주소 === base + '/s.html' && !/\?/.test(asks[0].body.context.주소), 'context 와 페이지 정보');
   ok(await p.locator('.out a').count() === 1, '허용된 출처 링크만 보인다');
   ok((await p.locator('.hd span').innerText()) === '오늘 69% 남음', '남은 양 갱신');
   await p.evaluate(() => TaloricBox.setEnabled(false)); ok(!(await p.locator('.fab').isVisible()), '끄면 사라진다');

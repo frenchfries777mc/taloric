@@ -29,7 +29,7 @@ const P = require('../js/patchfx.js');
   pr = P.pair('피해량 20% -> 25%'); ok(pr && pr.up && pr.unit === '%', '늘어난 쌍');
   ok(P.pair('버그를 고쳤어요') === null && P.pair('3 → 3') === null, '쌍이 없으면 null');
   // 게임 이름
-  ok(P.namedGames('스틱시움 패치').map((g) => g.id).join() === 'stickseum' && P.namedGames('그사이 패치').length === 0, '게임 이름 찾기');
+  ok(P.namedGames('스틱세움 패치').map((g) => g.id).join() === 'stickseum' && P.namedGames('그사이 패치').length === 0, '게임 이름 찾기');
   // 패치노트 파일 모양: 날짜 없는 것은 버리고 최신순
   const parsed = P.parseNotes({ notes: [{ date: '2026-11-01', title: 'a', items: ['x'] }, { title: '날짜없음', items: ['y'] }, { date: '2026-11-20', title: 'b', items: [] }, null] });
   ok(parsed.length === 2 && parsed[0].date === '2026-11-20', '날짜 없는 것은 거르고 최신순');
@@ -69,7 +69,7 @@ const P = require('../js/patchfx.js');
   ok(r.extra && r.extra.data.total >= 2 && !r.extra.data.personal, '내 정보 없이도 카드');
   // 이름을 말하면 그 게임만
   fetched = []; mem[P.SEEN_KEY] = day(30);
-  r = await P.answer('스틱시움 그사이 패치', undefined);
+  r = await P.answer('스틱세움 그사이 패치', undefined);
   ok(fetched.filter((u) => /patchnotes/.test(u)).length === 1 && r.extra.data.entries.every((e) => e.game === 'stickseum'), '이름 말한 게임만 읽는다');
   // 패치노트를 하나도 못 읽으면 한 줄
   notesBy = {}; r = await P.answer('그사이 패치 뭐 바뀌었어?', undefined);

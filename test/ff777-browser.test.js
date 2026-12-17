@@ -103,7 +103,7 @@ const FAKE_AUTH = FAKE_DB + `
 
   // 5) 코인 계산(읽기)
   await fresh();
-  await say('FF777 스틱시움 골드 5000이면 몇 코인이야?');
+  await say('FF777 스틱세움 골드 5000이면 몇 코인이야?');
   await page.waitForSelector('.gh-card .gh-dl');
   ok(/1000코인/.test(await page.locator('.msg.bot .bubble').last().innerText()), '5000골드 → 1000코인');
 

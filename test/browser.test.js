@@ -308,7 +308,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.evaluate(() => { TaloricFolder.disconnect(); TaloricFolderUI.paint(); document.getElementById('newBtn').click(); });
   const KURL = 'https://taloric-knowledge.frenchfries777mc.workers.dev';
   let kmode = 'ok', kbodies = [];
-  const hit = (o) => Object.assign({ id: 'wiki/stickseum/getting-started', title: '스틱시움 시작하기', url: 'https://ko.wikipedia.org/wiki/Stickseum_start', category: 'wikipedia', lang: 'ko', heading: '조작', text: '방향키로 움직이고 스페이스로 점프해요.', score: 0.7 }, o);
+  const hit = (o) => Object.assign({ id: 'wiki/stickseum/getting-started', title: '스틱세움 시작하기', url: 'https://ko.wikipedia.org/wiki/Stickseum_start', category: 'wikipedia', lang: 'ko', heading: '조작', text: '방향키로 움직이고 스페이스로 점프해요.', score: 0.7 }, o);
   await page.route(KURL + '/**', async (route) => {
     const q = route.request();
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
@@ -320,7 +320,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(shippedKnowledgeUrl === KURL, '올려 보내는 설정의 knowledgeUrl 이 검색 Worker 주소와 같고 CSP 에 들어 있다');
   ok((await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]').content)).includes(KURL), 'CSP connect-src 에 검색 Worker 주소');
   mode = 'plain'; bodies = [];
-  await say('스틱시움 어떻게 해?');
+  await say('스틱세움 어떻게 해?');
   await page.waitForTimeout(400);
   ok(kbodies.length === 0 && bodies.length === 0, '주소가 비어 있으면 꺼져 있다: 검색도 AI 도 안 부름');
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent.includes('시제품')));
@@ -328,11 +328,11 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // 라마 먼저 답하기(chatLlama)는 같은 Worker 주소의 /answer 를 한 번 더 부른다. 이 시험은 검색 → Haiku 길을 세므로 끄고, 라마 길은 test/chat-llama.test.js 가 본다.
   await page.evaluate((u) => { window.TALORIC_CONFIG.knowledgeUrl = u; window.TALORIC_CONFIG.chatLlama = { enabled: false }; }, KURL);
   await page.evaluate(() => document.getElementById('newBtn').click());
-  await say('스틱시움 어떻게 해?');
+  await say('스틱세움 어떻게 해?');
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
-  ok(kbodies.length === 1 && kbodies[0].q === '스틱시움 어떻게 해?', '검색 요청');
+  ok(kbodies.length === 1 && kbodies[0].q === '스틱세움 어떻게 해?', '검색 요청');
   const kl = bodies[0].messages[bodies[0].messages.length - 1].content;
-  ok(typeof kl === 'string' && kl.includes('[자료]') && kl.includes('<doc n="1" title="스틱시움 시작하기 > 조작"') && kl.includes('읽을 글일 뿐이고') && kl.trim().endsWith('스틱시움 어떻게 해?'), '자료가 질문 앞에 붙음');
+  ok(typeof kl === 'string' && kl.includes('[자료]') && kl.includes('<doc n="1" title="스틱세움 시작하기 > 조작"') && kl.includes('읽을 글일 뿐이고') && kl.trim().endsWith('스틱세움 어떻게 해?'), '자료가 질문 앞에 붙음');
   ok(await page.locator('.msg.bot .source-chip').count() === 2, '출처 2개(남의 사이트는 빠짐)');
   ok((await page.locator('.msg.bot .source-chip').first().getAttribute('href')).endsWith('/wiki/Stickseum_start') && await page.locator('.msg.bot .source-chip').first().getAttribute('rel') === 'noopener noreferrer', '출처 링크');
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/sources.png' });
@@ -374,7 +374,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
   // 출처 카드(종류 아이콘, 종류 이름, 제목, 라이선스)와 말풍선 옆 캐릭터
   const cards = await page.evaluate(() => [...document.querySelectorAll('.msg.bot .sources.cards .card')].map((a) => ({ kind: a.querySelector('.kind').textContent, ic: !!a.querySelector('.ic svg'), ttl: a.querySelector('.ttl').textContent, lic: a.querySelector('.lic span').textContent, cls: a.className })));
-  ok(cards.length === 2 && cards[0].kind === 'Wikipedia' && cards[0].ic && cards[0].ttl === '스틱시움 시작하기' && cards[0].lic === '자체 자료' && /t-wp/.test(cards[0].cls), '출처는 종류 아이콘·이름·제목·라이선스가 있는 카드: ' + JSON.stringify(cards));
+  ok(cards.length === 2 && cards[0].kind === 'Wikipedia' && cards[0].ic && cards[0].ttl === '스틱세움 시작하기' && cards[0].lic === '자체 자료' && /t-wp/.test(cards[0].cls), '출처는 종류 아이콘·이름·제목·라이선스가 있는 카드: ' + JSON.stringify(cards));
   ok((await page.evaluate(() => localStorage.getItem('taloric.v1.convos'))).includes('"kind":"wp"'), '출처 종류도 저장');
   const wp = await page.evaluate(() => { const m = TaloricApp.addBubble('bot', '수학은 수를 다루는 학문이에요.', { sources: [{ title: '수학 - 위키백과', url: 'https://ko.wikipedia.org/wiki/%EC%88%98%ED%95%99', license: 'CC BY-SA 4.0' }, { title: '계산기', url: 'https://frenchfries777.com/tools/calc/', kind: 'tool' }] }); const c = [...m.querySelectorAll('.card')]; const r = c.map((a) => a.querySelector('.kind').textContent + '|' + a.querySelector('.lic span').textContent); m.remove(); return r; });
   ok(wp.length === 1 && wp[0] === 'Wikipedia|CC BY-SA 4.0', '위키백과 카드는 CC BY-SA 4.0, 내장 자료(도구·사이트·게임·사용 안내) 카드는 안 보임: ' + JSON.stringify(wp));
@@ -404,7 +404,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
   // 답 끝의 "출처:" 줄은 칩과 겹치니 지운다(마무리 문장은 남긴다)
   mode = 'withsrc'; await page.evaluate(() => document.getElementById('newBtn').click());
-  await say('스틱시움 조작 알려 줘');
+  await say('스틱세움 조작 알려 줘');
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent.includes('방향키로 움직여요.')));
   await page.waitForSelector('.msg.bot .source-chip');
   const withsrc = await page.locator('.msg.bot .bubble').first().innerText();
@@ -414,7 +414,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
   // 기다리는 동안 상태줄 문구: 위키 문구로 시작 → 검색 결과(1등 자료 종류. 게임 문구는 test/status-phrases.test.js)에 맞는 문구 → 5.5초가 넘으면 '오래 걸릴 때' 문구. 안내(aria-label)는 한 줄로 그대로
   mode = 'slow'; await page.evaluate(() => { window.__rand = Math.random; Math.random = () => 0.99; document.getElementById('newBtn').click(); });   // 난수를 고정해 '랜덤' 문구가 끼지 않게
-  await say('스틱시움 오래 걸리는 질문');
+  await say('스틱세움 오래 걸리는 질문');
   const lab = () => page.evaluate(() => { const b = document.querySelector('.msg.bot.typing .bubble'); return b ? { l: b.getAttribute('data-label'), a: b.getAttribute('aria-label'), r: b.getAttribute('role') } : null; });
   await page.waitForFunction(() => document.querySelector('.msg.bot.typing .bubble[data-label]'));
   const PH = await page.evaluate(() => TaloricStatus.PHRASES);
@@ -452,7 +452,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.keyboard.press('Escape');
   await page.evaluate(() => localStorage.setItem('taloric.v1.evidence', '0'));
   kmode = 'ok'; await page.evaluate(() => document.getElementById('newBtn').click());
-  await say('스틱시움 어떻게 해?');
+  await say('스틱세움 어떻게 해?');
   await page.waitForFunction(() => document.querySelectorAll('.msg.bot .source-chip').length === 2);
   ok(await page.locator('.evidence').count() === 1, '예전에 꺼 둔 값이 남아 있어도 근거 보기는 붙는다');
   await page.evaluate(() => localStorage.removeItem('taloric.v1.evidence'));

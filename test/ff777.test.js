@@ -36,7 +36,7 @@ const X = require('../js/ff777.js');
   eq(k('FF777 다혜와 채팅 읽어줘'), 'chat');
   eq(k('FF777에서 다혜한테 내일 7시에 보자고 보내줘'), 'send');
   eq(k('FF777 내 게시물 보여줘'), 'posts');
-  eq(k('FF777 스틱시움 골드 1000이면 몇 코인?'), 'calc');
+  eq(k('FF777 스틱세움 골드 1000이면 몇 코인?'), 'calc');
   eq(k('FF777 7일 출석하면 몇 코인이야?'), 'calc');
   eq(k('FF777 내 코인 얼마야?'), 'me');
   eq(k('FF777 민수한테 친구 신청 보내줘'), 'friendreq');
@@ -57,7 +57,7 @@ const X = require('../js/ff777.js');
   eq(X.sendSlots('FF777에서 다혜한테 내일 7시에 보자고 보내줘', []), { target: '다혜', body: '내일 7시에 보자' }, '따옴표 없이도 본문');
   eq(X.sendSlots('FF777 다혜한테 "점심 먹자" 보내줘', X.quotes('FF777 다혜한테 "점심 먹자" 보내줘')), { target: '다혜', body: '점심 먹자' }, '따옴표가 있으면 그 글');
   eq(X.sendSlots('FF777 길드방에 모이자고 보내줘', []).target, '길드방', '방 이름');
-  eq(X.postSlots('FF777 스틱시움 게시판에 "팁" "첫 판은 천천히" 올려줘').game, 'stickseum');
+  eq(X.postSlots('FF777 스틱세움 게시판에 "팁" "첫 판은 천천히" 올려줘').game, 'stickseum');
   const ps = X.postSlots('FF777 글 올려줘 "점심 뭐 먹지. 같이 먹어요"');
   ok(ps.game === 'free' && ps.title === '점심 뭐 먹지' && ps.body.startsWith('점심'), '게시판 기본 자유, 제목은 앞부분');
   eq(X.nickSlot('닉네임을 "감자왕"으로 바꿔줘', ['감자왕']), '감자왕');
@@ -67,9 +67,9 @@ const X = require('../js/ff777.js');
 
   // ---- 코인 계산 ----
   const rates = T.ff_coin_rates;
-  let r = X.calc('스틱시움 골드 1000이면 몇 코인?', rates, T.ff_coins[0], Date.parse('2026-12-01T03:00:00Z'));
+  let r = X.calc('스틱세움 골드 1000이면 몇 코인?', rates, T.ff_coins[0], Date.parse('2026-12-01T03:00:00Z'));
   ok(r.kind === 'ex' && /200코인/.test(r.lead), '골드 1000 → 200코인: ' + r.lead);
-  r = X.calc('스틱시움 골드 1003이면 몇 코인?', rates, {}, 0);
+  r = X.calc('스틱세움 골드 1003이면 몇 코인?', rates, {}, 0);
   ok(/200코인/.test(r.lead) && /3 gold 남아요/.test(r.lead), '남는 것 알려 줌');
   r = X.calc('코인 10개면 크라운엔보이 얼마?', rates, {}, 0);
   ok(/200 cC/.test(r.lead), '코인 → 게임 재화');
@@ -98,7 +98,7 @@ const X = require('../js/ff777.js');
   ok(/다혜/.test(a.card.title) || a.card.rows.length >= 3, '채팅 읽기'); // '다혜'가 둘이라 되묻거나 읽는다
   a = await X.answer('FF777 내 코인 얼마야?');
   ok(/120코인/.test(a.lead) && !a.card.rows.some((x) => x[0] === '관리자'), '내 코인, 관리자 줄 없음');
-  a = await X.answer('FF777 스틱시움 골드 5000은 몇 코인?'); ok(/1000코인/.test(a.lead), '서버 비율로 계산');
+  a = await X.answer('FF777 스틱세움 골드 5000은 몇 코인?'); ok(/1000코인/.test(a.lead), '서버 비율로 계산');
   eq(rpcLog.filter((x) => /give|gift|news|title/.test(x[0])).length, 0, '읽기는 쓰는 함수를 안 부른다');
 
   // ---- 쓰기 카드 ----

@@ -5,7 +5,7 @@ import w, { cleanQuestion, cleanCited, feedbackRow, shapeOverview } from './work
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 // ---- 질문 거르기 ----
-ok(cleanQuestion('  스틱시움   보스  공략\n알려줘 ') === '스틱시움 보스 공략 알려줘', '공백 정리');
+ok(cleanQuestion('  스틱세움   보스  공략\n알려줘 ') === '스틱세움 보스 공략 알려줘', '공백 정리');
 ok(cleanQuestion('가'.repeat(400)).length === 300, '300자까지');
 ok(cleanQuestion('<b>굵게</b>') === 'b 굵게 /b', '꺾쇠 제거');
 for (const t of ['내 메일은 a.b@c.com 이야', '전화 010-1234-5678', '주민번호 900101-1234567', '비밀번호가 abc 인데', 'my api key is sk-abcdefghijklmnop', 'ghp_abcdefghijklmnop', 'https://u:p@host.example/x', '', '   ', 5, null]) ok(cleanQuestion(t) === null, '질문 저장 안 함: ' + t);
@@ -68,10 +68,10 @@ let r = await call('GET', '/feedback', undefined, TA);
 ok(r.s === 200 && r.j.share === true && r.j.count === 0, '처음엔 공유 켜짐(투표만), 평가 0개');
 
 // ---- 투표 ----
-r = await call('POST', '/feedback', { answer: 'ans-1', vote: 1, question: '스틱시움 보스 공략', state: 'ok', top: 0.9, min: 0.79, cited: [{ id: 'wiki/stickseum/boss', score: 0.9 }] }, TA);
-ok(r.s === 201 && r.j.vote === 1 && fb.length === 1 && fb[0].user_id === A && fb[0].question === '스틱시움 보스 공략' && fb[0].cited[0].id === 'wiki/stickseum/boss' && fb[0].reason === null, '👍 저장: ' + JSON.stringify(fb[0]));
+r = await call('POST', '/feedback', { answer: 'ans-1', vote: 1, question: '스틱세움 보스 공략', state: 'ok', top: 0.9, min: 0.79, cited: [{ id: 'wiki/stickseum/boss', score: 0.9 }] }, TA);
+ok(r.s === 201 && r.j.vote === 1 && fb.length === 1 && fb[0].user_id === A && fb[0].question === '스틱세움 보스 공략' && fb[0].cited[0].id === 'wiki/stickseum/boss' && fb[0].reason === null, '👍 저장: ' + JSON.stringify(fb[0]));
 ok(!JSON.stringify(fb).includes('answer_text') && Object.keys(fb[0]).sort().join() === ['answer_id', 'cited', 'created_at', 'min_score', 'question', 'reason', 'state', 'top_score', 'updated_at', 'user_id', 'vote'].join(), '저장하는 칸은 정해진 것뿐(답 내용과 대화 전체는 없다)');
-r = await call('POST', '/feedback', { answer: 'ans-1', vote: -1, reason: 'source', question: '스틱시움 보스 공략', state: 'ok', cited: [{ id: 'wiki/stickseum/boss', score: 0.9 }] }, TA);
+r = await call('POST', '/feedback', { answer: 'ans-1', vote: -1, reason: 'source', question: '스틱세움 보스 공략', state: 'ok', cited: [{ id: 'wiki/stickseum/boss', score: 0.9 }] }, TA);
 ok(r.s === 201 && fb.length === 1 && fb[0].vote === -1 && fb[0].reason === 'source', '같은 답에 다시 누르면 한 줄을 고친다(표 바꾸기, 이유 넣기)');
 r = await call('POST', '/feedback', { answer: 'ans-1', vote: 1 }, TA);
 ok(fb.length === 1 && fb[0].vote === 1 && fb[0].reason === null, '👍 로 바꾸면 이유가 지워진다');

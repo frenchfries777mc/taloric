@@ -11,7 +11,7 @@ require('../js/coach-calc.js'); require('../js/rank-calc.js'); require('../js/pa
 const Co = require('../js/coach.js');
 (async () => {
   ok(Co.wants('내 기록 포스터 만들어 줘') && Co.wants('그사이 패치 뭐 바뀌었어?') && Co.wants('실버까지 몇 판 남았어?'), '세 종류 모두 코치 길 후보');
-  ok(!Co.wants('스틱시움이 뭐야?'), '일반 질문은 아니다');
+  ok(!Co.wants('스틱세움이 뭐야?'), '일반 질문은 아니다');
   // 포스터 질문은 로그인 전이면 로그인 단추 카드
   let r = await Co.answer('내 기록 포스터 만들어 줘');
   ok(r && r.extra && r.extra.kind === 'action' && r.extra.action === 'login', '포스터: 로그인 전 안내');

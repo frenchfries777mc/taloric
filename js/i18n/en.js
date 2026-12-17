@@ -1962,7 +1962,7 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "소식": "News",
   "투표": "Poll",
   "{#0}명이 접속해 있어요.": "{#0} people are online.",
-  "계산할 값을 못 찾았어요. 예: 스틱시움 골드 1000은 몇 코인?": "Couldn’t find a value to calculate. Example: how many coins is 1000 Stickseum gold?",
+  "계산할 값을 못 찾았어요. 예: 스틱세움 골드 1000은 몇 코인?": "Couldn’t find a value to calculate. Example: how many coins is 1000 Stickseum gold?",
   "코인 계산": "Coin calculation",
   "이모티콘": "Emoticon",
   "꾸러미": "Bundle",
