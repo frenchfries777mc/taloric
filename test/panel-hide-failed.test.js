@@ -30,7 +30,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     [...host.querySelectorAll('.panel-tab')].find((b) => /Gemma/.test(b.textContent)).click();
     return { tabs, text: host.querySelector('.panel-body').textContent };
   });
-  ok(out.tabs.join() === '종합,Haiku,Gemma 4', '답한 AI 만 탭으로: ' + out.tabs);
+  ok(out.tabs.join() === '종합,Claude,Gemma 4', '답한 AI 만 탭으로: ' + out.tabs);
   ok(!/한도 도달|못 답했어요|개인정보처럼|빈 답|taloric|LLM7|Gemini/.test(out.text), '오류 문구와 못 답한 AI 이름이 없다: ' + out.text.slice(0, 120));
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
   await browser.close(); srv.close();

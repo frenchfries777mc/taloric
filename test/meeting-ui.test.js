@@ -92,7 +92,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   for (let i = 0; i < 50 && page.panelCalls.length < 1; i++) await page.waitForTimeout(100);
   ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', '보내자마자(동의 단계 없이) 회의가 시작되고, 회의용 질문은 Taloric(Haiku)이 만든 것이다. 다른 AI에는 질문과 mode 만 간다');
   ok(await page.locator('.panel .panel-btn:has-text("이해했어요")').count() === 0, '전달 동의 단추가 없다');
-  ok(await page.locator('.panel-st .spr').count() >= 1 && /Haiku 생각하는 중/.test(await page.textContent('.panel-sts')), '기다리는 동안 AI마다(Haiku 포함) 캐릭터가 있는 한 줄');
+  ok(await page.locator('.panel-st .spr').count() >= 1 && /Claude 생각하는 중/.test(await page.textContent('.panel-sts')), '기다리는 동안 AI마다(Claude 포함) 캐릭터가 있는 한 줄');
   ok(await page.locator('.panel-tabs').isHidden() && await page.locator('.panel-btn').isHidden(), '기다리는 동안은 탭과 단추 없이 상태 줄만');
   releasePanel();
   await page.waitForFunction(() => /Gemini 답변 완료/.test(document.querySelector('.panel-sts').textContent));
@@ -101,7 +101,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   await page.waitForSelector('.panel-sum');
   ok(await page.locator('.msg.bot:not(.panel-host)').count() === 0, 'Taloric 이 따로 끼어들어 일반 답변을 하지 않는다(회의 결과만 보인다)');
   ok(!(await page.evaluate(() => window.__ai.some((t) => !/Rewrite the user|Brainstorm ideas|brainstorming answers/.test(t)))), '일반 대화용 AI 호출이 없다');
-  ok(await page.locator('.panel-sts').isHidden() && await page.locator('.panel-tabs').isVisible() && /Haiku/.test(await page.textContent('.panel-tabs')) && await page.locator('.panel-btn').isHidden(), '다 모이면 상태 줄이 탭과 종합으로 바뀐다(따로 누를 단추 없음)');
+  ok(await page.locator('.panel-sts').isHidden() && await page.locator('.panel-tabs').isVisible() && /Claude/.test(await page.textContent('.panel-tabs')) && await page.locator('.panel-btn').isHidden(), '다 모이면 상태 줄이 탭과 종합으로 바뀐다(따로 누를 단추 없음)');
   ok(page.panelCalls.length === 1, '회의는 한 번만 돈다');
   ok(/독자를 먼저 정하기/.test(await page.textContent('.panel-pane')) && /눈에 띄는 아이디어/.test(await page.textContent('.panel-pane')) && /아이디어 2개를 모았어요/.test(await page.textContent('.panel-head')), '종합 = 아이디어 모음, 눈에 띄는 아이디어');
   await shot(page, 'meeting-result');
