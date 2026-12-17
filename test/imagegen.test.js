@@ -7,6 +7,19 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 ok(I.wanted('고양이가 우주복 입은 그림 그려 줘') && I.wanted('로고 만들어 줘') && I.wanted('draw a cat'), '그림 말은 후보');
 ok(!I.wanted('안녕') && !I.wanted('') && !I.wanted('x'.repeat(401) + ' 그림'), '평소 말과 너무 긴 말은 후보 아님');
 
+// 실제로 있었던 일(12월 14일): "그림 하나 만들어줘" → "픽셀아트로"(위키로 감) → "아니 그러니까 그리라고"(텍스트 아트)
+const conv1 = [{ role: 'user', text: '그림 하나 만들어줘' }, { role: 'bot', text: '어떤 그림을 원하는지 알려 주셔야 그릴 수 있어요.' }, { role: 'user', text: '픽셀아트로' }];
+ok(I.wanted('픽셀아트로', conv1) && I.insist('픽셀아트로', conv1), '그림 이야기 중 짧은 덧붙임 말은 그림');
+ok(!I.wanted('픽셀아트로', [{ role: 'user', text: '안녕' }, { role: 'bot', text: '안녕하세요' }]) && !I.insist('픽셀아트로', []), '그림 이야기가 아니면 그냥 말');
+ok(I.wanted('아니 그러니까 그리라고') && I.insist('아니 그러니까 그리라고', []), '"그리라고"는 그림');
+ok(!I.wanted('밥 먹고 그리고 잤어') && !I.wanted('고향이 그리워'), '"그리고"·"그리워"는 아님');
+ok(!I.insist('이 함수 그래프 그려 줘', []) && !I.insist('그림 그리는 방법 알려 줘', []), '그래프·방법 묻기는 억지로 그림으로 안 보냄');
+ok(I.insist('그림 하나 만들어줘', []) && I.insist('고양이 그려 줘', []), '분명한 그림 부탁');
+ok(!I.insist('픽셀아트가 뭐야?', conv1), '그림 이야기 중이라도 질문은 아님');
+ok(I.recentAsks(conv1).join('|') === '그림 하나 만들어줘', '앞 사용자 말을 합쳐 씀(방금 말은 뺌)');
+const wp2 = I.writePrompt('픽셀아트로', '', I.recentAsks(conv1));
+ok(/그림 하나 만들어줘/.test(wp2) && /되묻지 말고/.test(wp2), '막연한 부탁은 직접 골라 그리라는 말이 붙음');
+
 const good = I.parse('앞글 {"ok":true,"prompt":"A cat in a space suit sitting on the moon, clean digital illustration","caption":"우주복 입은 고양이"} 뒷글');
 ok(good && good.ok && /space suit/.test(good.prompt) && good.caption === '우주복 입은 고양이', '허용 답 읽기');
 ok(I.parse('{"ok":false,"why":"실존 인물은 그리지 않아요."}').why === '실존 인물은 그리지 않아요.', '거절 답 읽기');
