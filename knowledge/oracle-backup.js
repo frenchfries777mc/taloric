@@ -7,7 +7,7 @@
 const zlib = require('zlib');
 const crypto = require('crypto');
 
-const BUCKET = 'oracle-backup', MAX_GZ = 49 * 1048576, RAW_CAP = 64 * 1048576, KEEP = 2;
+const BUCKET = 'oracle-backup', MAX_TOTAL = 450 * 1048576, MAX_GZ = 49 * 1048576, RAW_CAP = 64 * 1048576, KEEP = 2;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function retry(fn, n = 4) { let e; for (let i = 0; i < n; i++) { try { return await fn(); } catch (x) { e = x; await sleep(500 * (i + 1) * (i + 1)); } } throw e; }
 
@@ -27,6 +27,7 @@ async function backup(deps, date) {
     if (!lines.length) return;
     for (const gz of pack(lines)) {
       const name = date + '/part-' + String(man.parts.length + 1).padStart(3, '0') + '.jsonl.gz';
+      if (man.parts.reduce((a, x) => a + x.bytes, 0) + gz.length > (deps.maxTotal || MAX_TOTAL)) { await deps.remove(man.parts.map((x) => x.name)); throw new Error('백업이 한도(' + Math.round((deps.maxTotal || MAX_TOTAL) / 1048576) + 'MB)를 넘어서 올린 조각을 지우고 멈췄어요. 무료 파일 저장소(1GB)를 지키려는 안전장치예요'); }
       await retry(() => deps.put(name, gz, 'application/gzip'));
       man.parts.push({ name, bytes: gz.length, sha256: crypto.createHash('sha256').update(gz).digest('hex') });
     }
@@ -120,7 +121,14 @@ async function main(argv, env) {
     const s = await restore(deps, date, { dryRun: argv.includes('--dry-run') });
     console.log(JSON.stringify(s, null, 1)); return s.errors.length ? 1 : 0;
   }
-  throw new Error('backup 또는 restore 를 쓰세요');
+  if (argv[0] === 'purge') {   // 그 날짜 폴더의 백업 파일만 지운다(oracle-backup 칸 안에서만)
+    const date = arg('--date', ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('--date YYYY-MM-DD 가 필요해요');
+    const names = (await st.list()).filter((x) => x.startsWith(date + '/'));
+    await st.remove(names);
+    const left = (await st.list()).filter((x) => x.startsWith(date + '/')).length;
+    console.log(JSON.stringify({ removed: names.length, left }, null, 1)); return left ? 1 : 0;
+  }
+  throw new Error('backup, restore, purge 중 하나를 쓰세요');
 }
 module.exports = { pack, backup, restore, storage, main };
 if (require.main === module) main(process.argv.slice(2), process.env).then((c) => process.exit(c)).catch((e) => { console.error('::error::' + String(e.message).replace(/Bearer\s+\S+/g, 'Bearer ***')); process.exit(1); });
