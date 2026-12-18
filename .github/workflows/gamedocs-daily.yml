@@ -1,7 +1,7 @@
 name: gamedocs-daily
 
 # 매일 자정에 올라오는 게임 공략 파일을 읽어서 Taloric 서고(gamesrc 분류)에 맞춘다.
-#   읽는 곳: seumarena 저장소의 docs/seumarena-guide.md, games 저장소의 guides/ 폴더(읽기만 한다. 두 저장소는 바꾸지 않는다)
+#   읽는 곳: seumarena 저장소의 docs/seumarena-guide.md, games 저장소의 guides/ 폴더, prototypes 저장소의 boxtown/docs/GAME_REFERENCE.md(읽기만 한다. 저장소는 바꾸지 않는다)
 #   게임 구분: 파일 이름에 게임 이름이 들어 있으면 그 게임(예: guides/stickseum.md). 알 수 없는 이름은 읽지 않는다.
 #   파일이나 폴더가 없으면 정상으로 보고 아무것도 바꾸지 않는다(없다고 서고의 글을 지우지 않는다).
 #   바뀐 글만 다시 임베딩해 덮어쓰고, 파일에서 사라진 글은 같은 게임 안에서만 지운다(그 게임 글의 절반 넘게 지우게 되면 멈춘다).
@@ -45,6 +45,11 @@ jobs:
           repository: frenchfries777mc/games
           path: src/games
           sparse-checkout: guides
+      - uses: actions/checkout@v4
+        with:
+          repository: frenchfries777mc/prototypes
+          path: src/prototypes
+          sparse-checkout: boxtown/docs
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -55,6 +60,7 @@ jobs:
           mkdir -p in
           [ -f src/seumarena/docs/seumarena-guide.md ] && cp src/seumarena/docs/seumarena-guide.md in/ || echo "seumarena docs/seumarena-guide.md 아직 없음"
           if [ -d src/games/guides ]; then find src/games/guides -type f -name '*.md' -exec cp {} in/ \; ; else echo "games guides/ 폴더 아직 없음"; fi
+          [ -f src/prototypes/boxtown/docs/GAME_REFERENCE.md ] && cp src/prototypes/boxtown/docs/GAME_REFERENCE.md in/ || echo "prototypes boxtown/docs/GAME_REFERENCE.md 아직 없음"
           echo "읽을 파일:"; ls in
       - name: 계획 만들기
         run: node knowledge/gamedocs/collect.js --dir in --out plan --allow-empty
