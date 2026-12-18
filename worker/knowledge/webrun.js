@@ -61,7 +61,7 @@ async function sitePolicies(env, uid, force) {
   if (!force && polCache.v && Date.now() - polCache.t < 60000) return polCache.v;
   if (!toolsOn(env)) return null;
   const r = await callTool(env, 'acct', { op: 'list' }, uid);
-  if (!r.ok || !r.body || !Array.isArray(r.body.sites)) return null;
+  if (!r.ok || !r.body || !Array.isArray(r.body.sites)) { console.log(JSON.stringify({ web: 'sitepol', ok: r.ok ? 1 : 0, status: r.status || 0, err: r.err || '', msg: String(r.msg || '').slice(0, 80) })); return null; }
   const v = r.body.sites.filter((x) => x && SITE_ID.test(String(x.id)) && Array.isArray(x.hosts) && x.hosts.length).map((x) => ({
     id: String(x.id), label: String(x.label || x.id).slice(0, 40), hosts: x.hosts.map((h) => String(h).toLowerCase()).slice(0, 8), ready: x.ready === true, readPost: rx(x.readPost), deny: rx(x.deny)
   }));
