@@ -61,4 +61,13 @@ printf '#!/bin/bash\necho "$@" > "%s/ran"\n' "$T" > "$T/runstub"; chmod +x "$T/r
 srun() { PATH="$BIN:$PATH" KB_SRC="$SRC" TOOLS_DIR="$DIR" TOOLS_UNIT="$UNIT" TOOLS_KB_ENV="$T/kb.env" TOOLS_SETUP_MARK="$T/mark" TOOLS_SETUP_LOG="$T/slog" TOOLS_SETUP_RUN="$T/runstub" bash "$HERE/deploy.sh" 2>&1; }
 out=$(srun); sleep 1; echo "$out" | grep -q "처음 설치" && [ -f "$T/ran" ] && grep -q "setup.sh" "$T/ran" || fail "처음 설치를 시작 안 함: $out"; ok
 rm -f "$T/ran"; out=$(srun); sleep 1; [ ! -f "$T/ran" ] || fail "같은 커밋으로 또 설치함"; ok
+# 실제 서버처럼 systemd-run 이 있으면 타이머 서비스 밖의 일회용 서비스로 설치를 돌린다(타이머 서비스가 끝날 때 같이 죽지 않게)
+printf '#!/bin/bash\necho "systemd-run $*" >> "%s/sr.log"\n' "$T" > "$BIN/systemd-run"; chmod +x "$BIN/systemd-run"
+echo "// 또 바뀜" >> "$SRC/oracle/tools/tools/ping.js"; commit c9; rm -f "$T/sr.log"
+out=$(PATH="$BIN:$PATH" KB_SRC="$SRC" TOOLS_DIR="$DIR" TOOLS_UNIT="$UNIT" TOOLS_KB_ENV="$T/kb.env" TOOLS_SETUP_MARK="$T/mark" TOOLS_SETUP_LOG="$T/slog" bash "$HERE/deploy.sh" 2>&1)
+grep -q "unit=taloric-tools-setup" "$T/sr.log" 2>/dev/null && grep -q "setup.sh" "$T/sr.log" || fail "systemd-run 으로 설치를 안 돌림: $out"; ok
+# 폴더는 있는데 서비스 파일이 없으면(설치가 중간에 끊김) 다시 설치한다
+mkdir -p "$DIR"; rm -f "$UNIT"; echo "// 또또" >> "$SRC/oracle/tools/tools/ping.js"; commit c10; rm -f "$T/sr.log"
+PATH="$BIN:$PATH" KB_SRC="$SRC" TOOLS_DIR="$DIR" TOOLS_UNIT="$UNIT" TOOLS_KB_ENV="$T/kb.env" TOOLS_SETUP_MARK="$T/mark" TOOLS_SETUP_LOG="$T/slog" bash "$HERE/deploy.sh" >/dev/null 2>&1
+grep -q "setup.sh" "$T/sr.log" 2>/dev/null || fail "끊긴 설치를 다시 안 함"; ok
 echo "deploy.test.sh: $n 검사 통과"

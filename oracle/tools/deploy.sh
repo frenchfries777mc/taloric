@@ -11,14 +11,20 @@ SVC=${TOOLS_SVC:-taloric-tools}
 UNIT=${TOOLS_UNIT:-/etc/systemd/system/$SVC.service}
 [ -d "$APP" ] || exit 0
 # 도구 서버를 아직 안 깔았으면(서고는 깔려 있을 때) 한 번 알아서 깐다. 크롬 내려받기가 몇 분 걸려서 이 타이머와 따로 백그라운드로 돌리고, 같은 커밋으로는 한 번만 시도한다.
-if [ ! -d "$DIR" ]; then
+if [ ! -d "$DIR" ] || [ ! -f "$UNIT" ]; then   # 폴더만 있고 서비스 파일이 없으면 설치가 중간에 끊긴 것
   KBENV=${TOOLS_KB_ENV:-/opt/taloric-kb/env}; MARK=${TOOLS_SETUP_MARK:-/var/lib/taloric-tools-setup.tried}; SLOG=${TOOLS_SETUP_LOG:-/var/log/taloric-tools-setup.log}
   [ -f "$KBENV" ] && [ -f "$APP/setup.sh" ] || exit 0
   cur=$(git -C "$SRC" rev-parse HEAD) || exit 0
   [ "$cur" = "$(cat "$MARK" 2>/dev/null || true)" ] && exit 0
   echo "$cur" > "$MARK"
   echo "[tools-deploy] 도구 서버가 없어서 처음 설치를 시작해요(기록: $SLOG)"
-  ( flock -n 9 || exit 0; setsid ${TOOLS_SETUP_RUN:-bash} "$APP/setup.sh" > "$SLOG" 2>&1 9>&- & ) 9>"${MARK}.lock"
+  # 이 타이머 서비스가 끝나면 systemd 가 같은 묶음의 프로세스를 모두 죽인다(setsid 로도 못 빠져나감). 그래서 별도 일회용 서비스(systemd-run)로 돌린다.
+  if [ -z "${TOOLS_SETUP_RUN:-}" ] && command -v systemd-run >/dev/null 2>&1; then
+    systemctl reset-failed taloric-tools-setup 2>/dev/null || true
+    systemd-run --quiet --no-block --unit=taloric-tools-setup -p StandardOutput=append:"$SLOG" -p StandardError=append:"$SLOG" -p TimeoutStartSec=infinity bash "$APP/setup.sh" || echo "[tools-deploy] systemd-run 실패"
+  else
+    ( flock -n 9 || exit 0; setsid ${TOOLS_SETUP_RUN:-bash} "$APP/setup.sh" > "$SLOG" 2>&1 9>&- & ) 9>"${MARK}.lock"
+  fi
   exit 0
 fi
 PORT=$(grep -s '^PORT=' "$DIR/env" | cut -d= -f2); PORT=${PORT:-8792}
