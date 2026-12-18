@@ -188,7 +188,7 @@
     function upd() {
         cnt.textContent = '지침 ' + num(body.value.length) + ' / ' + num(L.body) + '자';
       var k = S.piiKinds([name.value, when.value, kw.value, body.value, ex.value].join('\n'));
-      warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + '). 스킬은 AI에게 전달되니 빼 주세요.' : '';
+      warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + ').' : '';
     }
     [body, ex, name, when, kw].forEach(function (x) { x.addEventListener('input', upd); }); upd();
     var err = el('p', 'pj-sub bad'); err.setAttribute('role', 'alert'); err.hidden = true; dlg.appendChild(err);

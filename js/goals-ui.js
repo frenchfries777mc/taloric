@@ -196,7 +196,7 @@
     keep(box, function () {
       var st = G.state(), on = st.enabled;
       sw.setAttribute('aria-checked', String(on));
-      note.textContent = on ? '켜져 있어요. 목표와 단계는 내 계정에만 저장돼요. 대화에서 "목표: 시험 합격"처럼 말해도 만들 수 있어요.' : '꺼져 있어요. 켜기 전에는 아무것도 저장하거나 AI에게 보내지 않아요.';
+      note.textContent = on ? '켜져 있어요. 목표와 단계는 내 계정에만 저장돼요. 대화에서 "목표: 시험 합격"처럼 말해도 만들 수 있어요.' : '꺼져 있어요.';
       body.hidden = !on;
       wipeBtn.textContent = ui.wipe ? '정말 모두 지울까요? 한 번 더 누르세요' : '내 목표 모두 지우기';
       wipeBtn.classList.toggle('confirm', ui.wipe);
