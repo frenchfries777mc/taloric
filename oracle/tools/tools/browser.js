@@ -119,7 +119,7 @@ export default async function makeBrowser(env = process.env, deps = {}) {
         const site = u.searchParams.get('site') || '';
         if (site && !/^[a-z][a-z0-9-]{1,23}$/.test(site)) return ctx.send(400, { error: 'no_site' });
         const r = await start(ctx, clamp(u.searchParams.get('keep_alive'), Number(env.TOOLS_BROWSER_MIN_KEEP) || 10000, 180000, 60000), site);
-        if (r.error) return ctx.send(r.error === 'launch' ? 502 : r.error === 'acct_login' ? 502 : r.error === 'no_site' ? 404 : r.error === 'no_acct' ? 409 : 429, r.why ? { error: r.error, why: r.why } : { error: r.error });
+        if (r.error) return ctx.send(r.error === 'launch' ? 502 : r.error === 'acct_login' ? 424 : r.error === 'no_site' ? 404 : r.error === 'no_acct' ? 409 : 429, r.why ? { error: r.error, why: r.why } : { error: r.error });
         return ctx.send(200, r);
       }
       return ctx.send(404, { error: 'no' });
