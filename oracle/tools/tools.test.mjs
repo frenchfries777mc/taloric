@@ -53,6 +53,7 @@ eq((await call('POST', '/t/ping/', { user: '', body: {} })).status, 401, '사용
 eq((await call('POST', '/t/ping/', { user: 'XYZ', body: {} })).status, 401, '모양이 틀린 사용자 번호는 401');
 eq((await call('GET', '/t')).body.tools.sort(), ['hold', 'ping', 'slow'], '도구 목록');
 { const r = await call('POST', '/t/ping/', { body: { text: '안녕' } }); eq(r.status, 200); eq(r.body.echo, '안녕'); ok(r.body.user === U1.slice(0, 8), '사람 번호가 도구에 전달된다'); }
+{ const r = await call('POST', '/t/ping/', { body: { diag: true } }); ok(r.status === 200 && r.body.up >= 0 && r.body.totalMB > 0 && r.body.freeMB >= 0, '진단을 켜면 켜진 지 몇 초인지와 메모리가 나온다'); const q = await call('POST', '/t/ping/', { body: {} }); ok(!('up' in q.body), '진단을 안 켜면 안 나온다'); }
 eq((await call('POST', '/t/nope/', { body: {} })).status, 404, '없는 도구는 404');
 eq((await call('GET', '/t/ping/x')).status, 405, '도구가 메서드를 거른다');
 eq((await call('POST', '/t/ping/', { body: 'x'.repeat(3000) })).status, 413, '본문 크기 제한');

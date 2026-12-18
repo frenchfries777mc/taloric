@@ -4,6 +4,8 @@
 //   limits   { concurrent, perUserConcurrent, perUserDay }   maxMs   요청 하나의 최대 시간
 //   close()  서버가 꺼질 때 정리
 // 밖으로 나가야 하면 netguard.js 의 프록시(공개 https 만)를 거치게 한다. 이 도구는 아무 데도 안 나간다.
+import { readFileSync } from 'node:fs';
+import os from 'node:os';
 export default () => ({
   name: 'ping', maxMs: 5000, limits: { concurrent: 4, perUserConcurrent: 2, perUserDay: 1000 },
   async http(req, res, ctx) {
@@ -11,6 +13,13 @@ export default () => ({
     const b = await ctx.readJson(2000);
     const l = ctx.lease();
     if (!l.ok) return ctx.send(429, { error: l.why });
-    try { ctx.send(200, { ok: true, echo: typeof b.text === 'string' ? b.text.slice(0, 200) : '', user: ctx.user.slice(0, 8) }); } finally { l.release(); }
+    try {
+      const out = { ok: true, echo: typeof b.text === 'string' ? b.text.slice(0, 200) : '', user: ctx.user.slice(0, 8) };
+      if (b.diag === true) {   // 서버가 방금 다시 켜졌는지(up 이 작으면 직전에 죽었다), 남은 메모리, 마지막으로 죽은 이유. Worker 로그에만 실린다
+        out.up = Math.round(process.uptime()); out.freeMB = Math.round(os.freemem() / 1048576); out.totalMB = Math.round(os.totalmem() / 1048576);
+        try { const c = JSON.parse(readFileSync((process.env.TOOLS_STATE_DIR || '/var/lib/taloric-tools') + '/lastcrash.json', 'utf8')); out.crash = { t: c.t, kind: c.kind, msg: String(c.msg).slice(0, 200) }; } catch (e) { /* 없음 */ }
+      }
+      ctx.send(200, out);
+    } finally { l.release(); }
   }
 });
