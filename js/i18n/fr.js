@@ -2578,5 +2578,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "비밀번호를 넣어 주세요.": "Saisissez le mot de passe.",
   "아이디를 넣어 주세요.": "Saisissez l’identifiant.",
   "아이디나 비밀번호 모양이 맞지 않아요.": "Le format de l’identifiant ou du mot de passe n’est pas valide.",
-  "지금은 저장할 수 없어요.": "Impossible d’enregistrer pour le moment."
+  "지금은 저장할 수 없어요.": "Impossible d’enregistrer pour le moment.",
+  "서버 연결 안 됨": "Serveur non connecté",
+  "Oracle 도구 서버가 아직 이어지지 않았어요.": "Le serveur d'outils Oracle n'est pas encore connecté."
 });

@@ -277,11 +277,13 @@ export async function webApi(req, env, parts, deps) {
   // 전용 계정: 어느 사이트에 계정이 있는지(관리자는 계정이 없는 사이트도 보여 넣게 한다), 관리자가 계정 넣기·지우기.
   // 비밀번호는 Oracle 로 그대로 넘기기만 하고 여기 어디에도 남기지 않는다(로그·표·답에 안 싣는다).
   if (op === 'sites' || op === 'acct_set' || op === 'acct_del') {
-    if (!toolsOn(env)) return reply(req, op === 'sites' ? { ok: true, admin: false, sites: [] } : { error: 'off' }, op === 'sites' ? 200 : 503);
+    if (!toolsOn(env) && op !== 'sites') return reply(req, { error: 'off' }, 503);
     let admin = false; try { admin = await isAdmin(env, uid); } catch (e) { admin = false; }
     if (op === 'sites') {
-      let pols = null; try { pols = await sitePolicies(env, uid, true); } catch (e) { pols = null; }
-      return reply(req, { ok: true, admin, sites: (pols || []).filter((p) => admin || p.ready).map(sitePublic) });
+      // Oracle 도구 서버가 안 이어졌을 때: 관리자에게는 줄이 사라지는 대신 "서버 연결 안 됨" 이라고 알린다(off:true). 일반 사용자에게는 예전처럼 빈 목록.
+      let pols = null; try { pols = toolsOn(env) ? await sitePolicies(env, uid, true) : null; } catch (e) { pols = null; }
+      if (!pols) return reply(req, admin ? { ok: true, admin: true, sites: [], off: true } : { ok: true, admin: false, sites: [] });
+      return reply(req, { ok: true, admin, sites: pols.filter((p) => admin || p.ready).map(sitePublic) });
     }
     if (!admin) return reply(req, { error: 'admin' }, 403);
     const site = typeof b.site === 'string' ? b.site : '';

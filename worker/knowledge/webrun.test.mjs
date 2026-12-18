@@ -313,6 +313,7 @@ if (chromium) {
         let r = await A('sites', {}); ok(r.status === 200 && !r.j.admin && r.j.sites.length === 1 && r.j.sites[0].id === 'shop' && !('readPost' in r.j.sites[0]), '일반 사용자는 계정이 있는 사이트만 보고 규칙은 못 본다: ' + JSON.stringify(r.j));
         adm.v = true; r = await A('sites', {}); ok(r.j.admin && r.j.sites.length === 2, '관리자는 계정이 없는 사이트도 보인다'); adm.v = false;
         r = await post('sites', {}, ENV2, deps); eq(r.j, { ok: true, admin: false, sites: [] }, 'Oracle 이 꺼져 있으면 빈 목록');
+        r = await post('sites', {}, ENV2, { ...deps, isAdmin: async () => true }); eq(r.j, { ok: true, admin: true, sites: [], off: true }, 'Oracle 이 꺼져 있으면 관리자에게는 꺼짐 표시');
         // 넣기·지우기: 관리자만, 비밀번호는 Oracle 로만 가고 답·로그에 없다
         const logs = []; const oldLog = console.log; console.log = (...a) => { logs.push(a.join(' ')); };
         try {

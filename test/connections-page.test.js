@@ -40,7 +40,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/remove') { st.conn = []; return J({ ok: true }); }
       if (u.pathname === '/connections/oauthstart') return J({ url: 'https://example.test/authorize?client_id=x' });
       if (u.pathname === '/connections/oauthapp') return J({ ok: true });
-      if (u.pathname === '/web/sites') return J({ ok: true, admin: !!st.admin, sites: st.acct || [] });
+      if (u.pathname === '/web/sites') return J({ ok: true, admin: !!st.admin, sites: st.acct || [], ...(st.off ? { off: true } : {}) });
       if (u.pathname === '/web/acct_set') { st.acct = (st.acct || []).map((x) => (x.id === b.site ? { ...x, ready: true } : x)); return J({ ok: true }); }
       if (u.pathname === '/web/acct_del') { st.acct = (st.acct || []).map((x) => (x.id === b.site ? { ...x, ready: false } : x)); return J({ ok: true }); }
       if (u.pathname === '/connections/oauthfinish') { st.conn = [{ service: 'oauthsvc', label: '내 계정' }]; return J({ ok: true, service: 'oauthsvc', label: '내 계정' }); }
@@ -156,6 +156,14 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await page.click('#rows [data-id="acct-ff777"] .btn');
     await page.waitForFunction(() => /계정 없음/.test(document.querySelector('#rows [data-id="acct-ff777"] .t span').textContent));
     ok(st.calls.some((c) => c.p === '/web/acct_del' && c.b.site === 'ff777'), '해제하면 서버에서 지운다');
+    await ctx.close();
+  }
+  {
+    // Oracle 도구 서버가 안 이어졌을 때: 관리자에게는 줄이 사라지지 않고 상태가 보인다
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.admin = true; st.off = true; st.acct = [];
+    await page.reload(); await page.waitForSelector('#rows [data-id="acct-off"]');
+    ok((await page.textContent('#rows [data-id="acct-off"] .t span')) === '서버 연결 안 됨', '서버가 안 이어졌으면 전용 계정 줄에 그렇게 보인다');
     await ctx.close();
   }
   {
