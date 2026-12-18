@@ -2581,3 +2581,5 @@ Taloric이 할 수 있는 일‖What Taloric can do‖Lo que Taloric puede hacer
 아이디를 넣어 주세요.‖Enter the ID.‖Introduce el ID.‖IDを入力してください。‖Saisissez l’identifiant.
 아이디나 비밀번호 모양이 맞지 않아요.‖The ID or password format isn’t valid.‖El formato del ID o de la contraseña no es válido.‖IDまたはパスワードの形式が正しくありません。‖Le format de l’identifiant ou du mot de passe n’est pas valide.
 지금은 저장할 수 없어요.‖Can’t save right now.‖No se puede guardar ahora.‖今は保存できません。‖Impossible d’enregistrer pour le moment.
+서버 연결 안 됨‖Server not connected‖Servidor no conectado‖サーバー未接続‖Serveur non connecté
+Oracle 도구 서버가 아직 이어지지 않았어요.‖The Oracle tools server isn't connected yet.‖El servidor de herramientas de Oracle aún no está conectado.‖Oracleツールサーバーはまだ接続されていません。‖Le serveur d'outils Oracle n'est pas encore connecté.

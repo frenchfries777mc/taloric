@@ -2578,5 +2578,7 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "비밀번호를 넣어 주세요.": "Enter the password.",
   "아이디를 넣어 주세요.": "Enter the ID.",
   "아이디나 비밀번호 모양이 맞지 않아요.": "The ID or password format isn’t valid.",
-  "지금은 저장할 수 없어요.": "Can’t save right now."
+  "지금은 저장할 수 없어요.": "Can’t save right now.",
+  "서버 연결 안 됨": "Server not connected",
+  "Oracle 도구 서버가 아직 이어지지 않았어요.": "The Oracle tools server isn't connected yet."
 });
