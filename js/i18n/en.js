@@ -2583,5 +2583,6 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "Oracle 도구 서버가 아직 이어지지 않았어요.": "The Oracle tools server isn't connected yet.",
   "서버 응답이 오지 않았어요": "No response from the server",
   "관리자로 확인되지 않았어요": "Not confirmed as admin",
-  "등록할 사이트가 없어요": "No sites to register"
+  "등록할 사이트가 없어요": "No sites to register",
+  "다시 확인했어요 · 아직 연결 안 됨": "Checked again · still not connected"
 });

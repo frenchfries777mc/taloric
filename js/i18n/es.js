@@ -2583,5 +2583,6 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "Oracle 도구 서버가 아직 이어지지 않았어요.": "El servidor de herramientas de Oracle aún no está conectado.",
   "서버 응답이 오지 않았어요": "El servidor no respondió",
   "관리자로 확인되지 않았어요": "No confirmado como administrador",
-  "등록할 사이트가 없어요": "No hay sitios para registrar"
+  "등록할 사이트가 없어요": "No hay sitios para registrar",
+  "다시 확인했어요 · 아직 연결 안 됨": "Revisado de nuevo · aún sin conexión"
 });

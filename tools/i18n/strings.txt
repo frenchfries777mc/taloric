@@ -2586,3 +2586,4 @@ Oracle 도구 서버가 아직 이어지지 않았어요.‖The Oracle tools ser
 서버 응답이 오지 않았어요‖No response from the server‖El servidor no respondió‖サーバーから応答がありません‖Pas de réponse du serveur
 관리자로 확인되지 않았어요‖Not confirmed as admin‖No confirmado como administrador‖管理者として確認できません‖Administrateur non confirmé
 등록할 사이트가 없어요‖No sites to register‖No hay sitios para registrar‖登録できるサイトがありません‖Aucun site à enregistrer
+다시 확인했어요 · 아직 연결 안 됨‖Checked again · still not connected‖Revisado de nuevo · aún sin conexión‖再確認しました · まだ接続されていません‖Revérifié · toujours pas connecté
