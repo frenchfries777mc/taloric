@@ -205,6 +205,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { a
   globalThis.TALORIC_CONFIG = { knowledgeUrl: 'https://k.test' }; globalThis.TaloricAuth = { state: () => ({ signedIn: true }), token: () => Promise.resolve('t') };
   B._sites(SITES); B._ready(true);
   ok(B.acctMention('FF777 랭킹 알려 줘') && B.acctMention('frenchfries777.com 에서 확인') && !B.acctMention('오늘 날씨') && B.wanted('FF777 랭킹 알려 줘'), '사이트 이름이 나오면 후보');
+  ok(B.acctNames('Frenchfries777.com 읽어줘').length === 1 && B.acctNames('오늘 날씨').length === 0, '말에 나온 전용 계정 사이트 이름을 라우터에 알려 줄 수 있다');
   B._sites([]); ok(!B.acctMention('FF777 랭킹') && !B.wanted('FF777 랭킹 알려 줘'), '목록이 없으면 후보가 아니다(이전과 같다)');
   B._ready(false); delete globalThis.TALORIC_CONFIG; delete globalThis.TaloricAuth;
 
