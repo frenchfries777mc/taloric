@@ -223,7 +223,7 @@
     xb.appendChild(bar);
     xb.appendChild(el('p', 'pj-sub', num(chars) + ' / ' + num(P.LIMITS.chars) + '자 · ' + p.items.length + ' / ' + P.LIMITS.items + '개 · 글자 파일만'));
     var pii = {}; p.items.forEach(function (it) { P.piiKinds(it.text).forEach(function (k) { pii[k] = 1; }); }); P.piiKinds(p.instructions).forEach(function (k) { pii[k] = 1; });
-    if (Object.keys(pii).length) xb.appendChild(el('p', 'pj-sub bad', '개인정보로 보이는 글이 있어요(' + Object.keys(pii).join(', ') + '). 자료는 답을 만들 때 AI에게 전달되니 꼭 필요한 것만 두세요.'));
+    if (Object.keys(pii).length) xb.appendChild(el('p', 'pj-sub bad', '개인정보로 보이는 글이 있어요(' + Object.keys(pii).join(', ') + ').'));
     right.appendChild(xb);
 
     // 대화
@@ -292,7 +292,7 @@
       var fi = P.fits(p.items, ta.value);
       info.textContent = '남은 글자 ' + num(Math.max(0, fi.room - ta.value.length)) + '자 · 이 메모 ' + num(ta.value.length) + '자';
       info.classList.toggle('bad', !fi.ok);
-      var k = P.piiKinds(ta.value); warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + '). 자료는 AI에게 전달돼요.' : ''; warn.hidden = !k.length;
+      var k = P.piiKinds(ta.value); warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + ').' : ''; warn.hidden = !k.length;
     }
     name.addEventListener('input', upd); ta.addEventListener('input', upd);
     var acts = el('div', 'pj-acts');
@@ -358,9 +358,9 @@
     var ins = el('textarea', 'mem-input'); ins.id = 'pjIns'; ins.rows = 6; ins.maxLength = P.LIMITS.instructions; ins.value = p ? p.instructions : ''; ins.placeholder = '예: 토익 시험 대비 선생님처럼 답해요. 설명은 쉬운 한국어로.'; dlg.appendChild(ins);
     var cnt = el('p', 'pj-sub'); dlg.appendChild(cnt);
     var warn = el('p', 'pj-sub bad'); dlg.appendChild(warn);
-    function upd() { cnt.textContent = num(ins.value.length) + ' / ' + num(P.LIMITS.instructions) + '자'; var k = P.piiKinds(ins.value); warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + '). 지침은 AI에게 전달돼요.' : ''; warn.hidden = !k.length; }
+    function upd() { cnt.textContent = num(ins.value.length) + ' / ' + num(P.LIMITS.instructions) + '자'; var k = P.piiKinds(ins.value); warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + ').' : ''; warn.hidden = !k.length; }
     ins.addEventListener('input', upd); upd();
-    dlg.appendChild(el('p', 'pj-sub', (p ? '' : '자료는 만든 뒤에 올려요 · ') + '지침과 자료는 답을 만들 때 Anthropic의 AI에게 전달돼요'));
+    if (!p) dlg.appendChild(el('p', 'pj-sub', '자료는 만든 뒤에 올려요'));
     var err = el('p', 'pj-sub bad'); err.setAttribute('role', 'alert'); err.hidden = true; dlg.appendChild(err);
     var acts = el('div', 'pj-acts end'), go = btn(p ? '저장' : '만들기', 'btn pri', function () {
       go.disabled = true; err.hidden = true;
@@ -380,7 +380,7 @@
     if (!box) return;
     var e = P.enabled();
     sw.setAttribute('aria-checked', String(e));
-    note.textContent = e ? '켜져 있어요. 왼쪽 메뉴에 「프로젝트」가 보여요. 지침과 자료는 내 계정에만 저장돼요.' : '꺼져 있어요. 켜기 전에는 아무것도 저장하거나 AI에게 보내지 않아요.';
+    note.textContent = e ? '켜져 있어요. 왼쪽 메뉴에 「프로젝트」가 보여요. 지침과 자료는 내 계정에만 저장돼요.' : '꺼져 있어요.';
     wipeBtn.hidden = !e;
     wipeBtn.textContent = ui.wipe ? '정말 모두 지울까요? 한 번 더 누르세요' : '내 프로젝트 모두 지우기';
     wipeBtn.classList.toggle('confirm', ui.wipe);
@@ -396,7 +396,7 @@
       P.setEnabled(want).then(function () { return want ? P.load() : null; }).catch(function (e) { smsg.textContent = P.errText(e); smsg.classList.add('bad'); }).then(function () { sw.disabled = false; if (!want) leave(); drawSettings(); renderNav(); });
     });
     row.appendChild(t); row.appendChild(sw); box.appendChild(row);
-    box.appendChild(el('p', 'pj-sub', '질문마다 지침과 자료가 함께 AI에게 전달돼서 질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요. AI 회의의 다른 AI에게는 보내지 않아요.'));
+    box.appendChild(el('p', 'pj-sub', '질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요.'));
     smsg = el('p', 'wp-msg'); smsg.setAttribute('role', 'status'); box.appendChild(smsg);
     wipeBtn = btn('내 프로젝트 모두 지우기', 'btn danger small', function () {
       if (!ui.wipe) { ui.wipe = true; clearTimeout(ui.tm); ui.tm = setTimeout(function () { ui.wipe = false; drawSettings(); }, 3000); drawSettings(); return; }
