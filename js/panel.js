@@ -143,12 +143,7 @@
     var started = false;
     btn.addEventListener('click', function () {
       if (started) { body.hidden = !body.hidden; btn.setAttribute('aria-expanded', String(!body.hidden)); return; }
-      if (store(CONSENT_KEY) === '1') return go();
-      body.hidden = false; body.textContent = '';
-      body.appendChild(el('p', 'panel-note', '질문이(그리고 있으면 사이트 자료가) Google Gemini, Pollinations, LLM7, Cloudflare의 AI에게도 전달돼요. 기억, 파일, 사진은 보내지 않아요. ' + GEMINI_NOTICE));
-      var ok = el('button', 'panel-btn', '이해했어요, 시작'); ok.type = 'button';
-      ok.addEventListener('click', function () { store(CONSENT_KEY, '1'); go(); });
-      body.appendChild(ok);
+      store(CONSENT_KEY, '1'); go();
     });
     function go() { started = true; btn.disabled = true; btn.textContent = 'AI 회의 중…'; body.hidden = false; btn.setAttribute('aria-expanded', 'true'); ctls.set(node, run(box, btn, body, node, ctx)); }
     // 회의 화면의 질문(ctx.live)은 보내는 즉시 시작한다. 전달 안내는 회의 화면 머리띠에 항상 보이므로 따로 묻지 않는다.
@@ -158,7 +153,6 @@
     else if (store(AUTO_KEY) === '1' && store(CONSENT_KEY) === '1') go();
     return box;
   }
-  var GEMINI_NOTICE = '무료 등급이라 Google이 Gemini로 보낸 내용을 제품 개선에 쓸 수 있어요.';
 
   function run(box, btn, body, node, ctx) {
     var found = ctx.found && ctx.found.results ? ctx.found : { results: [], block: '' };   // 없어도 된다
@@ -334,7 +328,7 @@
   function settle(host, text) { var c = ctls && ctls.get(host); if (c) c.haiku(text); }
   function stop(host) { var c = ctls && ctls.get(host); if (c) c.stop(); }
 
-  var api = { resultText: resultText, ideaPrompt: ideaPrompt, interpretPrompt: interpretPrompt, cleanInterpreted: cleanInterpreted, enabled: enabled, attach: attach, settle: settle, stop: stop, agreement: agreementOf, parseLine: parseLine, numberMismatch: numberMismatch, numberMap: numberMap, synthPrompt: synthPrompt, parseSynth: parseSynth, computeAgreement: agreement, headline: headline, NA: NA, GEMINI_NOTICE: GEMINI_NOTICE };
+  var api = { resultText: resultText, ideaPrompt: ideaPrompt, interpretPrompt: interpretPrompt, cleanInterpreted: cleanInterpreted, enabled: enabled, attach: attach, settle: settle, stop: stop, agreement: agreementOf, parseLine: parseLine, numberMismatch: numberMismatch, numberMap: numberMap, synthPrompt: synthPrompt, parseSynth: parseSynth, computeAgreement: agreement, headline: headline, NA: NA };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TaloricPanel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
