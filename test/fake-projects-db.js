@@ -4,7 +4,7 @@
 (function (root) {
   function makeDb(opts) {
     opts = opts || {};
-    const db = { missing: !!opts.missing, settings: opts.enabled ? { enabled: true } : null, projects: [], items: [], calls: [], bodies: [] };
+    const db = { missing: !!opts.missing, settings: opts.enabled === true ? { enabled: true } : opts.enabled === false ? { enabled: false } : null, projects: [], items: [], calls: [], bodies: [] };
     let seq = 0;
     const uuid = () => '00000000-0000-4000-9000-' + String(++seq).padStart(12, '0');
     const err = (m) => ({ message: m });
