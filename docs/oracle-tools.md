@@ -37,4 +37,4 @@ Worker `/run`(`worker/knowledge/coderun.js`, 로그인, 사람당 분당 6번, `
 
 ## 올리는 법
 
-`oracle/tools/setup.sh`(서고를 깐 뒤) → 터널에 공개 이름 `tools` → `http://localhost:8792` 추가 → Worker 변수 `ORACLE_TOOLS_URL`. 한 화면 안내는 `taloric-handoff/46_oracle_tools_설치.md`.
+자동이다. 서고 자동 배포 타이머(1분)가 `/opt/taloric-tools` 가 없으면 `setup.sh` 를 백그라운드로 한 번 돌린다(기록 `/var/log/taloric-tools-setup.log`, 같은 커밋으로는 한 번만). Cloudflare 쪽은 터널 공개 이름 `tkit.<도메인>` → `http://localhost:8792` 이고, Worker 는 변수 `ORACLE_TOOLS_URL` 이 없으면 `ORACLE_URL`(https://kb.<도메인>)에서 `https://tkit.<도메인>` 을 만들어 쓴다. 손으로 깔 때는 `sudo bash oracle/tools/setup.sh`.

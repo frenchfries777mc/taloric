@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { webApi, isPrivateIp, publicHost, urlOk, resolvesPublic, signTok, verifyTok, cleanAct, cardLike, _resetSites } from './webrun.js';
 import { PAGE_JS } from './webpage.js';
+import { toolsBase } from './oracletool.js';
 import { spawn } from 'node:child_process';
 const require = createRequire(import.meta.url);
 
@@ -380,4 +381,8 @@ if (chromium) {
     srv.close();
   }
 }
+// 변수를 안 넣어도 서고 주소에서 도구 서버 주소를 만든다(같은 터널의 tkit 이름). 변수가 있으면 변수가 이긴다.
+eq(toolsBase({ ORACLE_URL: 'https://kb.frenchfries777.com' }), 'https://tkit.frenchfries777.com', '서고 주소에서 도구 서버 주소를 만든다');
+eq(toolsBase({ ORACLE_URL: 'https://kb.frenchfries777.com', ORACLE_TOOLS_URL: 'https://x.example' }), 'https://x.example', '변수가 이긴다');
+eq(toolsBase({ ORACLE_URL: 'https://other.example.com' }), '', 'kb. 로 시작하지 않으면 만들지 않는다');
 console.log('webrun.test.mjs: ' + n + ' passed');
