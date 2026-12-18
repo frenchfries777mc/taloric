@@ -164,6 +164,10 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     st.admin = true; st.off = true; st.acct = [];
     await page.reload(); await page.waitForSelector('#rows [data-id="acct-off"]');
     ok((await page.textContent('#rows [data-id="acct-off"] .t span')) === '서버 연결 안 됨', '서버가 안 이어졌으면 전용 계정 줄에 그렇게 보인다');
+    st.off = false; st.acct = [];
+    await page.reload(); await page.waitForSelector('#rows [data-id="acct-off"]');
+    ok((await page.textContent('#rows [data-id="acct-off"] .t span')) === '등록할 사이트가 없어요', '관리자인데 사이트 목록이 비면 줄이 사라지지 않고 이유가 보인다');
+    ok((await page.$$('#rows [data-id="acct-off"]')).length === 1, '그 줄은 하나만 나온다');
     await ctx.close();
   }
   {

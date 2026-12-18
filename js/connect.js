@@ -90,19 +90,21 @@
 
   // 전용 계정(관리자만 보임): Taloric 이 사이트에 로그인할 때 쓰는 공용 계정. 아이디·비밀번호는 두 칸 창에서 넣으면 Oracle 서버 금고로만 가고 다시 보이지 않는다.
   var acctRows = {};
+  function addAcctNote(why) {
+    adapters = adapters.filter(function (x) { return x.id !== 'acct-off'; });
+    adapters.push({ id: 'acct-off', name: '전용 계정', order: 60, needLogin: true, server: true,
+      status: function () { return Promise.resolve({ linked: false, sub: why }); },
+      connect: function (ui) { (ui && ui.say || function () {})(why); },
+      disconnect: function () { return Promise.resolve(); } });
+    adapters.sort(function (x, y) { return x.order - y.order; });
+  }
   function loadAccts() {
     adapters = adapters.filter(function (x) { return !/^acct-/.test(x.id); });
     if (!isAdmin) return Promise.resolve();
     return webCall('sites', {}).then(function (r) {
-      if (r.s !== 200 || !r.j.admin) return;
-      if (r.j.off) {   // 관리자인데 Oracle 도구 서버가 안 이어졌다: 줄이 사라지지 않게 상태만 보여 준다
-        adapters.push({ id: 'acct-off', name: '전용 계정', order: 60, needLogin: true, server: true,
-          status: function () { return Promise.resolve({ linked: false, sub: '서버 연결 안 됨' }); },
-          connect: function (ui) { (ui && ui.say || function () {})('Oracle 도구 서버가 아직 이어지지 않았어요.'); },
-          disconnect: function () { return Promise.resolve(); } });
-        adapters.sort(function (x, y) { return x.order - y.order; });
-        return;
-      }
+      // 관리자인데 목록을 못 받았거나 비었으면 줄이 사라지지 않게 이유만 보여 준다(일반 사용자에게는 아무것도 안 만든다)
+      var why = r.s !== 200 ? '서버 응답이 오지 않았어요' : !r.j.admin ? '관리자로 확인되지 않았어요' : r.j.off ? '서버 연결 안 됨' : !(r.j.sites || []).length ? '등록할 사이트가 없어요' : '';
+      if (why) { addAcctNote(why); return; }
       (r.j.sites || []).forEach(function (site) {
         if (!site || !/^[a-z][a-z0-9-]{1,23}$/.test(String(site.id))) return;
         acctRows[site.id] = site;
@@ -112,10 +114,10 @@
           connect: function () { openAcctDialog(site); },
           disconnect: function () { return webCall('acct_del', { site: site.id }).then(function (x) { if (x.s !== 200) throw new Error('http'); acctRows[site.id].ready = false; }); }
         };
-        adapters.push(a);
+        adapters = adapters.filter(function (x) { return x.id !== a.id; }); adapters.push(a);
       });
       adapters.sort(function (x, y) { return x.order - y.order; });
-    }, function () { /* 줄이 안 보일 뿐이다 */ });
+    }, function () { addAcctNote('서버 응답이 오지 않았어요'); });
   }
   function openAcctDialog(site) {
     openDialog({

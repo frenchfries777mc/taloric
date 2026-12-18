@@ -2583,3 +2583,6 @@ Taloric이 할 수 있는 일‖What Taloric can do‖Lo que Taloric puede hacer
 지금은 저장할 수 없어요.‖Can’t save right now.‖No se puede guardar ahora.‖今は保存できません。‖Impossible d’enregistrer pour le moment.
 서버 연결 안 됨‖Server not connected‖Servidor no conectado‖サーバー未接続‖Serveur non connecté
 Oracle 도구 서버가 아직 이어지지 않았어요.‖The Oracle tools server isn't connected yet.‖El servidor de herramientas de Oracle aún no está conectado.‖Oracleツールサーバーはまだ接続されていません。‖Le serveur d'outils Oracle n'est pas encore connecté.
+서버 응답이 오지 않았어요‖No response from the server‖El servidor no respondió‖サーバーから応答がありません‖Pas de réponse du serveur
+관리자로 확인되지 않았어요‖Not confirmed as admin‖No confirmado como administrador‖管理者として確認できません‖Administrateur non confirmé
+등록할 사이트가 없어요‖No sites to register‖No hay sitios para registrar‖登録できるサイトがありません‖Aucun site à enregistrer

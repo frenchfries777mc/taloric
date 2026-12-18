@@ -2580,5 +2580,8 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "아이디나 비밀번호 모양이 맞지 않아요.": "El formato del ID o de la contraseña no es válido.",
   "지금은 저장할 수 없어요.": "No se puede guardar ahora.",
   "서버 연결 안 됨": "Servidor no conectado",
-  "Oracle 도구 서버가 아직 이어지지 않았어요.": "El servidor de herramientas de Oracle aún no está conectado."
+  "Oracle 도구 서버가 아직 이어지지 않았어요.": "El servidor de herramientas de Oracle aún no está conectado.",
+  "서버 응답이 오지 않았어요": "El servidor no respondió",
+  "관리자로 확인되지 않았어요": "No confirmado como administrador",
+  "등록할 사이트가 없어요": "No hay sitios para registrar"
 });

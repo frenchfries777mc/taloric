@@ -282,6 +282,7 @@ export async function webApi(req, env, parts, deps) {
     if (op === 'sites') {
       // Oracle 도구 서버가 안 이어졌을 때: 관리자에게는 줄이 사라지는 대신 "서버 연결 안 됨" 이라고 알린다(off:true). 일반 사용자에게는 예전처럼 빈 목록.
       let pols = null; try { pols = toolsOn(env) ? await sitePolicies(env, uid, true) : null; } catch (e) { pols = null; }
+      console.log(JSON.stringify({ web: 'sites', admin: admin ? 1 : 0, on: toolsOn(env) ? 1 : 0, n: pols ? pols.length : -1 }));
       if (!pols) return reply(req, admin ? { ok: true, admin: true, sites: [], off: true } : { ok: true, admin: false, sites: [] });
       return reply(req, { ok: true, admin, sites: pols.filter((p) => admin || p.ready).map(sitePublic) });
     }
