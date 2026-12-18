@@ -52,9 +52,15 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   await p1.close();
 
   // ================= 켜기 =================
-  const page = await open({ viewport: { width: 1100, height: 800 } });
+  // 설정 행이 한 번도 없는 사람은 켜진 채로 시작한다(메뉴가 바로 보인다)
+  const pd = await open({ viewport: { width: 1100, height: 800 } });
+  await pd.waitForFunction(() => !!document.querySelector('#settingsPanes .pane[data-title="프로젝트"]'));
+  await pd.waitForFunction(() => { const n = document.getElementById('projNav'); return n && !n.hidden && !n.classList.contains('locked'); });
+  ok(await pd.locator('#projNav').isVisible(), '설정 행이 없으면 켜짐: 메뉴 항목이 보인다');
+  await pd.close();
+  const page = await open({ viewport: { width: 1100, height: 800 } }, { enabled: false });
   await page.waitForFunction(() => !!document.querySelector('#settingsPanes .pane[data-title="프로젝트"]'));
-  ok(await page.locator('#projNav').isHidden(), '기본은 꺼짐: 메뉴 항목이 안 보인다');
+  ok(await page.locator('#projNav').isHidden(), '끄기로 고른 사람은 꺼짐: 메뉴 항목이 안 보인다');
   ok(await page.evaluate(() => window.__fake.db.calls.filter((c) => /projects|items/.test(c)).length === 0), '켜기 전에는 프로젝트 표를 읽지 않는다');
   await page.click('#settingsBtn'); await page.click('#tab-g-memory');
   const pane = '.pane[data-title="프로젝트"]';

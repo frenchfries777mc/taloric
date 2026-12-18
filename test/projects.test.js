@@ -42,7 +42,9 @@ const P = require('../js/projects.js');
 
   // ---- 서버 (가짜) ----
   ok(P.on() === false && P.available() === false && P.enabled() === false, '처음에는 꺼짐');
-  ok(await P.probe() === true && P.available() === true && P.enabled() === false && P.on() === false, '표가 있고 기본은 꺼짐');
+  ok(await P.probe() === true && P.available() === true && P.enabled() === true && P.on() === true, '표가 있고 설정 행이 없으면 켜짐');
+  await P.setEnabled(false);
+  ok(P.on() === false && fake.db.settings.enabled === false, '끄면 꺼진 채');
   await P.setEnabled(true);
   ok(P.on() === true && mem['taloric.v1.projects'] === '1' && fake.db.settings.enabled === true, '켜기');
   const id = await P.create({ name: '  영어  공부 ', instructions: '쉬운 한국어', color: '#22b14c' });
