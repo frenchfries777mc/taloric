@@ -105,7 +105,7 @@ else {
   const br = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   const login = async (url, pass, ms = 3000, extra) => { const pg = await br.newPage(); try { return await loginWith(pg, { ...mkRecipe(url), ...(extra || {}) }, { user: 'alice', pass }, { timeout: ms }); } finally { await pg.close(); } };
   eq(await login(LURL, 'pw-ok'), { ok: true }, '로그인 성공');
-  eq(await login(LURL, 'wrong', 1500), { ok: false, why: 'failed' }, '틀린 비밀번호는 failed(사이트가 준 글은 안 담는다)');
+  eq(await login(LURL, 'wrong', 1500), { ok: false, why: 'verify' }, '틀린 비밀번호는 verify(사이트가 준 글은 안 담는다)');
   eq(await login(CURL, 'pw-ok', 2000), { ok: false, why: 'captcha' }, '캡차가 보이면 captcha');
   eq(await login('http://127.0.0.1:1/x', 'pw-ok', 1500), { ok: false, why: 'nav' }, '열리지 않으면 nav');
   eq(await login(LURL, 'pw-ok', 1500, { login: { ...mkRecipe(LURL).login, otp: 'input[name=u]', ok: { eval: 'false' } } }), { ok: false, why: 'otp' }, '2단계 인증 칸이 보이면 otp');
@@ -143,7 +143,7 @@ else {
   r = await fail('nope'); ok(r.e && /404/.test(r.e.message), '모르는 사이트는 404: ' + (r.e && r.e.message));
   tvault.set('testsite', 'alice', 'pw-bad');
   r = await fail('testsite');
-  ok(r.e && r.e.status === 502 && /acct_login/.test(r.e.message) && /"why":"failed"/.test(r.e.message) && !r.e.message.includes('pw-bad') && !r.e.message.includes('alice'), '틀린 비밀번호면 502 acct_login 이고 답에 비밀번호가 없다: ' + (r.e && r.e.message));
+  ok(r.e && r.e.status === 424 && /acct_login/.test(r.e.message) && /"why":"verify"/.test(r.e.message) && !r.e.message.includes('pw-bad') && !r.e.message.includes('alice'), '틀린 비밀번호면 424 acct_login 이고 답에 비밀번호가 없다: ' + (r.e && r.e.message));
   eq(tool.sessions.size, 0, '로그인 못 한 세션은 남기지 않는다(크롬도 닫힌다)');
   tvault.set('testsite', 'alice', 'pw-ok');
   const sid = await acquire(b1, 2000, 'testsite');
