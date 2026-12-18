@@ -7,7 +7,7 @@
 // 실행: ORACLE_TOKEN=... node server.js   (또는 ORACLE_TOOLS_TOKEN=...)
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -104,6 +104,11 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
   if (token.length < 32) { console.error('ORACLE_TOKEN(또는 ORACLE_TOOLS_TOKEN)이 필요해요'); process.exit(1); }
   const hub = createHub({ token, tools: await loadTools() });
   hub.server.listen(PORT, '127.0.0.1', () => console.log('oracle tools on 127.0.0.1:' + PORT + ' [' + [...hub.tools.keys()].join(', ') + ']'));
+  // 죽을 때 이유를 한 줄 남겨 둔다(ping 의 diag 가 읽어 Worker 로그에 실린다). 안 잡힌 약속(promise) 실패는 서버를 죽이지 않고 기록만 한다.
+  const crashFile = (process.env.TOOLS_STATE_DIR || '/var/lib/taloric-tools') + '/lastcrash.json';
+  const note = (kind, e) => { try { writeFileSync(crashFile, JSON.stringify({ t: new Date().toISOString(), kind, msg: String(e && e.stack || e).slice(0, 400), up: Math.round(process.uptime()) })); } catch (x) { /* 남기지 못해도 된다 */ } };
+  process.on('unhandledRejection', (e) => { note('rejection', e); console.error('unhandledRejection', e); });
+  process.on('uncaughtException', (e) => { note('exception', e); console.error('uncaughtException', e); process.exit(1); });
   const bye = async () => { await hub.close(); process.exit(0); };
   process.on('SIGTERM', bye); process.on('SIGINT', bye);
 }
