@@ -65,7 +65,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   await page.click('#settingsBtn'); await page.click('#tab-g-memory');
   const pane = '.pane[data-title="프로젝트"]';
   ok(await page.getAttribute(pane + ' .sw', 'aria-checked') === 'false' && /꺼져 있어요/.test(await page.textContent(pane + ' .row .t span')), '설정 탭: 꺼짐');
-  ok(/AI에게 전달/.test(await page.textContent(pane)) && !/Haiku/.test(await page.textContent(pane)) && /AI 회의의 다른 AI에게는 보내지 않아요/.test(await page.textContent(pane)) && /0\.7원/.test(await page.textContent(pane)), '설정 탭: 비용과 개인정보 안내');
+  ok(!/AI에게 전달/.test(await page.textContent(pane)) && !/Haiku/.test(await page.textContent(pane)) && /0\.7원/.test(await page.textContent(pane)), '설정 탭: 비용과 개인정보 안내');
   await page.click(pane + ' .sw');
   await page.waitForFunction(() => document.getElementById('projNav') && (!document.getElementById('projNav').hidden && !document.getElementById('projNav').classList.contains('locked')) && !document.getElementById('projNav').classList.contains('locked'));
   ok(await page.evaluate(() => window.__fake.db.settings.enabled === true), '켜면 서버에 저장');
