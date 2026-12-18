@@ -95,6 +95,14 @@
     if (!isAdmin) return Promise.resolve();
     return webCall('sites', {}).then(function (r) {
       if (r.s !== 200 || !r.j.admin) return;
+      if (r.j.off) {   // 관리자인데 Oracle 도구 서버가 안 이어졌다: 줄이 사라지지 않게 상태만 보여 준다
+        adapters.push({ id: 'acct-off', name: '전용 계정', order: 60, needLogin: true, server: true,
+          status: function () { return Promise.resolve({ linked: false, sub: '서버 연결 안 됨' }); },
+          connect: function (ui) { (ui && ui.say || function () {})('Oracle 도구 서버가 아직 이어지지 않았어요.'); },
+          disconnect: function () { return Promise.resolve(); } });
+        adapters.sort(function (x, y) { return x.order - y.order; });
+        return;
+      }
       (r.j.sites || []).forEach(function (site) {
         if (!site || !/^[a-z][a-z0-9-]{1,23}$/.test(String(site.id))) return;
         acctRows[site.id] = site;
