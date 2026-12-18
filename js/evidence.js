@@ -92,7 +92,7 @@
     if (ev.state === 'declined') return { level: 'none', label: '모름', why: 'AI가 자료로는 답하기 어렵다고 했어요.' };
     var used = (ev.items || []).filter(function (it) { return it.sent !== false; }), top = null;
     used.forEach(function (it) { if (typeof it.score === 'number' && (top == null || it.score > top)) top = it.score; });
-    if (!used.length) return { level: 'none', label: '모름', why: 'AI에게 전달된 자료가 없어요.' };
+    if (!used.length) return { level: 'none', label: '모름', why: '근거로 쓴 자료가 없어요.' };
     var strong = top == null ? false : ev.min != null ? top >= ev.min + STRONG_GAP : top >= STRONG_NO_MIN;
     var cov = ev.cov && ev.cov.n >= MIN_SENT ? ev.cov : null, weakShare = cov ? cov.w / cov.n : 0;
     if (!strong) return { level: 'part', label: '일부 추측', why: top == null ? '자료와 비슷한 정도를 알 수 없어요.' : '가장 비슷한 자료도 기준선(' + (ev.min != null ? ev.min.toFixed(2) : '?') + ')에 가까워서 확실하지 않아요.' };
@@ -259,7 +259,7 @@
       it.said.forEach(function (x) { s.appendChild(el('span', 'ev-sq', '“' + x + '”')); });
       li.appendChild(s);
     }
-    if (it.sent === false) li.appendChild(el('div', 'ev-unsent', '글이 길어서 AI에게는 전달하지 못했어요.'));
+    if (it.sent === false) li.appendChild(el('div', 'ev-unsent', '글이 길어서 쓰지 못했어요.'));
     return li;
   }
 

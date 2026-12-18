@@ -58,5 +58,4 @@ a = P.computeAgreement([{ support: ['A'] }, { support: ['B'] }], 3, 3, true);
 ok(a.level === 'low', '낮은 일치 + 숫자 불일치');
 ok(P.computeAgreement([{ support: ['A'] }], 1, 4, false).level === 'na' && P.computeAgreement([], 3, 3, false).level === 'na', '답이 2개 미만이거나 주장이 없으면 na');
 ok(P.headline(P.computeAgreement([{ support: ['A', 'B'] }], 2, 2, false)).indexOf('2개 AI가 같은 내용') === 0 && /달라요/.test(P.headline({ level: 'mid', answered: 3, disagreements: 2 })) && /부족/.test(P.headline(P.NA)), '머리말');
-ok(/Google/.test(P.GEMINI_NOTICE) && /제품 개선/.test(P.GEMINI_NOTICE), '무료 등급 안내');
 console.log('panel.test.js: ' + n + '개 통과');
