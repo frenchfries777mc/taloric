@@ -104,7 +104,8 @@
 
   // 하이쿠에게 보낼 글: 후보 이름 중 하나 또는 chat
   function prompt(text, cands, prev) {
-    var lines = cands.map(function (id) { return '- ' + id + ': ' + (dyn[id] ? dyn[id].desc : INFO[id]); });
+    var WAB = root.TaloricBrowse, acn = WAB && WAB.acctNames ? safe(function () { return WAB.acctNames(text); }) || [] : [];   // 전용 계정이 있는 사이트가 나온 말이면 하이쿠에게 알려 준다
+    var lines = cands.map(function (id) { return '- ' + id + ': ' + (dyn[id] ? dyn[id].desc : INFO[id]) + (id === 'webact' && acn.length ? ' ※ 이 말에 나온 ' + acn.join(', ') + ' 에는 Taloric 전용 계정이 있어요. 그 사이트를 읽어 줘, 봐 줘, 알려 줘 하는 말이면 서고 자료로 답하지 말고 이 길(로그인해서 직접 읽음)을 고르세요.' : ''); });
     return '사용자 말이 아래 기능 중 어느 것을 부르는지 고르세요. 말의 뜻을 보고 정하세요(낱말 하나만 보고 정하지 마세요). 아래 기능이 아니라 그냥 질문, 대화, 설명, 글쓰기 부탁이면 chat 입니다.\n'
       + '- chat: 위 기능이 아닌 평소 대화\n' + lines.join('\n')
       + '\n\n답은 JSON 한 줄만: {"route":"이름"}  (이름은 ' + cands.concat(['chat']).join(', ') + ' 중 하나). 내용이 괜찮은지는 판단하지 말고 고르기만 하세요.'

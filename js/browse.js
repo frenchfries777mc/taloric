@@ -254,9 +254,15 @@
     var t = String(text == null ? '' : text).toLowerCase();
     return acctSites.some(function (x) { return t.indexOf(String(x.label).toLowerCase()) >= 0 || x.hosts.some(function (h) { return t.indexOf(h) >= 0; }); });
   }
+  // 말에 나온 전용 계정 사이트 이름들(라우터가 하이쿠에게 「이 사이트는 전용 계정이 있다」고 알려 주는 데 쓴다)
+  function acctNames(text) {
+    var t = String(text == null ? '' : text).toLowerCase();
+    return acctSites.filter(function (x) { return t.indexOf(String(x.label).toLowerCase()) >= 0 || x.hosts.some(function (h) { return t.indexOf(h) >= 0; }); }).map(function (x) { return String(x.label).slice(0, 40); });
+  }
   function wanted(text) {
     var srv = serverOk();
-    if (srv && !acctAt && !acctBusy) loadSites();   // 처음 한 번은 이 말 뒤에 채워진다(다음 말부터 적용)
+    // 처음 한 번, 그리고 계정이 없다고 알아 둔 지 15초가 지났으면(방금 계정을 넣은 경우) 새로 묻는다. 이 말 뒤에 채워져 다음 말부터 적용된다
+    if (srv && !acctBusy && (!acctAt || (!acctSites.length && Date.now() - acctAt > 15000))) loadSites(true);
     return (ready || srv) && (hint(text) || (srv && String(text || '').length <= MAXQ && acctMention(text)));
   }
 
@@ -333,7 +339,7 @@
   if (root.document && root.location && /^https?:/.test(root.location.protocol)) setTimeout(function () { ping(); }, 800);   // 확장이 있으면 후보로 쓸 수 있게 미리 알아 둔다
   if (root.document && root.location && /^https?:/.test(root.location.protocol)) setTimeout(function () { loadSites(); }, 3500);   // 전용 계정이 있는 사이트(로그인돼 있을 때만 묻는다)
   var api = {
-    hint: hint, loadSites: loadSites, acctMention: acctMention, wanted: wanted, isReady: isReady, ping: ping, answer: answer, attach: attach, build: build, runTask: runTask, call: call,
+    hint: hint, loadSites: loadSites, acctMention: acctMention, acctNames: acctNames, wanted: wanted, isReady: isReady, ping: ping, answer: answer, attach: attach, build: build, runTask: runTask, call: call,
     planPrompt: planPrompt, parsePlan: parsePlan, stepPrompt: stepPrompt, parseStep: parseStep, snapText: snapText, errText: errText, safeUrl: safeUrl, MAX_STEPS: MAX_STEPS,
     _ready: function (v) { ready = !!v; lastPing = Date.now(); },
     _sites: function (list) { acctSites = list || []; acctAt = Date.now(); }
