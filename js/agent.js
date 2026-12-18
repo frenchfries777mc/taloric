@@ -38,13 +38,28 @@
     }).then(function (res) { return readStream(res, onText); }, function (e) { if (e && e.name === 'AbortError') throw agentError('stop'); if (e && e.code) throw e; throw agentError('net'); });
   }
   // 서버 스트림(줄마다 data: {...})을 읽어 글, 도구 호출, 끝 표시를 모은다. ff-ai 와 라마 길(/answer)이 같은 모양이다.
+  // 답 본문에 「출처: …」 줄이 붙지 않게 한다(출처는 화면이 칩·근거 보기로 따로 보여 준다). 출처가 없을 때도 같다.
+  // 「출처:」 로 시작하는 줄과 바로 이어지는 주소 줄을 지우고, 스트리밍 중 끝에 걸린 「출」「출처」 글자도 뺀다.
+  var CITE_LINE = /^\s*(?:[-*•]\s*)?(?:출처|Sources?|Quellen|Fuentes|出典)\s*[:：]/i, CITE_URL = /^\s*(?:[-*•]\s*)?https?:\/\/\S+(?:\s*[,，]\s*https?:\/\/\S+)*\s*$/;
+  function dropCite(text) {
+    var s = String(text == null ? '' : text);
+    if (!/출|Sourc|Quell|Fuent|出典/i.test(s)) return s;
+    var out = [], drop = false;
+    s.split('\n').forEach(function (ln) {
+      if (CITE_LINE.test(ln)) { drop = true; return; }
+      if (drop && CITE_URL.test(ln)) return;
+      drop = false; out.push(ln);
+    });
+    return out.join('\n').replace(/(?:^|\n)[ \t]*(?:출처?|Sources?|Source)?[ \t]*$/, '').replace(/\s+$/, function (m) { return m.indexOf('\n') >= 0 ? '' : m; });
+  }
+  window.TaloricDropCite = dropCite;
   function readStream(res, onText) {
     if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw agentError(j.error || 'api'); });
     var rd = res.body.getReader(), dec = new TextDecoder(), buf = '', out = { text: '', raw: '', tools: [], stop: '', cost: 0 };
     function line(l) {
       if (l.indexOf('data:') !== 0) return;
       var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
-      if (typeof j.t === 'string') { out.raw += j.t; var B = window.TaloricBrand; out.text = B ? B.fix(out.raw) : out.raw; onText(out.text); }   // 사이트 이름에서 777 이 빠진 글을 바로잡는다(js/brand.js)
+      if (typeof j.t === 'string') { out.raw += j.t; var B = window.TaloricBrand; out.text = dropCite(B ? B.fix(out.raw) : out.raw); onText(out.text); }   // 사이트 이름에서 777 이 빠진 글을 바로잡는다(js/brand.js)
       else if (j.tool && j.tool.name) out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} });
       else if (Array.isArray(j.stray)) out.stray = j.stray.filter(function (x) { return typeof x === 'string'; }).slice(0, 5).map(function (x) { return x.slice(0, 20); });   // 서버가 지운 한자·일본어 글자(라마가 한국어 답에 섞은 것)
       else if (typeof j.model === 'string') out.model = j.model.slice(0, 40);

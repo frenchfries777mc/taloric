@@ -30,7 +30,7 @@
     banner.hidden = !m; chipBar.hidden = !m;
     input.setAttribute('placeholder', m ? PH : DEFAULT_PH);
     if (!m) return;
-    var t = el('span', 'pb-t'); t.appendChild(el('b', null, 'AI 회의')); t.appendChild(document.createTextNode(pending ? ' 질문은 Google Gemini, Pollinations, LLM7, Cloudflare의 AI에게도 전달돼요(기억, 파일, 사진은 제외). 무료 등급이라 Google이 제품 개선에 쓸 수 있어요.' : ' 여러 AI의 의견을 모아 요약해요'));
+    var t = el('span', 'pb-t'); t.appendChild(el('b', null, 'AI 회의')); t.appendChild(document.createTextNode(' 여러 AI의 의견을 모아 요약해요'));
     banner.appendChild(el('span', 'meet-star', '★')); banner.appendChild(t);
     chipBar.appendChild(el('span', 'proj-chip', 'AI 회의 · 의견 모으기'));
   }

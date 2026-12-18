@@ -80,7 +80,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   const order = await page.evaluate(() => Array.from(document.querySelectorAll('#sideNav .ni')).filter((b) => !b.hidden).map((b) => b.id));
   ok(order.indexOf('newBtn') < order.indexOf('meetNav'), '메뉴 순서: 새 대화 다음에 AI 회의: ' + order.join(','));
   await page.click('#meetNav');
-  ok(await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible() && /Google Gemini.*전달돼요/.test(await page.textContent('#meetBanner')), '누르면 회의 화면(머리띠). 외부 AI로 전달된다는 안내가 보인다');
+  ok(await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible() && !/전달돼요/.test(await page.textContent('#meetBanner')), '누르면 회의 화면(머리띠). 전달 안내는 없다');
   ok(!/정답을 정하지|사실 확인용/.test(await page.textContent('#meetBanner')), '설명 문구 없음(정답/사실 확인 문구 뺌)');
   ok(/아이디어가 필요한 걸/.test(await page.getAttribute('#input', 'placeholder')) && /의견 모으기/.test(await page.textContent('#meetChipBar')), '입력창 안내와 칩');
   await shot(page, 'meeting-empty');
@@ -131,7 +131,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   ok(await page.locator('#meetBanner').isVisible() && await page.locator('#meetNav.active').count() === 1, '회의 대화를 열면 회의 머리띠');
   // 회의 자리만 열고 다른 곳으로 가면 사라진다
   await page.click('#meetNav');
-  ok(await page.locator('#meetBanner').isVisible() && /Google Gemini.*전달돼요/.test(await page.textContent('#meetBanner')), '다시 누르면 새 회의 자리');
+  ok(await page.locator('#meetBanner').isVisible() && !/전달돼요/.test(await page.textContent('#meetBanner')), '다시 누르면 새 회의 자리');
   await page.click('#newBtn');
   ok(await page.locator('#meetBanner').isHidden(), '새 대화를 누르면 회의 자리 닫힘');
   await page.close();
