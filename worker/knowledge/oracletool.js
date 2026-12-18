@@ -14,7 +14,9 @@ const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 
 export function toolsBase(env) {
-  const u = String((env && env.ORACLE_TOOLS_URL) || '').trim().replace(/\/+$/, '');
+  let u = String((env && env.ORACLE_TOOLS_URL) || '').trim().replace(/\/+$/, '');
+  // 변수를 따로 안 넣어도 서고 주소(https://kb.도메인)가 있으면 같은 터널의 https://tkit.도메인 을 쓴다(Cloudflare 설정 없이 켜지게)
+  if (!u) { const m = /^https:\/\/kb\.([^\s/]+)\/*$/.exec(String((env && env.ORACLE_URL) || '').trim()); if (m) u = 'https://tkit.' + m[1]; }
   return /^https:\/\/[^\s/]+$/.test(u) ? u : '';
 }
 export async function toolsToken(env) {

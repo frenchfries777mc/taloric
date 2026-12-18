@@ -56,4 +56,9 @@ echo '{ "name": "x" }' > "$SRC/oracle/tools/package.json"; commit c8; before=$(c
 [ ! -s "$LOG" ] && echo "$out" | grep -q "setup.sh" || fail "package.json 이 바뀌었는데 배포함: $out"; ok
 # 도구 서버를 안 깐 서버에서는 아무 일도 안 한다
 mv "$DIR" "$DIR.gone"; out=$(run); [ -z "$out" ] || fail "안 깐 서버에서 뭔가 함"; ok
+# 서고는 깔려 있고 도구 서버만 없으면 처음 설치를 한 번 시작한다(같은 커밋으로는 다시 안 함)
+printf '#!/bin/bash\necho "$@" > "%s/ran"\n' "$T" > "$T/runstub"; chmod +x "$T/runstub"; : > "$T/kb.env"
+srun() { PATH="$BIN:$PATH" KB_SRC="$SRC" TOOLS_DIR="$DIR" TOOLS_UNIT="$UNIT" TOOLS_KB_ENV="$T/kb.env" TOOLS_SETUP_MARK="$T/mark" TOOLS_SETUP_LOG="$T/slog" TOOLS_SETUP_RUN="$T/runstub" bash "$HERE/deploy.sh" 2>&1; }
+out=$(srun); sleep 1; echo "$out" | grep -q "처음 설치" && [ -f "$T/ran" ] && grep -q "setup.sh" "$T/ran" || fail "처음 설치를 시작 안 함: $out"; ok
+rm -f "$T/ran"; out=$(srun); sleep 1; [ ! -f "$T/ran" ] || fail "같은 커밋으로 또 설치함"; ok
 echo "deploy.test.sh: $n 검사 통과"
