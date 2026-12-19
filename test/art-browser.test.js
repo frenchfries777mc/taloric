@@ -34,6 +34,7 @@ const SHOTS = process.env.SHOTS;
         window.TaloricEvidence.render(m, ev);
         return m;
       };
+      window.TaloricArt.setJudge(async (p) => { window.__judged = (window.__judged || 0) + 1; if (p.includes('JUDGE_ERR')) throw new Error('x'); return p.includes('JUDGE_NO') ? 'no' : 'yes'; });
       document.body.style.padding = '12px';
       const a = mk('스틱세움의 **칸**은 독침대롱을 쓰는 캐릭터예요.\n\n칸은 독두꺼비 함정과 심장 공양 같은 스킬을 쓰고, 기사단 이야기와는 상관이 없어요. 칸의 평균 피해는 `기사` 코드와 [기사 링크](https://frenchfries777.com/)에는 안 붙어요.', ['wiki/stickseum/start'], '칸은 독침대롱을 쓰는 캐릭터예요.');
       const b = mk('비콘폴에서 가죽 각반을 만들려면 재료가 필요해요.\n\n- 가죽 각반 재료는 두 개예요.\n- 시작섬에서 모아요.', ['gamesrc/beaconfall/items'], '가죽 각반 재료는 가죽 두 개예요.');
@@ -44,9 +45,14 @@ const SHOTS = process.env.SHOTS;
       const g = mk('하늘 요새는 하늘 수호자가 지키는 곳이에요.\n\n하늘 요새 안쪽은 넓어요.', ['gamesrc/beaconfall/sky'], '하늘 요새 안쪽은 넓어요.');
       const h = mk('비콘폴의 겨울에는 여러 가지 변화를 볼 수 있습니다. 첫 번째로, 오로라가 보일 수 있습니다. 또한, 고래가 수면으로 떠오를 때는 더 잘 보입니다. 계절마다 나무 색이 달라지며, 봄에는 꽃나무, 가을에는 단풍, 겨울에는 눈 덮인 나무가 된다. 마을 지붕에도 겨울 눈이 생긴다.', ['gamesrc/beaconfall/seasons'], '겨울에는 눈 덮인 나무가 된다.', '비콘폴 겨울에는 어떻게 변해?');
       const i = mk('시작섬은 비콘폴의 첫 섬이에요.\n\n시작섬에는 나무와 돌이 있어요.', ['gamesrc/beaconfall/islands'], '채집 도구 목록', '시작섬이 뭐야?');   // 자료가 그 대상을 안 다룸
+      const jt = '비콘폴의 겨울에는 눈이 내립니다. 나무가 눈에 덮입니다.';
+      const j1 = mk(jt, ['gamesrc/beaconfall/seasons'], '겨울에는 눈 덮인 나무가 된다.', 'JUDGE_NO 비콘폴 겨울에는 어떻게 변해?');
+      const j2 = mk(jt, ['gamesrc/beaconfall/seasons'], '겨울에는 눈 덮인 나무가 된다.', 'JUDGE_ERR 비콘폴 겨울에는 어떻게 변해?');
+      const j3 = mk('기사는 어디서나 쓰는 말이에요. 기사는 두 번 나와요.', ['wp/기사'], '기사', '기사가 뭐야?');   // 후보가 없으면 판단을 부르지 않는다
+      const before = window.__judged;
       await new Promise((r) => setTimeout(r, 900));
       const info = (m) => Array.from(m.querySelectorAll(':scope > .bubble figure.art-fig')).map((x) => ({ cap: x.querySelector('figcaption').textContent, prev: x.previousElementSibling && x.previousElementSibling.nodeName, cls: x.className, w: x.querySelector('img').naturalWidth, r: x.querySelector('img').getBoundingClientRect().width, imgs: x.querySelectorAll('img').length }));
-      return { a: info(a), b: info(b), c: info(c), d: info(d), e: info(e), f: info(f), g: info(g), h: info(h), i: info(i), hText: h.querySelector('.bubble').textContent, hKids: Array.from(h.querySelector('.bubble').children).map((x) => x.nodeName + ':' + (x.textContent || '').slice(0, 12)), small: document.querySelectorAll('button.art').length, text: a.querySelector('.bubble').textContent.indexOf('칸은 독침대롱') >= 0 };
+      return { a: info(a), b: info(b), c: info(c), d: info(d), e: info(e), f: info(f), g: info(g), j1: info(j1), j2: info(j2), judged: window.__judged, h: info(h), i: info(i), hText: h.querySelector('.bubble').textContent, hKids: Array.from(h.querySelector('.bubble').children).map((x) => x.nodeName + ':' + (x.textContent || '').slice(0, 12)), small: document.querySelectorAll('button.art').length, text: a.querySelector('.bubble').textContent.indexOf('칸은 독침대롱') >= 0 };
     });
     if (name === 'dark') {
       ok(res.a.length === 1 && res.a[0].cap === '칸 · 스틱세움' && res.a[0].prev === 'P' && res.a[0].w > 0 && res.a[0].r >= 150, '스틱세움 답: 칸 큰 그림 한 장, 첫 문단 아래: ' + JSON.stringify(res.a));
@@ -61,6 +67,8 @@ const SHOTS = process.env.SHOTS;
       ok(res.hKids[0].startsWith('P:비콘폴의 겨울에는') && res.hKids[1].startsWith('FIGURE') && res.hKids[2].startsWith('P:첫 번째로') && res.hKids.length === 3, '사진은 첫 문장 바로 뒤(문단 중간)에 끼어들고 글은 그대로: ' + JSON.stringify(res.hKids));
       ok(res.hText.indexOf('비콘폴의 겨울에는 여러 가지 변화를 볼 수 있습니다.') === 0 && res.hText.indexOf('마을 지붕에도 겨울 눈이 생긴다.') > 0, '글이 잘리거나 사라지지 않음');
       ok(res.i.length === 0, '읽은 자료가 그 대상을 안 다루면 그림 없음: ' + JSON.stringify(res.i));
+      ok(res.j1.length === 0 && res.j2.length === 0, 'Haiku 가 no 라고 하거나 실패하면 그림 없음: ' + JSON.stringify([res.j1, res.j2]));
+      ok(res.judged === 7, '후보가 있는 답에서만 판단을 부름: ' + res.judged);
       ok(res.small === 0 && res.text, '이름 앞 작은 그림은 없고 글자는 그대로');
     }
     if (SHOTS) { await page.evaluate(() => { Array.from(document.body.children).forEach((c) => { if (!c.classList.contains('msg')) c.style.display = 'none'; }); document.body.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg') || ''; document.querySelectorAll('.msg').forEach((m, i) => { if (i === 2 || i === 3 || i === 4) m.style.display = 'none'; }); }); }
