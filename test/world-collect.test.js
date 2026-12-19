@@ -47,5 +47,11 @@ async function api(base, p) {
   const ev = { state: 'ok', items: [{ id: 'x', title: '에펠탑', url: 'https://ko.wikipedia.org/wiki/%EC%97%90%ED%8E%A0%ED%83%91', sent: true }] };
   ok(A.choose(['에펠탑은 철탑이에요. 높이가 330미터예요.'], A.termsFor(idx, ['world']), '에펠탑이 뭐야?', ev), '표 → 화면 규칙 연결');
   ok(C.displayName('가') === '' && C.displayName('가나다 (동음)') === '가나다' && C.displayName('가'.repeat(40)) === '', '이름 모양');
+  // 중간에 위키가 응답하지 않으면 그때까지 모은 것은 저장하고 멈춘다
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'world2-')); let k = 0;
+  const flaky = async (b, p) => { if (b.includes('ko.wikipedia') && ++k > 1) throw new Error('maxlag'); return api(b, p); };
+  const many = ['에펠탑'].concat(Array.from({ length: 60 }, (_, i) => '없는 글 ' + i));
+  const r3 = await C.run({ titles: many, out: dir2, max: 100 }, { api: flaky, log: () => {} });
+  ok(r3.stopped === 'maxlag' && r3.stat.added === 1 && C.readShards(dir2).has('에펠탑'), '두 번째 묶음에서 멈춰도 첫 묶음 결과는 저장: ' + JSON.stringify(r3.stat));
   console.log('world-collect: ' + n + ' checks ok');
 })().catch((e) => { console.error(e); process.exit(1); });

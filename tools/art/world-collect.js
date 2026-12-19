@@ -91,7 +91,9 @@ async function run(opt, deps) {
   titles = titles.filter((t) => { if (have.has(t)) { stat.dup++; return false; } return true; });
   stat.cand = titles.length;
   const added = [];
+  let stopped = '';
   for (let i = 0; i < titles.length && added.length < (opt.max || 800); i += 50) {
+    try {
     const part = titles.slice(i, i + 50);
     const kj = await api(KO, { action: 'query', titles: part.join('|'), redirects: '1', prop: 'pageprops', ppprop: 'wikibase_item' });
     const pages = (kj.query && kj.query.pages) || [], q2t = {}, qids = [];
@@ -115,9 +117,10 @@ async function run(opt, deps) {
       have.set(title, r.entry); added.push(r.entry); stat.added++;
     });
     log('…' + Math.min(i + 50, titles.length) + '/' + titles.length + ' 글 확인, 지금까지 ' + added.length + '개 추가');
+    } catch (e) { stopped = String(e && e.message || e); log('위키 응답 오류로 여기서 멈추고 지금까지 모은 것만 저장해요: ' + stopped); break; }   // 서버가 바쁘면(maxlag) 중간까지 모은 것은 버리지 않는다
   }
   const shards = opt.dry ? 0 : writeShards(opt.out, have);
-  return { stat, why, added, total: have.size, shards };
+  return { stat, why, added, total: have.size, shards, stopped };
 }
 
 function args(argv) {
@@ -132,7 +135,7 @@ function args(argv) {
 
 if (require.main === module) {
   run(args(process.argv.slice(2))).then((r) => {
-    const md = ['## 세상 그림 표', '', '- 새 글 후보 ' + r.stat.cand + '개(이미 표에 있어 뺀 ' + r.stat.dup + '개), 위키데이터 항목 없음 ' + r.stat.noqid + '개', '- **추가 ' + r.stat.added + '개**, 표 전체 ' + r.total + '개(' + r.shards + '칸)',
+    const md = ['## 세상 그림 표', '', '- 새 글 후보 ' + r.stat.cand + '개(이미 표에 있어 뺀 ' + r.stat.dup + '개), 위키데이터 항목 없음 ' + r.stat.noqid + '개', (r.stopped ? '- 위키 서버가 바빠 중간에 멈췄어요(' + r.stopped + '). 다시 실행하면 이어서 모아요.\n' : '') + '- **추가 ' + r.stat.added + '개**, 표 전체 ' + r.total + '개(' + r.shards + '칸)',
       '- 뺀 이유: ' + (Object.keys(r.why).length ? Object.keys(r.why).map((k) => ({ adult: '성인 글', kind: '사람·목록·동음이의', noimage: '대표 사진 없음', name: '이름 모양', noinfo: '파일 정보 없음', license: '허용 안 되는 라이선스', restricted: '사용 제한 표시', size: '작거나 jpg·png 아님', path: '파일 이름' }[k] || k) + ' ' + r.why[k]).join(', ') : '없음')].join('\n');
     console.log(md);
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
