@@ -127,7 +127,8 @@
     "js/skills-ui.js",
     "js/meeting-ui.js",
     "js/admin.js",
-    "js/locked.js"
+    "js/locked.js",
+    "js/trace.js"
    ]
   }
  ]
