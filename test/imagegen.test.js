@@ -15,6 +15,11 @@ ok(I.wanted('아니 그러니까 그리라고') && I.insist('아니 그러니까
 ok(!I.wanted('밥 먹고 그리고 잤어') && !I.wanted('고향이 그리워'), '"그리고"·"그리워"는 아님');
 ok(!I.insist('이 함수 그래프 그려 줘', []) && !I.insist('그림 그리는 방법 알려 줘', []), '그래프·방법 묻기는 억지로 그림으로 안 보냄');
 ok(I.insist('그림 하나 만들어줘', []) && I.insist('고양이 그려 줘', []), '분명한 그림 부탁');
+// 12월 19일: 게임 설명 답에 "그림"이 들어 있다고 다음 "비콘폴 마을 섬"이 그림 부탁이 되면 안 된다
+const conv2 = [{ role: 'user', text: '비콘폴 겨울에는 어떻게 변해?' }, { role: 'bot', text: '유적 벽에는 해·물결·나무·불꽃·별·눈 그림이 그려져 있고, 기둥과 거인상의 룬은 밤에 더 밝게 빛난다.' }, { role: 'user', text: '비콘폴 마을 섬' }];
+ok(!I.wanted('비콘폴 마을 섬', conv2) && !I.insist('비콘폴 마을 섬', conv2), '게임 이름 말은 앞 답에 "그림"이 있어도 그림 부탁이 아님');
+const conv3 = [{ role: 'user', text: '고양이 그려 줘' }, { role: 'bot', text: '그림을 그렸어요.', im: { id: 'gabc12345', p: 'a cat', cap: '고양이' } }, { role: 'user', text: '더 밝게' }];
+ok(I.wanted('더 밝게', conv3) && I.insist('더 밝게', conv3), '진짜 그림 뒤 덧붙임은 그림');
 ok(!I.insist('픽셀아트가 뭐야?', conv1), '그림 이야기 중이라도 질문은 아님');
 ok(I.recentAsks(conv1).join('|') === '그림 하나 만들어줘', '앞 사용자 말을 합쳐 씀(방금 말은 뺌)');
 const wp2 = I.writePrompt('픽셀아트로', '', I.recentAsks(conv1));

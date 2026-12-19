@@ -19,14 +19,16 @@
     if (i < 0 || j <= i) return null;
     try { var o = JSON.parse(t.slice(i, j + 1)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; }
   }
-  // 앞 대화가 그림 이야기인가: 바로 앞 AI 답이 그림이었거나 그림을 말했고, 또는 바로 앞 사용자 말이 그림 부탁이었다
+  // 앞 대화가 그림 이야기인가. 낱말("그림", "이미지")이 들어 있다는 것만으로는 안 본다(12월 19일: 게임 설명 답 속의 "눈 그림이 그려져 있고" 때문에 다음 "비콘폴 마을 섬"이 그림 부탁이 됐다).
+  // 기준: 바로 앞 AI 답이 실제로 만든 그림이었거나, 바로 앞 사용자 말이 분명한 그림 부탁이었다.
+  var ASK = /그려\s*(줘|주|봐|라|달)|그리라|그리자|그려라|(그림|이미지|일러스트|png|PNG)\s*(을|를)?\s*(하나|한\s*장|좀)?\s*(만들어|그려|뽑아)/;
   function drawing(messages) {
     var ms = Array.isArray(messages) ? messages : [], users = 0, bots = 0;
     var end = ms.length && ms[ms.length - 1] && ms[ms.length - 1].role === 'user' ? ms.length - 2 : ms.length - 1;   // 방금 말이 끝에 들어 있으면 뺀다
     for (var i = end; i >= 0 && users < 2 && bots < 2; i--) {
       var m = ms[i]; if (!m) continue;
-      if (m.role === 'bot') { bots++; if (m.im || /그림|그려|그릴|그리기|이미지|픽셀\s*아트/.test(String(m.text || '').slice(0, 300))) return true; }
-      else if (m.role === 'user') { users++; if (HINT.test(String(m.text || '').slice(0, 400))) return true; }
+      if (m.role === 'bot') { bots++; if (m.im || /^그림을 그렸어요/.test(String(m.text || ''))) return true; }
+      else if (m.role === 'user') { users++; if (ASK.test(String(m.text || '').slice(0, 400))) return true; }
     }
     return false;
   }
