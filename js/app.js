@@ -623,19 +623,24 @@
     // 큰 부탁(폴더 고치기, 파일 만들기, 감시, 목표)은 시작하기 전에 "이렇게 이해했어요"를 보여 주고 허락을 받는다. 사진·파일을 붙인 말과 개그 부탁은 묻지 않는다.
     // 브라우저 동작 명령은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
     var RT = window.TaloricRouter, skipRoute = !!(att.length || jokeAsk);
+    // 사장님이 적어 둔 답변 예시(js/examples.js): 사용자가 고른 모델이 같은 상황인지 먼저 정한다. 맞으면 그 답을 글자 그대로 하고 끝, 아니거나 실패하면 아래 평소 길. 예시가 없으면 아무것도 안 한다.
+    var exPick = !att.length && !jokeAsk && window.TaloricExamples && TaloricExamples.count() > 0 ? TaloricExamples.pick(text, RT && RT.recent ? RT.recent(c.messages) : '').catch(function () { return 0; }) : Promise.resolve(0);
+    exPick.then(function (exN) {
+    var exA = exN ? TaloricExamples.answer(exN) : '';
+    if (exA) { runExample(c, exA); return; }
     var decide = RT ? (skipRoute ? Promise.resolve('chat') : RT.route(text, c.messages, null, { mode: 'new', conv: c })) : Promise.resolve(null);
     decide.then(function (r) { return r; }, function () { return 'chat'; }).then(function (r) {
       var legacy = r === null;
       if (window.TaloricSkills && TaloricSkills.decide && RT) TaloricSkills.decide(text, RT.skillId(r));
       var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
       if (ba) { runBrowser(c, ba); return; }
-      if (r === 'example' && !att.length && window.TaloricExamples && RT && RT.exampleN) { var exA = TaloricExamples.answer(RT.exampleN()); if (exA) { runExample(c, exA); return; } }   // 사장님이 적어 둔 예시와 같은 상황이면 그 답을 글자 그대로(js/examples.js)
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       if (!att.length && window.TaloricImage && (r === 'image' || ((r === 'chat' || r === 'wiki' || r === 'web' || r === 'smalltalk') && TaloricImage.insist && TaloricImage.insist(text, c.messages)))) { runImage(c, text); return; }   // 분명한 그림 부탁("그리라고", 그림 이야기 중 "픽셀아트로")은 라우터가 잘못 골라도 그림으로
       if (r === 'research' && !att.length && window.TaloricResearch) { runResearch(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
+    });
     });
   }
 

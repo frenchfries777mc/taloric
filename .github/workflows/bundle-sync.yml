@@ -35,10 +35,10 @@ jobs:
           node tools/bundle/build.js
       - name: 바뀌었으면 올리기
         run: |
-          if [ -n "$(git status --porcelain worker/knowledge/prompts-data.js js/prompts-data.js js/examples-data.js js/bundle-a.js js/bundle-b.js)" ]; then
+          if [ -n "$(git status --porcelain data/persona.json worker/knowledge/persona-data.js worker/knowledge/prompts-data.js js/prompts-data.js js/examples-data.js js/bundle-a.js js/bundle-b.js)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add worker/knowledge/prompts-data.js js/prompts-data.js js/examples-data.js js/bundle-a.js js/bundle-b.js
+            git add data/persona.json worker/knowledge/persona-data.js worker/knowledge/prompts-data.js js/prompts-data.js js/examples-data.js js/bundle-a.js js/bundle-b.js
             git commit -m "js 묶음 다시 만들기"
             git push origin HEAD:main
           else
