@@ -629,6 +629,7 @@
       if (window.TaloricSkills && TaloricSkills.decide && RT) TaloricSkills.decide(text, RT.skillId(r));
       var ba = !att.length && !jokeAsk && (legacy || r === 'browser') ? browserPlan(c, msg, text) : null;
       if (ba) { runBrowser(c, ba); return; }
+      if (r === 'example' && !att.length && window.TaloricExamples && RT && RT.exampleN) { var exA = TaloricExamples.answer(RT.exampleN()); if (exA) { runExample(c, exA); return; } }   // 사장님이 적어 둔 예시와 같은 상황이면 그 답을 글자 그대로(js/examples.js)
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       if (!att.length && window.TaloricImage && (r === 'image' || ((r === 'chat' || r === 'wiki' || r === 'web' || r === 'smalltalk') && TaloricImage.insist && TaloricImage.insist(text, c.messages)))) { runImage(c, text); return; }   // 분명한 그림 부탁("그리라고", 그림 이야기 중 "픽셀아트로")은 라우터가 잘못 골라도 그림으로
       if (r === 'research' && !att.length && window.TaloricResearch) { runResearch(c, text); return; }
@@ -638,6 +639,12 @@
     });
   }
 
+  // ---- 답변 예시(js/examples.js): 같은 상황의 예시 답을 그대로 보여 준다. 자료 검색도 AI 답도 거치지 않는다 ----
+  function runExample(c, text) {
+    var m = persist(c, 'bot', text);
+    if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+    renderHistory();
+  }
   // ---- 지켜보기(js/follow.js): 말로 걸고, 보고, 멈추고, 프로젝트로 옮긴다. 하이쿠가 무엇을 지켜볼지 목록 중에서 고른다 ----
   function runFollow(c, text) {
     busyNow = true; autosize();
