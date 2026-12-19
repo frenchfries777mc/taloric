@@ -13,6 +13,7 @@ window.TL = {
     noLogin: ['질문하기는 로그인 없이 바로 돼요', 'Asking works right away, no sign-in', 'Preguntar funciona al instante, sin iniciar sesión', '質問はログインなしですぐ使えます', 'Poser une question marche tout de suite, sans connexion'],
     see: ['할 수 있는 일 보기', 'See what it can do', 'Ver lo que puede hacer', 'できることを見る', 'Voir ce qu’il sait faire'],
     featTitle: ['Taloric이 할 수 있는 일', 'What Taloric can do', 'Lo que Taloric puede hacer', 'Taloricにできること', 'Ce que Taloric sait faire'],
+    howTitle: ['어떻게 답변하나요?', 'How does it answer?', '¿Cómo responde?', 'どうやって答えるの？', 'Comment répond-il ?'],
     everywhere: ['어디서나 편하게', 'Comfortable anywhere', 'Cómodo en cualquier lugar', 'どこでも快適に', 'Agréable partout'],
     login: ['로그인', 'Sign-in', 'Sesión', 'ログイン', 'Connexion'],
     loginNote: ['로그인 표시가 있는 건 Frenchfries777 계정이나 구글로 로그인하면 써요.', 'Anything marked Sign-in opens with a Frenchfries777 or Google account.', 'Lo marcado con Sesión se abre con una cuenta de Frenchfries777 o Google.', 'ログイン表示のものは、Frenchfries777かGoogleでログインすると使えます。', 'Ce qui est marqué Connexion s’ouvre avec un compte Frenchfries777 ou Google.'],
