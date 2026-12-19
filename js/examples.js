@@ -15,7 +15,12 @@
   function curPersona() { var PE = root.TaloricPersona; try { return PE && PE.get ? PE.get() : 'lunes'; } catch (e) { return 'lunes'; } }
   function list() { var cur = curPersona(); return raw().filter(function (x) { return x && typeof x.input === 'string' && typeof x.answer === 'string' && x.input.trim() && x.answer.trim() && (!x.persona || x.persona === cur); }).slice(0, MAX); }
   function count() { return list().length; }
-  function answer(n) { var x = list()[(n | 0) - 1]; return x ? x.answer : ''; }
+  function answer(n) {   // 원하는 답이 여러 개면(answers) 그중 하나를 무작위로
+    var x = list()[(n | 0) - 1]; if (!x) return '';
+    var a = Array.isArray(x.answers) ? x.answers.filter(function (t) { return typeof t === 'string' && t.trim(); }) : [];
+    return a.length ? a[Math.floor(rnd() * a.length)] : x.answer;
+  }
+  var rnd = Math.random;
   function P(k) { var p = root.TaloricPrompts; if (!p && typeof require === 'function') { try { p = require('./prompts-data.js'); } catch (e) { p = null; } } return p && p[k] || ''; }
   // 고르는 글: 지시문(data/prompts.md 의 example.pick) + 예시 입력 목록(입력만, 원하는 답은 안 보여 준다) + 앞 대화 + 사용자 말
   function prompt(text, prev) {
@@ -44,6 +49,6 @@
     return root.fetch(base + '/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { clearTimeout(timer); return j && typeof j.text === 'string' ? read(j.text) : 0; }, function () { clearTimeout(timer); return 0; });
   }
-  var api = { list: list, count: count, answer: answer, pick: pick, prompt: prompt, read: read, _set: function (a) { forced = Array.isArray(a) ? a : null; }, _hook: function (f) { hook = f || null; } };
+  var api = { list: list, count: count, answer: answer, pick: pick, prompt: prompt, read: read, _set: function (a) { forced = Array.isArray(a) ? a : null; }, _hook: function (f) { hook = f || null; }, _rnd: function (f) { rnd = f || Math.random; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricExamples = api;
 })(typeof window !== 'undefined' ? window : globalThis);

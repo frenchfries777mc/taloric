@@ -31,5 +31,10 @@ const ROOT = path.join(__dirname, '..');
   global.TaloricPersona = { get: () => 'miercoles' }; ok(EX.list().map((x) => x.input).join() === 'di,x,q', '시인일 때는 시인 예시와 공통 예시만');
   global.TaloricPersona = { get: () => 'lunes' }; ok(EX.list().map((x) => x.input).join() === 'di,x', '기본일 때는 공통 예시만');
   delete global.TaloricPersona; ok(EX.count() === 2, '인격을 모르면 기본(lunes)으로 본다');
+  // 한 입력에 답 여러 개: 원하는 답 줄을 여러 번 적으면 그중 하나가 무작위로
+  const ML = sync.parse(['### a', '- 입력: 야', '- 원하는 답: 하나', '- 원하는 답: 둘', '  둘의 둘째 줄', '- 원하는 답:', '- 원하는 답: 셋'].join('\n'));
+  ok(ML.length === 1 && ML[0].answer === '하나' && ML[0].answers.join('|') === '하나|둘\n  둘의 둘째 줄|셋', '답 줄 여러 개는 빈 것을 빼고 모두 모은다');
+  EX._set(ML); const seenA = new Set(); EX._rnd(() => 0); seenA.add(EX.answer(1)); EX._rnd(() => 0.99); seenA.add(EX.answer(1)); EX._rnd(null);
+  ok(seenA.size === 2 && seenA.has('하나') && seenA.has('셋'), '답이 여러 개면 무작위로 하나');
   console.log('examples: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
