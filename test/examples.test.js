@@ -36,5 +36,11 @@ const ROOT = path.join(__dirname, '..');
   ok(ML.length === 1 && ML[0].answer === '하나' && ML[0].answers.join('|') === '하나|둘\n  둘의 둘째 줄|셋', '답 줄 여러 개는 빈 것을 빼고 모두 모은다');
   EX._set(ML); const seenA = new Set(); EX._rnd(() => 0); seenA.add(EX.answer(1)); EX._rnd(() => 0.99); seenA.add(EX.answer(1)); EX._rnd(null);
   ok(seenA.size === 2 && seenA.has('하나') && seenA.has('셋'), '답이 여러 개면 무작위로 하나');
+  // 이미 나온 입력은 후보에서 빼고 번호는 그대로, 전부 나왔으면 모델을 부르지 않는다
+  EX._set(L); let calls = 0; EX._hook((p) => { calls++; seen = p; return '{"n":1}'; });
+  const used = [EX.norm('야')];
+  ok(EX.prompt('야', '', used).includes('2. 야 (바로') && !EX.prompt('야', '', used).includes('1. 야\n'), '쓴 입력은 목록에서 빠지고 번호는 그대로');
+  ok((await EX.pick('야', '', undefined, used)) === 0, '쓴 입력을 고르면 0');
+  calls = 0; ok((await EX.pick('야', '', undefined, [EX.norm('야'), EX.norm('야 (바로 앞에도 「야」를 보냄)')])) === 0 && calls === 0, '전부 나왔으면 모델을 부르지 않는다'); EX._hook(null);
   console.log('examples: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -34,7 +34,7 @@ function parse(md) {
 }
 function render() {
   const list = parse(fs.readFileSync(path.join(ROOT, 'data', 'answer-examples.md'), 'utf8'));
-  return '// data/answer-examples.md 의 사본이다. 직접 고치지 말고 node tools/examples/sync.js 로 만든다.\n(function (r) { r.TaloricExampleData = ' + JSON.stringify(list, null, 1) + '; })(typeof window !== \'undefined\' ? window : globalThis);\n';
+  return '// data/answer-examples.md 의 사본이다. 직접 고치지 말고 node tools/examples/sync.js 로 만든다.\n(function (r) { r.TaloricExampleData = ' + JSON.stringify(list, null, 1).split('\n').map((l) => /[\[{]$/.test(l) ? l : l.replace(/^(\s*(?:"[a-z]+": )?)(")/, '$1/*i18n-skip*/ $2')).join('\n') + '; })(typeof window !== \'undefined\' ? window : globalThis);\n';
 }
 if (require.main === module) { fs.writeFileSync(path.join(ROOT, 'js', 'examples-data.js'), render()); console.log('ok'); }
 module.exports = { parse, render, personaId };

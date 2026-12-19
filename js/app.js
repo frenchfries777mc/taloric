@@ -624,10 +624,13 @@
     // 브라우저 동작 명령은 카드를 보여 주고 [실행]을 누르면 이 기기에서 바로 한다. AI를 부르지 않는다.
     var RT = window.TaloricRouter, skipRoute = !!(att.length || jokeAsk);
     // 사장님이 적어 둔 답변 예시(js/examples.js): 사용자가 고른 모델이 같은 상황인지 먼저 정한다. 맞으면 그 답을 글자 그대로 하고 끝, 아니거나 실패하면 아래 평소 길. 예시가 없으면 아무것도 안 한다.
-    var exPick = !att.length && !jokeAsk && window.TaloricExamples && TaloricExamples.count() > 0 ? TaloricExamples.pick(text, RT && RT.recent ? RT.recent(c.messages) : '').catch(function () { return 0; }) : Promise.resolve(0);
+    // 예시는 이 대화에서 그 입력을 처음 물었을 때만 쓴다: 앞서 예시로 답했거나 같은 말을 이미 한 입력은 후보에서 뺀다
+    var exUsed = [];
+    if (window.TaloricExamples) { var EXN = TaloricExamples.norm; c.messages.slice(0, -1).forEach(function (m) { var k = m.role === 'user' ? m.text : m.exi; if (k) exUsed.push(EXN(k)); }); }
+    var exPick = !att.length && !jokeAsk && window.TaloricExamples && TaloricExamples.count() > 0 ? TaloricExamples.pick(text, RT && RT.recent ? RT.recent(c.messages) : '', undefined, exUsed).catch(function () { return 0; }) : Promise.resolve(0);
     exPick.then(function (exN) {
     var exA = exN ? TaloricExamples.answer(exN) : '';
-    if (exA) { runExample(c, exA); return; }
+    if (exA) { runExample(c, exA, TaloricExamples.input(exN)); return; }
     var decide = RT ? (skipRoute ? Promise.resolve('chat') : RT.route(text, c.messages, null, { mode: 'new', conv: c })) : Promise.resolve(null);
     decide.then(function (r) { return r; }, function () { return 'chat'; }).then(function (r) {
       var legacy = r === null;
@@ -645,10 +648,35 @@
   }
 
   // ---- 답변 예시(js/examples.js): 같은 상황의 예시 답을 그대로 보여 준다. 자료 검색도 AI 답도 거치지 않는다 ----
-  function runExample(c, text) {
-    var m = persist(c, 'bot', text);
-    if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
-    renderHistory();
+  // 진짜 답처럼 보이게: 생각하는 말풍선을 잠깐 보이고(상태줄도 평소 답과 같은 것), 글은 모델이 쓰듯 덩어리로 나온다.
+  function runExample(c, text, exi) {
+    var wait = activeId === c.id ? addBubble('bot', '') : null, bubble = wait && wait.firstChild, status = null;
+    var finish = function () {
+      if (status) { status.stop(); status = null; }
+      if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
+      busyNow = false; autosize();
+      var m = persist(c, 'bot', text); if (exi) { m.exi = exi; save(); }
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    };
+    if (!wait || reduceMotion) { finish(); return; }
+    busyNow = true; autosize();
+    wait.classList.add('typing');
+    var K = window.TaloricKnowledge, kb = !!(K && K.enabled());
+    if (kb && window.TaloricStatus) { wait.setAttribute('data-phase', 'search'); status = TaloricStatus.attach(bubble, { category: 'wiki', memory: false, reduce: false }); } else bubble.setAttribute('data-label', kb ? '위키에서 찾는 중…' : '생각하는 중…');
+    scrollDown();
+    var think = 900 + Math.random() * 1500 + Math.min(1200, text.length * 12);
+    setTimeout(function () {
+      if (status) { status.stop(); status = null; }
+      wait.removeAttribute('data-phase'); wait.classList.remove('typing'); wait.classList.add('live');
+      var i = 0;
+      (function step() {
+        i = Math.min(text.length, i + 2 + Math.floor(Math.random() * 5));
+        renderBot(bubble, text.slice(0, i)); scrollDown();
+        if (i >= text.length) { setTimeout(finish, 120); return; }
+        setTimeout(step, 30 + Math.random() * 60 + (/[.,!?~ㅋ]$/.test(text.slice(0, i)) ? 180 : 0));
+      })();
+    }, think);
   }
   // ---- 지켜보기(js/follow.js): 말로 걸고, 보고, 멈추고, 프로젝트로 옮긴다. 하이쿠가 무엇을 지켜볼지 목록 중에서 고른다 ----
   function runFollow(c, text) {

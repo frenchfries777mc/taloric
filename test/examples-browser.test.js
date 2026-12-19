@@ -50,10 +50,17 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.evaluate(() => TaloricExamples._set([{ input: '야', answer: '왜 불러? 할 말 있으면 해.' }, { input: '야 (바로 앞에도 야를 보냄)', answer: '두 번 불러도 똑같아.' }]));
   await fresh(); pickOut = '{"n":1}';
   await say('야');
+  await page.waitForSelector('.msg.bot.typing', { timeout: 5000 });   // 진짜 답처럼 생각하는 말풍선이 먼저 보인다
+  ok(!/왜 불러/.test(await page.locator('#thread').innerText()), '생각하는 동안에는 예시 글이 아직 안 보인다');
   await page.waitForFunction(() => /왜 불러\? 할 말 있으면 해\./.test(document.body.innerText), null, { timeout: 10000 });
+  await page.waitForFunction(() => !document.querySelector('.msg.bot.live, .msg.bot.typing'), null, { timeout: 5000 });
   ok(picks.length === 1 && /1\. 야\n2\. 야 \(바로 앞에도/.test(picks[0].prompt) && !/왜 불러/.test(picks[0].prompt) && picks[0].model === undefined, '기본 모델(라마)에게 입력 목록만 보여 주고 판정을 시킨다');
   ok((await last()) === '왜 불러? 할 말 있으면 해.' && chat.length === 0 && searches.length === 0 && routerAsks.length === 0, '예시 답이 글자 그대로, 라우터·AI 답·자료 검색이 없다');
   ok(await page.evaluate(() => Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').indexOf('왜 불러? 할 말 있으면 해.') >= 0)), '대화에 저장된다');
+
+  // 2b) 같은 대화에서 같은 입력을 두 번째로 물으면 예시를 쓰지 않고 후보에서 뺀다(평소 모델이 답한다)
+  picks.length = 0; await say('야'); await page.waitForFunction(() => /평소 채팅 답이에요/.test(document.body.innerText), null, { timeout: 10000 });
+  ok(chat.length === 1 && picks.every((x) => !/(^|\n)1\. 야\n/.test(x.prompt)), '두 번째 「야」는 이미 쓴 예시를 후보에서 빼고 평소 답');
 
   // 3) Fledge 를 고르면 Fledge 가 판정한다
   await fresh(); await page.evaluate(() => TaloricModelPick.set('fledge')); pickOut = '{"n":2}';
