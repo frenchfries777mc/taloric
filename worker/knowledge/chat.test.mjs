@@ -186,5 +186,18 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   await call(env(), { q: '입장권 얼마예요?', results: R, model: 'fledge', persona: 'martes' });
   ok(calls[0].model === FLEDGE_MODEL && calls[0].input.messages[0].content.includes('[말투: 농담친구 (Martes)]'), 'Fledge 길에도 말투가 붙는다');
 
+  // 자료 판단 /judge: 고른 모델이 짧은 글 하나로 답한다(Metis=라마 베이스 LoRA 없이, Fledge=Granite). 실패하면 오류만(Haiku 없음)
+  const judge = (e, body) => w.fetch(new Request('https://k.test/judge', { method: 'POST', headers: { origin: O, 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.' + (++ipn) }, body: JSON.stringify(body) }), e);
+  calls = []; impl = async () => ({ response: 'no' });
+  let jr = await judge(env(), { prompt: '질문: 안녕' });
+  ok(jr.status === 200 && (await jr.json()).text === 'no' && calls[0].model === CHAT_BASE && !calls[0].input.lora && calls[0].input.messages[0].content === '질문: 안녕', 'Metis 는 라마 베이스, LoRA 없음');
+  calls = []; jr = await judge(env(), { prompt: '질문: 안녕', model: 'fledge' });
+  ok(calls[0].model === FLEDGE_MODEL, 'Fledge 를 고르면 Granite');
+  impl = async () => { throw new Error('boom'); }; jr = await judge(env(), { prompt: 'x' });
+  ok(jr.status === 502, '모델이 실패하면 오류(화면이 그 단계를 건너뜀)');
+  impl = async () => ({ response: '  ' }); jr = await judge(env(), { prompt: 'x' });
+  ok(jr.status === 502, '빈 답도 오류');
+  ok((await judge(env(), { prompt: 'a'.repeat(3000) })).status === 413 && (await judge(env(), {})).status === 400, '너무 길거나 빈 글은 거절');
+
   console.log('chat.test: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

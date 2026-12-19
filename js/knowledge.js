@@ -155,11 +155,11 @@
     var dflt = { yes: true, follow: false, q: '' };
     if (judgePick) { try { return Promise.resolve(judgePick(q, prev)).then(function (v) { return v && typeof v === 'object' ? (function (r) { if (v.self) r.self = true; return r; })({ yes: v.yes !== false, follow: !!v.follow, q: oneLn(v.q, 60) }) : { yes: v !== false, follow: false, q: '' }; }, function () { return dflt; }); } catch (e) { return Promise.resolve(dflt); } }
     var Ag = root.TaloricAgent;
-    if (!Ag || !Ag.complete) return Promise.resolve(dflt);
+    if (!Ag || !Ag.pick) return Promise.resolve(dflt);   // 판정은 사용자가 고른 모델(Metis·Fledge)이 한다. 못 하면 찾는 쪽(yes)으로 간다
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
     if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
     var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res('yes'); }, prev && prev.length ? JUDGE_FOLLOW_MS : JUDGE_MS); });
-    return Promise.race([Ag.complete(judgePrompt(q, prev), ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return judgeParse(out); },
+    return Promise.race([Ag.pick(judgePrompt(q, prev), ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return judgeParse(out); },
       function () { clearTimeout(timer); return dflt; });
   }
   function judge(q, signal) { return judgeFull(q, signal).then(function (r) { return r.yes; }); }
