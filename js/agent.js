@@ -42,8 +42,14 @@
   // 「출처:」 로 시작하는 줄과 바로 이어지는 주소 줄을 지우고, 스트리밍 중 끝에 걸린 「출」「출처」 글자도 뺀다.
   var CITE_LINE = /^\s*(?:[-*•]\s*)?(?:출처|Sources?|Quellen|Fuentes|出典)\s*[:：]/i, CITE_URL = /^\s*(?:[-*•]\s*)?https?:\/\/\S+(?:\s*[,，]\s*https?:\/\/\S+)*\s*$/;
   var CITE_TAIL = /[ \t]*(?:출처|Sources?|Quellen|Fuentes|出典)[ \t]*[:：][ \t]*$/i, CITE_PART = /([.!?。…~])[ \t]*출처?$/;
+  // 라마 글틀의 빈 자료 자리표시 「(찾은 자료가 없어요)」를 모델이 답에 따라 쓰는 것도 지운다(스트리밍 중 덜 온 것 포함).
+  var NODOC = /[ \t]*[(（][ \t]*찾은 자료가 없(?:어요|습니다)[ \t]*[.。]?[ \t]*[)）][.。]?/g;
+  function dropNoDocs(s) {
+    var t = s.replace(NODOC, '').replace(/[ \t]*[(（](찾[^()（）\n]*)$/, function (m, tail) { return '찾은 자료가 없어요'.indexOf(tail) === 0 ? '' : m; });
+    return t === s ? s : t.replace(/^\s+|\s+$/g, '');
+  }
   function dropCite(text) {
-    var s = String(text == null ? '' : text);
+    var s = dropNoDocs(String(text == null ? '' : text));
     if (!/출|Sourc|Quell|Fuent|出典/i.test(s)) return s;
     var out = [], drop = false;
     s.split('\n').forEach(function (ln) {
