@@ -11,7 +11,9 @@
   }
   function oneLine(s, n) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n); }
   // 입력과 원하는 답이 둘 다 있는 예시만(번호는 이 목록의 1부터)
-  function list() { return raw().filter(function (x) { return x && typeof x.input === 'string' && typeof x.answer === 'string' && x.input.trim() && x.answer.trim(); }).slice(0, MAX); }
+  // persona 칸이 있는 예시는 그 인격일 때만(비었으면 모든 인격). 지금 인격은 입력창에서 고른 말투(js/persona.js)
+  function curPersona() { var PE = root.TaloricPersona; try { return PE && PE.get ? PE.get() : 'lunes'; } catch (e) { return 'lunes'; } }
+  function list() { var cur = curPersona(); return raw().filter(function (x) { return x && typeof x.input === 'string' && typeof x.answer === 'string' && x.input.trim() && x.answer.trim() && (!x.persona || x.persona === cur); }).slice(0, MAX); }
   function count() { return list().length; }
   function answer(n) { var x = list()[(n | 0) - 1]; return x ? x.answer : ''; }
   function P(k) { var p = root.TaloricPrompts; if (!p && typeof require === 'function') { try { p = require('./prompts-data.js'); } catch (e) { p = null; } } return p && p[k] || ''; }

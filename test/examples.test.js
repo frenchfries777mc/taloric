@@ -23,5 +23,13 @@ const ROOT = path.join(__dirname, '..');
   EX._hook(() => { throw new Error('x'); }); ok((await EX.pick('야', '')) === 0, '던져도 0');
   EX._hook(() => '{"n":1}'); ok((await EX.pick('야', '')) === 1, '다시 정상'); EX._hook(null);
   ok((await EX.pick('야', '')) === 0, '주소(knowledgeUrl)가 없으면 0');
+  // 인격 칸: 그 인격일 때만 쓰고, 비었거나 공통이면 모든 인격에서 쓴다
+  const PL = sync.parse(['### a', '- 인격: Domingo', '- 입력: 야', '- 원하는 답: 뭘 봐', '### b', '- 인격: 공통', '- 입력: di', '- 원하는 답: 응', '### c', '- 입력: x', '- 원하는 답: y', '### d', '- 인격: 시인', '- 입력: q', '- 원하는 답: z', '### e', '- 인격: 농담친구', '- 입력: m', '- 원하는 답: n'].join('\n'));
+  ok(PL.map((x) => x.persona).join() === 'domingo,,,miercoles,martes' && sync.personaId('싸가지 없는 놈') === 'domingo' && sync.personaId('Jueves') === 'jueves' && sync.personaId('E') === 'sabado' && sync.personaId('') === '', '인격 칸 읽기(id, 요일, 한글 이름, 공통)');
+  EX._set(PL); global.TaloricPersona = { get: () => 'domingo' };
+  ok(EX.count() === 3 && EX.list().map((x) => x.input).join() === '야,di,x' && EX.answer(1) === '뭘 봐', '도밍고일 때는 도밍고 예시와 공통 예시만');
+  global.TaloricPersona = { get: () => 'miercoles' }; ok(EX.list().map((x) => x.input).join() === 'di,x,q', '시인일 때는 시인 예시와 공통 예시만');
+  global.TaloricPersona = { get: () => 'lunes' }; ok(EX.list().map((x) => x.input).join() === 'di,x', '기본일 때는 공통 예시만');
+  delete global.TaloricPersona; ok(EX.count() === 2, '인격을 모르면 기본(lunes)으로 본다');
   console.log('examples: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
