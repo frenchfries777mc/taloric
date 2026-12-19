@@ -235,13 +235,37 @@
   // 모델이 자기 지침·프롬프트를 두고 하는 혼잣말 문장("지켜야 할 지침이 없으니 …")은 화면에 내지 않는다
   var META = /[^.!?\n]*(지켜야 할|지침이 없|지침을 (?:따|지)|지시를 (?:따|무시)|시스템 프롬프트)[^.!?\n]*[.!?]?[ \t]*/g;
   function metaScrub(t) { return String(t == null ? '' : t).replace(META, '').replace(/^\s+/, ''); }
+  // 말투 섞임 점검(순수): 한 답 안에 해요체(…해요), 합쇼체(…합니다), 한다체(…한다)가 둘 이상 같이 나오는지 센다.
+  // 자료 글이 한다체라 라마가 그 문장을 따라 쓰면 한 답 안에서 말투가 바뀐다. 따옴표 안, 코드, 주소, 「출처:」 줄은 세지 않는다.
+  function toneCount(text) {
+    var t = String(text == null ? '' : text).replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ').replace(/https?:\/\/\S+/g, ' ')
+      .replace(/[“"「『][^”"」』\n]{0,120}[”"」』]/g, ' ').replace(/^\s*출처\s*[:：].*$/gm, ' ').replace(/[*_#>|]/g, ' ');
+    var c = { yo: 0, hap: 0, da: 0 };
+    t.split(/(?<=[.!?。…])\s+|\n+/).forEach(function (p) {
+      p = p.replace(/^\s*(?:[-•]|\d+[.)])\s*/, '').replace(/[\s.!?。~…'’)\]]+$/, '');
+      if (p.length < 6) return;
+      if (/니[다까]$/.test(p)) c.hap++; else if (/[요죠]$/.test(p)) c.yo++; else if (/다$/.test(p)) c.da++;
+    });
+    return c;
+  }
+  function toneMixed(text) { var c = toneCount(text); return (c.yo > 0) + (c.hap > 0) + (c.da > 0) >= 2; }
+  function toneMinor(text) { var c = toneCount(text), a = [c.yo, c.hap, c.da].sort(function (x, y) { return y - x; }); return a[1] + a[2]; }   // 많은 쪽을 뺀 나머지 문장 수
+  var TONE_FIX = '\n[말투 점검] 앞서 쓴 답은 한 답 안에서 말투가 섞였어요(…해요, …합니다, …한다가 같이 나옴). 같은 질문에 같은 내용을 처음부터 끝까지 해요체(…해요, …예요)로만 다시 써 주세요. 자료의 문장을 그대로 베끼지 말고 풀어서 쓰세요.';
+  // 말투가 섞인 답은 고른 모델이 한 번만 다시 쓴다. 다시 쓴 답도 섞이면 덜 섞인 쪽을 쓴다. 기본 말투(해요체)일 때만 한다: 고른 말투가 있으면 그 말투 규칙이 따로 있다.
+  function toneFixed(q, docs, prev, signal, out) {
+    if (!out.text || foreignQ(q) || !toneMixed(out.text)) return Promise.resolve(out);
+    return llamaPlain(q + TONE_FIX, docs, prev, signal).then(function (r2) {
+      return r2.text && toneMinor(r2.text) < toneMinor(out.text) ? r2 : out;
+    }, function (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); return out; });
+  }
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
-  function llamaFirst(q, results, prev) {
+  function llamaFirst(q, results, prev, fixTone) {
     return function (messages, onText, signal) {
       var shown = false, foreign = foreignQ(q);
       return llamaAnswer(q, results, function (t) { if (t) shown = true; onText(metaScrub(t)); }, signal, prev).then(function (out) {
         out.text = metaScrub(out.text); if (!out.text.trim()) throw agentError('empty');
-        return out;   // 답 글은 고른 모델이 쓴 그대로 낸다: 하이쿠가 번역하거나 고쳐 쓰지 않는다
+        if (!fixTone) return out;
+        return toneFixed(q, results, prev, signal, out).then(function (fx) { if (fx !== out) onText(fx.text); return fx; });
       }, function (e) {
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
         if (shown) onText('');
@@ -660,9 +684,10 @@
       var useLlama = step === 0 && !asof && llamaWanted({ local: local, skill: opts.skill, pj: pj, last: last, found: found, photo: opts.messages.some(function (m) { return m && m.att && window.TaloricAttach && TaloricAttach.photoNotes && TaloricAttach.photoNotes(m.att).length; }) });
       if (ctx.cancelled) throw agentError('stop');
       var splitT = !local && !wordchain && !asof && !useLlama && transport === realTransport && cfg.chatLlama && cfg.chatLlama.enabled && llamaUrl() ? function (m, on, sg) { return transport(m, function () {}, sg); } : null;   // 폴더 도구처럼 도구를 부르는 길은 하이쿠가 도구 호출만 하고, 최종 답 글은 고른 모델이 도구 결과를 자료로 받아 쓴다
-      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages, String(last.text), extra.concat([{ title: '끝말잇기 규칙', heading: '', url: '', category: '첨부', text: String(window.TaloricWordChain.block(opts.messages) || '').slice(0, 2500), long: true }]), prevTurns(opts.messages)) : asof && step === 0 ? asofFirst(asof, String(last.text), extra.concat([{ title: '시점 기준', heading: '', url: '', category: '첨부', text: String(AO.block(asof) || '').slice(0, 2500), long: true }]), prevTurns(opts.messages)) : useLlama ? llamaFirst(String(last.text), extra.concat((found.results || []).slice(0, 5)), prevTurns(opts.messages)) : splitT || transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
+      var res = await (local ? LM.transport : wordchain && step === 0 ? wordchainFirst(opts.messages, String(last.text), extra.concat([{ title: '끝말잇기 규칙', heading: '', url: '', category: '첨부', text: String(window.TaloricWordChain.block(opts.messages) || '').slice(0, 2500), long: true }]), prevTurns(opts.messages)) : asof && step === 0 ? asofFirst(asof, String(last.text), extra.concat([{ title: '시점 기준', heading: '', url: '', category: '첨부', text: String(AO.block(asof) || '').slice(0, 2500), long: true }]), prevTurns(opts.messages)) : useLlama ? llamaFirst(String(last.text), extra.concat((found.results || []).slice(0, 5)), prevTurns(opts.messages), !tone) : splitT || transport)(msgs, function (t) { ui.stream(t); }, opts.signal);
       if (splitT && !res.tools.length && !ctx.cancelled) {
         var xdocs = extra.concat(ctx.toolDocs || []).concat((found.results || []).slice(0, 5)), lo = await llamaPlain(String(last.text), xdocs, prevTurns(opts.messages), opts.signal);
+        if (!tone) lo = await toneFixed(String(last.text), xdocs, prevTurns(opts.messages), opts.signal, lo);
         res = { text: lo.text, tools: [], cost: res.cost || 0 }; ui.stream(res.text);
       }
       if (ctx.cancelled) throw agentError('stop');
@@ -700,7 +725,7 @@
   window.TaloricAgent = {
     run: run, complete: complete, completeLong: completeLong, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     COST_CAP: COST_CAP, pick: pick,
-    _llamaWanted: llamaWanted, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
+    _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
     _history: history, _prevTurns: prevTurns, _followQ: followQ

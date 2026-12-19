@@ -4,6 +4,8 @@
 .bubble figure.art-fig.scene img { width: min(100%, 480px); aspect-ratio: 16 / 9; }
 .bubble figure.art-fig.char img { width: min(100%, 220px); aspect-ratio: 1 / 1; }
 .bubble figure.art-fig.item img { width: min(100%, 220px); aspect-ratio: 1 / 1; object-fit: contain; padding: 18px; box-sizing: border-box; image-rendering: pixelated; }
+.bubble figure.art-fig.photo img { width: min(100%, 420px); max-height: 320px; aspect-ratio: auto; object-fit: contain; }
+.bubble figure.art-fig figcaption a { color: inherit; text-decoration: underline dotted; }
 .bubble figure.art-fig figcaption { margin-top: 6px; font-size: .78em; font-style: italic; color: var(--muted); }
 .bubble figure.art-fig.pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .bubble figure.art-fig.pair img { margin: 0; flex: 1 1 200px; width: auto; max-width: 300px; }
