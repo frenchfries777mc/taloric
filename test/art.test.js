@@ -147,7 +147,8 @@ ok(!fs.readdirSync(root).some((f) => /[^a-z.-]/.test(f)), 'assets/art 아래 폴
     j.e.forEach((e) => {
       ok(A.shardOf(e.t) + '.json' === f, '칸이 맞음: ' + e.t);
       ok(typeof e.t === 'string' && e.t && typeof e.n === 'string' && e.n && A.worldSrc(e.u), '제목·이름·그림 주소: ' + e.t);
-      ok(typeof e.c === 'string' && /CC BY|CC0|공개 도메인|Public domain/i.test(e.c) && !/NC|ND/.test(e.c), '출처·라이선스(NC·ND 제외): ' + e.t);
+      const lic = String(e.c).split(', ').pop();   // 크레딧은 "작가, 라이선스": 라이선스 쪽만 본다(작가 이름에 ND 가 들어 있을 수 있음)
+      ok(typeof e.c === 'string' && /^(CC BY(-SA)? [0-9.]+( [A-Za-z-]{2,8})?|CC0|공개 도메인)$/.test(lic) && !/(^|[ -])N[CD]([ -]|$)/.test(lic), '출처·라이선스(NC·ND 제외): ' + e.t + ' / ' + e.c);
       ok(!seen[e.t], '같은 글 제목이 두 번 없음: ' + e.t); seen[e.t] = 1;
     });
   });
