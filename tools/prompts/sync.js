@@ -23,7 +23,7 @@ function render() {
   const miss = KEYS.filter((k) => !String(d[k] || '').trim());
   if (miss.length) throw new Error('data/prompts.md 에 비어 있거나 없는 구역: ' + miss.join(', '));
   const o = {}; KEYS.forEach((k) => { o[k] = d[k]; });
-  const json = JSON.stringify(o, null, 1);
+  const json = '{\n' + KEYS.map((k) => ' ' + JSON.stringify(k) + ': /*i18n-skip*/ ' + JSON.stringify(o[k])).join(',\n') + '\n}';   // 화면에 안 나오는 AI 지시문이라 번역 검사에서 뺀다
   return {
     client: '// data/prompts.md 의 사본이다. 직접 고치지 말고 node tools/prompts/sync.js 로 만든다.\n(function (r) { var P = ' + json + '; if (typeof module !== \'undefined\' && module.exports) module.exports = P; r.TaloricPrompts = P; })(typeof window !== \'undefined\' ? window : globalThis);\n',
     worker: '// data/prompts.md 의 사본이다. 직접 고치지 말고 node tools/prompts/sync.js 로 만든다.\nexport const PROMPTS = ' + json + ';\n'
