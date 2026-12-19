@@ -41,16 +41,18 @@
   // 답 본문에 「출처: …」 줄이 붙지 않게 한다(출처는 화면이 칩·근거 보기로 따로 보여 준다). 출처가 없을 때도 같다.
   // 「출처:」 로 시작하는 줄과 바로 이어지는 주소 줄을 지우고, 스트리밍 중 끝에 걸린 「출」「출처」 글자도 뺀다.
   var CITE_LINE = /^\s*(?:[-*•]\s*)?(?:출처|Sources?|Quellen|Fuentes|出典)\s*[:：]/i, CITE_URL = /^\s*(?:[-*•]\s*)?https?:\/\/\S+(?:\s*[,，]\s*https?:\/\/\S+)*\s*$/;
+  var CITE_TAIL = /[ \t]*(?:출처|Sources?|Quellen|Fuentes|出典)[ \t]*[:：][ \t]*$/i, CITE_PART = /([.!?。…~])[ \t]*출처?$/;
   function dropCite(text) {
     var s = String(text == null ? '' : text);
     if (!/출|Sourc|Quell|Fuent|出典/i.test(s)) return s;
     var out = [], drop = false;
     s.split('\n').forEach(function (ln) {
       if (CITE_LINE.test(ln)) { drop = true; return; }
+      ln = ln.replace(CITE_TAIL, '');   // 「몰라. 출처:」 처럼 문장 끝에 내용 없이 붙은 것
       if (drop && CITE_URL.test(ln)) return;
       drop = false; out.push(ln);
     });
-    return out.join('\n').replace(/(?:^|\n)[ \t]*(?:출처?|Sources?|Source)?[ \t]*$/, '').replace(/\s+$/, function (m) { return m.indexOf('\n') >= 0 ? '' : m; });
+    return out.join('\n').replace(CITE_PART, '$1').replace(/(?:^|\n)[ \t]*(?:출처?|Sources?|Source)?[ \t]*$/, '').replace(/\s+$/, function (m) { return m.indexOf('\n') >= 0 ? '' : m; });
   }
   window.TaloricDropCite = dropCite;
   function readStream(res, onText) {
