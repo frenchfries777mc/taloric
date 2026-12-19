@@ -105,7 +105,7 @@
   function llamaUrl() { return String(cfg.knowledgeUrl || '').replace(/\/+$/, ''); }
   // 짧은 판단 한 번(자료가 필요한지, 검색어 바꿔 쓰기, 자료가 맞는지): 사용자가 고른 모델(Metis 라마, Fledge Granite)이 한다. 실패하거나 빈 글이면 ''(부르는 쪽이 그 단계를 건너뛰고 원래 질문으로 간다). Haiku 로 넘기지 않는다.
   function pick(text, signal) {
-    if (!cfg.chatLlama || !cfg.chatLlama.enabled || !llamaUrl()) return Promise.resolve('');
+    if (!llamaUrl()) return Promise.resolve('');
     var MP = window.TaloricModelPick, body = { prompt: String(text == null ? '' : text).slice(0, 2400) };
     if (MP && MP.get() === 'fledge') body.model = 'fledge';
     return fetch(llamaUrl() + '/judge', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: signal, body: JSON.stringify(body) })
