@@ -99,16 +99,16 @@
 
   // ---- 라마(taloric) 답 ----
   // 자료를 보고 답하는 평범한 질문은 knowledge Worker 의 /answer 로 보내 taloric 라마(LoRA)가 답하게 한다(어떤 LoRA 인지는 Worker 변수 CHAT_MODEL).
-  // 라마가 실패하거나(무료 한도 포함) 빈 글이면 같은 질문을 ff-ai(Haiku)에게 그대로 맡기니 서비스는 멈추지 않는다. 폴더, 사진, 스킬, 프로젝트, 기억, 내 활동이 낀 요청은 처음부터 Haiku 가 맡는다.
+  // 사용자에게 보이는 답 글은 언제나 고른 모델(Metis 라마, Fledge Granite)이 쓴다. 고른 모델이 실패하면 오류를 보여 주고 Haiku 로 몰래 넘기지 않는다.
+  // Haiku 는 폴더 도구를 부르는 단계와 보조 판단(기능 고르기, 사진 읽기 …)만 맡고, 도구 결과를 받은 최종 답은 llamaPlain 으로 고른 모델이 쓴다(run 의 splitT).
   var llamaPause = 0;   // 서버가 꺼져 있거나(CHAT_MODEL=haiku) 무료 한도가 찼으면 잠시 라마를 건너뛴다
   function llamaUrl() { return String(cfg.knowledgeUrl || '').replace(/\/+$/, ''); }
   function llamaWanted(o) {
-    var c = cfg.chatLlama, K = window.TaloricKnowledge, CT = window.TaloricChiptune, last = o.last;
+    var c = cfg.chatLlama, K = window.TaloricKnowledge, last = o.last;
     if (!c || !c.enabled || !llamaUrl() || transport !== realTransport ) return false;
     if (o.local || F.connected() || !K || !K.enabled() || !last) return false;
     var f = o.found;
     if (!f) return false;   // 고른 모델(Metis·Fledge)만 답한다: 자료가 없어도, 말투를 골라도 하이쿠로 넘기지 않는다
-    if (CT && CT.wants && CT.wants(String(last.text || ''), false)) return false;   // 8비트 소리 부탁은 데이터 형식이 필요하다
     return true;
   }
   // 서버에 보낼 몸. 입력창에서 Fledge 를 골랐을 때만 model 을 붙인다(기본 Metis 는 예전과 똑같다).
@@ -637,6 +637,12 @@
       if (PE.wantsJoke() && route !== 'wordchain' && JK && JK.pick && !(JK.isRequest && JK.isRequest(String(last && last.text || '')))) { try { await JK.load(); joke = JK.pick(false); } catch (e) { joke = null; } }
       if (ui.persona) ui.persona(PE.get(), joke); }
     var extra = [], addX = function (title, t) { t = String(t || '').trim(); if (t) extra.push({ title: title, heading: '', url: '', category: '첨부', text: t.slice(0, 2500), long: true }); };   // 사진·파일·고른 글·웹 글·프로젝트·스킬은 하이쿠에게 넘기지 않고 같은 자료 칸에 넣어 고른 모델이 답한다
+    // 8비트 소리 부탁: 소리 데이터 만드는 법과 앞서 만든 소리를 같은 자료 칸에 넣어 고른 모델이 쓴다
+    var CTs = window.TaloricChiptune;
+    if (CTs && !local && !opts.room && last && last.role !== 'bot') {
+      var pm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, prevSnd = pm && pm.snd && pm.snd.length ? pm : null;
+      if (CTs.wants(String(last.text || ''), !!prevSnd)) { addX('8비트 소리 만드는 법', CTs.instruction()); if (prevSnd) addX('앞서 만든 소리', CTs.toBlocks(prevSnd.snd, true)); }
+    }
     addX('사이트에서 고른 글', pick); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : '');
     if (last && last.att && last.att.length && window.TaloricAttach && TaloricAttach.blocks) TaloricAttach.blocks('', last.att).slice(0, -1).forEach(function (b) { if (b && b.type === 'text') addX('붙인 파일·사진', b.text); });
     var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
