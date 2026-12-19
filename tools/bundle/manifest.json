@@ -15,6 +15,7 @@
   {
    "out": "js/bundle-b.js",
    "files": [
+    "js/prompts-data.js",
     "js/chatsync.js",
     "js/login-ui.js",
     "js/landing.js",
