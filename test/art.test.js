@@ -98,5 +98,58 @@ ok(FB('시작섬에서 출발해요. 시작섬은 평화로워요.').e.p === 'be
 const tbx = A.termsFor(idx, ['boxtown']);
 ok(A.focus(['서쪽 농장에서 밀을 길러요. 농장은 마을 서쪽에 있어요.'], tbx).e.f === 'boxtown/scenes/farm.webp', '박스타운: 농장 별칭도 중심 대상');
 ok(A.focus(['중심가와 항구 마을과 교도소와 투기장을 돌아요.'], tbx) === null, '박스타운: 장소 4개 이상 나열이면 그림 없음');
-ok(!fs.readdirSync(root).some((f) => /[^a-z.]/.test(f)), 'assets/art 아래 폴더는 영문 소문자');
+ok(!fs.readdirSync(root).some((f) => /[^a-z.-]/.test(f)), 'assets/art 아래 폴더·표 파일은 영문 소문자');
+
+// ---- 자료 일치(필수), 질문이 말한 대상, 세상 그림, 게임별 표 ----
+{
+  const item = (id, extra) => Object.assign({ id, title: '자료', heading: '', snippet: '', sent: true }, extra || {});
+  const W = A.termsFor(idx, ['beaconfall']);
+  const winterText = ['비콘폴의 겨울에는 여러 가지 변화를 볼 수 있습니다. 오로라가 보이고 고래가 떠오릅니다. 계절마다 나무 색이 달라지며, 봄에는 꽃나무, 가을에는 단풍, 겨울에는 눈 덮인 나무가 된다. 마을 지붕에도 겨울 눈, 가을 낙엽, 봄 꽃잎이 생긴다.'];
+  const evW = { state: 'ok', items: [item('gamesrc/beaconfall/seasons', { snippet: '계절마다 나무 색이 달라져요.', said: ['겨울에는 눈 덮인 나무가 된다.'] })] };
+  ok(A.focus(winterText, W) === null, '답만 보면 겨울·봄·가을·지붕 4개라 중심이 없음(옛 동작)');
+  let c = A.choose(winterText, W, '비콘폴 겨울에는 어떻게 변해?', evW);
+  ok(c && c.e.f === 'beaconfall/photos/season-winter.webp' && c.at === 5, '질문이 겨울 하나만 말하면 답이 여러 계절을 말해도 겨울 사진, 처음 나온 자리: ' + JSON.stringify(c && c.e.f));
+  ok(A.choose(winterText, W, '비콘폴 계절은 어떻게 변해?', evW) === null, '질문이 대상을 말하지 않으면 답만으로는 중심 없음');
+  ok(A.choose(winterText, W, '봄이랑 겨울 비교해 줘', evW) === null, '질문이 두 대상을 말하면 질문 규칙을 안 씀');
+  // 자료 일치 필수
+  ok(A.choose(winterText, W, '비콘폴 겨울에는 어떻게 변해?', { state: 'ok', items: [item('gamesrc/beaconfall/x', { snippet: '채집 도구 목록', said: ['돌도끼를 만들어요.'] })] }) === null, '읽은 자료가 겨울을 안 다루면 그림 없음');
+  ok(A.choose(winterText, W, '비콘폴 겨울에는 어떻게 변해?', { state: 'ok', items: [item('wiki/stickseum/x', { snippet: '겨울 눈' })] }) === null, '다른 게임 자료에 이름이 있어도 안 됨');
+  ok(A.choose(winterText, W, '비콘폴 겨울에는 어떻게 변해?', { state: 'ok', items: [item('gamesrc/beaconfall/s', { snippet: '겨울', sent: false })] }) === null, 'AI 에게 전달 안 된 자료는 안 셈');
+  ok(A.choose(winterText, W, '비콘폴 겨울에는 어떻게 변해?', { state: 'ok', items: [item('gamesrc/beaconfall/s', { snippet: '겨울철에는 눈이 와요' })] }), '본문 조각에 별칭(겨울철)이 있으면 통과');
+  ok(!A.choose(winterText, W, '비콘폴 겨울에는 어떻게 변해?', { state: 'ok', items: [item('gamesrc/beaconfall/s', { snippet: '한겨울밤의 꿈' })] }), '붙은 한글(한겨울밤)은 일치로 안 침');
+  // 세상 그림
+  const WIDX = { v: 2, g: { world: [{ n: '에펠탑', f: 'world/에펠탑', t: '에펠탑', u: 'a/a8/Tour_Eiffel_Wikimedia_Commons.jpg', c: '작가, CC BY-SA 4.0' }, { n: '파리', f: 'world/파리', t: '파리', u: 'b/b1/Paris.jpg', c: 'x, CC0' }] } };
+  const evE = { state: 'ok', items: [item('wp/1', { url: 'https://ko.wikipedia.org/wiki/%EC%97%90%ED%8E%A0%ED%83%91', title: '에펠탑' })] };
+  ok(JSON.stringify(A.wpTitles(evE)) === '["에펠탑"]' && A.wpTitles({ items: [item('x', { url: 'https://example.com/wiki/에펠탑' })] }).length === 0, '위키백과 글 제목은 한국어 위키백과 주소에서만');
+  const tw = A.termsFor(WIDX, ['world']);
+  c = A.choose(['에펠탑은 파리에 있는 철탑이에요. 높이는 330미터예요.'], tw, '에펠탑이 뭐야?', evE);
+  ok(c && c.g === 'world' && c.e.t === '에펠탑', '위키백과 에펠탑 글을 읽고 에펠탑을 말하면 그림');
+  ok(A.choose(['파리는 프랑스의 수도예요. 에펠탑이 유명해요.'], tw, '파리가 어떤 곳이야?', evE) === null, '읽은 글은 에펠탑인데 중심은 파리면 파리 그림은 안 나옴(글 제목이 다름)');
+  ok(A.choose(['에펠탑은 철탑이에요.'], tw, '에펠탑이 뭐야?', { state: 'ok', items: [item('wp/2', { url: 'https://ko.wikipedia.org/wiki/%ED%8C%8C%EB%A6%AC' })] }) === null, '다른 글을 읽었으면 에펠탑 그림 없음');
+  ok(A.worldSrc('a/a8/Tour_Eiffel_Wikimedia_Commons.jpg') === 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg/500px-Tour_Eiffel_Wikimedia_Commons.jpg', '작은 그림 주소 만들기');
+  ok(A.worldSrc('a/a8/x.svg') === '' && A.worldSrc('../x.jpg') === '' && A.worldSrc('a/a8/x"onerror=1.jpg') === '' && A.worldSrc('https://evil/x.jpg') === '', '모양이 다르면 그림 주소 안 만듦');
+  ok(/^[0-9a-f]{2}$/.test(A.shardOf('에펠탑')) && A.shardOf('에펠탑') === A.shardOf('에펠탑'), '칸 계산');
+}
+// 게임별 표 파일이 원본(index.json)과 같고, 한 게임 표에는 그 게임 그림만 있다
+{
+  const split = require('../tools/art/split.js').render();
+  Object.keys(split).forEach((f) => {
+    ok(fs.existsSync(path.join(root, f)) && fs.readFileSync(path.join(root, f), 'utf8') === split[f], f + ' 이 원본과 같음(node tools/art/split.js)');
+    const j = JSON.parse(split[f]); ok(j.e.every((e) => e.f.split('/')[0] === j.g), f + ': 다른 게임 그림이 섞이지 않음');
+  });
+}
+// 세상 그림 표(있으면): 모든 대상이 글 제목·출처·허용된 라이선스를 가짐
+{
+  const wd = path.join(root, 'world'), seen = {};
+  if (fs.existsSync(wd)) fs.readdirSync(wd).filter((f) => /\.json$/.test(f)).forEach((f) => {
+    const j = JSON.parse(fs.readFileSync(path.join(wd, f), 'utf8'));
+    ok(j.v === 1 && Array.isArray(j.e), f + ' 모양');
+    j.e.forEach((e) => {
+      ok(A.shardOf(e.t) + '.json' === f, '칸이 맞음: ' + e.t);
+      ok(typeof e.t === 'string' && e.t && typeof e.n === 'string' && e.n && A.worldSrc(e.u), '제목·이름·그림 주소: ' + e.t);
+      ok(typeof e.c === 'string' && /CC BY|CC0|공개 도메인|Public domain/i.test(e.c) && !/NC|ND/.test(e.c), '출처·라이선스(NC·ND 제외): ' + e.t);
+      ok(!seen[e.t], '같은 글 제목이 두 번 없음: ' + e.t); seen[e.t] = 1;
+    });
+  });
+}
 console.log('art: ' + n + ' checks ok (' + files + ' files, ' + Math.round(bytes / 1024) + 'KB)');

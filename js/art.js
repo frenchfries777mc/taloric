@@ -1,12 +1,12 @@
-/* 게임 그림 답변 (TaloricArt): 답이 어느 게임의 자료를 읽고 나온 것이고 그 답의 중심이 되는 대상(캐릭터·직업·아이템·섬)이 하나 있으면,
-   그 대상을 처음 말한 문단 바로 아래에 큰 그림 한 장(모서리 둥근 그림 + 작은 캡션)을 보여 준다.
-   - 이름과 그림은 assets/art/index.json 표에 있는 것만 쓴다(AI 가 고르지 않는다, AI 호출 없음). 표는 처음 필요할 때 한 번만 받는다.
-   - 게임은 근거 보기의 자료 id·주소로 정한다. 답에 쓴 자료의 게임이 하나일 때만 그 게임의 이름을 쓴다. 두 게임 이상이면 겹치는 이름은 건너뛴다. 게임 자료를 안 쓴 답에는 안 붙인다.
-   - 항목에 p(게임 화면 사진)가 있으면 같은 그림 칸에 지도 그림과 나란히 둔다(좁으면 위아래).
-   - 중심 대상: 답에서 가장 많이 나온 이름. 서로 다른 이름이 4개 이상 나오는 답(목록·비교)이나, 한 번만 나왔고 첫 문단 밖인 이름, 가장 많이 나온 이름이 둘 이상인 답도 그림을 안 보인다. 한 답에 한 장.
-   - 한 글자 이름도 항목에 w:1 이 있으면(계절 "봄" 처럼 "봄에" 같은 말이 흔한 것) 보통 조사를 모두 허용한다.
-   - 앞뒤가 한글이면 이름으로 안 센다("기사단"에는 "기사"가 안 잡힘). 뒤에는 조사만 허용한다. 코드, 링크, 단추 안과 근거 보기 영역은 건너뛴다.
-   순수 함수(gamesOf, termsFor, plan, focus)는 Node 에서도 돌아간다(test/art.test.js). */
+/* 게임·세상 그림 답변 (TaloricArt): 답이 읽은 자료가 어떤 대상(캐릭터·직업·아이템·섬·유명한 장소 등)을 다루고, 그 답의 중심이 되는 대상이 하나 있으면,
+   그 대상을 처음 말한 문장 바로 뒤(문단 중간이어도)에 그림 한 장(모서리 둥근 그림 + 작은 캡션)을 끼워 보여 준다. 답 끝에 몰아 붙이지 않는다.
+   - 그림은 이름이 아니라 대상에 묶여 있다. 표에 있는 것만 쓴다(AI 가 고르지 않는다, AI 호출 없음).
+   - 자료 일치(필수): 이 답이 읽은 자료(근거 보기)의 제목·소제목·본문 조각·답과 겹친 문장에 그 대상의 이름이 있어야 한다. 이름만 맞고 자료가 그 대상을 안 다루면 그림이 없다.
+   - 게임 그림: 근거 자료의 id·주소로 게임을 정하고 그 게임의 표(assets/art/index-게임.json)만 받는다. 두 게임 이상이면 겹치는 이름은 건너뛴다. 게임 자료를 안 쓴 답에는 안 붙인다.
+   - 세상 그림: 근거에 한국어 위키백과 글이 있고 그 글 제목이 표(assets/art/world/xx.json)의 대상과 같을 때만. 그림은 위키미디어 공용(Commons)의 허용된 라이선스 사진이고, 출처와 라이선스를 캡션에 쓴다.
+   - 질문이 대상 하나만 말했고 답에도 있으면 그 대상이 중심이다. 아니면 답에서 가장 많이 나온 이름. 서로 다른 이름이 4개 이상(목록·비교)이거나, 한 번만 나왔고 첫 글 조각 밖이거나, 가장 많이 나온 이름이 둘 이상이면 그림이 없다. 한 답에 한 장.
+   - 한 글자 이름도 항목에 w:1 이 있으면(계절 "봄" 처럼) 보통 조사를 모두 허용한다. 앞뒤가 한글이면 이름으로 안 센다("기사단"). 코드, 링크, 단추 안과 근거 보기 영역은 건너뛴다.
+   순수 함수(gamesOf, termsFor, plan, focus, supports, choose, shardOf)는 Node 에서도 돈다(test/art.test.js). */
 (function (root) {
   'use strict';
 
@@ -18,18 +18,44 @@
   var TAIL = new RegExp('^(?:(?:' + JOSA + ')(?:' + JOSA + ')?)?(?![가-힣])');
   var TAIL_ONE = new RegExp('^(?:(?:' + JOSA_ONE + ')(?![가-힣]))?(?![가-힣])');
   var SKIP = { A: 1, CODE: 1, PRE: 1, BUTTON: 1, FIGURE: 1, SCRIPT: 1, STYLE: 1, TEXTAREA: 1, SVG: 1 };
+  var SENT_END = /[.!?。…]["'”’)\]]*(?=\s|$)/g;
 
-  // ---- 게임 정하기(순수) ----
+  // ---- 게임·위키백과 글 정하기(순수) ----
   // 근거 보기 자료의 id(wiki/게임/…, gamesrc/게임/…)나 주소(…/games/게임/)에서 게임 이름을 읽는다. AI 에게 전달된 자료만 본다.
+  function gameOfItem(it) {
+    var m = /^(?:wiki|gamesrc|game)\/([a-z0-9]+)\//.exec(String(it && it.id || '')) || /\/games\/([a-z0-9]+)\//.exec(String(it && it.url || ''));
+    return m ? m[1] : '';
+  }
   function gamesOf(ev, known) {
     var out = [], seen = {};
     if (!ev || !Array.isArray(ev.items)) return out;
     ev.items.forEach(function (it) {
       if (!it || it.sent === false) return;
-      var m = /^(?:wiki|gamesrc|game)\/([a-z0-9]+)\//.exec(String(it.id || '')) || /\/games\/([a-z0-9]+)\//.exec(String(it.url || ''));
-      if (m && (!known || known[m[1]]) && !seen[m[1]]) { seen[m[1]] = 1; out.push(m[1]); }
+      var g = gameOfItem(it);
+      if (g && (!known || known[g]) && !seen[g]) { seen[g] = 1; out.push(g); }
     });
     return out;
+  }
+  // 근거 자료 한 개의 한국어 위키백과 글 제목("에펠탑"). 위키백과 글이 아니면 ''.
+  function wpTitleOf(it) {
+    var m = /^https:\/\/ko\.wikipedia\.org\/wiki\/([^#?]+)/.exec(String(it && it.url || '')), t = '';
+    if (!m) return '';
+    try { t = decodeURIComponent(m[1]).replace(/_/g, ' '); } catch (e) { return ''; }
+    return t;
+  }
+  function wpTitles(ev) {
+    var out = [], seen = {};
+    ((ev && ev.items) || []).forEach(function (it) {
+      if (!it || it.sent === false) return;
+      var t = wpTitleOf(it); if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+    });
+    return out;
+  }
+  // 세상 그림 표는 글 제목으로 256칸(00~ff)에 나눠 둔다. 이 글이 읽은 위키백과 글이 든 칸만 받는다. 수집 도구(tools/art/world-collect.js)와 같은 계산이어야 한다.
+  function shardOf(t) {
+    var h = 0; t = String(t);
+    for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+    return ('0' + (h % 256).toString(16)).slice(-2);
   }
 
   // ---- 이름 표(순수) ----
@@ -49,6 +75,17 @@
     Object.keys(by).forEach(function (t) { if (Object.keys(by[t].games).length === 1) out.push(by[t]); });
     out.sort(function (a, b) { return b.t.length - a.t.length; });
     return out;
+  }
+
+  // s 안에서 이름 t 가 낱말로 나온 첫 자리(앞뒤가 한글·영문·숫자로 붙어 있으면 아님, 뒤에는 조사만). 없으면 -1.
+  function findName(s, t, one) {
+    var tail = t.length === 1 && !one ? TAIL_ONE : TAIL, at = String(s).indexOf(t);
+    while (at >= 0) {
+      var before = at ? s.charAt(at - 1) : '';
+      if (!(HAN.test(before) || /[A-Za-z0-9]/.test(before)) && tail.test(s.slice(at + t.length))) return at;
+      at = s.indexOf(t, at + 1);
+    }
+    return -1;
   }
 
   // ---- 글에서 찾기(순수) ----
@@ -73,9 +110,8 @@
     return taken.slice(0, max);
   }
 
-  // 답의 중심 대상 한 개를 고른다. 이름이 나온 모든 자리(긴 이름이 차지한 자리는 제외)를 세어서 가장 많이 나온 것.
-  // 돌려주는 값: { i, at, len, e, g, n(나온 횟수) } 또는 null. 서로 다른 대상이 DISTINCT_MAX 를 넘거나, 한 번뿐인데 첫 글 조각 밖이거나, 가장 많이 나온 대상이 둘이면 null.
-  function focus(texts, terms) {
+  // 이름이 나온 모든 자리(긴 이름이 차지한 자리는 제외)를 세어 대상별로 모은다: [{ i, at, len, e, g, n }]
+  function scan(texts, terms) {
     var taken = texts.map(function () { return []; }), by = {};
     terms.forEach(function (k) {
       var tail = k.t.length === 1 && !k.e.w ? TAIL_ONE : TAIL;
@@ -92,28 +128,87 @@
         }
       });
     });
-    var list = Object.keys(by).map(function (f) { return by[f]; });
+    return Object.keys(by).map(function (f) { return by[f]; });
+  }
+
+  // 답에서 가장 많이 나온 대상 한 개. 서로 다른 대상이 DISTINCT_MAX 를 넘거나, 한 번뿐인데 첫 글 조각 밖이거나, 가장 많이 나온 대상이 둘이면 null.
+  function decide(list) {
     if (!list.length || list.length > DISTINCT_MAX) return null;
-    list.sort(function (a, b) { return b.n - a.n || a.i - b.i || a.at - b.at; });
+    list = list.slice().sort(function (a, b) { return b.n - a.n || a.i - b.i || a.at - b.at; });
     var top = list[0];
     if (list[1] && list[1].n === top.n) return null;   // 비슷하게 나온 대상이 둘이면 중심이 없다
     return top.n >= 2 || top.i === 0 ? top : null;
   }
+  function focus(texts, terms) { return decide(scan(texts, terms)); }
+
+  // ---- 자료 일치(필수) ----
+  // 대상이 이 답이 읽은 자료에 있는가. 게임 대상: 같은 게임 자료의 제목·소제목·본문 조각·답과 겹친 문장 중 하나에 이름(별칭)이 있어야 한다.
+  // 세상 대상: 읽은 자료 중 한국어 위키백과 글의 제목이 대상의 글 제목과 같아야 한다.
+  function supports(ev, h) {
+    if (!ev || !Array.isArray(ev.items) || !h || !h.e) return false;
+    var names = [h.e.n].concat(h.e.a || []).filter(function (x) { return typeof x === 'string' && x; });
+    return ev.items.some(function (it) {
+      if (!it || it.sent === false) return false;
+      if (h.g === 'world') return !!h.e.t && wpTitleOf(it) === h.e.t;
+      if (gameOfItem(it) !== h.g) return false;
+      var hay = [it.title, it.heading, it.snippet].concat(Array.isArray(it.said) ? it.said : []);
+      return hay.some(function (s) { return typeof s === 'string' && names.some(function (t) { return findName(s, t, h.e.w) >= 0; }); });
+    });
+  }
+
+  // 그림을 붙일 대상 한 개: 질문이 대상 하나만 말했고 답에도 있으면 그 대상, 아니면 답에서 가장 많이 나온 대상. 둘 다 자료 일치를 통과해야 한다.
+  function choose(texts, terms, q, ev) {
+    var list = scan(texts, terms), h = null, qn = q ? scan([String(q)], terms) : [];
+    if (qn.length === 1) list.forEach(function (x) { if (x.e.f === qn[0].e.f) h = x; });
+    if (!h) h = decide(list);
+    return h && supports(ev, h) ? h : null;
+  }
 
   // ---- 표 받기 ----
-  var cache = null;
-  function load() {
-    if (cache) return cache;
-    cache = typeof root.fetch !== 'function' ? Promise.resolve(null) : root.fetch(BASE + 'index.json', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      return j && j.v === 1 && j.g && typeof j.g === 'object' ? j : null;
-    }).catch(function () { cache = null; return null; });
-    return cache;
+  var cache = {};
+  function getJson(url) {
+    if (cache[url]) return cache[url];
+    cache[url] = typeof root.fetch !== 'function' ? Promise.resolve(null) : root.fetch(url, { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { delete cache[url]; return null; });
+    return cache[url];
+  }
+  // 게임별 표(assets/art/index-게임.json): 이 답이 읽은 게임의 표만 받는다. 다른 게임의 그림은 코드가 아예 보지 못한다.
+  function loadGame(g) {
+    return getJson(BASE + 'index-' + g + '.json').then(function (j) { return j && j.v === 1 && j.g === g && Array.isArray(j.e) ? j.e : null; });
+  }
+  // 세상 그림 표: 읽은 위키백과 글 제목이 든 칸만 받고, 제목이 같은 대상만 쓴다.
+  function loadWorld(titles) {
+    var shards = {}, want = {};
+    titles.forEach(function (t) { shards[shardOf(t)] = 1; want[t] = 1; });
+    return Promise.all(Object.keys(shards).map(function (s) { return getJson(BASE + 'world/' + s + '.json'); })).then(function (all) {
+      var out = [];
+      all.forEach(function (j) {
+        if (!j || j.v !== 1 || !Array.isArray(j.e)) return;
+        j.e.forEach(function (e) { if (e && typeof e.t === 'string' && want[e.t] && typeof e.n === 'string' && typeof e.u === 'string') out.push({ n: e.n, a: e.a, f: 'world/' + e.t, t: e.t, u: e.u, c: e.c, w: e.w }); });
+      });
+      return out;
+    });
+  }
+  // { g: { 게임: [...], world: [...] } } 을 만든다.
+  function load(games, titles) {
+    var jobs = games.map(function (g) { return loadGame(g).then(function (e) { return [g, e]; }); });
+    if (titles && titles.length) jobs.push(loadWorld(titles).then(function (e) { return ['world', e]; }));
+    return Promise.all(jobs).then(function (all) {
+      var g = {}; all.forEach(function (p) { if (p[1] && p[1].length) g[p[0]] = p[1]; });
+      return { v: 2, g: g };
+    });
   }
 
   // ---- 화면 ----
   function doc() { return root.document; }
   function el(tag, cls) { var e = doc().createElement(tag); if (cls) e.className = cls; return e; }
   function safeFile(f) { return /^[a-z0-9]+\/[a-z]+\/[a-z0-9-]+\.webp$/.test(String(f)) ? BASE + f : ''; }
+  // 위키미디어 공용 사진: 표에는 "a/ab/파일.jpg"(주소 인코딩된 그대로)만 있고, 화면에서 500px 작은 그림 주소를 만든다.
+  var WORLD_U = /^[0-9a-f]\/[0-9a-f]{2}\/[A-Za-z0-9_.,()%'~!*-]{1,200}\.(?:jpe?g|png)$/i;
+  function worldSrc(u) {
+    if (!WORLD_U.test(String(u))) return '';
+    return 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + u + '/500px-' + u.slice(5);
+  }
+  function worldPage(u) { return WORLD_U.test(String(u)) ? 'https://commons.wikimedia.org/wiki/File:' + u.slice(5) : ''; }
 
   function textNodes(box) {
     var w = doc().createTreeWalker(box, 4 /* SHOW_TEXT */, null), out = [], n;
@@ -127,8 +222,18 @@
 
   var GAME = { stickseum: '스틱세움', seumarena: '세움아레나', tumblecrown: '텀블크라운', beaconfall: '비콘폴', isleport: '아일포트', boxtown: '박스타운' };
 
-  // 큰 그림: 사진 한 장과 작은 캡션(이름 · 게임)
+  // 큰 그림: 사진 한 장과 작은 캡션(이름 · 게임, 세상 사진은 이름 · 사진 출처와 라이선스)
   function figure(h) {
+    if (h.g === 'world') {
+      var ws = worldSrc(h.e.u); if (!ws) return null;
+      var wf = el('figure', 'art-fig photo'), wi = el('img'), wc = el('figcaption');
+      wi.src = ws; wi.alt = h.e.n; wi.loading = 'lazy'; wi.decoding = 'async'; wi.referrerPolicy = 'no-referrer';
+      wc.appendChild(doc().createTextNode(h.e.n));
+      var credit = typeof h.e.c === 'string' ? h.e.c.replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, 120) : '', page = worldPage(h.e.u);
+      if (credit && page) { var a = el('a'); a.href = page; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = credit; wc.appendChild(doc().createTextNode(' · ')); wc.appendChild(a); }
+      wf.appendChild(wi); wf.appendChild(wc);
+      return wf;
+    }
     var src = safeFile(h.e.f); if (!src) return null;
     var kind = h.e.s ? 'scene' : /\/(items|structures)\//.test(h.e.f) ? 'item' : 'char';
     var fg = el('figure', 'art-fig ' + kind), im = el('img'), cap = el('figcaption');
@@ -142,27 +247,62 @@
     return fg;
   }
 
-  // 답 말풍선(node 안의 .bubble)에 큰 그림을 붙인다. ev 는 근거(sanitize 를 거친 것). 붙일 게 없으면 아무것도 안 한다.
+  function blockOf(box, n) { while (n.parentNode && n.parentNode !== box) n = n.parentNode; return n; }
+
+  // 이름을 처음 말한 문장 바로 뒤에 그림을 끼운다. 문단이 그 문장 뒤로 이어지면 문단을 문장 끝에서 둘로 나눈다(글은 그대로). 문장 끝을 못 찾거나 목록 안이면 그 문단·목록 바로 아래.
+  function insertFigure(box, nodes, h, fg) {
+    var tn = nodes[h.i], blk = blockOf(box, tn);
+    if (blk.parentNode !== box) { box.appendChild(fg); return; }
+    if (blk.nodeName !== 'P') { box.insertBefore(fg, blk.nextSibling); return; }
+    var end = null, m, j, s;
+    for (j = h.i; j < nodes.length && !end; j++) {
+      if (blockOf(box, nodes[j]) !== blk) break;
+      s = nodes[j].nodeValue; SENT_END.lastIndex = j === h.i ? h.at + h.len : 0;
+      if ((m = SENT_END.exec(s))) end = { n: nodes[j], at: m.index + m[0].length };
+    }
+    if (!end) { box.insertBefore(fg, blk.nextSibling); return; }
+    var first = end.n;
+    if (end.at < first.nodeValue.length) first.splitText(end.at);
+    var top = first; while (top.parentNode !== blk && !top.nextSibling) top = top.parentNode;
+    var r = doc().createRange(); r.setStartAfter(top); r.setEnd(blk, blk.childNodes.length);
+    var rest = r.cloneContents();
+    if (!String(r.toString()).trim() && !rest.querySelector('img,br,a,code')) { box.insertBefore(fg, blk.nextSibling); return; }
+    var tail = blk.cloneNode(false); tail.appendChild(r.extractContents());
+    var w = doc().createTreeWalker(tail, 4, null), f = w.nextNode();
+    if (f) f.nodeValue = f.nodeValue.replace(/^\s+/, '');
+    box.insertBefore(fg, blk.nextSibling); box.insertBefore(tail, fg.nextSibling);
+  }
+
+  // 이 답 바로 앞 사용자 말(없으면 ''): 질문이 대상 하나만 말했는지 보는 데 쓴다.
+  function questionOf(node) {
+    var p = node && node.previousElementSibling, n = 0;
+    while (p && n++ < 6) {
+      if (p.classList && p.classList.contains('msg')) { if (!p.classList.contains('user')) return ''; var b = p.querySelector ? p.querySelector('.bubble') : null; return String((b || p).textContent || '').slice(0, 300); }
+      p = p.previousElementSibling;
+    }
+    return '';
+  }
+
+  // 답 말풍선(node 안의 .bubble)에 그림을 끼운다. ev 는 근거(sanitize 를 거친 것). 붙일 게 없으면 아무것도 안 한다.
   function apply(node, ev) {
     if (!node || !doc() || !ev) return Promise.resolve(0);
     var box = node.querySelector ? node.querySelector(':scope > .bubble') : null;
     if (!box || box.getAttribute('data-art')) return Promise.resolve(0);
-    if (!gamesOf(ev).length) return Promise.resolve(0);
-    return load().then(function (index) {
+    var games = gamesOf(ev), titles = wpTitles(ev);
+    if (!games.length && !titles.length) return Promise.resolve(0);
+    return load(games, titles).then(function (index) {
       if (!index || !box.isConnected || box.getAttribute('data-art')) return 0;
-      var games = gamesOf(ev, index.g);
-      if (!games.length) return 0;
-      var nodes = textNodes(box), h = focus(nodes.map(function (n) { return n.nodeValue; }), termsFor(index, games));
+      var gs = Object.keys(index.g);
       box.setAttribute('data-art', '1');
+      if (!gs.length) return 0;
+      var nodes = textNodes(box), h = choose(nodes.map(function (n) { return n.nodeValue; }), termsFor(index, gs), questionOf(node), ev);
       if (!h) return 0;
       var fg = figure(h); if (!fg) return 0;
-      // 이름을 처음 말한 문단(말풍선 바로 아래 칸) 다음에 넣는다. 목록 안이면 목록 전체 다음.
-      var blk = nodes[h.i]; while (blk.parentNode && blk.parentNode !== box) blk = blk.parentNode;
-      if (blk.parentNode === box) box.insertBefore(fg, blk.nextSibling); else box.appendChild(fg);
+      insertFigure(box, nodes, h, fg);
       return 1;
     });
   }
 
-  var api = { gamesOf: gamesOf, termsFor: termsFor, plan: plan, focus: focus, apply: apply, load: load, MAX: MAX, TAIL: TAIL };
+  var api = { gamesOf: gamesOf, wpTitles: wpTitles, shardOf: shardOf, termsFor: termsFor, plan: plan, focus: focus, supports: supports, choose: choose, findName: findName, apply: apply, load: load, worldSrc: worldSrc, MAX: MAX, TAIL: TAIL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricArt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

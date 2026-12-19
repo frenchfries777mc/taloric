@@ -52,6 +52,8 @@ jobs:
       - name: 게임 그림 답변 시험 (게임 정하기, 이름 찾는 규칙, 그림 표와 파일 점검, 화면은 Playwright 가 있을 때만)
         run: |
           node test/art.test.js
+          node test/tone.test.js
+          node test/world-collect.test.js
           node test/art-browser.test.js
       - name: 출석 보상 화면 시험 (한국 시간 날짜, 서버 값 해석, 받은 날 알림과 사이드바 표시, 같은 날 중복 호출 없음; 화면 시험은 Playwright 가 있을 때만)
         run: |
