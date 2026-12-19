@@ -284,6 +284,8 @@ jobs:
           node test/recap.test.js
           node test/coach-extras.test.js
           node test/persona.test.js
+          node test/examples.test.js
+          node test/examples-browser.test.js
       - name: 서고·근거·기억 화면 쪽 시험 (검색 클라이언트, 표 조각, 근거 보기, 답 평가, 복사 꼬리, 선택한 글 묻기, 코드 리뷰, 대화 기억, 내 별자리)
         run: |
           node test/knowledge-client.test.js
