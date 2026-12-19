@@ -108,7 +108,7 @@
     if (!llamaUrl()) return Promise.resolve('');
     var MP = window.TaloricModelPick, body = { prompt: String(text == null ? '' : text).slice(0, 2400) };
     if (MP && MP.get() === 'fledge') body.model = 'fledge';
-    return fetch(llamaUrl() + '/judge', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: signal, body: JSON.stringify(body) })
+    return fetch(llamaUrl() + '/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: signal, body: JSON.stringify(body) })
       .then(function (res) { return res.ok ? res.json() : {}; })
       .then(function (j) { return j && typeof j.text === 'string' ? j.text : ''; }, function () { return ''; });
   }

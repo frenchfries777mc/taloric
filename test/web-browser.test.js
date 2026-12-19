@@ -24,7 +24,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', (route) => {
     const req = route.request(); if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     if (/\/answer$/.test(req.url())) return route.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
-    if (/\/judge$/.test(req.url())) {   // 자료 판단은 고른 모델(서고 Worker /judge)이 한다: 검색어 풀어 쓰기(js/agent.js webQuery)는 말 끝에 낱말을 붙여 돌려줘서, 서버가 받은 검색어가 풀어 쓴 것인지 아래에서 본다
+    if (/\/pick$/.test(req.url())) {   // 자료 판단은 고른 모델(서고 Worker /pick)이 한다: 검색어 풀어 쓰기(js/agent.js webQuery)는 말 끝에 낱말을 붙여 돌려줘서, 서버가 받은 검색어가 풀어 쓴 것인지 아래에서 본다
       const pr = String(JSON.parse(req.postData() || '{}').prompt || '');
       const text = pr.indexOf('검색창에 넣을 검색어 한 줄로만') >= 0 ? pr.split('방금 말: ').pop().trim() + ' 패치노트' : 'yes';
       return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ text }) });
