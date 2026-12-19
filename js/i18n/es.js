@@ -2578,5 +2578,12 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "서버 응답이 오지 않았어요": "El servidor no respondió",
   "관리자로 확인되지 않았어요": "No confirmado como administrador",
   "등록할 사이트가 없어요": "No hay sitios para registrar",
-  "다시 확인했어요 · 아직 연결 안 됨": "Revisado de nuevo · aún sin conexión"
+  "다시 확인했어요 · 아직 연결 안 됨": "Revisado de nuevo · aún sin conexión",
+  "실시간 보기": "Vista en vivo",
+  "실시간 출력과 크레딧": "Salida en vivo y créditos",
+  "자료 검색": "Búsqueda",
+  "AI 호출": "Llamadas a la IA",
+  "크레딧": "Créditos",
+  "계산 중": "Calculando",
+  "오늘 합계": "Total de hoy"
 });

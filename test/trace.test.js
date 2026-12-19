@@ -1,0 +1,41 @@
+'use strict';
+// 실행: node test/trace.test.js   (설정 > 실시간 보기: 신호를 모아 줄로 만드는 계산. 서버가 알려 준 값만 쓰고 짐작해서 채우지 않는다)
+const assert = require('assert');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const T = require('../js/trace.js');
+
+ok(T.money(0) === '$0' && T.money(0.0012) === '$0.0012' && T.money(0.00001) === '$0.00001' && T.money(0.0234) === '$0.0234' && T.money(1) === '$1', '돈 모양');
+ok(T.money(-1) === '-' && T.money('x') === '-', '이상한 값은 -');
+ok(T.percent(0.634) === '63%' && T.percent(0) === '0%' && T.percent(0.001) === '1%' && T.percent(null) === '' && T.percent(undefined) === '', '남은 양');
+
+let s = T.reduce(T.fresh(0), { kind: 'start' }, 1000);
+ok(s.running && s.t0 === 1000 && s.calls === 0 && !s.costSeen, '시작');
+let r = T.rows(s, 1500, 0);
+ok(r[0][0] === '시간' && r[0][1] === '0.5초', '시간');
+ok(r.some(x => x[0] === '크레딧' && x[1] === '계산 중'), '호출이 끝나기 전엔 크레딧을 모른다');
+ok(!r.some(x => x[0] === '자료 검색' || x[0] === '모델' || x[0] === '남은 양' || x[0] === '오늘 합계'), '모르는 값은 줄을 만들지 않는다');
+
+s = T.reduce(s, { kind: 'search', n: 5 }, 1100);
+s = T.reduce(s, { kind: 'model', model: 'claude-haiku' }, 1200);
+s = T.reduce(s, { kind: 'text', chars: 10 }, 1300);
+s = T.reduce(s, { kind: 'text', chars: 4 }, 1310);
+ok(s.chars === 10, '글자 수는 줄지 않는다');
+s = T.reduce(s, { kind: 'tool', name: 'run_code' }, 1320);
+s = T.reduce(s, { kind: 'done', cost: 0.001, left: 0.7 }, 1400);
+s = T.reduce(s, { kind: 'done', cost: 0.0005, left: 0.69 }, 1500);
+ok(s.calls === 2 && Math.abs(s.cost - 0.0015) < 1e-12 && s.left === 0.69, '호출마다 비용을 더하고 남은 양은 마지막 값');
+s = T.reduce(s, { kind: 'end', ok: true }, 2000);
+r = T.rows(s, 9999, 0.0123);
+const m = Object.fromEntries(r);
+ok(m['시간'] === '1.0초', '끝난 뒤엔 시간이 멈춘다');
+ok(m['자료 검색'] === '5건' && m['모델'] === 'claude-haiku' && m['글자'] === '10자' && m['도구'] === 'run_code' && m['AI 호출'] === '2번', '줄');
+ok(m['크레딧'] === '$0.0015' && m['남은 양'] === '70%'.replace('70', '69') && m['오늘 합계'] === '$0.0123', '크레딧·남은 양·오늘 합계');
+
+let e = T.reduce(T.reduce(T.fresh(0), { kind: 'start' }, 0), { kind: 'end', ok: true }, 100);
+ok(Object.fromEntries(T.rows(e, 999, 0))['크레딧'] === '$0', 'AI 를 안 부른 답은 $0');
+let e2 = T.reduce(T.reduce(T.fresh(0), { kind: 'start' }, 0), { kind: 'done', cost: 0, left: null }, 50);
+ok(T.reduce(e2, { kind: 'end', ok: false }, 100).ok === false, '실패 표시');
+ok(T.reduce(s, { kind: 'done', cost: 99, left: 5 }, 3).cost === s.cost && T.reduce(s, { kind: 'done', cost: 99, left: 5 }, 3).left === s.left, '말도 안 되는 값은 버린다');
+ok(T.reduce(s, null) === s && T.reduce(s, { kind: 'zzz' }) === s, '모르는 신호는 무시');
+ok(T.reduce(T.fresh(0), { kind: 'start' }, 5).tools.length === 0, '새 질문은 처음부터');
+console.log('trace.test.js ok ' + n);

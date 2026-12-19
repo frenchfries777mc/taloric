@@ -6,6 +6,8 @@
   'use strict';
   var F = window.TaloricFolder, L = F.LIMITS;
   var cfg = window.TALORIC_CONFIG || {};
+  // 설정의 「실시간 보기」(js/trace.js)가 듣는 신호. 켜져 있지 않으면 아무도 안 들어서 하는 일이 없다. 값은 서버가 알려 준 것만 싣는다.
+  function trace(kind, d) { try { var doc = window.document; if (doc && doc.dispatchEvent && typeof CustomEvent === 'function') doc.dispatchEvent(new CustomEvent('taloric:trace', { detail: Object.assign({ kind: kind }, d || {}) })); } catch (e) { /* 보기용이라 실패해도 답에는 영향 없다 */ } }
   var MSG_CHARS = 4000, HISTORY = 12, RESULT_CHARS = 11500;
   var NEAR = 4, FAR_CHARS = 1500;   // 직전 4개 말은 길이 그대로(최대 MSG_CHARS), 그보다 앞의 긴 말은 FAR_CHARS 까지만 보낸다(요청 크기와 돈을 줄인다)
   var PREV_USER = 200, PREV_BOT = 400, PREV_N = 12, PREV_NEAR = 4, PREV_FAR_BOT = 240;   // 라마 길에 붙이는 앞 대화: 최근 12개 말(여섯 턴). 사용자 말 200자, AI 답은 직전 두 턴은 400자·그 앞은 240자까지(요청 크기를 줄인다)
@@ -67,12 +69,12 @@
     function line(l) {
       if (l.indexOf('data:') !== 0) return;
       var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
-      if (typeof j.t === 'string') { out.raw += j.t; var B = window.TaloricBrand; out.text = dropCite(B ? B.fix(out.raw) : out.raw); onText(out.text); }   // 사이트 이름에서 777 이 빠진 글을 바로잡는다(js/brand.js)
-      else if (j.tool && j.tool.name) out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} });
+      if (typeof j.t === 'string') { out.raw += j.t; var B = window.TaloricBrand; out.text = dropCite(B ? B.fix(out.raw) : out.raw); onText(out.text); trace('text', { chars: out.text.length }); }   // 사이트 이름에서 777 이 빠진 글을 바로잡는다(js/brand.js)
+      else if (j.tool && j.tool.name) { trace('tool', { name: String(j.tool.name).slice(0, 40) }); out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} }); }
       else if (Array.isArray(j.stray)) out.stray = j.stray.filter(function (x) { return typeof x === 'string'; }).slice(0, 5).map(function (x) { return x.slice(0, 20); });   // 서버가 지운 한자·일본어 글자(라마가 한국어 답에 섞은 것)
-      else if (typeof j.model === 'string') out.model = j.model.slice(0, 40);
+      else if (typeof j.model === 'string') { out.model = j.model.slice(0, 40); trace('model', { model: out.model }); }
       else if (j.err) { var er = agentError(j.err); er.out = out; throw er; }
-      else if (j.done) { out.stop = j.stop || 'end_turn'; if (j.q && typeof j.q.cost === 'number' && j.q.cost >= 0 && j.q.cost < 10) out.cost = j.q.cost; }
+      else if (j.done) { out.stop = j.stop || 'end_turn'; if (j.q && typeof j.q.cost === 'number' && j.q.cost >= 0 && j.q.cost < 10) out.cost = j.q.cost; trace('done', { cost: out.cost, left: j.q && typeof j.q.left === 'number' ? j.q.left : null }); }
     }
     function pump() {
       return rd.read().then(function (r) {
@@ -437,6 +439,10 @@
 
   // opts: {messages:[{role,text}] (마지막이 방금 보낸 말), ui:{stream, endBubble, approve, wrote}, signal}
   async function run(opts) {
+    trace('start');
+    try { var r = await runInner(opts); trace('end', { ok: true }); return r; } catch (e) { trace('end', { ok: false }); throw e; }
+  }
+  async function runInner(opts) {
     var ui = opts.ui, ctx = { ui: ui, writes: 0, runs: 0, cost: 0, seen: {}, toolFound: null, signal: opts.signal, cancelled: false, room: !!opts.room };   // room: 같이 쓰기 방의 답(js/room.js). 내 폴더·기억·활동 기록은 쓰지 않는다
     if (opts.signal) opts.signal.addEventListener('abort', function () { ctx.cancelled = true; });
     // 사진을 붙여 질문했으면 먼저 사진을 Haiku 가 한 번 읽어 글로 옮긴다. 이후 어느 길로 가든 AI 는 사진 대신 그 글을 받는다(js/photoread.js). 사진이 없으면 아무것도 안 한다.
@@ -581,6 +587,7 @@
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
       found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length), prev: !local && !asof && !last.quote && window.TaloricRouter ? (window.TaloricRouter.recent(opts.messages) || undefined) : undefined }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
+      trace('search', { n: ((found && found.results) || []).length });
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
