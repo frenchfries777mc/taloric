@@ -77,7 +77,7 @@
     var WC = w.TaloricWordChain;
     if (WC && safe(function () { return WC.wanted(t, conv && conv.messages); })) c.push('wordchain');
     var IG = w.TaloricImage;
-    // 그림 만들기(AI 가 새로 그림을 만드는 길)는 꺼 둔다: 오너가 쓰라고 한 적이 없다. 후보에 안 넣으면 하이쿠도 이 길로 못 간다.
+    if (IG && safe(function () { return IG.wanted(t, conv && conv.messages); })) c.push('image');
     var AO = w.TaloricAsOf;
     if (AO && safe(function () { return AO.wanted(t); })) c.push('asof');
     var short = t.replace(/\s+/g, '');   // 아주 짧은 말은 "찾아볼 게 있는 말"인지 "그냥 부르거나 맞장구친 말"인지 AI 가 정한다(글자 규칙은 후보만 모은다). 질문 낱말·숫자가 있으면 후보가 아니다.

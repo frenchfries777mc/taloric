@@ -72,7 +72,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(out.regenLabel === '다시 만들기' && out.regenShown && out.regenSeen.length === 1 && /moon/.test(out.regenSeen[0]) && out.regenImg, '지운 그림은 다시 만들기로 같은 설명을 다시 보냄');
   ok(/다 썼어요/.test(out.limit.text) && !out.limit.im, '한도가 차면 안내 한 줄');
   ok(out.prev, '고치기 부탁에는 앞 그림 설명이 들어감');
-  ok(out.route === 'chat' && out.noroute === 'chat', '그림 만들기 길은 꺼 둠(라우터가 image 로 못 감): ' + out.route + '/' + out.noroute);
+  ok(out.route === 'image' && out.noroute === 'chat', '그림 말만 후보: ' + out.route + '/' + out.noroute);
   ok(errors.length === 0, errors.join('|'));
   await browser.close(); srv.close();
   console.log('imagegen-browser.test.js: ' + n + ' passed');
