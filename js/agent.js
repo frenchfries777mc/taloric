@@ -103,6 +103,15 @@
   // Haiku 는 폴더 도구를 부르는 단계와 보조 판단(기능 고르기, 사진 읽기 …)만 맡고, 도구 결과를 받은 최종 답은 llamaPlain 으로 고른 모델이 쓴다(run 의 splitT).
   var llamaPause = 0;   // 서버가 꺼져 있거나(CHAT_MODEL=haiku) 무료 한도가 찼으면 잠시 라마를 건너뛴다
   function llamaUrl() { return String(cfg.knowledgeUrl || '').replace(/\/+$/, ''); }
+  // 짧은 판단 한 번(자료가 필요한지, 검색어 바꿔 쓰기, 자료가 맞는지): 사용자가 고른 모델(Metis 라마, Fledge Granite)이 한다. 실패하거나 빈 글이면 ''(부르는 쪽이 그 단계를 건너뛰고 원래 질문으로 간다). Haiku 로 넘기지 않는다.
+  function pick(text, signal) {
+    if (!llamaUrl()) return Promise.resolve('');
+    var MP = window.TaloricModelPick, body = { prompt: String(text == null ? '' : text).slice(0, 2400) };
+    if (MP && MP.get() === 'fledge') body.model = 'fledge';
+    return fetch(llamaUrl() + '/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: signal, body: JSON.stringify(body) })
+      .then(function (res) { return res.ok ? res.json() : {}; })
+      .then(function (j) { return j && typeof j.text === 'string' ? j.text : ''; }, function () { return ''; });
+  }
   function llamaWanted(o) {
     var c = cfg.chatLlama, K = window.TaloricKnowledge, last = o.last;
     if (!c || !c.enabled || !llamaUrl() || transport !== realTransport ) return false;
@@ -219,7 +228,7 @@
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
     if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
     var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res('yes'); }, FIT_MS); });
-    return Promise.race([aux(fitPrompt(q, results), ctl ? ctl.signal : signal, 2000), limit]).then(function (out) { clearTimeout(timer); return !/^\W*no\b/i.test(String(out == null ? '' : out)); },
+    return Promise.race([pick(fitPrompt(q, results), ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return !/^\W*no\b/i.test(String(out == null ? '' : out)); },
       function () { clearTimeout(timer); return true; });
   }
 
@@ -398,9 +407,9 @@
     var ask = '다음 질문을 사이트 자료 검색에 알맞은 짧은 검색어 한 줄로만 바꿔 쓰세요. 설명 없이 검색어만 쓰세요.' +
       (prev ? '\n앞선 질문: ' + prev : '') + '\n질문: ' + q.slice(0, 300);
     try {
-      var G = window.TaloricGuard, out = await realTransport([{ role: 'user', content: G ? G.wrap(ask) : ask }], function () {}, signal);
-      if (G && !G.clean(out.text, out.stop)) return q;   // 거절하거나 빈 글이면 사용자의 원래 질문 그대로 검색한다
-      return window.TaloricLocal.cleanQuery(out.text, q);
+      var out = await pick(ask, signal);   // 고른 모델이 바꿔 쓴다. 실패하거나 빈 글이면 사용자의 원래 질문 그대로 검색한다
+      if (!out) return q;
+      return window.TaloricLocal.cleanQuery(out, q);
     } catch (e) { if (e && e.code === 'stop') throw e; return q; }
   }
 
@@ -411,8 +420,8 @@
     var ask = '다음 말을 인터넷 검색창에 넣을 검색어 한 줄로만 바꿔 쓰세요. 설명 없이 검색어만 쓰세요. 「다시 검색해 봐」처럼 무엇을 찾을지 빠진 말이면 앞선 말에서 찾던 대상을 넣으세요. 말에 이미 찾을 대상이 있으면 그 낱말을 그대로 쓰세요.' +
       (prev.length ? '\n앞선 말:\n' + prev.join('\n') : '') + '\n방금 말: ' + q.slice(0, 300);
     try {
-      var G = window.TaloricGuard, out = await realTransport([{ role: 'user', content: G ? G.wrap(ask) : ask }], function () {}, signal);
-      if (G && !G.clean(out.text, out.stop)) return '';
+      var out = { text: await pick(ask, signal) };   // 고른 모델이 풀어 쓴다. 실패하면 ''(원래 말로 검색)
+      if (!out.text) return '';
       var one = String(out.text || '').split('\n')[0].replace(/^[\s"'「『]+|[\s"'」』.]+$/g, '').slice(0, 200);
       return one.length >= 2 ? one : '';
     } catch (e) { if (e && e.code === 'stop') throw e; return ''; }
@@ -690,7 +699,7 @@
 
   window.TaloricAgent = {
     run: run, complete: complete, completeLong: completeLong, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
-    COST_CAP: COST_CAP,
+    COST_CAP: COST_CAP, pick: pick,
     _llamaWanted: llamaWanted, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },

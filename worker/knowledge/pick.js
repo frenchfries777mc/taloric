@@ -10,7 +10,7 @@ export async function pickApi(req, env, d) {
   let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
   const prompt = b && typeof b.prompt === 'string' ? b.prompt.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\||\|>/g, ' ').trim() : '';
   if (!prompt || prompt.length > MAX_PROMPT) return reply(req, { error: prompt ? 'big' : 'bad' }, prompt ? 413 : 400);
-  const input = { messages: [{ role: 'user', content: prompt }], max_tokens: 40 };
+  const input = { messages: [{ role: 'user', content: prompt }], max_tokens: 160 };
   try {
     const out = b.model === 'fledge' ? await withTimeout(Promise.resolve(env.AI.run(fledgeModel(env), input)), 8000) : await runLlama(env, CHAT_BASE, input, 8000);
     return reply(req, { text: String(aiText(out) || '').slice(0, 200) });

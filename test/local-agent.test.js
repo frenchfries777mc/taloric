@@ -20,6 +20,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
+      if (String(url) === 'https://k.test/pick') { calls.push('server'); return Promise.resolve(new Response(JSON.stringify({ text: '로또 번호' }), { status: 200 })); }   // 질문 풀이는 고른 모델(/pick)이 한다
       if (String(url).startsWith('https://k.test')) { calls.push('search:' + JSON.parse(o.body).q); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: 't', url: 'https://frenchfries777.com/a', text: '본문', score: 1 }] }), { status: 200 })); }
       if (String(url) === window.TALORIC_CONFIG.agentUrl) { calls.push('server'); return Promise.resolve(new Response('data: {"t":"로또 번호"}\n\ndata: {"done":true}\n', { status: 200 })); }
       return realFetch(url, o);
@@ -31,7 +32,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     const res = await TaloricAgent.run({ messages: [{ role: 'user', text: '로또 어떻게 해요?' }], ui, signal: new AbortController().signal });
     return { calls, res, sentLast: JSON.stringify(sent[sent.length - 1].content).slice(0, 400), texts };
   });
-  ok(out.calls[0] === 'server', '질문 풀이는 서버 AI: ' + out.calls);
+  ok(out.calls[0] === 'server', '질문 풀이는 고른 모델(/pick): ' + out.calls);
   ok(out.calls[1] === 'search:로또 번호', '다듬은 검색어로 검색: ' + out.calls);
   ok(out.calls.length === 2, '답은 서버로 가지 않는다');
   ok(out.res.text === '로컬 답' && out.texts.includes('로컬 답'), '로컬 모델 답');
