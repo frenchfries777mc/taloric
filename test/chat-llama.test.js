@@ -15,6 +15,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const browser = await chromium.launch(), page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('http://localhost:' + srv.address().port + '/'); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });   // 이 시험은 기능 고르기(하이쿠)가 아니라 각 기능을 본다. 고르기는 test/router-browser.test.js
+  // 8비트 소리 부탁도 고른 모델(라마·Fledge)이 쓴다: 하이쿠로 가지 않는다
+  ok(await page.evaluate(() => { window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test'; return TaloricAgent._llamaWanted({ last: { role: 'user', text: '2D 게임용 배경음악 만들어 줘' }, found: { block: '', sources: [] } }); }), '소리 부탁도 라마가 쓴다');
   const out = await page.evaluate(async () => {
     const calls = [], log = {};
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
