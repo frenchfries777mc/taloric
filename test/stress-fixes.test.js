@@ -20,6 +20,7 @@ require('../js/ops.js'); require('../js/spotify.js'); const K = require('../js/k
   const jp = K.judgePrompt('재료 몇 개 필요해?', ['사용자: 마크 네더 포털 만드는 법', 'AI: 흑요석으로 만들어요']);
   ok(jp.includes('follow') && jp.includes('마크 네더 포털') && jp.includes('말: 재료 몇 개 필요해?') && K.judgePrompt('안녕').indexOf('follow') < 0, '앞 대화가 있을 때만 이어 묻는 말 판정을 붙인다');
   ok(K.judgePrompt('안녕').includes('단위 변환'), '단위 변환·간단한 계산은 자료 검색이 필요 없는 말');
+  ok(K.judgePrompt('프로젝트의 기능 말해줘', [], true).includes('안에서 말하는 중이다') && !K.judgePrompt('프로젝트의 기능 말해줘', []).includes('안에서 말하는 중이다'), '프로젝트 안 대화에서만: 프로젝트 기능을 묻는 말은 Taloric 자신(self)을 묻는 말');
   const qs = [];
   globalThis.fetch = async (url, init) => { const b = JSON.parse(init.body); qs.push(b.q); return new Response(JSON.stringify({ results: [{ title: 't', text: 'x', url: 'https://frenchfries777.com/a', score: 0.9 }], top: 0.9, min: 0.8 }), { status: 200 }); };
   K._judge((q, prev) => ({ yes: true, follow: true, q: '마크 네더 포털 재료' }));
