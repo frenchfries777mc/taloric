@@ -14,6 +14,8 @@ window.TL = {
     see: ['할 수 있는 일 보기', 'See what it can do', 'Ver lo que puede hacer', 'できることを見る', 'Voir ce qu’il sait faire'],
     featTitle: ['Taloric이 할 수 있는 일', 'What Taloric can do', 'Lo que Taloric puede hacer', 'Taloricにできること', 'Ce que Taloric sait faire'],
     howTitle: ['어떻게 답변하나요?', 'How does it answer?', '¿Cómo responde?', 'どうやって答えるの？', 'Comment répond-il ?'],
+    costTitle: ['비용 비교', 'Cost comparison', 'Comparación de costes', 'コスト比較', 'Comparaison des coûts'],
+    costUnit: ['답변 1,000번 비용 (USD)', 'Cost per 1,000 answers (USD)', 'Coste de 1.000 respuestas (USD)', '回答1,000回のコスト (USD)', 'Coût de 1 000 réponses (USD)'],
     everywhere: ['어디서나 편하게', 'Comfortable anywhere', 'Cómodo en cualquier lugar', 'どこでも快適に', 'Agréable partout'],
     login: ['로그인', 'Sign-in', 'Sesión', 'ログイン', 'Connexion'],
     loginNote: ['로그인 표시가 있는 건 Frenchfries777 계정이나 구글로 로그인하면 써요.', 'Anything marked Sign-in opens with a Frenchfries777 or Google account.', 'Lo marcado con Sesión se abre con una cuenta de Frenchfries777 o Google.', 'ログイン表示のものは、Frenchfries777かGoogleでログインすると使えます。', 'Ce qui est marqué Connexion s’ouvre avec un compte Frenchfries777 ou Google.'],
