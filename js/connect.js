@@ -111,7 +111,7 @@
         acctRows[site.id] = site;
         var a = {
           id: 'acct-' + site.id, name: String(site.label || site.id).slice(0, 40) + ' 전용 계정', order: 60, needLogin: true, server: true,
-          status: function () { var on = !!acctRows[site.id].ready; return Promise.resolve({ linked: on, sub: on ? '계정 있음' : '계정 없음' }); },
+          status: function () { var row = acctRows[site.id], on = !!row.ready; return Promise.resolve({ linked: on, sub: !on ? '계정 없음' : row.check === 'ok' ? '계정 있음 · 로그인 확인됨' : row.check === 'bad_pw' ? '계정 있음 · 그 아이디는 있는데 비밀번호가 안 맞아요' : row.check === 'no_user' ? '계정 있음 · 그런 아이디가 사이트에 없어요' : '계정 있음' }); },
           connect: function () { openAcctDialog(site); },
           disconnect: function () { return webCall('acct_del', { site: site.id }).then(function (x) { if (x.s !== 200) throw new Error('http'); acctRows[site.id].ready = false; }); }
         };
