@@ -34,7 +34,7 @@ healthy() { for _ in $(seq 1 ${TOOLS_TRIES:-15}); do curl -fsS -m 3 "http://127.
 new=$(git -C "$SRC" rev-parse HEAD) || exit 0
 [ "$new" = "$(cat "$DIR/.failed" 2>/dev/null || true)" ] && exit 0
 
-FILES="server.js netguard.js vault.js acct-login.js"
+FILES="server.js netguard.js vault.js acct-login.js check-login.js"
 code=0; unit=0
 for f in $FILES; do cmp -s "$APP/$f" "$DIR/$f" || code=1; done
 for d in tools sites; do
