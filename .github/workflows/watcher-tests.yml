@@ -330,6 +330,7 @@ jobs:
         run: |
           node test/chat-llama.test.js
           node test/aiguard-browser.test.js
+          node test/router-metis.test.js
           node test/router-browser.test.js
           node test/runner-browser.test.js
           node test/wordchain-browser.test.js

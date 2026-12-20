@@ -22,6 +22,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const errors = [], searches = [], agents = [];
   ctx.on('page', (p) => { p.on('pageerror', (e) => errors.push(String(e))); });
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', (route) => {
+    if (/\/pick$/.test(route.request().url())) { const pr = String((JSON.parse(route.request().postData() || '{}')).prompt || ''); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: pr.indexOf('사용자 말이 아래 기능') >= 0 ? '{"route":"chat"}' : '' }) }); }   // 짧은 판단(/pick): 기능 고르기는 평소 대화, 나머지는 빈 글
     searches.push(JSON.parse(route.request().postData() || '{}'));
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ results: [{ title: '스틱세움 시작하기', url: 'https://ko.wikipedia.org/wiki/Stickseum_start', text: '조작 방법', score: 0.9 }], top: 0.9, min: 0.79 }) });
   });
