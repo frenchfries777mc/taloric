@@ -21,6 +21,8 @@ ok(R.rules('1234 곱하기 5678은?', C).cands.join() === C.join(), '계산 말�
 ok(R.parse('{"route":"calc"}', C) === 'calc', 'parse 정상');
 ok(R.parse('답: {"route":"CALC"} 끝', C) === 'calc', 'parse 앞뒤 글·대문자');
 ok(R.parse('{"route":"nuke"}', C) === 'chat', 'parse 후보 밖');
+ok(R.parse('chat', C) === 'chat' && R.parse(' "calc".', C) === 'calc' && R.parse('calc', C) === 'calc', 'parse 이름만 말해도 받음');
+ok(R.parse('nuke', C) === null && R.parse('calc 이요', C) === null, 'parse 이름만 말했어도 후보 밖·문장이면 null');
 ok(R.parse('', C) === null && R.parse('음악이요', C) === null && R.parse('{"x":1}', C) === null && R.parse('{깨짐}', C) === null, 'parse 읽을 수 없음 → null');
 
 (async () => {
