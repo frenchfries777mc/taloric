@@ -126,8 +126,10 @@
   var JUDGE_MS = 1800, judgePick = null;   // judgePick: 시험용(질문 → boolean | Promise)
   var JUDGE_FOLLOW_MS = 3000;   // 앞 대화가 있을 때는 "이어 묻는 말인지, 검색어를 어떻게 고칠지"까지 같이 정하니 조금 더 기다린다
   function oneLn(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
-  function judgePrompt(q, prev) {
+  function judgePrompt(q, prev, inProject) {
     var base = P('judge.yes') + '\n' + P('judge.no') + '\n';
+    // 프로젝트 안 대화: "프로젝트의 기능", "지침은 어떻게" 같은 말은 이 프로젝트의 글이 아니라 Taloric 의 프로젝트 기능을 묻는 말일 수 있다
+    if (inProject) base += '지금 사용자는 Taloric 의 프로젝트(지침과 자료를 모아 두는 기능) 안에서 말하는 중이다. 프로젝트, 지침, 자료, 공유 같은 낱말이 나와도 그 프로젝트에 적힌 글이 아니라 Taloric 이 가진 기능을 묻는 말이면 yes 이고 self 이다.\n';
     if (prev && prev.length) {
       // 앞 대화가 있는 말: 같은 한 번의 호출에서 이어 묻는 말인지(follow)와, 이어 묻는 말이면 혼자서도 뜻이 통하는 검색어(q)까지 정한다.
       return '사용자 말에 답하려면 사이트·위키 자료를 찾아봐야 하는지(need), 앞 대화를 이어 묻는 말인지(follow) 정하세요. JSON 한 줄로만 답하세요: {"need":"yes 또는 no","follow":true 또는 false,"self":true 또는 false,"q":"검색어"}\n'
@@ -151,7 +153,7 @@
     return r;
   }
   // 판정 전체: { yes, follow, q }. prev(앞 대화 줄들)가 있으면 이어 묻는 말인지까지 본다.
-  function judgeFull(q, signal, prev) {
+  function judgeFull(q, signal, prev, inProject) {
     var dflt = { yes: true, follow: false, q: '' };
     if (judgePick) { try { return Promise.resolve(judgePick(q, prev)).then(function (v) { return v && typeof v === 'object' ? (function (r) { if (v.self) r.self = true; return r; })({ yes: v.yes !== false, follow: !!v.follow, q: oneLn(v.q, 60) }) : { yes: v !== false, follow: false, q: '' }; }, function () { return dflt; }); } catch (e) { return Promise.resolve(dflt); } }
     var Ag = root.TaloricAgent;
@@ -159,7 +161,7 @@
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
     if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
     var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res('yes'); }, prev && prev.length ? JUDGE_FOLLOW_MS : JUDGE_MS); });
-    return Promise.race([Ag.pick(judgePrompt(q, prev), ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return judgeParse(out); },
+    return Promise.race([Ag.pick(judgePrompt(q, prev, inProject), ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return judgeParse(out); },
       function () { clearTimeout(timer); return dflt; });
   }
   function judge(q, signal) { return judgeFull(q, signal).then(function (r) { return r.yes; }); }
@@ -170,7 +172,7 @@
     var sc = typeof AbortController === 'function' ? new AbortController() : null;
     if (sc && signal) signal.addEventListener('abort', function () { sc.abort(); });
     var M0 = root.TaloricMemory, wantsMem = !!(M0 && M0.want && M0.want()) && !(o && o.memory === false);
-    var verdict = o && o.judge ? judgeFull(q, signal, o.prev).then(function (v) { if (!v.yes && !wantsMem && sc) sc.abort(); return v; }) : Promise.resolve({ yes: true, follow: false, q: '' });
+    var verdict = o && o.judge ? judgeFull(q, signal, o.prev, !!(o && o.project)).then(function (v) { if (!v.yes && !wantsMem && sc) sc.abort(); return v; }) : Promise.resolve({ yes: true, follow: false, q: '' });
     var found = Promise.all([search(q, sc ? sc.signal : signal, o), verdict]).then(function (x) {
       var v = x[1];
       if (!v.yes) return { results: [], memories: x[0].memories || [], top: null, min: null, failed: false, skipped: true };
