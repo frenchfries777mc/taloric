@@ -6,7 +6,7 @@ const T = require('../js/trace.js');
 
 ok(T.money(0) === '$0' && T.money(0.0012) === '$0.0012' && T.money(0.00001) === '$0.00001' && T.money(0.0234) === '$0.0234' && T.money(1) === '$1', '돈 모양');
 ok(T.money(-1) === '-' && T.money('x') === '-', '이상한 값은 -');
-ok(T.percent(0.634) === '63%' && T.percent(0) === '0%' && T.percent(0.001) === '1%' && T.percent(null) === '' && T.percent(undefined) === '', '남은 양');
+ok(T.percent(0.634) === '63.4%' && T.percent(0) === '0%' && T.percent(0.001) === '0.1%' && T.percent(null) === '' && T.percent(undefined) === '', '남은 양');
 
 let s = T.reduce(T.fresh(0), { kind: 'start' }, 1000);
 ok(s.running && s.t0 === 1000 && s.calls === 0 && !s.costSeen, '시작');
@@ -27,9 +27,9 @@ ok(s.calls === 2 && Math.abs(s.cost - 0.0015) < 1e-12 && s.left === 0.69, '호�
 s = T.reduce(s, { kind: 'end', ok: true }, 2000);
 r = T.rows(s, 9999, 0.0123);
 const m = Object.fromEntries(r);
-ok(m['시간'] === '1.0초', '끝난 뒤엔 시간이 멈춘다');
+ok(m['시간'] === '1초', '끝난 뒤엔 시간이 멈춘다');
 ok(m['자료 검색'] === '5건' && m['모델'] === 'claude-haiku' && m['글자'] === '10자' && m['도구'] === 'run_code' && m['AI 호출'] === '2번', '줄');
-ok(m['크레딧'] === '$0.0015' && m['남은 양'] === '70%'.replace('70', '69') && m['오늘 합계'] === '$0.0123', '크레딧·남은 양·오늘 합계');
+ok(m['크레딧'] === '$0.0015' && m['남은 양'] === '69%' && m['오늘 합계'] === '$0.0123', '크레딧·남은 양·오늘 합계');
 
 let e = T.reduce(T.reduce(T.fresh(0), { kind: 'start' }, 0), { kind: 'end', ok: true }, 100);
 ok(Object.fromEntries(T.rows(e, 999, 0))['크레딧'] === '$0', 'AI 를 안 부른 답은 $0');
@@ -38,4 +38,6 @@ ok(T.reduce(e2, { kind: 'end', ok: false }, 100).ok === false, '실패 표시');
 ok(T.reduce(s, { kind: 'done', cost: 99, left: 5 }, 3).cost === s.cost && T.reduce(s, { kind: 'done', cost: 99, left: 5 }, 3).left === s.left, '말도 안 되는 값은 버린다');
 ok(T.reduce(s, null) === s && T.reduce(s, { kind: 'zzz' }) === s, '모르는 신호는 무시');
 ok(T.reduce(T.fresh(0), { kind: 'start' }, 5).tools.length === 0, '새 질문은 처음부터');
+ok(T.secs(2534) === '2.534초' && T.secs(2500) === '2.5초', '시간은 잰 그대로');
+ok(T.money(0.0001 + 0.0002) === '$0.0003' && T.money(0.000012345) === '$0.000012345' && T.money(0.123456) === '$0.123456', '크레딧은 반올림 없이');
 console.log('trace.test.js ok ' + n);

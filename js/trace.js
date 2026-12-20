@@ -26,9 +26,11 @@
       default: return s;
     }
   }
-  function money(v) { var n = Number(v); if (!isFinite(n) || n < 0) return '-'; if (n === 0) return '$0'; return '$' + (n < 0.01 ? n.toFixed(5).replace(/0+$/, '') : n.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')); }
-  function percent(left) { var n = Number(left); if (left == null || !isFinite(n)) return ''; if (n <= 0) return '0%'; return Math.max(1, Math.min(100, Math.round(n * 100))) + '%'; }
-  function secs(ms) { return (Math.max(0, ms) / 1000).toFixed(1) + '초'; }
+  // 반올림하지 않고 잰 값 그대로 보인다. 12자리 아래는 소수 계산에서 생기는 찌꺼기(0.30000000000000004)라 버린다.
+  function dec(n) { var t = Number(n).toFixed(12).replace(/0+$/, '').replace(/\.$/, ''); return t === '-0' ? '0' : t; }
+  function money(v) { var n = Number(v); if (!isFinite(n) || n < 0) return '-'; return '$' + dec(n); }
+  function percent(left) { var n = Number(left); if (left == null || !isFinite(n)) return ''; if (n <= 0) return '0%'; return dec(Math.min(1, n) * 100) + '%'; }
+  function secs(ms) { return dec(Math.max(0, ms) / 1000) + '초'; }
   // 화면에 올릴 줄들: [이름, 값]. 아직 모르는 값은 줄을 만들지 않는다(크레딧만 AI 를 부른 뒤에도 값이 안 오면 끝난 뒤 $0 이 아니라 "-").
   function rows(s, now, dayTotal) {
     var out = [['시간', secs((s.running ? now : s.t1 || now) - s.t0)]];
@@ -57,14 +59,29 @@
   function paint() {
     pending = 0;
     if (!box) return;
+    place();
     var dl = box.querySelector('dl'); dl.textContent = '';
     rows(st, Date.now(), dayTotal()).forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
   }
   function schedule() { if (pending) return; pending = 1; (root.requestAnimationFrame || function (f) { return setTimeout(f, 50); })(paint); }
+  // 창은 방금 온 답(마지막 봇 말풍선) 안, 👍/👎 줄 아래에 붙는다. 그 줄이 답이 끝난 뒤에 생기므로, 뒤에 뭔가 붙으면 다시 맨 아래로 옮긴다.
+  var watch = null, host = null;
+  function lastBot() { var t = root.document.getElementById('thread'), l = t && t.querySelectorAll(':scope > .msg.bot'); return l && l.length ? l[l.length - 1] : null; }
+  function place() {
+    if (!box) return;
+    var m = lastBot();
+    if (!m) { box.hidden = true; return; }
+    if (m !== host) {
+      if (watch) watch.disconnect(); host = m;
+      if (root.MutationObserver) { watch = new root.MutationObserver(function () { if (box && box.parentNode === host && box.nextSibling) host.appendChild(box); }); watch.observe(host, { childList: true }); }
+    }
+    if (box.parentNode !== m || box.nextSibling) m.appendChild(box);
+    box.hidden = !enabled();
+  }
   function ensureBox() {
-    if (box && box.isConnected) return box;
+    if (box) return box;
     box = el('aside', 'live-trace'); box.setAttribute('aria-label', '실시간 보기'); box.setAttribute('role', 'status');
-    box.appendChild(el('dl')); root.document.body.appendChild(box);
+    box.appendChild(el('dl'));
     return box;
   }
   function onEvent(ev) {
@@ -72,7 +89,7 @@
     var d = ev && ev.detail; if (!d) return;
     var was = st;
     st = reduce(st, d, Date.now());
-    if (d.kind === 'start') { ensureBox(); box.hidden = false; clearInterval(timer); timer = setInterval(schedule, 200); }
+    if (d.kind === 'start') { ensureBox(); box.hidden = true; if (box.parentNode) box.remove(); host = null; clearInterval(timer); timer = setInterval(schedule, 200); }
     if (d.kind === 'done' && typeof d.cost === 'number') addDay(d.cost);
     if (d.kind === 'end') { clearInterval(timer); timer = 0; }
     if (box) schedule();
