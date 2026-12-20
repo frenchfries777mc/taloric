@@ -9,7 +9,7 @@ mkdir -p "$SRC/oracle" "$DIR" "$BIN"
 cp -r "$HERE" "$SRC/oracle/tools"; rm -rf "$SRC/oracle/tools/node_modules"
 (cd "$SRC" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base)
 # 설치된 상태 = 저장소 코드와 같음
-for f in server.js netguard.js vault.js acct-login.js package.json package-lock.json; do cp "$HERE/$f" "$DIR/"; done
+for f in server.js netguard.js vault.js acct-login.js check-login.js package.json package-lock.json; do cp "$HERE/$f" "$DIR/"; done
 cp -r "$HERE/tools" "$HERE/sites" "$DIR/"; cp "$HERE/taloric-tools.service" "$UNIT"
 printf 'PORT=8792\nORACLE_TOKEN=secret\n' > "$DIR/env"; chmod 600 "$DIR/env"
 printf '#!/bin/bash\necho "systemctl $*" >> "%s"\n' "$LOG" > "$BIN/systemctl"
@@ -18,6 +18,9 @@ chmod +x "$BIN/systemctl" "$BIN/curl"
 run() { PATH="$BIN:$PATH" KB_SRC="$SRC" TOOLS_DIR="$DIR" TOOLS_UNIT="$UNIT" TOOLS_TRIES=2 bash "$HERE/deploy.sh" 2>&1; }
 commit() { (cd "$SRC" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "$1"); }
 
+# 서버 바로 옆의 코드 파일(시험 파일 빼고)은 모두 배포·설치 목록에 있어야 한다(빠지면 새 파일을 부르는 도구가 서버째 죽는다: check-login.js 때 겪음)
+for f in "$HERE"/*.js; do b=$(basename "$f"); case "$b" in *.test.*) continue;; esac
+  grep -q "^FILES=.*\b$b\b" "$HERE/deploy.sh" || fail "deploy.sh FILES 에 $b 가 없음"; grep -q "HERE/$b" "$HERE/setup.sh" || fail "setup.sh 에 $b 가 없음"; ok; done
 : > "$LOG"; run >/dev/null
 [ ! -s "$LOG" ] || fail "안 바뀌었는데 재시작함"; ok
 [ -f "$DIR/.deployed" ] || fail ".deployed 없음"; ok

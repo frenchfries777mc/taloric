@@ -13,7 +13,7 @@ command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]'
 id taloric-tools >/dev/null 2>&1 || useradd --system --home "$DIR" --shell /usr/sbin/nologin taloric-tools
 install -d -m 755 "$DIR" "$DIR/tools"
 install -d -m 755 "$DIR/sites"
-cp "$HERE/server.js" "$HERE/netguard.js" "$HERE/vault.js" "$HERE/acct-login.js" "$HERE/package.json" "$HERE/package-lock.json" "$DIR/"
+cp "$HERE/server.js" "$HERE/netguard.js" "$HERE/vault.js" "$HERE/acct-login.js" "$HERE/check-login.js" "$HERE/package.json" "$HERE/package-lock.json" "$DIR/"
 cp "$HERE"/tools/*.js "$DIR/tools/"
 cp "$HERE"/sites/*.js "$DIR/sites/"
 (cd "$DIR" && npm ci --omit=dev --silent)
