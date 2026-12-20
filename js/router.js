@@ -106,7 +106,7 @@
 
   // 하이쿠에게 보낼 글: 후보 이름 중 하나 또는 chat
   function prompt(text, cands, prev) {
-    var WAB = root.TaloricBrowse, acn = WAB && WAB.acctNames ? safe(function () { return WAB.acctNames(text); }) || [] : [];   // 전용 계정이 있는 사이트가 나온 말이면 하이쿠에게 알려 준다
+    var WAB = root.TaloricBrowse, acn = []; try { if (WAB && WAB.acctNames) acn = WAB.acctNames(text) || []; } catch (e) { acn = []; }   // (safe() 는 참·거짓만 돌려줘서 이름 목록이 버려졌었다)   // 전용 계정이 있는 사이트가 나온 말이면 하이쿠에게 알려 준다
     var lines = cands.map(function (id) { return '- ' + id + ': ' + (dyn[id] ? dyn[id].desc : INFO[id]) + (id === 'webact' && acn.length ? ' ※ 이 말에 나온 ' + acn.join(', ') + ' 에는 Taloric 전용 계정이 있어요. 그 사이트를 읽어 줘, 봐 줘, 알려 줘 하는 말이면 서고 자료로 답하지 말고 이 길(로그인해서 직접 읽음)을 고르세요.' : ''); });
     return '사용자 말이 아래 기능 중 어느 것을 부르는지 고르세요. 말의 뜻을 보고 정하세요(낱말 하나만 보고 정하지 마세요). 아래 기능이 아니라 그냥 질문, 대화, 설명, 글쓰기 부탁이면 chat 입니다.\n'
       + '- chat: 위 기능이 아닌 평소 대화\n' + lines.join('\n')
@@ -212,13 +212,17 @@
     if (mode !== 'new' && memo.text === t && memo.p && Date.now() - memo.at < MEMO_MS) { var hit = memo.p; if (mode === 'take') memo = { text: null, p: null }; return hit; }
     var COL = root.TaloricCoach;   // 계정 연동 부탁은 AI 에게 고르게 하지 않고 바로 코치로 보낸다(연동 단추가 꼭 나오게)
     if (COL && COL.linkAsk && safe(function () { return COL.linkAsk(t); })) { var lk = Promise.resolve('coach'); memo = { text: t, p: lk, at: Date.now() }; lastIds = {}; return lk; }
-    var cands = candidates(t, o.conv || (Array.isArray(messages) ? { messages: messages } : undefined));
-    var rl = cands.length ? rules(t, cands) : { cands: cands };
-    if (rl.route) { var forced = Promise.resolve(rl.route); memo = { text: t, p: forced, at: Date.now() }; lastIds = {}; return forced; }
-    cands = rl.cands;
-    if (!cands.length) { var none = Promise.resolve('chat'); memo = { text: t, p: none, at: Date.now() }; return none; }
-    var ids = {}; Object.keys(dyn).forEach(function (k) { ids[k] = dyn[k].id; });
-    var p = ask(t, cands, recent(messages), signal).then(function (r) { lastIds = ids; return r; });
+    var WW = root.TaloricBrowse, pre = WW && WW.warm ? (function () { try { return WW.warm(); } catch (e) { return null; } })() : null;   // 전용 계정 사이트 목록을 먼저 받는다(처음 말이 대화로 빠지지 않게)
+    function go() {
+      var cands = candidates(t, o.conv || (Array.isArray(messages) ? { messages: messages } : undefined));
+      if (!cands.length) return Promise.resolve('chat');
+      var rl = rules(t, cands);
+      if (rl.route) { lastIds = {}; return Promise.resolve(rl.route); }
+      cands = rl.cands;
+      var ids = {}; Object.keys(dyn).forEach(function (k) { ids[k] = dyn[k].id; });
+      return ask(t, cands, recent(messages), signal).then(function (r) { lastIds = ids; return r; });
+    }
+    var p = pre ? pre.then(go, go) : go();
     memo = { text: t, p: p, at: Date.now() };
     p.then(function () { }, function () { if (memo.p === p) memo = { text: null, p: null }; });
     return p;

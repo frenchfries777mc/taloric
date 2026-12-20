@@ -323,7 +323,7 @@ export async function webApi(req, env, parts, deps) {
       if (/oracle|acquire|502|50\d/i.test(String(e && e.message || ''))) { try { const d = await callTool(env, 'ping', { diag: true }, uid); console.log(JSON.stringify({ web: 'launchdiag', ok: d.ok ? 1 : 0, status: d.status || 0, up: d.body && d.body.up, freeMB: d.body && d.body.freeMB, totalMB: d.body && d.body.totalMB, crash: d.body && d.body.crash || null })); } catch (x) { /* 진단은 없어도 된다 */ } }   // 502 면 서버가 죽었다 켜졌는지(up), 메모리, 마지막 죽은 이유를 로그로 남긴다
       if (acct) {   // 전용 계정: 로그인 못 함(캡차·2단계 인증·틀린 비밀번호)과 꺼짐을 구분해서 알린다
         const m = String(e && e.message || '');
-        const why = (/"why":"(captcha|otp|nav|field|click|verify|failed)"/.exec(m) || [])[1] || '';
+        const why = (/"why":"(captcha|otp|cred|nav|field|click|verify|failed)"/.exec(m) || [])[1] || '';
         if (/acct_login/.test(m)) return reply(req, { ok: false, err: 'acct_login', why });
         if (e && e.acct || /no_acct|no_site|acct_off/.test(m)) return reply(req, { ok: false, err: 'acct_off' });
       }
