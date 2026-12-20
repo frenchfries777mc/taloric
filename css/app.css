@@ -713,10 +713,9 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 @keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(181, 230, 29, .55); } 50% { box-shadow: 0 0 0 8px rgba(181, 230, 29, 0); } }
 @media (prefers-reduced-motion: reduce) { .pill .send.listening { animation: none; box-shadow: 0 0 0 3px rgba(181, 230, 29, .55); } }
 
-/* 실시간 보기(js/trace.js): 설정에서 켠 때만 생기는 작은 창. 오른쪽 위에 떠 있고 눌리지 않는다(pointer-events 없음) */
-.live-trace { position: fixed; z-index: 15; top: 12px; right: 12px; width: 208px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); color: var(--text); font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; pointer-events: none; }
+/* 실시간 보기(js/trace.js): 설정에서 켠 때만 생기는 작은 창. 방금 온 답 안, 👍/👎 줄 바로 아래에 흐름대로 놓인다(떠 있지 않아 아무것도 가리지 않고 가려지지도 않는다) */
+.live-trace { box-sizing: border-box; width: 208px; max-width: 100%; margin: 6px 0 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); color: var(--text); font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
 .live-trace[hidden] { display: none; }
 .live-trace dl { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 0; }
 .live-trace dt { color: var(--muted); white-space: nowrap; }
 .live-trace dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-@media (max-width: 760px) { .live-trace { top: 64px; right: 8px; } }
