@@ -3,7 +3,7 @@
 import { SITES, publicPolicy } from '../sites/index.js';
 import crypto from 'node:crypto';
 import { vaultFor, credOk } from '../vault.js';
-import { checkLogin } from '../check-login.js';
+import { checkLogin, createAccount } from '../check-login.js';
 
 export default (env = process.env, deps = {}) => {
   const vault = deps.vault || vaultFor(env);
@@ -15,6 +15,17 @@ export default (env = process.env, deps = {}) => {
       if (req.method !== 'POST') return ctx.send(405, { error: 'method' });
       const b = await ctx.readJson(2000);
       if (b.op === 'list') return ctx.send(200, { ok: true, vault: vault.usable, sites: Object.values(sites).map((r) => ({ ...publicPolicy(r), ready: vault.has(r.id) })) });
+      if (b.op === 'create') {   // 사람이 아이디·비밀번호를 만들지 않아도 되게, 서버가 사이트에 계정을 만들어 금고에 바로 넣는다(이미 계정이 있으면 건드리지 않는다)
+        const site0 = typeof b.site === 'string' ? b.site : '';
+        if (!Object.prototype.hasOwnProperty.call(sites, site0) || !sites[site0].create) return ctx.send(404, { error: 'no_site' });
+        if (!vault.usable) return ctx.send(503, { error: 'vault' });
+        if (vault.has(site0)) return ctx.send(200, { ok: false, err: 'exists' });
+        const made = await (deps.create || createAccount)(sites[site0]);
+        if (!made.ok) return ctx.send(200, { ok: false, err: 'create', why: made.why });
+        try { vault.set(site0, made.user, made.pass); } catch (e) { return ctx.send(e && e.status || 500, { error: 'vault' }); }
+        const st = await (deps.check || checkLogin)(sites[site0], { user: made.user, pass: made.pass });
+        return ctx.send(200, { ok: true, check: st });
+      }
       if (b.op === 'check') {   // 관리자 화면용: 저장된 계정이 실제로 로그인되는지(비밀번호는 돌려주지 않고, 낱말과 글자 수만)
         const out = {};
         for (const r of Object.values(sites)) {

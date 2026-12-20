@@ -42,6 +42,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/oauthapp') return J({ ok: true });
       if (u.pathname === '/web/sites') return J({ ok: true, admin: !!st.admin, sites: st.acct || [], ...(st.off ? { off: true } : {}) });
       if (u.pathname === '/web/acct_set') { st.acct = (st.acct || []).map((x) => (x.id === b.site ? { ...x, ready: true } : x)); return J({ ok: true }); }
+      if (u.pathname === '/web/acct_create') { st.acct = (st.acct || []).map((x) => (x.id === b.site ? { ...x, ready: true, check: 'ok' } : x)); return J({ ok: true, check: 'ok' }); }
       if (u.pathname === '/web/acct_del') { st.acct = (st.acct || []).map((x) => (x.id === b.site ? { ...x, ready: false } : x)); return J({ ok: true }); }
       if (u.pathname === '/connections/oauthfinish') { st.conn = [{ service: 'oauthsvc', label: '내 계정' }]; return J({ ok: true, service: 'oauthsvc', label: '내 계정' }); }
       if (u.pathname === '/connections/sqlschema') return J({ project: { ref: 'a'.repeat(20), name: 'shop' }, schema: 'users(id uuid, email text, created_at timestamptz)\n' });
@@ -154,8 +155,22 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await page.waitForFunction(() => /계정 있음/.test(document.querySelector('#rows [data-id="acct-ff777"] .t span').textContent));
     ok(!(await page.content()).includes('pw-for-test') && (await page.inputValue('#fModel')) === '' && (await page.inputValue('#fKey')) === '', '넣은 뒤 화면과 입력 칸에 비밀번호가 남지 않는다');
     await page.click('#rows [data-id="acct-ff777"] .btn');
+    ok(/지워지고, 다시 직접 넣어야 해요/.test(await page.textContent('#rows [data-id="acct-ff777"] .t span')) && !st.calls.some((c) => c.p === '/web/acct_del'), '해제를 한 번 누르면 지워진다는 말만 하고 아직 지우지 않는다');
+    await page.click('#rows [data-id="acct-ff777"] .btn');
     await page.waitForFunction(() => /계정 없음/.test(document.querySelector('#rows [data-id="acct-ff777"] .t span').textContent));
-    ok(st.calls.some((c) => c.p === '/web/acct_del' && c.b.site === 'ff777'), '해제하면 서버에서 지운다');
+    ok(st.calls.some((c) => c.p === '/web/acct_del' && c.b.site === 'ff777'), '한 번 더 누르면 서버에서 지운다');
+    await ctx.close();
+  }
+  {
+    // 서버가 계정을 만들 수 있는 사이트(create): 「연결」만 누르면 되고 아이디·비밀번호 창은 뜨지 않는다
+    const { page, st, ctx } = await open({ signedIn: true });
+    st.admin = true; st.acct = [{ id: 'ff777', label: 'FF777', hosts: ['frenchfries777.com'], ready: false, create: true }];
+    await page.reload(); await page.waitForSelector('#rows [data-id="acct-ff777"]');
+    await page.click('#rows [data-id="acct-ff777"] .btn');
+    await page.waitForFunction(() => /로그인 확인됨/.test(document.querySelector('#rows [data-id="acct-ff777"] .t span').textContent));
+    ok(st.calls.some((c) => c.p === '/web/acct_create' && c.b.site === 'ff777') && !st.calls.some((c) => c.p === '/web/acct_set') && !(await page.isVisible('#dlgBack')), '연결만 누르면 서버가 계정을 만들고 아이디·비밀번호 창은 없다');
+    await page.click('#rows [data-id="acct-ff777"] .btn');
+    ok(/새 계정을 만들어요/.test(await page.textContent('#rows [data-id="acct-ff777"] .t span')) && !st.calls.some((c) => c.p === '/web/acct_del'), '해제는 한 번 더 눌러야 하고 무엇이 지워지는지 말해 준다');
     await ctx.close();
   }
   {

@@ -7,6 +7,7 @@
 //   login.steps      [{ fill:'선택자', as:'user'|'pass' }, { click:'선택자' }, { press:'Enter' }] 순서대로
 //   login.ok         로그인이 됐는지: { eval:'참이면 됨' } 또는 { gone:'사라지면 됨' }
 //   login.otp        (선택) 2단계 인증 칸 선택자. 보이면 못 한다고 알린다
+//   create           (선택) 있으면 관리자가 「연결」만 눌러도 서버가 계정을 만들어 금고에 넣는다(check 와 같이 필요)
 //   readPost         읽기용 POST 로 허용할 주소(정규식 글). 나머지 바꾸는 요청은 관리자 말고는 막힌다
 //   deny             어떤 요청이든 막을 주소 조각(정규식 글). 예: 로그아웃
 import ff777 from './ff777.js';
@@ -16,7 +17,7 @@ export const SITES = { ff777 };
 export const hostIn = (recipe, host) => { const h = String(host || '').toLowerCase(); return recipe.hosts.some((x) => h === x || h.endsWith('.' + x)); };
 
 // Worker 에 알려 주는 부분(비밀번호는 여기 없다)
-export const publicPolicy = (r) => ({ id: r.id, label: r.label, hosts: r.hosts.slice(), start: r.start, readPost: (r.readPost || []).slice(), deny: (r.deny || []).slice() });
+export const publicPolicy = (r) => ({ id: r.id, label: r.label, hosts: r.hosts.slice(), start: r.start, readPost: (r.readPost || []).slice(), deny: (r.deny || []).slice(), create: !!r.create });
 
 // 레시피가 규칙에 맞는지(시험이 부른다): 틀리면 이유를 돌려준다
 export function checkRecipe(r) {

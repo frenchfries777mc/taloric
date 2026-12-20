@@ -21,6 +21,8 @@ export default {
   },
   // 브라우저 없이 로그인이 통하는지 확인하는 데 쓰는 값(games/ff-auth.js 의 공개 값과 같다)
   check: { url: 'https://kebsbuvuutilitwlvxzv.supabase.co', key: 'sb_publishable_4Egu0zm3p6cxWGvP_-GlIw_mlCpO1Nf', domains: ['frenchfries777.com', 'arenaclash.local', 'dumbduck.local'] },
+  // 관리자가 「연결」만 누르면 서버가 이 사이트에 Taloric 전용 계정을 직접 만든다(아이디·비밀번호를 사람이 만들거나 기억할 필요 없음)
+  create: { prefix: 'tlc', display: 'Taloric' },
   readPost: ['^https://[a-z0-9-]+\\.supabase\\.co/auth/v1/token\\?grant_type=refresh_token'],
   deny: ['/auth/v1/logout']
 };

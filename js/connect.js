@@ -39,7 +39,7 @@
   function register(a) {
     if (!a || !a.id || typeof a.status !== 'function') return;
     adapters = adapters.filter(function (x) { return x.id !== a.id; });
-    adapters.push({ id: String(a.id), name: String(a.name || a.id), order: a.order == null ? 50 : a.order, needLogin: !!a.needLogin, status: a.status, connect: a.connect, disconnect: a.disconnect });
+    adapters.push({ id: String(a.id), name: String(a.name || a.id), order: a.order == null ? 50 : a.order, needLogin: !!a.needLogin, status: a.status, connect: a.connect, disconnect: a.disconnect, confirmDisconnect: a.confirmDisconnect });
     adapters.sort(function (x, y) { return x.order - y.order; });
     if (started) render();
   }
@@ -112,7 +112,9 @@
         var a = {
           id: 'acct-' + site.id, name: String(site.label || site.id).slice(0, 40) + ' 전용 계정', order: 60, needLogin: true, server: true,
           status: function () { var row = acctRows[site.id], on = !!row.ready; return Promise.resolve({ linked: on, sub: !on ? '계정 없음' : row.check === 'ok' ? '계정 있음 · 로그인 확인됨' : row.check === 'bad_pw' ? '계정 있음 · 그 아이디는 있는데 비밀번호가 안 맞아요' : row.check === 'no_user' ? '계정 있음 · 그런 아이디가 사이트에 없어요' : '계정 있음' }); },
-          connect: function () { openAcctDialog(site); },
+          // 서버가 사이트에 계정을 만들 수 있는 사이트(create)는 「연결」만 누르면 된다. 아이디·비밀번호를 사람이 만들거나 기억하지 않는다.
+          connect: function (ui) { if (!site.create) return openAcctDialog(site); (ui && ui.say || function () {})('계정을 만드는 중이에요…'); webCall('acct_create', { site: site.id }).then(function (r) { if (r.s === 200 && r.j && r.j.ok) { acctRows[site.id].ready = true; acctRows[site.id].check = r.j.check || ''; } else (ui && ui.say || function () {})(r.j && r.j.err === 'exists' ? '이미 계정이 있어요.' : r.s === 403 ? '관리자만 할 수 있어요.' : '계정을 만들지 못했어요.'); loadAccts(true).then(function () { render(); }); }, function () { (ui && ui.say || function () {})('계정을 만들지 못했어요.'); }); },
+          confirmDisconnect: site.create ? '해제하면 저장된 전용 계정이 지워져요. 다시 연결하면 새 계정을 만들어요.' : '해제하면 저장된 아이디·비밀번호가 지워지고, 다시 직접 넣어야 해요.',
           disconnect: function () { return webCall('acct_del', { site: site.id }).then(function (x) { if (x.s !== 200) throw new Error('http'); acctRows[site.id].ready = false; }); }
         };
         adapters = adapters.filter(function (x) { return x.id !== a.id; }); adapters.push(a);
@@ -161,6 +163,9 @@
         t.appendChild(el('b', null, s.name || a.name)); t.appendChild(sub); row.appendChild(t); b.type = 'button'; row.appendChild(b); rows.appendChild(row);
         var say = function (m) { sub.textContent = m; sub.className = ''; };
         b.addEventListener('click', function () {
+          if (s.linked && a.confirmDisconnect && !b.getAttribute('data-sure')) {   // 지워지는 것이 되돌릴 수 없는 줄은 한 번 더 말해 주고 누르게 한다
+            b.setAttribute('data-sure', '1'); b.textContent = '지금 해제'; say(a.confirmDisconnect); return;
+          }
           if (s.linked) {
             b.disabled = true;
             Promise.resolve(a.disconnect && a.disconnect()).then(function () { render(); }, function () { b.disabled = false; say('해제하지 못했어요.'); });
