@@ -196,6 +196,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { a
     res = await B.runTask('x', '', r.io); ok(!res.ok && /캡차/.test(res.text), '캡차면 이유를 말한다: ' + res.text);
     r = rig([PLAN_S], (op, a, calls) => (op === 'begin' ? { ok: false, err: 'acct_login', why: 'otp' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;
     res = await B.runTask('x', '', r.io); ok(!res.ok && /2단계 인증/.test(res.text), '2단계 인증이면 이유를 말한다');
+    r = rig([PLAN_S], (op, a, calls) => (op === 'begin' ? { ok: false, err: 'acct_login', why: 'cred' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;
+    res = await B.runTask('x', '', r.io); ok(!res.ok && /아이디나 비밀번호가 맞지 않아요/.test(res.text), '틀린 아이디·비밀번호면 그렇게 말한다: ' + res.text);
     r = rig([PLAN_S], (op, a, calls) => (op === 'begin' ? { ok: false, err: 'acct_off' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;
     res = await B.runTask('x', '', r.io); ok(!res.ok && /지금 쓸 수 없어요/.test(res.text), '꺼져 있으면 그렇게 말한다');
     r = rig([PLAN_S, '{"do":"click","n":0,"say":"보내기","risk":true}', '{"do":"done","text":"읽기만 했어요"}'], (op, a, calls) => (op === 'act' ? { ok: false, err: 'acct_readonly', sid: 'R1' } : sv()(op, a, calls))); r.io.server = true; r.io.sites = async () => SITES;

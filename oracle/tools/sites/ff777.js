@@ -14,7 +14,10 @@ export default {
       { fill: '#ffaModal input[name=password]', as: 'pass' },
       { click: '#ffaModal button[type=submit]' }
     ],
-    ok: { eval: '!!(window.FFAuth && FFAuth.user && FFAuth.user())' }
+    ok: { eval: '!!(window.FFAuth && FFAuth.user && FFAuth.user())' },
+    // 틀린 아이디·비밀번호: 로그인 창 아래 안내 칸에 글이 뜨고 제출 단추가 다시 눌리는 상태. 2단계 인증 확인 창이 뜨면 otp
+    bad: '!!(function(){var m=document.querySelector("#ffaModal .m"),g=document.querySelector("#ffaModal .go");return m&&m.textContent.trim()&&g&&!g.disabled;})()',
+    otp: '#ffMfaGate'
   },
   readPost: ['^https://[a-z0-9-]+\\.supabase\\.co/auth/v1/token\\?grant_type=refresh_token'],
   deny: ['/auth/v1/logout']

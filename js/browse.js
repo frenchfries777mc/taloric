@@ -18,10 +18,10 @@
     timeout: '확장이 답하지 않아요.', login: '로그인하면 Taloric 이 대신 사이트를 열어 줄 수 있어요.', off: '서버 브라우저를 아직 쓸 수 없어요.', setup: '서버 브라우저를 아직 쓸 수 없어요.',
     limit_user: '오늘 열 수 있는 횟수를 다 썼어요.', limit_total: '오늘은 서버 브라우저를 더 열 수 없어요. 내일 다시 해 주세요.', blocked_host: '이 주소는 열 수 없어요.', nav_fail: '사이트가 열리지 않았어요.', launch: '서버 브라우저를 열지 못했어요.', browser_limit: '오늘은 서버 브라우저를 더 열 수 없어요. 내일 다시 해 주세요.',
     expired: '시간이 지나 끝났어요.', gone: '시간이 지나 서버 브라우저가 닫혔어요.', no_site: '어느 사이트에서 할지 알려 주세요.', net: '서버와 연결되지 않았어요.', rate: '너무 빨라요. 잠시 뒤에 다시 해 주세요.', secret: '비밀 칸이라 입력하지 못했어요.', snap: '화면을 읽지 못했어요.', ai: 'AI 가 다음 동작을 알려 주지 않았어요.', loop: '같은 동작이 되풀이돼서 멈췄어요.', limit: '단계를 다 써서 멈췄어요.', origin: '이 주소에서는 확장을 쓸 수 없어요.',
-    acct_login: '전용 계정으로 로그인하지 못했어요.', acct_captcha: '이 사이트는 로봇 확인(캡차)이 있어서 전용 계정으로 로그인할 수 없어요.', acct_otp: '이 사이트는 2단계 인증이 있어서 전용 계정으로 로그인할 수 없어요.', acct_off: '이 사이트의 전용 계정을 지금 쓸 수 없어요.', site_host: '이 사이트 밖은 열 수 없어요.', bad_site: '이 사이트의 전용 계정을 쓸 수 없어요.'
+    acct_login: '전용 계정으로 로그인하지 못했어요.', acct_captcha: '이 사이트는 로봇 확인(캡차)이 있어서 전용 계정으로 로그인할 수 없어요.', acct_otp: '이 사이트는 2단계 인증이 있어서 전용 계정으로 로그인할 수 없어요.', acct_cred: '전용 계정의 아이디나 비밀번호가 맞지 않아요. 관리자가 연결 화면의 「전용 계정」에서 다시 넣어 주세요.', acct_off: '이 사이트의 전용 계정을 지금 쓸 수 없어요.', site_host: '이 사이트 밖은 열 수 없어요.', bad_site: '이 사이트의 전용 계정을 쓸 수 없어요.'
   };
   function errText(code, host, why) {
-    if (code === 'acct_login' && (why === 'captcha' || why === 'otp')) return ERR['acct_' + why];
+    if (code === 'acct_login' && (why === 'captcha' || why === 'otp' || why === 'cred')) return ERR['acct_' + why];
     if (code === 'left_site' || code === 'not_allowed') return (host ? host + '(은)는 ' : '') + '허용한 사이트가 아니라서 멈췄어요.';
     return ERR[code] || '웹 작업을 끝내지 못했어요.';
   }
@@ -259,6 +259,13 @@
     var t = String(text == null ? '' : text).toLowerCase();
     return acctSites.filter(function (x) { return t.indexOf(String(x.label).toLowerCase()) >= 0 || x.hosts.some(function (h) { return t.indexOf(h) >= 0; }); }).map(function (x) { return String(x.label).slice(0, 40); });
   }
+  // 말을 라우터가 고르기 전에 전용 계정 사이트 목록을 먼저 받아 둔다(최대 3초). 처음 말에는 목록이 비어 있어서 「이 사이트는 전용 계정이 있다」는 알림이 하이쿠에게 못 가고, 그냥 대화로 빠졌었다.
+  function warm() {
+    if (!serverOk()) return Promise.resolve();
+    var need = !acctAt || (!acctSites.length && Date.now() - acctAt > 15000);
+    if (!need) return Promise.resolve();
+    return Promise.race([loadSites(true).then(function () { }, function () { }), new Promise(function (res) { setTimeout(res, 3000); })]);
+  }
   function wanted(text) {
     var srv = serverOk();
     // 처음 한 번, 그리고 계정이 없다고 알아 둔 지 15초가 지났으면(방금 계정을 넣은 경우) 새로 묻는다. 이 말 뒤에 채워져 다음 말부터 적용된다
@@ -339,7 +346,7 @@
   if (root.document && root.location && /^https?:/.test(root.location.protocol)) setTimeout(function () { ping(); }, 800);   // 확장이 있으면 후보로 쓸 수 있게 미리 알아 둔다
   if (root.document && root.location && /^https?:/.test(root.location.protocol)) setTimeout(function () { loadSites(); }, 3500);   // 전용 계정이 있는 사이트(로그인돼 있을 때만 묻는다)
   var api = {
-    hint: hint, loadSites: loadSites, acctMention: acctMention, acctNames: acctNames, wanted: wanted, isReady: isReady, ping: ping, answer: answer, attach: attach, build: build, runTask: runTask, call: call,
+    hint: hint, warm: warm, loadSites: loadSites, acctMention: acctMention, acctNames: acctNames, wanted: wanted, isReady: isReady, ping: ping, answer: answer, attach: attach, build: build, runTask: runTask, call: call,
     planPrompt: planPrompt, parsePlan: parsePlan, stepPrompt: stepPrompt, parseStep: parseStep, snapText: snapText, errText: errText, safeUrl: safeUrl, MAX_STEPS: MAX_STEPS,
     _ready: function (v) { ready = !!v; lastPing = Date.now(); },
     _sites: function (list) { acctSites = list || []; acctAt = Date.now(); }

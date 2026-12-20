@@ -2562,6 +2562,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "연동 해제는 설정 > 계정의 「Frenchfries777 연동」 줄에서 할 수 있어요.": "Vous pouvez délier dans Réglages > Compte, sur la ligne « Lien Frenchfries777 ».",
   "지금은 연동된 Frenchfries777 계정이 없어요. 연동하려면 아래 단추를 눌러 주세요.": "Aucun compte Frenchfries777 n’est lié pour l’instant. Appuyez sur le bouton ci-dessous pour en lier un.",
   "전용 계정으로 로그인하지 못했어요.": "Impossible de se connecter avec le compte dédié.",
+  "전용 계정의 아이디나 비밀번호가 맞지 않아요. 관리자가 연결 화면의 「전용 계정」에서 다시 넣어 주세요.": "L’identifiant ou le mot de passe du compte dédié est incorrect. Un administrateur doit le saisir à nouveau dans « Comptes dédiés » sur l’écran des connexions.",
   "이 사이트는 로봇 확인(캡차)이 있어서 전용 계정으로 로그인할 수 없어요.": "Ce site a une vérification anti-robot (CAPTCHA), je ne peux donc pas me connecter avec le compte dédié.",
   "이 사이트는 2단계 인증이 있어서 전용 계정으로 로그인할 수 없어요.": "Ce site utilise la vérification en deux étapes, je ne peux donc pas me connecter avec le compte dédié.",
   "이 사이트의 전용 계정을 지금 쓸 수 없어요.": "Le compte dédié de ce site n’est pas disponible pour le moment.",
