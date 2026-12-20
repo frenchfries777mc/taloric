@@ -14,7 +14,7 @@
 // 이 파일은 calc.js, github.js, wiki.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 파일을 함께).
 import { liveNotes } from './live.js';
 import { PROMPTS } from './prompts-data.js';   // data/prompts.md 의 사본(node tools/prompts/sync.js): 라마 지시문과 Fledge 규칙
-import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute } from './calc.js';
+import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute, pureExprFromQ, pureCompute } from './calc.js';
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, cleanLive, liveBlock, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
@@ -1355,9 +1355,30 @@ async function calcPlanText(env, prompt) {
   if (lastErr) throw lastErr;   // 계획을 못 받았고 오류가 있었으면 던진다(/v1/calc 는 503, 사이트 /calc 는 none)
   return '';
 }
+const pureOut = (r) => ({ status: 'ok', lead: r.lead, card: r.card, op: 'pure', pure: r.v });
+const PURE_SYSTEM = '질문의 계산을 식 하나로 바꿔 주세요. 결과 숫자는 쓰지 말고 JSON 한 개만 답하세요: {"expr":"식"}. 식에는 질문에 나온 숫자와 + - * / ^ ( ) max(a,b) min(a,b) 만 쓰고, 퍼센트는 3% 처럼 쓰세요. 예) 한 번 확률 3%, 50번 시도해서 한 번이라도 나올 확률 → {"expr":"1-(1-3%)^50"}. 식으로 못 하면 {"expr":""}.\n질문: ';
+// 표 없이 계산(질문 안에 숫자가 다 있는 계산). 식은 코드가 질문에서 뽑고, 못 뽑으면 AI 가 식만 고른다. 숫자는 언제나 분수 계산기가 계산한다.
+async function pureAI(env, q, lang, deps) {
+  if (!/\d/.test(q)) return null;
+  let text = '';
+  try { text = deps && deps.plan ? await deps.plan(PURE_SYSTEM + q.slice(0, 300)) : await calcPlanText(env, PURE_SYSTEM + q.slice(0, 300)); } catch (e) { return null; }
+  const j = readPlan(text);
+  return j && typeof j.expr === 'string' ? pureCompute(j.expr, q, lang) : null;
+}
 export async function calcAnswer(env, q, deps, given) {
   const lang = calcLang(q);
   if (!lang || !numericIntent(q)) return { status: 'none' };
+  const direct = pureExprFromQ(q);   // 질문에 숫자가 다 있는 곱셈·퍼센트·「한 번이라도」는 표를 찾기 전에 코드가 바로 계산한다
+  if (direct) { const r = pureCompute(direct, q, lang); if (r) return pureOut(r); }
+  let out, err = null;
+  try { out = await calcTable(env, q, deps, given, lang); } catch (e) { err = e; out = { status: 'none' }; }
+  if (out.status !== 'none' || given) { if (err) throw err; return out; }
+  const r = await pureAI(env, q, lang, deps);
+  if (r) return pureOut(r);
+  if (err) throw err;
+  return out;
+}
+async function calcTable(env, q, deps, given, lang) {
   const all = await (deps && deps.tables ? deps.tables(q) : calcTables(env, q));
   const ranked = all.map((t) => ({ t, s: scoreTable(q, t) + (t.game && CALC_GAMES[t.game] && CALC_GAMES[t.game].test(q) ? 1 : 0) })).filter((x) => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.t);
   if (!ranked.length) return { status: 'none', why: 'tables' };
@@ -1392,7 +1413,7 @@ async function calcApi(req, env) {
     const given = b && typeof b.plan === 'string' ? b.plan : '';
     const out = await calcAnswer(env, q, { needPlan: true }, given);
     console.log(JSON.stringify({ calc: out.status, op: out.op || '', why: out.why || '', ms: Date.now() - t0 }));   // 질문 글은 남기지 않는다
-    return reply(req, { status: out.status, lead: out.lead, card: out.card, prompt: out.status === 'plan' ? out.prompt : undefined });
+    return reply(req, { status: out.status, lead: out.lead, card: out.card, pure: out.pure, prompt: out.status === 'plan' ? out.prompt : undefined });
   } catch (e) { console.log(JSON.stringify({ calc: 'fail', code: errCode(e), msg: errMsg(e), ms: Date.now() - t0 })); return reply(req, { status: 'none' }); }   // 계산이 안 되면 화면이 평소 답으로 간다
 }
 
