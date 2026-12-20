@@ -2586,5 +2586,11 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "AI 호출": "Appels à l’IA",
   "크레딧": "Crédits",
   "계산 중": "Calcul en cours",
-  "오늘 합계": "Total du jour"
+  "오늘 합계": "Total du jour",
+  "계정을 만드는 중이에요…": "Création du compte…",
+  "이미 계정이 있어요.": "Le compte existe déjà.",
+  "계정을 만들지 못했어요.": "Impossible de créer le compte.",
+  "해제하면 저장된 전용 계정이 지워져요. 다시 연결하면 새 계정을 만들어요.": "Déconnecter supprime le compte dédié enregistré. Se reconnecter en crée un nouveau.",
+  "해제하면 저장된 아이디·비밀번호가 지워지고, 다시 직접 넣어야 해요.": "Déconnecter supprime l’identifiant et le mot de passe enregistrés, et vous devrez les saisir à nouveau.",
+  "지금 해제": "Déconnecter maintenant"
 });

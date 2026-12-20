@@ -63,13 +63,13 @@ async function sitePolicies(env, uid, force) {
   const r = await callTool(env, 'acct', { op: 'list' }, uid);
   if (!r.ok || !r.body || !Array.isArray(r.body.sites)) { console.log(JSON.stringify({ web: 'sitepol', ok: r.ok ? 1 : 0, status: r.status || 0, err: r.err || '', msg: String(r.msg || '').slice(0, 80) })); return null; }
   const v = r.body.sites.filter((x) => x && SITE_ID.test(String(x.id)) && Array.isArray(x.hosts) && x.hosts.length).map((x) => ({
-    id: String(x.id), label: String(x.label || x.id).slice(0, 40), hosts: x.hosts.map((h) => String(h).toLowerCase()).slice(0, 8), ready: x.ready === true, readPost: rx(x.readPost), deny: rx(x.deny)
+    id: String(x.id), label: String(x.label || x.id).slice(0, 40), hosts: x.hosts.map((h) => String(h).toLowerCase()).slice(0, 8), ready: x.ready === true, create: x.create === true, readPost: rx(x.readPost), deny: rx(x.deny)
   }));
   polCache.t = Date.now(); polCache.v = v;
   return v;
 }
 const hostIn = (site, host) => { const h = String(host || '').toLowerCase().replace(/\.$/, ''); return site.hosts.some((x) => h === x || h.endsWith('.' + x)); };
-const sitePublic = (p) => ({ id: p.id, label: p.label, hosts: p.hosts, ready: p.ready });
+const sitePublic = (p) => ({ id: p.id, label: p.label, hosts: p.hosts, ready: p.ready, create: p.create === true });
 
 // ---------------------------------------------------------------------------------------------
 // 주소 검사
@@ -261,7 +261,7 @@ export async function webApi(req, env, parts, deps) {
   const { reply, authUser, rest, isAdmin } = deps;
   if (String(env.WEB || '').toLowerCase() === 'off' || (!env.BROWSER && !toolsOn(env))) return reply(req, { error: 'off' }, 503);
   const op = parts[1];
-  if (!['begin', 'snap', 'act', 'end', 'sites', 'acct_set', 'acct_del'].includes(op) || parts.length !== 2) return reply(req, { error: 'not found' }, 404);
+  if (!['begin', 'snap', 'act', 'end', 'sites', 'acct_set', 'acct_del', 'acct_create'].includes(op) || parts.length !== 2) return reply(req, { error: 'not found' }, 404);
   const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
   const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
   if (recent.length >= num(env.WEB_PER_MIN, 120)) return reply(req, { error: 'rate' }, 429);
@@ -276,7 +276,7 @@ export async function webApi(req, env, parts, deps) {
 
   // 전용 계정: 어느 사이트에 계정이 있는지(관리자는 계정이 없는 사이트도 보여 넣게 한다), 관리자가 계정 넣기·지우기.
   // 비밀번호는 Oracle 로 그대로 넘기기만 하고 여기 어디에도 남기지 않는다(로그·표·답에 안 싣는다).
-  if (op === 'sites' || op === 'acct_set' || op === 'acct_del') {
+  if (op === 'sites' || op === 'acct_set' || op === 'acct_del' || op === 'acct_create') {
     if (!toolsOn(env) && op !== 'sites') return reply(req, { error: 'off' }, 503);
     let admin = false; try { admin = await isAdmin(env, uid); } catch (e) { admin = false; }
     if (op === 'sites') {
@@ -294,6 +294,14 @@ export async function webApi(req, env, parts, deps) {
     if (!admin) return reply(req, { error: 'admin' }, 403);
     const site = typeof b.site === 'string' ? b.site : '';
     if (!SITE_ID.test(site)) return reply(req, { error: 'bad' }, 400);
+    if (op === 'acct_create') {   // 계정을 서버가 만든다: 아이디·비밀번호는 이 길 어디에도 오지 않는다
+      const c = await callTool(env, 'acct', { op: 'create', site }, uid);
+      _resetSites();
+      console.log(JSON.stringify({ web: 'acct_create', site, ok: c.ok && c.body && c.body.ok ? 1 : 0, status: c.status || 0, err: c.body && c.body.err || '', why: c.body && c.body.why || '', chk: c.body && c.body.check || '' }));
+      if (c.ok && c.body && c.body.ok) return reply(req, { ok: true, check: String(c.body.check || '') });
+      if (c.body && c.body.err === 'exists') return reply(req, { ok: false, err: 'exists' });
+      return reply(req, { ok: false, err: 'create', why: String(c.body && c.body.why || '') }, 502);
+    }
     const r = op === 'acct_set'
       ? (typeof b.user === 'string' && typeof b.pass === 'string' ? await callTool(env, 'acct', { op: 'set', site, user: b.user, pass: b.pass }, uid) : { ok: false, status: 400 })
       : await callTool(env, 'acct', { op: 'del', site }, uid);

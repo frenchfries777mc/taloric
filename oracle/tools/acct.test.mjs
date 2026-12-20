@@ -204,6 +204,27 @@ else {
   eq(await checkLogin(R, { user: 'alice', pass: 'nope' }, async () => { throw new Error('net'); }), 'unknown', '접속 실패면 unknown');
   eq(await checkLogin({ ...R, check: undefined }, { user: 'a', pass: 'b' }), 'unknown', '확인 값이 없는 사이트는 unknown');
 }
+
+// 서버가 계정 만들기(createAccount): 가입 → 프로필 한 줄, 아이디는 3~16자 소문자·숫자, 비밀번호는 영문+숫자 24자, 실패 이유는 낱말
+{
+  const { createAccount } = await import('./check-login.js');
+  const R = SITES.ff777; ok(R.create && publicPolicy(R).create === true, '레시피에 create 가 있고 Worker 에 알린다');
+  const seq = (n0) => (n) => Uint8Array.from({ length: n }, (_, i) => (n0 + i * 7) % 256);
+  const calls = [];
+  const fx = (o = {}) => async (url, init) => { calls.push([url, init]); const mkr = (st, body) => ({ status: st, json: async () => body });
+    if (/\/auth\/v1\/signup/.test(url)) return o.signup || mkr(200, { access_token: 'tok', user: { id: 'u1' } });
+    return o.profile || mkr(201, {}); };
+  const m = await createAccount(R, { fetchFn: fx(), bytes: seq(3) });
+  ok(m.ok && /^tlc[a-z0-9]{10}$/.test(m.user) && m.user.length <= 16 && /^[A-Za-z0-9]{24}$/.test(m.pass) && /[a-z]/i.test(m.pass) && /\d/.test(m.pass), '아이디·비밀번호 모양이 가입 창 규칙에 맞는다');
+  const sb = JSON.parse(calls[0][1].body); eq(sb, { email: m.user + '@frenchfries777.com', password: m.pass }, '가입에 보낸 값');
+  const pb = JSON.parse(calls[1][1].body); eq(pb, { id: 'u1', username: m.user, display_name: 'Taloric' }, '프로필 한 줄');
+  ok(calls[1][1].headers.Authorization === 'Bearer tok', '프로필은 방금 가입한 계정의 토큰으로 넣는다');
+  eq((await createAccount(R, { fetchFn: fx({ signup: { status: 200, json: async () => ({ user: { id: 'u' } }) } }), bytes: seq(5) })).why, 'confirm', '메일 확인이 켜져 있으면 confirm');
+  eq((await createAccount(R, { fetchFn: fx({ signup: { status: 422, json: async () => ({ msg: 'User already registered' }) } }), bytes: seq(5) })).why, 'taken', '이미 있으면 taken');
+  eq((await createAccount(R, { fetchFn: fx({ profile: { status: 400, json: async () => ({}) } }), bytes: seq(5) })).why, 'profile', '프로필이 안 들어가면 profile');
+  eq((await createAccount(R, { fetchFn: async () => { throw new Error('net'); }, bytes: seq(5) })).why, 'net', '접속 실패면 net');
+  eq((await createAccount({ ...R, create: undefined })).why, 'fail', 'create 가 없는 사이트는 못 만든다');
+}
 await hub.close();
 try { rmSync(work, { recursive: true, force: true }); } catch (e) { /* 무시 */ }
 console.log('acct: ' + n + ' checks ok');
