@@ -109,6 +109,8 @@ else {
   eq(await login(CURL, 'pw-ok', 2000), { ok: false, why: 'captcha' }, '캡차가 보이면 captcha');
   eq(await login('http://127.0.0.1:1/x', 'pw-ok', 1500), { ok: false, why: 'nav' }, '열리지 않으면 nav');
   eq(await login(LURL, 'pw-ok', 1500, { login: { ...mkRecipe(LURL).login, otp: 'input[name=u]', ok: { eval: 'false' } } }), { ok: false, why: 'otp' }, '2단계 인증 칸이 보이면 otp');
+  eq(await login(LURL, 'wrong', 1500, { login: { ...mkRecipe(LURL).login, bad: 'document.title==="bad"' } }), { ok: false, why: 'cred' }, '틀린 비밀번호를 사이트가 알리면 cred 로 바로(기다리지 않고)');
+  eq(await login(LURL, 'pw-ok', 1500, { login: { ...mkRecipe(LURL).login, bad: 'document.title==="bad"' } }), { ok: true }, 'bad 칸이 있어도 맞으면 성공');
   await br.close();
 
   // browser 도구: ?site=

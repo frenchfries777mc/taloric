@@ -67,6 +67,7 @@ jobs:
         run: |
           node test/browse.test.js
           node test/browse-browser.test.js
+          node test/router-warm.test.js
       - name: 맡겨 두는 일 시험 (시작·끝·저장, 동시 3개, 멈춘 일은 조용히, 프로젝트가 읽는 일반 대화 현황; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node test/jobs.test.js
