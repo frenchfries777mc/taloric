@@ -183,6 +183,27 @@ else {
   await hub3.close(); await hub2.close(); srv.close(); globalThis.fetch = realFetch;
   ok(tool.sessions.size === 0, '정리');
 }
+
+// 브라우저 없이 로그인 확인(check-login.js): 아이디 뒤 이름을 차례로, 맞으면 ok, 다 400 이면 프로필에 그 아이디가 있는지로 bad_pw/no_user
+{
+  const { checkLogin, localPart } = await import('./check-login.js');
+  eq(localPart(' Frenchfries777mc! '), 'frenchfries777mc', '아이디는 소문자·숫자·밑줄만 남긴다(사이트 로그인 창과 같다)');
+  const R = SITES.ff777, calls = [];
+  const mk = ({ okEmail, profile, status }) => async (url, init) => {
+    calls.push([url, init && init.body ? JSON.parse(init.body) : null]);
+    const mkr = (st, body) => ({ status: st, json: async () => body });
+    if (/\/auth\/v1\/token/.test(url)) { const b = JSON.parse(init.body); return b.email === okEmail && b.password === 'pw-ok' ? mkr(200, {}) : mkr(status || 400, {}); }
+    return mkr(200, profile ? [{ id: 'x' }] : []);
+  };
+  eq(await checkLogin(R, { user: 'Alice', pass: 'pw-ok' }, mk({ okEmail: 'alice@frenchfries777.com' })), 'ok', '첫 이름으로 맞으면 ok');
+  eq(calls[0][1], { email: 'alice@frenchfries777.com', password: 'pw-ok' }, '보내는 값: 소문자 아이디@이름 과 비밀번호 그대로');
+  eq(await checkLogin(R, { user: 'alice', pass: 'pw-ok' }, mk({ okEmail: 'alice@dumbduck.local' })), 'ok', '예전 이름으로도 맞으면 ok');
+  eq(await checkLogin(R, { user: 'alice', pass: 'nope' }, mk({ okEmail: 'x', profile: true })), 'bad_pw', '아이디는 있고 비밀번호가 틀리면 bad_pw');
+  eq(await checkLogin(R, { user: 'alice', pass: 'nope' }, mk({ okEmail: 'x', profile: false })), 'no_user', '아이디가 없으면 no_user');
+  eq(await checkLogin(R, { user: 'alice', pass: 'nope' }, mk({ okEmail: 'x', status: 429 })), 'unknown', '횟수 제한이면 unknown');
+  eq(await checkLogin(R, { user: 'alice', pass: 'nope' }, async () => { throw new Error('net'); }), 'unknown', '접속 실패면 unknown');
+  eq(await checkLogin({ ...R, check: undefined }, { user: 'a', pass: 'b' }), 'unknown', '확인 값이 없는 사이트는 unknown');
+}
 await hub.close();
 try { rmSync(work, { recursive: true, force: true }); } catch (e) { /* 무시 */ }
 console.log('acct: ' + n + ' checks ok');

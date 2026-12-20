@@ -284,7 +284,12 @@ export async function webApi(req, env, parts, deps) {
       let pols = null; try { pols = toolsOn(env) ? await sitePolicies(env, uid, true) : null; } catch (e) { pols = null; }
       console.log(JSON.stringify({ web: 'sites', admin: admin ? 1 : 0, on: toolsOn(env) ? 1 : 0, n: pols ? pols.length : -1 }));
       if (!pols) return reply(req, admin ? { ok: true, admin: true, sites: [], off: true } : { ok: true, admin: false, sites: [] });
-      return reply(req, { ok: true, admin, sites: pols.filter((p) => admin || p.ready).map(sitePublic) });
+      let chk = {};   // 관리자에게만: 저장된 계정이 실제로 로그인되는지(낱말만 오고 비밀번호는 안 온다)
+      if (admin && pols.some((p) => p.ready)) {
+        try { const c = await callTool(env, 'acct', { op: 'check' }, uid); if (c.ok && c.body && c.body.checks) chk = c.body.checks; } catch (e) { chk = {}; }
+        console.log(JSON.stringify({ web: 'acctcheck', checks: Object.keys(chk).map((k) => ({ site: k, st: chk[k].st, ulen: chk[k].ulen, plen: chk[k].plen, ascii: chk[k].ascii ? 1 : 0 })) }));
+      }
+      return reply(req, { ok: true, admin, sites: pols.filter((p) => admin || p.ready).map((p) => (chk[p.id] ? { ...sitePublic(p), check: String(chk[p.id].st || '') } : sitePublic(p))) });
     }
     if (!admin) return reply(req, { error: 'admin' }, 403);
     const site = typeof b.site === 'string' ? b.site : '';

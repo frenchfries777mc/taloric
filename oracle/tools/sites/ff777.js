@@ -19,6 +19,8 @@ export default {
     bad: '!!(function(){var m=document.querySelector("#ffaModal .m"),g=document.querySelector("#ffaModal .go");return m&&m.textContent.trim()&&g&&!g.disabled;})()',
     otp: '#ffMfaGate'
   },
+  // 브라우저 없이 로그인이 통하는지 확인하는 데 쓰는 값(games/ff-auth.js 의 공개 값과 같다)
+  check: { url: 'https://kebsbuvuutilitwlvxzv.supabase.co', key: 'sb_publishable_4Egu0zm3p6cxWGvP_-GlIw_mlCpO1Nf', domains: ['frenchfries777.com', 'arenaclash.local', 'dumbduck.local'] },
   readPost: ['^https://[a-z0-9-]+\\.supabase\\.co/auth/v1/token\\?grant_type=refresh_token'],
   deny: ['/auth/v1/logout']
 };
