@@ -127,7 +127,10 @@
   // pick 과 같지만 읽을 수 없으면 null(Metis 가 실패했으니 하이쿠로 넘어가야 하는지 가리는 데 쓴다). JSON 에 route 글이 있으면 후보 이름 또는 'chat'.
   function parse(out, cands) {
     var t = String(out == null ? '' : out), i = t.indexOf('{'), j = t.lastIndexOf('}');
-    if (i < 0 || j <= i) return null;
+    if (i < 0 || j <= i) {   // Metis 는 JSON 없이 이름만 말하기도 한다(「chat」). 이름 한 낱말이 후보나 chat 이면 그 답으로 받는다.
+      var bare = /^[\s"'`.,!:]*([A-Za-z0-9_]+)[\s"'`.,!:]*$/.exec(t.trim());
+      return bare && (bare[1].toLowerCase() === 'chat' || cands.indexOf(bare[1].toLowerCase()) >= 0) ? bare[1].toLowerCase() : null;
+    }
     var o; try { o = JSON.parse(t.slice(i, j + 1)); } catch (e) { return null; }
     if (!o || typeof o.route !== 'string') return null;
     var r = o.route.trim().toLowerCase();
