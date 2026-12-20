@@ -1,6 +1,7 @@
 // 실행: node worker/knowledge/calc.test.mjs   (계산 답변: 분수 계산, 칸 읽기, 식 계산, AI 계획 검사, 숫자 정확도 시험, /calc 길. Workers AI 와 DB 는 가짜, 표는 지어낸 게임)
 import assert from 'node:assert';
 import w, { calcAnswer } from './worker.js';
+import { pureExprFromQ, pureCompute } from './calc.js';
 import { Q, fmt, fmtPct, parseCell, parseExpr, splitFormula, findName, readPlan, cleanPlan, compute, numericIntent, calcLang, scoreTable, planPrompt } from './calc.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -79,6 +80,20 @@ const PL = '{"op":"chance","table":"T1","rows":["달무리장어"],"col":"가중
 (async () => {
   let out = await calcAnswer({}, '달무리장어 몇 번 낚아야 나와? 10번 안에 나올 확률도', mk('답은 이거예요 ' + PL));
   ok(out.status === 'ok' && /평균 20번/.test(out.lead) && out.card.steps.length >= 2, '질문 → 계획 → 계산: ' + out.lead);
+  // ── 표 없이 계산(질문 안의 숫자): 곱셈, 퍼센트, 「한 번이라도」 ──
+  for (const [qq, want] of [['1234 곱하기 5678은 얼마야?', '7,006,652'], ['1,234 x 5,678 얼마', '7,006,652'], ['12 + 30 - 5 계산해줘', '37'], ['200의 15%는?', '30'], ['10 나누기 4는 얼마야', '2.5'], ['뽑기 확률 3%인데 50번 돌리면 한 번이라도 나올 확률 알려줘', '78.2%'], ['드랍률 0.5%인데 200번 돌리면 적어도 한 번 나올 확률', '63.3%'], ['99999 * 99999 얼마', '9,999,800,001']]) {
+    planCalls = 0; const o = await calcAnswer({}, qq, mk('{"op":"none"}', []));
+    ok(o.status === 'ok' && o.op === 'pure' && o.lead.endsWith('= ' + want), qq + ' → ' + o.lead); eq(planCalls, 0, '식을 질문에서 바로 뽑으면 AI 를 부르지 않음'); ok(o.card.steps.length === 1 && o.pure, '카드와 확인용 숫자');
+  }
+  // AI 가 식만 고르는 길: 숫자는 코드가 계산하고, 질문에 없는 숫자가 들어간 식은 거절
+  planCalls = 0; let po = await calcAnswer({}, '원가 4800원에 7개 사고 3000원 할인받으면 얼마?', mk('{"expr":"4800*7-3000"}', []));
+  ok(po.status === 'ok' && po.lead.endsWith('= 30,600') && planCalls === 1, 'AI 식 → 코드 계산: ' + po.lead);
+  po = await calcAnswer({}, '원가 4800원에 7개 사고 3000원 할인받으면 얼마?', mk('{"expr":"4800*7-2500"}', [])); eq(po.status, 'none', 'AI 가 질문에 없는 숫자를 쓰면 거절');
+  po = await calcAnswer({}, '원가 4800원에 7개 사고 3000원 할인받으면 얼마?', mk('답은 30600원', [])); eq(po.status, 'none', '식 없이 숫자만 말하면 거절');
+  po = await calcAnswer({}, '원가 4800원에 7개 사고 3000원 할인받으면 얼마?', mk('{"expr":"process.exit(1)"}', [])); eq(po.status, 'none', '식이 아닌 글은 거절');
+  ok(pureExprFromQ('2026-12-20 에 뭐 해?') === '' && pureExprFromQ('확률 3% 인데 50번 하고 90% 면 한 번이라도') === '', '날짜, 퍼센트 둘은 뽑지 않음');
+  ok(pureCompute('1-(1-3%)^50', '3% 50번', 'ko').v === '78.2', '78.2'); ok(pureCompute('2^5000', '2 5000', 'ko') === null, '너무 큰 거듭제곱은 거절');
+  // 라우트 /calc 도 pure 확인 숫자를 준다
   planCalls = 0; out = await calcAnswer({}, '오늘 날씨 알려줘 확률', mk(PL)); eq(out.status, 'none', '관련 표가 없으면 none'); eq(planCalls, 0, 'AI 를 부르지 않음(비용 0)');
   planCalls = 0; out = await calcAnswer({}, '게임 시작 방법', mk(PL)); eq(planCalls, 0, '숫자 질문이 아니면 AI 안 부름');
   out = await calcAnswer({}, '달무리장어 확률', mk('{"op":"none"}')); eq(out.status, 'none', 'AI 가 못 고르면 none');

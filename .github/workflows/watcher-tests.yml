@@ -329,6 +329,7 @@ jobs:
       - name: 화면 시험 2 - 채팅 흐름 (라마→Haiku 넘김, AI 막힘 넘김, 기능 고르기, 코드 실행 연결, 끝말잇기, 그때 기준으로, 서고 자동완성, 코드 리뷰, 복사 꼬리, 근거 카드)
         run: |
           node test/chat-llama.test.js
+          node test/calc-pure-browser.test.js
           node test/aiguard-browser.test.js
           node test/router-metis.test.js
           node test/router-browser.test.js

@@ -175,7 +175,8 @@ export function findName(list, want) {   // 같은 이름 → 하나만 겹치�
 
 // ───────── 질문 읽기 ─────────
 const NUM_WORDS = /확률|퍼센트|%|몇\s*(?:번|개|마리|판|회|명|레벨|렙|초|분|시간|골드|원|배|칸|턴)|평균|합계|합쳐|합이|다\s*합|총\s*\S{0,10}(?:비용|가격|합|경험치|시간|양|값|골드)|비용|가격|경험치|xp|쿨타임|쿨다운|dps|얼마|계산|기대|전부\s*최대|최대로\s*(?:올|강화)|probab|chance|odds|how\s+(?:many|much|long)|average|total|cost|price|cooldown|expected|\bsum\b|per\s+(?:minute|hour|second)/i;
-export const numericIntent = (q) => NUM_WORDS.test(String(q || ''));
+const ARITH_WORDS = /곱하기|곱하면|곱셈|더하기|더하면|빼기|빼면|나누기|나누면|\d\s*[×÷*^+]\s*\d|\d\s*x\s*\d|\d\s[-/]\s\d|한\s*번\s*(?:이라도|이상)|적어도\s*한|at\s*least\s*once/i;
+export const numericIntent = (q) => NUM_WORDS.test(String(q || '')) || ARITH_WORDS.test(String(q || ''));
 const RATE_WORDS = /1\s*분|분당|시간당|초당|하루|per\s+(?:minute|hour|second)|an?\s+hour|each\s+(?:minute|hour)/i;
 // 질문 글자와 표(제목, 소제목, 열 이름, 행 이름)가 얼마나 겹치는지: 행 이름이 그대로 나오면 크게, 낱말이 겹치면 조금
 export function scoreTable(q, t) {
@@ -405,4 +406,51 @@ export function planPrompt(q, tables) {
     '표 목록:', list, '',
     '질문: ' + String(q).slice(0, 300)
   ].join('\n');
+}
+
+
+// ───────── 표 없이 계산: 질문 안에 숫자가 다 있는 계산(곱셈, 퍼센트, 「n번 돌리면 한 번이라도」) ─────────
+// 식은 코드가 질문 글에서 뽑거나(AI 없이), AI 가 식만 고른다. 숫자는 언제나 위의 분수 계산기(Q)가 계산하니 AI 가 숫자를 쓰지 못한다.
+const PURE_MAX_DIGITS = 15;
+const noCommas = (t) => { let o = String(t); for (let i = 0; i < 6; i++) o = o.replace(/(\d),(\d{3})(?!\d)/g, '$1$2'); return o; };
+// 질문에서 식 글자를 뽑는다. 못 뽑으면 ''.
+export function pureExprFromQ(q) {
+  let t = noCommas(q).replace(/\s+/g, ' ');
+  // 「n번 해서 한 번이라도 나올 확률」: p%, n 이 모두 질문에 있어야 한다
+  if (/한\s*번\s*(?:이라도|이상)|적어도\s*한|하나\s*(?:라도|이상)|at\s*least\s*(?:once|one)|(?:one|once)\s*or\s*more/i.test(t)) {
+    const pc = t.match(/(\d+(?:\.\d+)?)\s*%/g) || [];
+    if (pc.length === 1) {
+      const p = pc[0].replace(/\s+/g, ''), rest = t.replace(pc[0], ' ');
+      const ns = [...rest.matchAll(/(\d+)\s*(?:번|회|연차|연뽑|연속|판|장|개|times|tries|rolls|pulls)/gi)];
+      if (ns.length === 1 && ns[0][1].length <= 5) return '1-(1-' + p + ')^' + ns[0][1];
+    }
+  }
+  // 「a 의 b%」
+  const po = t.match(/(\d+(?:\.\d+)?)\s*(?:원|개|명|골드|마리)?\s*(?:의|에서|중)\s*(\d+(?:\.\d+)?)\s*%/);
+  if (po && !/[+×÷*^]|곱|더하|빼|나누/.test(t)) return po[1] + '*' + po[2] + '%';
+  t = t.replace(/\s*(?:곱하기|곱하면|곱한|곱셈)\s*/g, ' * ').replace(/\s*(?:더하기|더하면|플러스)\s*/g, ' + ').replace(/\s*(?:빼기|빼면|마이너스)\s*/g, ' - ').replace(/\s*(?:나누기|나누면|나눈|나눗셈)\s*/g, ' / ');
+  t = t.replace(/(\d)\s*[x×]\s*(?=\d)/gi, '$1 * ');
+  const m = t.match(/\d+(?:\.\d+)?%?(?:(?:\s*[*+×÷^]|\s+[-/](?=\s))\s*\(?\s*\d+(?:\.\d+)?%?\)?)+/);
+  return m ? m[0].trim() : '';
+}
+// 식(글자)을 계산해 { lead, card, v } 로. 식 안에 질문에 없는 숫자가 있으면(1, 2, 100 말고) 거절한다. 못 하면 null.
+export function pureCompute(expr, q, lang) {
+  expr = String(expr || '').trim();
+  if (!expr || expr.length > 120) return null;
+  let node, v;
+  try { node = parseExpr(expr); v = evalNode(node, {}); } catch (e) { return null; }
+  const asked = new Set((noCommas(q).match(/\d+(?:\.\d+)?/g) || []).map((x) => String(Number(x))));
+  const lits = expr.match(/\d+(?:\.\d+)?/g) || [];
+  if (lits.some((x) => x.replace(/\d/g, '').length === 0 && x.length > PURE_MAX_DIGITS)) return null;
+  for (const x of lits) { const k = String(Number(x)); if (!asked.has(k) && !['0', '1', '2', '100'].includes(k)) return null; }
+  if (!lits.length) return null;
+  const asPct = hasPct(node) || /확률|퍼센트|probab|chance|odds|percent/i.test(q);
+  let shown, token;
+  if (asPct && v.cmp(Z) >= 0 && v.cmp(ONE) <= 0) { shown = fmtPct(v); token = shown.replace(/%$/, ''); }
+  else { token = fmt(v, 6); shown = withCommas(token); }
+  if (token === '' || /NaN|Infinity/.test(token)) return null;
+  const f = show(node, {}, false), ko = lang !== 'en';
+  const lead = f + ' = ' + shown;
+  const card = { chip: ko ? '계산' : 'Calc', title: ko ? '식으로 계산했어요' : 'Computed from the formula', steps: [{ f, r: shown }] };
+  return { lead, card, v: token, shown };
 }

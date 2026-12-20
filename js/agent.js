@@ -143,6 +143,24 @@
       })
       .then(function (out) { clearTimeout(timer); return out; }, function (e) { clearTimeout(timer); throw e; });
   }
+  // 계산 결과(코드가 계산)를 말투에 담아 쓰기: 고른 모델이 쓴 답에 계산한 숫자가 그대로 있고, 질문·계산에 없는 큰 숫자를 새로 만들지 않았을 때만 쓴다. 아니면 한 번 다시 쓰게 하고, 그래도 아니면 계산 결과 글(식 = 값)을 그대로 쓴다.
+  function calcReplyOk(text, pure, q, lead) {
+    var t = String(text || '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'), re = new RegExp('(^|[^0-9.])' + String(pure).replace(/\./g, '\\.') + '(?![0-9]|\\.\\d)');
+    if (!re.test(t)) return false;
+    var known = String(q + ' ' + lead).replace(/(\d),(?=\d{3}(?!\d))/g, '$1'), nums = t.match(/\d+(?:\.\d+)?/g) || [];
+    return nums.every(function (n) { return n.replace('.', '').length < 4 || n === pure || known.indexOf(n) >= 0; });
+  }
+  async function calcPureReply(q, cr, prev, signal) {
+    var PE = window.TaloricPersona; if (PE && PE.get() !== 'lunes') { try { await PE.ready(); } catch (e) { /* 말투 없이 */ } }
+    var shown = cr.lead.replace(/^.*=\s*/, ''), doc = [{ title: '계산 결과(코드가 계산함)', heading: '', url: '', category: '첨부', long: true, text: '질문의 계산을 코드가 정확히 계산했어요: ' + cr.lead + '\n답에 결과 ' + shown + ' 을(를) 이 모양 그대로 꼭 쓰세요. 다시 계산하거나 다른 숫자로 바꾸지 마세요. 식은 아래 카드에 따로 보여 줘요.' }];
+    for (var i = 0; i < 2; i++) {
+      try {
+        var out = await llamaPlain(i ? q + '\n[점검] 앞서 쓴 답에 계산 결과 ' + shown + ' 이 그대로 없었어요. 결과를 그대로 넣어 다시 쓰세요.' : q, doc, prev, signal);
+        if (calcReplyOk(out.text, cr.pure, q, cr.lead)) return out.text;
+      } catch (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); break; }
+    }
+    return cr.lead;
+  }
   // 한국어가 아닌 질문(한글이 하나도 없고 글자가 있는 질문)에는 라마가 쓴 답을 Haiku 가 질문 언어로 옮기기만 한다. 내용은 바꾸지도 덧붙이지도 않는다.
   function foreignQ(q) { q = String(q || ''); return !/[\u1100-\u11FF\u3131-\u318E\uAC00-\uD7A3]/.test(q) && /\p{L}/u.test(q); }
   function translatePrompt(q, answer) {
@@ -633,6 +651,11 @@
         cr = planText ? await CA.ask(String(last.text), opts.signal, planText) : null;
       }
       if (ctx.cancelled) throw agentError('stop');
+      if (cr && cr.card && cr.pure && !local && !opts.room && llamaUrl()) {   // 질문 안의 숫자만으로 코드가 계산한 값: 말투는 고른 모델이 쓰되 계산한 숫자가 그대로 들어갔는지 코드가 보고, 아니면 계산 결과 글 그대로 보여 준다
+        var pText = await calcPureReply(String(last.text), cr, prevTurns(opts.messages), opts.signal);
+        if (ctx.cancelled) throw agentError('stop');
+        ui.stream(pText); if (ui.calc) ui.calc(cr.card); ui.endBubble(); return { text: pText, steps: 1 };
+      }
       if (cr && cr.card) { ui.stream(cr.lead); if (ui.calc) ui.calc(cr.card); ui.endBubble(); return { text: cr.lead, steps: 1 }; }
     }
     // BeaconScript: 코드를 짜 달라는 부탁(만들고 검증)이나 붙여 넣은 코드(검수)는 검사기(js/beacon.js)로 코드가 직접 틀린 줄을 찾는다. 어느 쪽인지는 하이쿠가 고른다(js/router.js). 코드를 못 얻으면 평소 답으로 간다.
@@ -735,6 +758,6 @@
     _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
-    _history: history, _prevTurns: prevTurns, _followQ: followQ
+    _calcReplyOk: calcReplyOk, _history: history, _prevTurns: prevTurns, _followQ: followQ
   };
 })();

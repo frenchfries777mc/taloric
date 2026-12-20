@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var TIMEOUT = 22000;
-  var NUM = /확률|퍼센트|%|몇\s*(?:번|개|마리|판|회|명|레벨|렙|초|분|시간|골드|원|배|칸|턴)|평균|합계|합쳐|합이|다\s*합|총\s*\S{0,10}(?:비용|가격|합|경험치|시간|양|값|골드)|비용|가격|경험치|xp|쿨타임|쿨다운|dps|얼마|계산|기대|전부\s*최대|최대로\s*(?:올|강화)|probab|chance|odds|how\s+(?:many|much|long)|average|total|cost|price|cooldown|expected|\bsum\b|per\s+(?:minute|hour|second)/i;
+  var NUM = /확률|퍼센트|%|몇\s*(?:번|개|마리|판|회|명|레벨|렙|초|분|시간|골드|원|배|칸|턴)|평균|합계|합쳐|합이|다\s*합|총\s*\S{0,10}(?:비용|가격|합|경험치|시간|양|값|골드)|비용|가격|경험치|xp|쿨타임|쿨다운|dps|얼마|계산|기대|전부\s*최대|최대로\s*(?:올|강화)|probab|chance|odds|how\s+(?:many|much|long)|average|total|cost|price|cooldown|expected|\bsum\b|per\s+(?:minute|hour|second)|곱하기|곱하면|곱셈|더하기|더하면|빼기|빼면|나누기|나누면|\d\s*[×÷*^+]\s*\d|\d\s*x\s*\d|\d\s[-/]\s\d|한\s*번\s*(?:이라도|이상)|적어도\s*한|at\s*least\s*once/i;
 
   function cfg() { return root.TALORIC_CONFIG || {}; }
   function base() { return String(cfg().knowledgeUrl || '').replace(/\/+$/, ''); }
@@ -60,7 +60,7 @@
         clearTimeout(timer);
         if (j && j.status === 'plan' && !plan && typeof j.prompt === 'string' && j.prompt) return { needPlan: j.prompt.slice(0, 12000) };
         if (!j || (j.status !== 'ok' && j.status !== 'partial') || typeof j.lead !== 'string' || !j.lead.trim()) return null;
-        var card = clean(j.card); return card ? { status: j.status, lead: j.lead.slice(0, 600), card: card } : null;
+        var card = clean(j.card), pure = typeof j.pure === 'string' && /^-?\d+(?:\.\d+)?$/.test(j.pure) ? j.pure : ''; return card ? { status: j.status, lead: j.lead.slice(0, 600), card: card, pure: pure } : null;
       }, function () { clearTimeout(timer); return null; });
   }
 
