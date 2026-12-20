@@ -1,4 +1,6 @@
-/* 기능 고르기 (TaloricRouter): 사용자의 말이 어느 기능을 부르는지는 하이쿠(AI)가 정한다. 글자 규칙은 "이 기능일 수도 있다"는 후보만 모은다.
+/* 기능 고르기 (TaloricRouter): 사용자의 말이 어느 기능을 부르는지는 AI 가 정한다. 글자 규칙은 "이 기능일 수도 있다"는 후보만 모은다.
+   - 고르는 AI 는 먼저 사용자가 고른 모델(Metis 라마, TaloricAgent.pick = knowledge /pick)이다. 실패(오류·빈 글·JSON 아님)하거나 9초가 넘으면 그때만 하이쿠로 한 번 더 묻는다.
+   - AI 가 무엇을 골라도 지켜야 하는 두 가지는 글자 규칙으로 AI 앞에서 정한다(rules): 「~ 그림 보여 줘」는 그림 만들기·BeaconScript 짜기가 아니라 평소 대화(서고 그림 답변), 게임 이름만 말한 말은 평소 대화.
    - 후보가 하나도 없으면 AI 를 부르지 않고 평소 채팅('chat')이다(돈도 시간도 들지 않는다).
    - 후보가 있으면 하이쿠에게 후보 이름 중 하나 또는 chat 을 JSON 한 줄로만 고르게 한다. 내용이 괜찮은지는 보지 않는다(그건 답하는 AI 의 일).
    - 하이쿠가 거절하거나, 빈 글·깨진 글·후보에 없는 이름을 주거나, 느리거나, 실패하면 조용히 chat 이다. 사용자는 이 단계 때문에 막히지 않는다.
@@ -6,7 +8,7 @@
    - 같은 말은 한 번만 묻는다(app.js 와 agent.js 가 둘 다 불러도 AI 는 한 번). 순수 함수 pick 은 Node 에서도 돈다(test/router.test.js). */
 (function (root) {
   'use strict';
-  var TIMEOUT = 8000, MAXQ = 400, MAXCTX = 160, MAXUSER = 100, CTXN = 4;   // 앞 대화는 최근 4개 말까지, 사용자 말 100자·AI 답 160자로 줄여 하이쿠에게 준다
+  var TIMEOUT = 8000, METIS_MS = 9000, PICKMAX = 2350, MAXQ = 400, MAXCTX = 160, MAXUSER = 100, CTXN = 4;   // 앞 대화는 최근 4개 말까지, 사용자 말 100자·AI 답 160자로 줄여 하이쿠에게 준다
 
   // 기능 이름과 하이쿠에게 알려 줄 한 줄 설명(후보일 때만 보여 준다)
   var INFO = {
@@ -122,6 +124,31 @@
     return cands.indexOf(r) >= 0 ? r : 'chat';
   }
 
+  // pick 과 같지만 읽을 수 없으면 null(Metis 가 실패했으니 하이쿠로 넘어가야 하는지 가리는 데 쓴다). JSON 에 route 글이 있으면 후보 이름 또는 'chat'.
+  function parse(out, cands) {
+    var t = String(out == null ? '' : out), i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i < 0 || j <= i) return null;
+    var o; try { o = JSON.parse(t.slice(i, j + 1)); } catch (e) { return null; }
+    if (!o || typeof o.route !== 'string') return null;
+    var r = o.route.trim().toLowerCase();
+    return cands.indexOf(r) >= 0 ? r : 'chat';
+  }
+
+  // AI 가 무엇을 골라도 지켜야 하는 것(글자 규칙, AI 앞에서 정한다). { route: 'chat' } 이면 바로 평소 대화, 아니면 { cands: 남은 후보 }.
+  //  1) 게임 이름만 말한 말(「비콘폴」)은 평소 대화다. BeaconScript 짜기가 아니다.
+  //  2) 「~ 그림 보여 줘」처럼 보여 달라는 말은 서고 그림 답변(평소 대화)이다. 그림 만들기·BeaconScript 짜기 후보를 뺀다. 「그려 줘」「그림 만들어 줘」처럼 그리라는 말이 있으면 그대로 둔다.
+  var BARE = /^(?:비콘\s?폴|beacon\s?fall)\s*(?:은|는|이|가|을|를|도|만|좀)?\s*[?？!！.~…ㅋㅎㅇ]*$/i;
+  var SHOW = /보여|보자|보고\s*싶|볼래|볼게|구경|어떻게\s*생|생김새|생겼/, SHOWN = /그림|사진|이미지|스크린\s?샷|캡처|지도|화면|모습/, DRAW = /그려|그리라|그리자|그릴|그리면|그림\s*(?:을|를)?\s*(?:하나|한\s*장|좀)?\s*(?:만들|뽑|생성)|만들어\s*(?:줘|주|봐)|생성|draw|paint|generate|create/i;
+  function rules(text, cands) {
+    var t = String(text == null ? '' : text).trim();
+    if (BARE.test(t)) return { route: 'chat' };
+    if (SHOW.test(t) && SHOWN.test(t) && !DRAW.test(t)) {
+      var left = cands.filter(function (c) { return c !== 'image' && c !== 'beacon' && c !== 'beaconcheck'; });
+      if (left.length !== cands.length) return left.length ? { cands: left } : { route: 'chat' };
+    }
+    return { cands: cands };
+  }
+
   // 채팅 AI(마지막에 답하는 모델)에게 붙이는 "이 사이트가 해 주는 일" 목록. AI 가 도구로 직접 쓰는 것이 아니라 사이트가 말을 알아보고 해 준다.
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
   var CAP = [['research', '깊게 조사해 오기: 「~ 깊게 조사해 줘」라고 하면 맡겨 두는 일로 서고를 여러 번 찾아 읽고, 확인된 것만 출처 번호와 함께 보고서로 이 대화에 올림. 믿지 않은 것과 이유도 따로 적음. 하루 5번, 서고 자료만 읽음'], ['follow', '채팅으로 거는 지켜보기: 「Steam 찜한 게임 세일하면 알려 줘」, 「Codeforces 대회 열리면 알려 줘」, 「내 Codeforces 레이팅 바뀌면 알려 줘」, 「이 GitHub 저장소 새 릴리스 나오면 알려 줘」처럼 말하면 서버가 6시간마다 확인해서 바뀐 것만 이 대화(프로젝트 안이면 그 프로젝트 대화)로 알려 줌. 지켜보는 것 보기·멈추기·프로젝트로 옮기기도 말로 함(Steam·Codeforces 는 연결 필요)'], ['webact', '사이트를 열어 직접 눌러 보고 입력해 주기(Taloric 손: 확장이 있으면 내 크롬 탭에서, 없으면 로그인한 사람에게 서버 브라우저에서 해 줌. 서버 브라우저는 보통 로그인이 필요한 사이트는 못 하지만, Taloric 전용 계정이 있는 사이트는 연결 없이 그 계정으로 바로 읽음(공용 계정이라 읽기만, 캡차·2단계 인증 사이트는 안 됨). 돈·삭제·전송·가입은 허용 단추를 눌러야만 함)'], ['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산, 내 코인 최적 사용, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자·랭킹'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
@@ -142,15 +169,29 @@
   }
 
   var MEMO_MS = 600000, picker = null, memo = { text: null, p: null, at: 0 };   // picker: 시험용(후보 → 이름 | Promise)
-  function ask(text, cands, prev, signal) {
-    if (picker) { try { return Promise.resolve(picker(cands, text)).then(function (r) { return cands.indexOf(r) >= 0 ? r : 'chat'; }); } catch (e) { return Promise.resolve('chat'); } }
+  // 먼저 Metis(TaloricAgent.pick). 오류·빈 글·읽을 수 없는 글이거나 9초가 넘으면 null → 하이쿠(TaloricAgent.complete)로 한 번 더.
+  function viaMetis(pr, cands, signal) {
+    var Ag = root.TaloricAgent;
+    if (!Ag || !Ag.pick || pr.length > PICKMAX) return Promise.resolve(null);   // 너무 긴 글은 /pick 이 뒤를 자르니 쓰지 않는다
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0, onAbort = function () { if (ctl) ctl.abort(); };
+    if (signal && ctl) signal.addEventListener('abort', onAbort);
+    var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res(''); }, METIS_MS); });
+    var done = function () { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); };
+    return Promise.race([Promise.resolve(Ag.pick(pr, ctl ? ctl.signal : signal)), limit]).then(function (out) { done(); return parse(out, cands); }, function () { done(); return null; });
+  }
+  function viaHaiku(pr, cands, signal) {
     var Ag = root.TaloricAgent;
     if (!Ag || !Ag.complete) return Promise.resolve('chat');
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
     if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
     var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res(''); }, TIMEOUT); });
-    return Promise.race([Ag.complete(prompt(text, cands, prev), ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return pick(out, cands); },
+    return Promise.race([Ag.complete(pr, ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return pick(out, cands); },
       function () { clearTimeout(timer); return 'chat'; });   // 거절·실패·멈춤: 조용히 평소 채팅
+  }
+  function ask(text, cands, prev, signal) {
+    if (picker) { try { return Promise.resolve(picker(cands, text)).then(function (r) { return cands.indexOf(r) >= 0 ? r : 'chat'; }); } catch (e) { return Promise.resolve('chat'); } }
+    var pr = prompt(text, cands, prev);
+    return viaMetis(pr, cands, signal).then(function (r) { return r || (signal && signal.aborted ? 'chat' : viaHaiku(pr, cands, signal)); });
   }
 
   // 방금 말 앞의 최근 말들을 "사용자: …", "AI: …" 줄로(오래된 것부터). 없으면 ''.
@@ -172,6 +213,9 @@
     var COL = root.TaloricCoach;   // 계정 연동 부탁은 AI 에게 고르게 하지 않고 바로 코치로 보낸다(연동 단추가 꼭 나오게)
     if (COL && COL.linkAsk && safe(function () { return COL.linkAsk(t); })) { var lk = Promise.resolve('coach'); memo = { text: t, p: lk, at: Date.now() }; lastIds = {}; return lk; }
     var cands = candidates(t, o.conv || (Array.isArray(messages) ? { messages: messages } : undefined));
+    var rl = cands.length ? rules(t, cands) : { cands: cands };
+    if (rl.route) { var forced = Promise.resolve(rl.route); memo = { text: t, p: forced, at: Date.now() }; lastIds = {}; return forced; }
+    cands = rl.cands;
     if (!cands.length) { var none = Promise.resolve('chat'); memo = { text: t, p: none, at: Date.now() }; return none; }
     var ids = {}; Object.keys(dyn).forEach(function (k) { ids[k] = dyn[k].id; });
     var p = ask(t, cands, recent(messages), signal).then(function (r) { lastIds = ids; return r; });
@@ -183,7 +227,7 @@
   function skillId(r) { return lastIds[r] || null; }   // 'skill1' 같은 이름이면 그 스킬 id, 아니면 null
 
   var api = {
-    route: route, recent: recent, skillId: skillId, note: note, candidates: candidates, prompt: prompt, pick: pick, INFO: INFO, ORDER: ORDER,
+    route: route, recent: recent, skillId: skillId, note: note, candidates: candidates, prompt: prompt, pick: pick, parse: parse, rules: rules, ask: ask, INFO: INFO, ORDER: ORDER,
     _set: function (f) { picker = f || null; memo = { text: null, p: null }; },
     _legacy: function () { picker = function (c) { for (var i = 0; i < c.length; i++) if (!/^skill/.test(c[i]) && c[i] !== 'smalltalk' && c[i] !== 'asof') return c[i]; return 'chat'; }; memo = { text: null, p: null }; },   // 시험용: 예전처럼 첫 후보로 간다
     _forget: function () { memo = { text: null, p: null }; }
