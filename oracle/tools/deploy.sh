@@ -51,7 +51,8 @@ log "배포 시작 ${new:0:7} (코드 $code, 서비스 파일 $unit)"
 for f in $FILES; do node --check "$APP/$f" || { log "문법 오류($f), 중단. 서버는 그대로."; echo "$new" > "$DIR/.failed"; exit 1; }; done
 for f in "$APP"/tools/*.js "$APP"/sites/*.js; do node --check "$f" || { log "문법 오류($f), 중단. 서버는 그대로."; echo "$new" > "$DIR/.failed"; exit 1; }; done
 
-rm -f "$DIR/prev.tgz"; (cd "$DIR" && tar czf prev.tgz $FILES tools sites) || { log "이전 코드를 보관하지 못해 중단"; exit 1; }
+HAVE=$(for f in $FILES; do [ -f "$DIR/$f" ] && echo "$f"; done | tr '\n' ' ')   # 이번에 새로 생긴 파일은 서버에 아직 없다(없는 파일을 tar 에 주면 백업이 실패해 배포가 매분 멈춘다)
+rm -f "$DIR/prev.tgz"; (cd "$DIR" && tar czf prev.tgz $HAVE tools sites) || { log "이전 코드를 보관하지 못해 중단"; exit 1; }
 [ -f "$UNIT" ] && cp -p "$UNIT" "$DIR/prev.service"
 perms() { chown -R root:root "$DIR/tools" "$DIR/sites" $(for f in $FILES; do echo "$DIR/$f"; done) 2>/dev/null; chmod -R a+rX "$DIR/tools" "$DIR/sites" $(for f in $FILES; do echo "$DIR/$f"; done) 2>/dev/null; }   # env(비밀 값)는 건드리지 않는다
 rollback() {

@@ -30,6 +30,10 @@ echo "// 바뀜" >> "$SRC/oracle/tools/tools/ping.js"; commit c1
 cmp -s "$SRC/oracle/tools/tools/ping.js" "$DIR/tools/ping.js" || fail "코드 교체 안 됨"; ok
 [ "$(stat -c %a "$DIR/env")" = 600 ] || fail "env 권한이 바뀜"; ok
 echo "$out" | grep -q "배포 완료" || fail "완료 글 없음: $out"; ok
+# 서버에 아직 없는 새 파일(FILES 에는 있음)이 있어도 백업에서 멈추지 않고 배포된다(check-login.js 때 매분 멈췄다)
+rm -f "$DIR/check-login.js"; echo "// 새 파일 시험" >> "$SRC/oracle/tools/tools/ping.js"; commit c1b
+out=$(run); [ -f "$DIR/check-login.js" ] || fail "새 파일이 서버에 안 들어감: $out"; ok
+echo "$out" | grep -q "배포 완료" || fail "새 파일 배포 완료 글 없음: $out"; ok
 
 # 새 도구 파일 추가와 지운 파일 반영
 cp "$SRC/oracle/tools/tools/ping.js" "$SRC/oracle/tools/tools/extra.js"; commit c2; run >/dev/null
