@@ -2592,5 +2592,17 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "계정을 만들지 못했어요.": "No se pudo crear la cuenta.",
   "해제하면 저장된 전용 계정이 지워져요. 다시 연결하면 새 계정을 만들어요.": "Al desconectar se borra la cuenta dedicada guardada. Al conectar de nuevo se crea una nueva.",
   "해제하면 저장된 아이디·비밀번호가 지워지고, 다시 직접 넣어야 해요.": "Al desconectar se borran el usuario y la contraseña guardados y tendrás que introducirlos de nuevo.",
-  "지금 해제": "Desconectar ahora"
+  "지금 해제": "Desconectar ahora",
+  "폴더 올리기": "Subir carpeta",
+  "자료 지우기": "Borrar materiales",
+  "폴더를 읽는 중…": "Leyendo la carpeta…",
+  "폴더를 읽지 못했어요. 다시 해 주세요.": "No se pudo leer la carpeta. Inténtalo de nuevo.",
+  "「{0}」 폴더에서 읽을 수 있는 글 파일이 없어요 (txt, md, csv, json 같은 글 파일).": "No hay archivos de texto legibles en «{0}» (txt, md, csv, json y similares).",
+  "글 파일 {0}개 · {1}자": "{0} archivos de texto · {1} caracteres",
+  "한도({0}개·{1}자)를 넘는 뒤쪽은 뺐어요.": "Se omitieron los archivos que superan el límite ({0} archivos · {1} caracteres).",
+  "글 파일이 아니라서 건너뛴 파일 {0}개": "{0} archivos omitidos (no son de texto)",
+  "스킬 제목을 적어 주세요.": "Escribe el título de la habilidad.",
+  "설명을 적거나 자료 폴더를 올려 주세요.": "Escribe una descripción o sube una carpeta de materiales.",
+  "자료가 너무 많아요. 다른 스킬의 자료를 줄이거나 폴더를 작게 해 주세요.": "Hay demasiado material. Reduce los materiales de otra habilidad o usa una carpeta más pequeña.",
+  "자료가 너무 많아요. 폴더를 작게 하거나 다른 스킬의 자료를 줄여 주세요.": "Hay demasiado material. Usa una carpeta más pequeña o reduce los materiales de otra habilidad."
 });

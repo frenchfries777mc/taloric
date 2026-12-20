@@ -2592,5 +2592,17 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "계정을 만들지 못했어요.": "Couldn’t create the account.",
   "해제하면 저장된 전용 계정이 지워져요. 다시 연결하면 새 계정을 만들어요.": "Disconnecting deletes the saved dedicated account. Connecting again creates a new one.",
   "해제하면 저장된 아이디·비밀번호가 지워지고, 다시 직접 넣어야 해요.": "Disconnecting deletes the saved username and password, and you will have to enter them again.",
-  "지금 해제": "Disconnect now"
+  "지금 해제": "Disconnect now",
+  "폴더 올리기": "Upload folder",
+  "자료 지우기": "Clear materials",
+  "폴더를 읽는 중…": "Reading folder…",
+  "폴더를 읽지 못했어요. 다시 해 주세요.": "Couldn’t read the folder. Please try again.",
+  "「{0}」 폴더에서 읽을 수 있는 글 파일이 없어요 (txt, md, csv, json 같은 글 파일).": "No readable text files in “{0}” (txt, md, csv, json and similar).",
+  "글 파일 {0}개 · {1}자": "{0} text files · {1} characters",
+  "한도({0}개·{1}자)를 넘는 뒤쪽은 뺐어요.": "Files past the limit ({0} files · {1} characters) were left out.",
+  "글 파일이 아니라서 건너뛴 파일 {0}개": "{0} files skipped (not text files)",
+  "스킬 제목을 적어 주세요.": "Write the skill title.",
+  "설명을 적거나 자료 폴더를 올려 주세요.": "Write a description or upload a materials folder.",
+  "자료가 너무 많아요. 다른 스킬의 자료를 줄이거나 폴더를 작게 해 주세요.": "Too much material. Reduce another skill’s materials or use a smaller folder.",
+  "자료가 너무 많아요. 폴더를 작게 하거나 다른 스킬의 자료를 줄여 주세요.": "Too much material. Use a smaller folder or reduce another skill’s materials."
 });

@@ -2592,5 +2592,17 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "계정을 만들지 못했어요.": "Impossible de créer le compte.",
   "해제하면 저장된 전용 계정이 지워져요. 다시 연결하면 새 계정을 만들어요.": "Déconnecter supprime le compte dédié enregistré. Se reconnecter en crée un nouveau.",
   "해제하면 저장된 아이디·비밀번호가 지워지고, 다시 직접 넣어야 해요.": "Déconnecter supprime l’identifiant et le mot de passe enregistrés, et vous devrez les saisir à nouveau.",
-  "지금 해제": "Déconnecter maintenant"
+  "지금 해제": "Déconnecter maintenant",
+  "폴더 올리기": "Téléverser un dossier",
+  "자료 지우기": "Effacer les documents",
+  "폴더를 읽는 중…": "Lecture du dossier…",
+  "폴더를 읽지 못했어요. 다시 해 주세요.": "Impossible de lire le dossier. Réessayez.",
+  "「{0}」 폴더에서 읽을 수 있는 글 파일이 없어요 (txt, md, csv, json 같은 글 파일).": "Aucun fichier texte lisible dans « {0} » (txt, md, csv, json, etc.).",
+  "글 파일 {0}개 · {1}자": "{0} fichiers texte · {1} caractères",
+  "한도({0}개·{1}자)를 넘는 뒤쪽은 뺐어요.": "Les fichiers au-delà de la limite ({0} fichiers · {1} caractères) ont été ignorés.",
+  "글 파일이 아니라서 건너뛴 파일 {0}개": "{0} fichiers ignorés (pas du texte)",
+  "스킬 제목을 적어 주세요.": "Saisissez le titre de la compétence.",
+  "설명을 적거나 자료 폴더를 올려 주세요.": "Saisissez une description ou téléversez un dossier de documents.",
+  "자료가 너무 많아요. 다른 스킬의 자료를 줄이거나 폴더를 작게 해 주세요.": "Trop de documents. Réduisez ceux d’une autre compétence ou utilisez un dossier plus petit.",
+  "자료가 너무 많아요. 폴더를 작게 하거나 다른 스킬의 자료를 줄여 주세요.": "Trop de documents. Utilisez un dossier plus petit ou réduisez ceux d’une autre compétence."
 });

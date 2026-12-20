@@ -153,52 +153,78 @@
     return { nodes: [prow, pmsg, pick], value: function () { return avatar; }, paint: paint };
   }
 
+  // 폴더 안의 글 파일을 읽어 [{name, text}] 로 만든다. 글 파일(txt, md, csv, json, 코드 ...)만 받고 숨김 폴더·1MB 넘는 파일·그림·압축 파일은 건너뛴다.
+  var TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|jsonl|log|ini|yaml|yml|toml|xml|html?|css|scss|js|mjs|cjs|ts|tsx|jsx|py|java|kt|c|cc|cpp|h|hpp|cs|go|rs|rb|php|sql|sh|bat|ps1|lua|bs|tex|rst|srt|vtt)$/i;
+  var SKIP_DIR = /(^|\/)(\.[^/]+|node_modules|__pycache__|dist|build|vendor)(\/|$)/;
+  function readFolder(fileList) {
+    var files = Array.prototype.slice.call(fileList || []), root = '', picked = [], skipped = 0;
+    files.forEach(function (f) {
+      var rel = f.webkitRelativePath || f.name, parts = rel.split('/');
+      if (parts.length > 1) { root = root || parts[0]; rel = parts.slice(1).join('/'); }
+      if (SKIP_DIR.test(rel) || !TEXT_EXT.test(rel) || f.size > 1048576 || f.size === 0) { skipped++; return; }
+      picked.push({ file: f, name: rel });
+    });
+    picked.sort(function (x, y) { return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
+    picked = picked.slice(0, 300);
+    var out = [];
+    return picked.reduce(function (chain, p) {
+      return chain.then(function () {
+        if (out.length >= S.MAT.files * 3) return null;
+        return p.file.text().then(function (t) { if (t.indexOf('\u0000') >= 0) { skipped++; return; } out.push({ name: p.name, text: t }); }, function () { skipped++; });
+      });
+    }, Promise.resolve()).then(function () { var r = S.cleanItems(out); return { folder: root || '폴더', items: r.items, total: r.total, cut: r.cut || out.length > r.items.length, skipped: skipped, seen: files.length }; });
+  }
+
+  // 만들기/고치기 창: 제목, 설명, 자료 폴더 — 이 세 가지뿐이다.
   function openEditor(s) {
     if (modal) return;
     if (!s && S.mine().length >= S.LIMITS.custom) { say(S.errText(new Error('taloric_skill_limit')), true); return; }
     lastFocus = document.activeElement;
-    var color = s ? s.color : S.COLORS[0], avatar = s ? s.avatar : null, L = S.LIMITS;
+    var L = S.LIMITS, items = s && s.items ? s.items.slice() : [], itemsTouched = false;
     modal = el('div', 'pj-modal');
     var dlg = el('div', 'pj-dlg sk-dlg'); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', s ? '스킬 고치기' : '새 스킬');
     dlg.appendChild(el('h2', null, s ? '스킬 고치기' : '새 스킬'));
-    // 프로필 사진 (스킬과 예약이 같은 고르기 줄을 쓴다)
-    dlg.appendChild(el('label', null, '프로필 사진 (선택)'));
-    var picker = avatarPicker({ avatar: avatar, getName: function () { return (name && name.value) || (s && s.name) || '?'; }, getColor: function () { return color; },
-      by: '만든 이 ' + (s ? s.author : S.authorName()) + (s && s.origin && s.origin !== s.author ? ' · 원작 ' + s.origin : ''), onChange: function (u) { avatar = u; } });
-    picker.nodes.forEach(function (n) { dlg.appendChild(n); });
-    function paintPrev() { picker.paint(); }
-    dlg.appendChild(el('label', null, '색(사진이 없을 때)'));
-    var swc = el('div', 'pj-sw'); swc.setAttribute('role', 'radiogroup'); swc.setAttribute('aria-label', '스킬 색');
-    var swb = S.COLORS.map(function (c) {
-      var b = el('button', 'pj-swb'); b.type = 'button'; b.style.background = c; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', c); b.setAttribute('aria-checked', String(c === color));
-      b.addEventListener('click', function () { color = c; swb.forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); }); paintPrev(); }); swc.appendChild(b); return b;
+    var l1 = el('label', null, '제목'); l1.setAttribute('for', 'skName'); dlg.appendChild(l1);
+    var name = el('input', 'mem-input'); name.id = 'skName'; name.type = 'text'; name.maxLength = L.name; name.value = s ? s.name : ''; dlg.appendChild(name);
+    var l2 = el('label', null, '설명'); l2.setAttribute('for', 'skDesc'); dlg.appendChild(l2);
+    var desc = el('textarea', 'mem-input'); desc.id = 'skDesc'; desc.rows = 5; desc.maxLength = L.body; desc.value = s ? s.body : ''; dlg.appendChild(desc);
+    var firstDesc = desc.value;
+    // 자료 폴더: 버튼 하나. 다시 올리면 바뀌고, 올린 자료는 「자료 지우기」로 비운다.
+    var l3 = el('label', null, '자료'); dlg.appendChild(l3);
+    var row = el('div', 'sk-prow'), info = el('span', 'sk-by'), pmsg = el('p', 'pj-sub'), fileIn = el('input');
+    fileIn.type = 'file'; fileIn.multiple = true; fileIn.setAttribute('webkitdirectory', ''); fileIn.setAttribute('directory', ''); fileIn.hidden = true; fileIn.tabIndex = -1; fileIn.setAttribute('aria-hidden', 'true'); fileIn.id = 'skFolder';
+    var up = btn('폴더 올리기', 'btn small', function () { fileIn.click(); });
+    var clear = btn('자료 지우기', 'btn small', function () { items = []; itemsTouched = true; pmsg.textContent = ''; paintItems(); upd(); });
+    function total() { return items.reduce(function (n, x) { return n + x.text.length; }, 0); }
+    function paintItems() { info.textContent = items.length ? `글 파일 ${num(items.length)}개 · ${num(total())}자` : ''; clear.hidden = !items.length; }
+    fileIn.addEventListener('change', function () {
+      var list = fileIn.files; if (!list || !list.length) return;
+      pmsg.classList.remove('bad'); pmsg.textContent = '폴더를 읽는 중…';
+      readFolder(list).then(function (r) {
+        fileIn.value = '';
+        if (!r.items.length) { pmsg.textContent = `「${r.folder}」 폴더에서 읽을 수 있는 글 파일이 없어요 (txt, md, csv, json 같은 글 파일).`; pmsg.classList.add('bad'); return; }
+        items = r.items; itemsTouched = true; paintItems(); upd();
+        pmsg.textContent = r.cut ? `한도(${S.MAT.files}개·${num(S.MAT.perSkill)}자)를 넘는 뒤쪽은 뺐어요.` : r.skipped ? `글 파일이 아니라서 건너뛴 파일 ${num(r.skipped)}개` : '';
+        pmsg.classList.toggle('bad', false);
+      }, function () { fileIn.value = ''; pmsg.textContent = '폴더를 읽지 못했어요. 다시 해 주세요.'; pmsg.classList.add('bad'); });
     });
-    dlg.appendChild(swc);
-    var l1 = el('label', null, '이름 (' + L.name + '자까지, /로 고를 때 써요)'); l1.setAttribute('for', 'skName'); dlg.appendChild(l1);
-    var name = el('input', 'mem-input'); name.id = 'skName'; name.type = 'text'; name.maxLength = L.name; name.value = s ? s.name : ''; name.placeholder = '예: 단어 암기 코치'; name.addEventListener('input', paintPrev); dlg.appendChild(name);
-    var l2 = el('label', null, '언제 쓰나요? 한 줄 (' + L.when + '자까지, 자동으로 고르는 데 써요)'); l2.setAttribute('for', 'skWhen'); dlg.appendChild(l2);
-    var when = el('input', 'mem-input'); when.id = 'skWhen'; when.type = 'text'; when.maxLength = L.when; when.value = s ? s.when : ''; when.placeholder = '예: 영어 단어나 용어를 외우게 도와 달라고 할 때'; dlg.appendChild(when);
-    var l3 = el('label', null, '이런 말이 나오면 (선택, 쉼표로 ' + L.keywords + '개까지 · 적을수록 자동 고르기가 정확해져요)'); l3.setAttribute('for', 'skKw'); dlg.appendChild(l3);
-    var kw = el('input', 'mem-input'); kw.id = 'skKw'; kw.type = 'text'; kw.value = s ? s.keywords.join(', ') : ''; kw.placeholder = '예: 외워, 단어, 암기, 시험'; dlg.appendChild(kw);
-    var l4 = el('label', null, '답하는 방식 (' + num(L.body) + '자까지)'); l4.setAttribute('for', 'skBody'); dlg.appendChild(l4);
-    var body = el('textarea', 'mem-input'); body.id = 'skBody'; body.rows = 6; body.maxLength = L.body; body.value = s ? s.body : ''; body.placeholder = '예: 한 번에 5개씩만 내요. 뜻을 먼저 묻고, 틀린 건 예문과 함께 다시 묶어요.'; dlg.appendChild(body);
-    var l5 = el('label', null, '예시 (선택, ' + num(L.example) + '자까지)'); l5.setAttribute('for', 'skEx'); dlg.appendChild(l5);
-    var ex = el('textarea', 'mem-input'); ex.id = 'skEx'; ex.rows = 3; ex.maxLength = L.example; ex.value = s ? s.example : ''; dlg.appendChild(ex);
-    var cnt = el('p', 'pj-sub'), warn = el('p', 'pj-sub bad'); dlg.appendChild(cnt); dlg.appendChild(warn);
+    row.appendChild(up); row.appendChild(clear); row.appendChild(info); row.appendChild(fileIn); dlg.appendChild(row); dlg.appendChild(pmsg);
+    var warn = el('p', 'pj-sub bad'); dlg.appendChild(warn);
     function upd() {
-        cnt.textContent = '지침 ' + num(body.value.length) + ' / ' + num(L.body) + '자';
-      var k = S.piiKinds([name.value, when.value, kw.value, body.value, ex.value].join('\n'));
+      var k = S.piiKinds([name.value, desc.value, items.slice(0, 20).map(function (x) { return x.text.slice(0, 4000); }).join('\n')].join('\n'));
       warn.textContent = k.length ? '개인정보로 보이는 글이 있어요(' + k.join(', ') + ').' : '';
     }
-    [body, ex, name, when, kw].forEach(function (x) { x.addEventListener('input', upd); }); upd();
+    [name, desc].forEach(function (x) { x.addEventListener('input', upd); }); paintItems(); upd();
     var err = el('p', 'pj-sub bad'); err.setAttribute('role', 'alert'); err.hidden = true; dlg.appendChild(err);
     var acts = el('div', 'pj-acts end'), go = btn(s ? '저장' : '만들기', 'btn pri', function () {
       go.disabled = true; err.hidden = true;
-      var o = { name: name.value, when: when.value, keywords: kw.value, body: body.value, example: ex.value, avatar: avatar, color: color };
+      var o = { name: name.value };
+      if (!s || desc.value !== firstDesc) { o.body = desc.value; o.when = ''; }   // 설명을 고쳤을 때만 설명과 「언제」를 새로 만든다(안 고치면 옛 스킬의 칸을 그대로 둔다)
+      if (itemsTouched || !s) o.items = items;
       (s ? S.update(s.id, o) : S.create(o)).then(function () { closeEditor(); draw(); }, function (e) { err.textContent = errMsg(e); err.hidden = false; go.disabled = false; });
     });
     acts.appendChild(btn('취소', 'btn', closeEditor)); acts.appendChild(go); dlg.appendChild(acts);
-    modal.appendChild(dlg); paintPrev();
+    modal.appendChild(dlg);
     modal.addEventListener('mousedown', function (e) { if (e.target === modal) closeEditor(); });
     document.body.appendChild(modal); document.addEventListener('keydown', trap, true);
     name.focus();
@@ -295,5 +321,5 @@
   if (A && S.signedIn()) start();
   renderChips(); frame();
 
-  window.TaloricSkillsUI = { attach: attach, avatarEl: avatarEl, avatarPicker: avatarPicker, open: open, leave: leave, isOpen: function () { return isOpen; }, openEditor: openEditor };
+  window.TaloricSkillsUI = { attach: attach, avatarEl: avatarEl, avatarPicker: avatarPicker, readFolder: readFolder, open: open, leave: leave, isOpen: function () { return isOpen; }, openEditor: openEditor };
 })();
