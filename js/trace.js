@@ -69,13 +69,13 @@
     box.querySelector('p').textContent = line;
   }
   function schedule() { if (pending) return; pending = 1; (root.requestAnimationFrame || function (f) { return setTimeout(f, 50); })(paint); }
-  // 출력 블록: 새 답(봇 말풍선) 안 맨 위, 답 글 앞에 놓인다. 일하는 동안 열려서 출력이 흘러 올라오고, 끝나면 한 줄로 접힌다(눌러서 다시 연다).
+  // 출력 블록: 새 답(봇 말풍선) 안에 들어가 화면에서 답 글 위에 보인다(CSS order). 일하는 동안 열려서 출력이 흘러 올라오고, 끝나면 한 줄로 접힌다(눌러서 다시 연다).
   // 떠 있지 않고 대화 흐름 안에 있어서 아무것도 가리지 않고 가려지지도 않는다.
   function place() {
     if (!box) return;
     var t = root.document.getElementById('thread'), m = t && t.lastElementChild;
     if (!m || !m.classList || !m.classList.contains('bot')) { box.hidden = true; return; }
-    if (box.parentNode !== m || m.firstChild !== box) m.insertBefore(box, m.firstChild);
+    if (box.parentNode !== m) m.appendChild(box);   // 앱 곳곳이 msg.firstChild 를 말풍선으로 써서 맨 앞에 넣으면 답 글이 이 창 안에 써진다. 맨 뒤에 두고 CSS order 로 위에 보인다.
     box.hidden = !enabled();
   }
   function ensureBox() {

@@ -714,7 +714,7 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 @media (prefers-reduced-motion: reduce) { .pill .send.listening { animation: none; box-shadow: 0 0 0 3px rgba(181, 230, 29, .55); } }
 
 /* 출력 블록(js/trace.js): 설정에서 켠 때만 생긴다. 새 답 말풍선 안 맨 위에 놓이고, 일하는 동안 열려 있다가 끝나면 한 줄로 접힌다 */
-.live-trace { box-sizing: border-box; width: min(100%, 520px); margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); color: var(--text); font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
+.live-trace { order: -1; box-sizing: border-box; width: min(100%, 520px); margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); color: var(--text); font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
 .live-trace[hidden], .live-trace pre[hidden] { display: none; }
 .live-trace summary { cursor: pointer; color: var(--muted); overflow-wrap: anywhere; }
 .live-trace[open] summary { margin-bottom: 4px; }
