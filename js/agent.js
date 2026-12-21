@@ -7,6 +7,8 @@
   var F = window.TaloricFolder, L = F.LIMITS;
   var cfg = window.TALORIC_CONFIG || {};
   // 설정의 「실시간 보기」(js/trace.js)가 듣는 신호. 켜져 있지 않으면 아무도 안 들어서 하는 일이 없다. 값은 서버가 알려 준 것만 싣는다.
+  // 실시간 보기(출력 블록)에 올릴 읽는 자료 목록: 제목만(글 내용은 보내지 않는다)
+  function srcItems(f) { return ((f && f.results) || []).slice(0, 12).map(function (r) { return { title: String(r && r.title || '').slice(0, 80), heading: String(r && r.heading || '').slice(0, 60), category: String(r && r.category || '').slice(0, 30) }; }); }
   function trace(kind, d) { try { var doc = window.document; if (doc && doc.dispatchEvent && typeof CustomEvent === 'function') doc.dispatchEvent(new CustomEvent('taloric:trace', { detail: Object.assign({ kind: kind }, d || {}) })); } catch (e) { /* 보기용이라 실패해도 답에는 영향 없다 */ } }
   var MSG_CHARS = 4000, HISTORY = 12, RESULT_CHARS = 11500;
   var NEAR = 4, FAR_CHARS = 1500;   // 직전 4개 말은 길이 그대로(최대 MSG_CHARS), 그보다 앞의 긴 말은 FAR_CHARS 까지만 보낸다(요청 크기와 돈을 줄인다)
@@ -70,7 +72,7 @@
       if (l.indexOf('data:') !== 0) return;
       var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
       if (typeof j.t === 'string') { out.raw += j.t; var B = window.TaloricBrand; out.text = dropCite(B ? B.fix(out.raw) : out.raw); onText(out.text); trace('text', { chars: out.text.length, text: out.text }); }   // 사이트 이름에서 777 이 빠진 글을 바로잡는다(js/brand.js)
-      else if (j.tool && j.tool.name) { trace('tool', { name: String(j.tool.name).slice(0, 40) }); out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} }); }
+      else if (j.tool && j.tool.name) { trace('tool', { name: String(j.tool.name).slice(0, 40), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : null }); out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} }); }
       else if (Array.isArray(j.stray)) out.stray = j.stray.filter(function (x) { return typeof x === 'string'; }).slice(0, 5).map(function (x) { return x.slice(0, 20); });   // 서버가 지운 한자·일본어 글자(라마가 한국어 답에 섞은 것)
       else if (typeof j.model === 'string') { out.model = j.model.slice(0, 40); trace('model', { model: out.model }); }
       else if (j.err) { var er = agentError(j.err); er.out = out; throw er; }
@@ -629,7 +631,7 @@
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
       found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length), prev: !local && !asof && !last.quote && window.TaloricRouter ? (window.TaloricRouter.recent(opts.messages) || undefined) : undefined }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false } : { memory: false }) : {}, pj && !pj.room ? { project: true } : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
-      trace('search', { n: ((found && found.results) || []).length });
+      trace('search', { n: ((found && found.results) || []).length, items: srcItems(found) });
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다
     }
@@ -641,7 +643,7 @@
       var wq = WB.urls(String(last.text || '')).length ? '' : await webQuery(String(last.text || ''), opts.messages, opts.signal);   // 주소를 읽는 말이 아니면 검색어를 앞 대화까지 보고 풀어 쓴다(「다시 검색해 봐」를 그대로 검색하면 엉뚱한 글이 온다)
       var wres = await WB.lookup(String(last.text || ''), opts.signal, wq ? { q: wq } : undefined);
       if (ctx.cancelled) throw agentError('stop');
-      if (wres) found = WB.merge(found, wres);
+      if (wres) { found = WB.merge(found, wres); trace('search', { n: ((found && found.results) || []).length, items: srcItems(found) }); }
     }
     if (calcP) {
       var cr = await calcP;
