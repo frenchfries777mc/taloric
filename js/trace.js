@@ -67,18 +67,12 @@
     box.querySelector('p').textContent = rows(st, Date.now(), dayTotal()).filter(function (r) { return r[0] !== '자료 검색' && r[0] !== '남은 양' && r[0] !== '도구'; }).map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ');
   }
   function schedule() { if (pending) return; pending = 1; (root.requestAnimationFrame || function (f) { return setTimeout(f, 50); })(paint); }
-  // 창은 방금 온 답(마지막 봇 말풍선) 안, 👍/👎 줄 아래에 붙는다. 그 줄이 답이 끝난 뒤에 생기므로, 뒤에 뭔가 붙으면 다시 맨 아래로 옮긴다.
-  var watch = null, host = null;
-  function lastBot() { var t = root.document.getElementById('thread'), l = t && t.querySelectorAll(':scope > .msg.bot'); return l && l.length ? l[l.length - 1] : null; }
+  // 창은 입력창 바로 위(#composer 맨 앞)에 놓인다. 흐름 안에 있어 대화 글을 덮지 않는다.
   function place() {
     if (!box) return;
-    var m = lastBot();
-    if (!m) { box.hidden = true; return; }
-    if (m !== host) {
-      if (watch) watch.disconnect(); host = m;
-      if (root.MutationObserver) { watch = new root.MutationObserver(function () { if (box && box.parentNode === host && box.nextSibling) host.appendChild(box); }); watch.observe(host, { childList: true }); }
-    }
-    if (box.parentNode !== m || box.nextSibling) m.appendChild(box);
+    var c = root.document.getElementById('composer');
+    if (!c) { box.hidden = true; return; }
+    if (box.parentNode !== c || c.firstChild !== box) c.insertBefore(box, c.firstChild);
     box.hidden = !enabled();
   }
   function ensureBox() {
@@ -92,7 +86,7 @@
     var d = ev && ev.detail; if (!d) return;
     var was = st;
     st = reduce(st, d, Date.now());
-    if (d.kind === 'start') { ensureBox(); box.hidden = true; if (box.parentNode) box.remove(); host = null; clearInterval(timer); timer = setInterval(schedule, 200); }
+    if (d.kind === 'start') { ensureBox(); box.hidden = true; clearInterval(timer); timer = setInterval(schedule, 200); }
     if (d.kind === 'done' && typeof d.cost === 'number') addDay(d.cost);
     if (d.kind === 'end') { clearInterval(timer); timer = 0; }
     if (box) schedule();
