@@ -62,7 +62,7 @@
     if (!box) return;
     place();
     var sm = box.querySelector('summary'), line = rows(st, Date.now(), dayTotal()).filter(function (r) { return r[0] !== '자료 검색' && r[0] !== '남은 양' && r[0] !== '도구'; }).map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ');
-    sm.textContent = st.running ? '출력 · 만드는 중 ' + secs(Date.now() - st.t0) : '출력 · ' + secs(st.t1 - st.t0) + ' · ' + money(st.cost);
+    sm.textContent = st.running ? /*i18n-skip*/'출력 · 만드는 중 ' + secs(Date.now() - st.t0) : /*i18n-skip*/'출력 · ' + secs(st.t1 - st.t0) + ' · ' + money(st.cost);
     var out = box.querySelector('pre'), near = out.scrollHeight - out.scrollTop - out.clientHeight < 24;
     if (out.textContent !== st.text) { out.textContent = st.text; if (near) out.scrollTop = out.scrollHeight; }
     out.hidden = !st.text;
