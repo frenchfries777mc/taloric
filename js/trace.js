@@ -61,24 +61,27 @@
     pending = 0;
     if (!box) return;
     place();
+    var sm = box.querySelector('summary'), line = rows(st, Date.now(), dayTotal()).filter(function (r) { return r[0] !== '자료 검색' && r[0] !== '남은 양' && r[0] !== '도구'; }).map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ');
+    sm.textContent = st.running ? '출력 · 만드는 중 ' + secs(Date.now() - st.t0) : '출력 · ' + secs(st.t1 - st.t0) + ' · ' + money(st.cost);
     var out = box.querySelector('pre'), near = out.scrollHeight - out.scrollTop - out.clientHeight < 24;
     if (out.textContent !== st.text) { out.textContent = st.text; if (near) out.scrollTop = out.scrollHeight; }
     out.hidden = !st.text;
-    box.querySelector('p').textContent = rows(st, Date.now(), dayTotal()).filter(function (r) { return r[0] !== '자료 검색' && r[0] !== '남은 양' && r[0] !== '도구'; }).map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ');
+    box.querySelector('p').textContent = line;
   }
   function schedule() { if (pending) return; pending = 1; (root.requestAnimationFrame || function (f) { return setTimeout(f, 50); })(paint); }
-  // 창은 입력창 바로 위(#composer 맨 앞)에 놓인다. 흐름 안에 있어 대화 글을 덮지 않는다.
+  // 출력 블록: 새 답(봇 말풍선) 안 맨 위, 답 글 앞에 놓인다. 일하는 동안 열려서 출력이 흘러 올라오고, 끝나면 한 줄로 접힌다(눌러서 다시 연다).
+  // 떠 있지 않고 대화 흐름 안에 있어서 아무것도 가리지 않고 가려지지도 않는다.
   function place() {
     if (!box) return;
-    var c = root.document.getElementById('composer');
-    if (!c) { box.hidden = true; return; }
-    if (box.parentNode !== c || c.firstChild !== box) c.insertBefore(box, c.firstChild);
+    var t = root.document.getElementById('thread'), m = t && t.lastElementChild;
+    if (!m || !m.classList || !m.classList.contains('bot')) { box.hidden = true; return; }
+    if (box.parentNode !== m || m.firstChild !== box) m.insertBefore(box, m.firstChild);
     box.hidden = !enabled();
   }
   function ensureBox() {
     if (box) return box;
-    box = el('aside', 'live-trace'); box.setAttribute('aria-label', '실시간 보기'); box.setAttribute('role', 'status');
-    box.appendChild(el('pre')); box.appendChild(el('p'));
+    box = el('details', 'live-trace'); box.setAttribute('aria-label', '출력');
+    var sm = el('summary', null, '출력'); box.appendChild(sm); box.appendChild(el('pre')); box.appendChild(el('p'));
     return box;
   }
   function onEvent(ev) {
@@ -86,9 +89,9 @@
     var d = ev && ev.detail; if (!d) return;
     var was = st;
     st = reduce(st, d, Date.now());
-    if (d.kind === 'start') { ensureBox(); box.hidden = true; clearInterval(timer); timer = setInterval(schedule, 200); }
+    if (d.kind === 'start') { ensureBox(); box.hidden = true; box.open = true; if (box.parentNode) box.remove(); clearInterval(timer); timer = setInterval(schedule, 200); }
     if (d.kind === 'done' && typeof d.cost === 'number') addDay(d.cost);
-    if (d.kind === 'end') { clearInterval(timer); timer = 0; }
+    if (d.kind === 'end') { clearInterval(timer); timer = 0; if (box) { paint(); box.open = false; } }
     if (box) schedule();
     return was;
   }
