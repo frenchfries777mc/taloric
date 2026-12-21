@@ -6,7 +6,7 @@ const M = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/bundle/manifest.json
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-const tags = [...html.matchAll(/<script src="(js\/[^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
+const tags = [...html.matchAll(/<script src="(js\/[^"?]+)(?:\?v=[0-9a-f]+)?"[^>]*><\/script>/g)].map((m) => m[1]);
 const all = [].concat(...M.bundles.map((b) => b.files));
 ok(new Set(all).size === all.length, '묶음 안에 같은 파일이 두 번 들어 있지 않다');
 all.forEach((f) => ok(fs.existsSync(path.join(ROOT, f)), 'manifest 파일이 있다: ' + f));

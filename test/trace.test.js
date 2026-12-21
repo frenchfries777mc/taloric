@@ -50,4 +50,5 @@ ok(g.log[2] === '도구 · run_code {"a":1}', '도구 줄');
 g = T.reduce(g, { kind: 'text', chars: 3, text: '안녕하' }, 4);
 g = T.reduce(g, { kind: 'done', cost: 0.5, left: 0.9 }, 5);
 ok(g.text === '' && g.log[3] === 'AI 출력 1\n안녕하' && g.calls === 1 && Object.fromEntries(T.rows(g, 6, 0))['크레딧'] === '$0.5', '끝난 호출의 출력은 줄로 남고 크레딧은 합계');
+ok(T.reduce(T.fresh(0), { kind: 'step', text: '판단 · 질문 종류 calc' }, 1).log[0] === '판단 · 질문 종류 calc', '앱의 판단 줄');
 console.log('trace.test.js ok ' + n);

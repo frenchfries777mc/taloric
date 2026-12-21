@@ -26,6 +26,7 @@
       }
       case 'model': return typeof e.model === 'string' && e.model ? Object.assign({}, s, { model: e.model.slice(0, 40) }) : s;
       case 'text': return Object.assign({}, s, { chars: Math.max(s.chars, Math.floor(Number(e.chars) || 0)), text: typeof e.text === 'string' ? e.text.slice(-6000) : s.text });
+      case 'step': return typeof e.text === 'string' && e.text && s.log.length < 200 ? Object.assign({}, s, { log: s.log.concat([e.text.slice(0, 240)]) }) : s;   // 앱이 한 판단(질문 종류, 검색어)
       case 'tool': {
         var n = String(e.name || '').slice(0, 40); if (!n) return s;
         var inp = ''; try { inp = e.input && typeof e.input === 'object' ? JSON.stringify(e.input).slice(0, 200) : ''; } catch (x) { inp = ''; }
