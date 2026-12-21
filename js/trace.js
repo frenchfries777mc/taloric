@@ -10,7 +10,7 @@
   var KEY = 'taloric.v1.trace', DAY = 'taloric.v1.trace.day';
 
   // ---- 순수 함수 ----
-  function fresh(t0) { return { running: false, t0: t0 || 0, t1: 0, chars: 0, text: '', log: [], seen: {}, calls: 0, model: '', tools: [], search: null, cost: 0, costSeen: false, left: null, ok: true }; }
+  function fresh(t0) { return { running: false, t0: t0 || 0, t1: 0, chars: 0, text: '', think: '', log: [], seen: {}, calls: 0, model: '', tools: [], search: null, cost: 0, costSeen: false, left: null, ok: true }; }
   function reduce(s, e, now) {
     if (!e || typeof e.kind !== 'string') return s;
     switch (e.kind) {
@@ -26,6 +26,7 @@
       }
       case 'model': return typeof e.model === 'string' && e.model ? Object.assign({}, s, { model: e.model.slice(0, 40) }) : s;
       case 'text': return Object.assign({}, s, { chars: Math.max(s.chars, Math.floor(Number(e.chars) || 0)), text: typeof e.text === 'string' ? e.text.slice(-6000) : s.text });
+      case 'think': return typeof e.text === 'string' && e.text ? Object.assign({}, s, { think: (s.think + e.text).slice(-12000) }) : s;
       case 'step': return typeof e.text === 'string' && e.text && s.log.length < 200 ? Object.assign({}, s, { log: s.log.concat([e.text.slice(0, 240)]) }) : s;   // 앱이 한 판단(질문 종류, 검색어)
       case 'tool': {
         var n = String(e.name || '').slice(0, 40); if (!n) return s;
@@ -34,8 +35,8 @@
       }
       case 'done': {
         var c = typeof e.cost === 'number' && e.cost >= 0 && e.cost < 10 ? e.cost : 0;
-        var fin = s.text && s.log.length < 200 ? s.log.concat([/*i18n-skip*/'AI 출력 ' + (s.calls + 1) + '\n' + s.text]) : s.log;
-        return Object.assign({}, s, { log: fin, text: '', calls: s.calls + 1, cost: s.cost + c, costSeen: true, left: typeof e.left === 'number' && e.left >= 0 && e.left <= 1 ? e.left : s.left });
+        var add = (s.think ? [/*i18n-skip*/'AI 생각 ' + (s.calls + 1) + '\n' + s.think] : []).concat(s.text ? [/*i18n-skip*/'AI 출력 ' + (s.calls + 1) + '\n' + s.text] : []), fin = s.log.length < 200 ? s.log.concat(add) : s.log;
+        return Object.assign({}, s, { log: fin, text: '', think: '', calls: s.calls + 1, cost: s.cost + c, costSeen: true, left: typeof e.left === 'number' && e.left >= 0 && e.left <= 1 ? e.left : s.left });
       }
       case 'end': return Object.assign({}, s, { running: false, t1: now || s.t0, ok: e.ok !== false });
       default: return s;
@@ -78,7 +79,7 @@
     var sm = box.querySelector('summary'), line = rows(st, Date.now(), dayTotal()).filter(function (r) { return r[0] !== '자료 검색' && r[0] !== '남은 양' && r[0] !== '도구'; }).map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ');
     sm.textContent = st.running ? /*i18n-skip*/'출력 · 만드는 중 ' + secs(Date.now() - st.t0) : /*i18n-skip*/'출력 · ' + secs(st.t1 - st.t0) + ' · ' + money(st.cost);
     var out = box.querySelector('pre'), near = out.scrollHeight - out.scrollTop - out.clientHeight < 24;
-    var shown = st.log.concat(st.text ? [/*i18n-skip*/'AI 출력 ' + (st.calls + 1) + (st.running ? /*i18n-skip*/' (만드는 중)' : '') + '\n' + st.text] : []).join('\n').replace(/\n(?=AI 출력 \d)/g, '\n\n');
+    var shown = st.log.concat(st.think ? [/*i18n-skip*/'AI 생각 ' + (st.calls + 1) + '\n' + st.think] : []).concat(st.text ? [/*i18n-skip*/'AI 출력 ' + (st.calls + 1) + (st.running ? /*i18n-skip*/' (만드는 중)' : '') + '\n' + st.text] : []).join('\n').replace(/\n(?=AI (?:출력|생각) \d)/g, '\n\n');
     if (out.textContent !== shown) { out.textContent = shown; if (near) out.scrollTop = out.scrollHeight; }
     out.hidden = !shown;
     box.querySelector('p').textContent = line;

@@ -72,6 +72,7 @@
       if (l.indexOf('data:') !== 0) return;
       var j; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
       if (typeof j.t === 'string') { out.raw += j.t; var B = window.TaloricBrand; out.text = dropCite(B ? B.fix(out.raw) : out.raw); onText(out.text); trace('text', { chars: out.text.length, text: out.text }); }   // 사이트 이름에서 777 이 빠진 글을 바로잡는다(js/brand.js)
+      else if (typeof j.th === 'string') trace('think', { text: j.th });   // 모델이 이미 내보내는 생각 글(서버가 {th} 로 넘김): 출력 블록에만 보이고 답에는 안 섞는다
       else if (j.tool && j.tool.name) { trace('tool', { name: String(j.tool.name).slice(0, 40), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : null }); out.tools.push({ id: String(j.tool.id), name: String(j.tool.name), input: j.tool.input && typeof j.tool.input === 'object' ? j.tool.input : {} }); }
       else if (Array.isArray(j.stray)) out.stray = j.stray.filter(function (x) { return typeof x === 'string'; }).slice(0, 5).map(function (x) { return x.slice(0, 20); });   // 서버가 지운 한자·일본어 글자(라마가 한국어 답에 섞은 것)
       else if (typeof j.model === 'string') { out.model = j.model.slice(0, 40); trace('model', { model: out.model }); }
