@@ -40,4 +40,5 @@ ok(T.reduce(s, null) === s && T.reduce(s, { kind: 'zzz' }) === s, '모르는 신
 ok(T.reduce(T.fresh(0), { kind: 'start' }, 5).tools.length === 0, '새 질문은 처음부터');
 ok(T.secs(2534) === '2.534초' && T.secs(2500) === '2.5초', '시간은 잰 그대로');
 ok(T.money(0.0001 + 0.0002) === '$0.0003' && T.money(0.000012345) === '$0.000012345' && T.money(0.123456) === '$0.123456', '크레딧은 반올림 없이');
+ok(T.reduce(T.fresh(0), { kind: 'text', chars: 3, text: '안녕하' }, 1).text === '안녕하', '출력 글을 그대로 담는다');
 console.log('trace.test.js ok ' + n);
