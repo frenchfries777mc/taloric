@@ -49,6 +49,13 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   impl = async () => ({ response: '한 번에 온 답' });
   fr = await frames(await call(env(), { q: '질문', results: R }));
   ok(fr.some((f) => f.t === '한 번에 온 답') && fr[fr.length - 1].done, '스트림이 아니어도 보냄');
+  // 모델이 이미 내보내는 생각 글(reasoning_content)은 {th} 로 그대로 넘기고 답 글(t)에는 섞지 않는다. 생각을 안 내는 모델이면 th 줄이 없다
+  impl = async () => sse(['data: {"choices":[{"delta":{"reasoning_content":"자료부터 보자"}}]}\n\n', 'data: {"choices":[{"delta":{"content":"답이에요"}}]}\n\n']);
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(fr.some((f) => f.th === '자료부터 보자') && fr.filter((f) => f.t).map((f) => f.t).join('') === '답이에요' && !fr.some((f) => f.t && f.t.includes('자료부터')), '생각 글은 th 로, 답에는 안 섞인다');
+  impl = async () => sse(['data: {"response":"그냥 답"}\n\n']);
+  fr = await frames(await call(env(), { q: '질문', results: R }));
+  ok(!fr.some((f) => 'th' in f), '생각을 안 내는 모델은 th 줄이 없다');
   // 빈 답 → err(화면이 Haiku 로 넘어간다)
   impl = async () => sse(['data: {"response":""}\n\n']);
   fr = await frames(await call(env(), { q: '질문', results: R }));

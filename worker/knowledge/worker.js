@@ -1132,13 +1132,20 @@ function chatStream(out, lora, info) {
     async start(ctl) {
       let sent = 0; const stray = [];   // 지운 한자·일본어 글자 덩어리(화면이 이 자리를 AI 로 다듬는다)
       const log = (r, code, msg) => { try { console.log(JSON.stringify({ chat: r, lora, code, msg, docs: info && info.docs, chars: sent, ms: info ? Date.now() - info.t0 : 0 })); } catch (e) { /* 로그 실패는 무시 */ } };   // 질문 글은 남기지 않는다
+      let thought = 0;   // 모델이 이미 내보내는 생각 글(추론 모델의 reasoning_content)을 그대로 {th} 줄로 넘긴다. 답 글(t)에는 섞지 않고, 생각을 안 내는 모델이면 아무것도 안 보낸다. 생각을 더 시키는 설정은 켜지 않는다.
+      const think = (j) => {
+        const d = j && j.choices && j.choices[0] && j.choices[0].delta, v = d && (d.reasoning_content || d.reasoning);
+        if (typeof v !== 'string' || !v || thought >= 20000) return;
+        const t = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').slice(0, 20000 - thought);
+        if (t) { thought += t.length; ctl.enqueue(frame({ th: t })); }
+      };
       const push = (t) => {
         t = String(t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '');
         if (info && info.q) { const bad = strayCjk(t, info.q, info.basis); if (bad.length) { bad.forEach((b) => { if (stray.length < 5) stray.push(b.slice(0, 20)); }); t = stripStrayCjk(t, info.q, info.basis); } }
         if (sent + t.length > CHAT_OUT_MAX) t = t.slice(0, CHAT_OUT_MAX - sent);
         if (!t) return; sent += t.length; ctl.enqueue(frame({ t }));
       };
-      const line = (l) => { l = l.trim(); if (l.indexOf('data:') !== 0) return; const p = l.slice(5).trim(); if (!p || p === '[DONE]') return; try { push(piece(JSON.parse(p))); } catch (e) { /* 깨진 줄은 건너뛴다 */ } };
+      const line = (l) => { l = l.trim(); if (l.indexOf('data:') !== 0) return; const p = l.slice(5).trim(); if (!p || p === '[DONE]') return; try { const j = JSON.parse(p); think(j); push(piece(j)); } catch (e) { /* 깨진 줄은 건너뛴다 */ } };
       try {
         ctl.enqueue(frame({ model: lora }));
         if (out && typeof out.getReader === 'function') {
