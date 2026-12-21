@@ -718,5 +718,5 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .live-trace[hidden], .live-trace pre[hidden] { display: none; }
 .live-trace summary { cursor: pointer; color: var(--muted); overflow-wrap: anywhere; }
 .live-trace[open] summary { margin-bottom: 4px; }
-.live-trace pre { margin: 0 0 6px; max-height: 12em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.live-trace pre { margin: 0 0 6px; max-height: min(50vh, 26em); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 .live-trace p { margin: 0; color: var(--muted); font-size: .6875rem; overflow-wrap: anywhere; }

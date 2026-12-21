@@ -12,7 +12,7 @@ let s = T.reduce(T.fresh(0), { kind: 'start' }, 1000);
 ok(s.running && s.t0 === 1000 && s.calls === 0 && !s.costSeen, '시작');
 let r = T.rows(s, 1500, 0);
 ok(r[0][0] === '시간' && r[0][1] === '0.5초', '시간');
-ok(r.some(x => x[0] === '크레딧' && x[1] === '계산 중'), '호출이 끝나기 전엔 크레딧을 모른다');
+ok(r.some(x => x[0] === '크레딧' && x[1] === '$0'), '끝난 호출이 없으면 $0(합계)');
 ok(!r.some(x => x[0] === '자료 검색' || x[0] === '모델' || x[0] === '남은 양' || x[0] === '오늘 합계'), '모르는 값은 줄을 만들지 않는다');
 
 s = T.reduce(s, { kind: 'search', n: 5 }, 1100);
@@ -41,4 +41,14 @@ ok(T.reduce(T.fresh(0), { kind: 'start' }, 5).tools.length === 0, '새 질문은
 ok(T.secs(2534) === '2.534초' && T.secs(2500) === '2.5초', '시간은 잰 그대로');
 ok(T.money(0.0001 + 0.0002) === '$0.0003' && T.money(0.000012345) === '$0.000012345' && T.money(0.123456) === '$0.123456', '크레딧은 반올림 없이');
 ok(T.reduce(T.fresh(0), { kind: 'text', chars: 3, text: '안녕하' }, 1).text === '안녕하', '출력 글을 그대로 담는다');
+let g = T.reduce(T.fresh(0), { kind: 'start' }, 0);
+g = T.reduce(g, { kind: 'search', n: 2, items: [{ title: '바이킹', heading: '스킬', category: 'game' }, { title: '바이킹', heading: '스킬', category: 'game' }, { title: '표', heading: '', category: '' }] }, 1);
+g = T.reduce(g, { kind: 'search', n: 2, items: [{ title: '바이킹', heading: '스킬', category: 'game' }] }, 2);
+ok(g.log.length === 2 && g.log[0] === '읽는 자료 · 바이킹 › 스킬 (game)' && g.log[1] === '읽는 자료 · 표', '읽는 자료는 한 번씩 줄로');
+g = T.reduce(g, { kind: 'tool', name: 'run_code', input: { a: 1 } }, 3);
+ok(g.log[2] === '도구 · run_code {"a":1}', '도구 줄');
+g = T.reduce(g, { kind: 'text', chars: 3, text: '안녕하' }, 4);
+g = T.reduce(g, { kind: 'done', cost: 0.5, left: 0.9 }, 5);
+ok(g.text === '' && g.log[3] === 'AI 출력 1\n안녕하' && g.calls === 1 && Object.fromEntries(T.rows(g, 6, 0))['크레딧'] === '$0.5', '끝난 호출의 출력은 줄로 남고 크레딧은 합계');
+ok(T.reduce(T.fresh(0), { kind: 'step', text: '판단 · 질문 종류 calc' }, 1).log[0] === '판단 · 질문 종류 calc', '앱의 판단 줄');
 console.log('trace.test.js ok ' + n);

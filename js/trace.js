@@ -1,7 +1,7 @@
 /* 실시간 보기 (TaloricTrace): 설정 > 답변 > 「실시간 보기」를 켜면, 답이 만들어지는 동안 AI 가 내보내는 출력(글)이 작은 창에 그대로 올라오고, 그 아래 한 줄에 작게 시간·모델·글자·AI 호출·크레딧이 붙는다.
    (옛 설명) 걸린 시간 등:
    걸린 시간, 자료 검색 건수, 모델 이름, 지금까지 나온 글자 수, 부른 도구, AI 를 부른 횟수, 쓴 크레딧, 남은 양.
-   - 값은 js/agent.js 가 document 로 보내는 'taloric:trace' 신호(서버가 스트림에 실어 준 것)만 쓴다. 비용은 서버가 한 번의 AI 호출이 끝날 때 알려 주는 값(q.cost, 달러)이고, 호출이 끝나기 전에는 모른다(그동안은 "계산 중"). 짐작해서 채우지 않는다.
+   - 값은 js/agent.js 가 document 로 보내는 'taloric:trace' 신호(서버가 스트림에 실어 준 것)만 쓴다. 비용은 서버가 한 번의 AI 호출이 끝날 때 알려 주는 값(q.cost, 달러)이라, 끝난 호출의 합계를 보인다(짐작해서 채우지 않는다).
    - 크레딧은 이 질문의 합계와 이 기기에서 오늘(UTC, 서버 한도가 새로 시작하는 때) 쓴 합계. 남은 양은 서버가 알려 준 내 오늘 몫의 남은 비율(q.left).
    - 기본은 꺼짐이고, 꺼져 있으면 신호를 받아도 아무것도 안 한다. 글 내용은 저장하지도 보내지도 않는다(숫자만).
    순수 함수(reduce, rows, money, percent)는 Node 에서도 돌아간다(test/trace.test.js). */
@@ -10,18 +10,32 @@
   var KEY = 'taloric.v1.trace', DAY = 'taloric.v1.trace.day';
 
   // ---- 순수 함수 ----
-  function fresh(t0) { return { running: false, t0: t0 || 0, t1: 0, chars: 0, text: '', calls: 0, model: '', tools: [], search: null, cost: 0, costSeen: false, left: null, ok: true }; }
+  function fresh(t0) { return { running: false, t0: t0 || 0, t1: 0, chars: 0, text: '', log: [], seen: {}, calls: 0, model: '', tools: [], search: null, cost: 0, costSeen: false, left: null, ok: true }; }
   function reduce(s, e, now) {
     if (!e || typeof e.kind !== 'string') return s;
     switch (e.kind) {
       case 'start': return Object.assign(fresh(now), { running: true });
-      case 'search': return Object.assign({}, s, { search: Math.max(0, Math.floor(Number(e.n) || 0)) });
+      case 'search': {   // 읽는 자료: 새로 나온 것만 줄로 더한다(같은 제목은 한 번)
+        var seen = Object.assign({}, s.seen), add = [];
+        (Array.isArray(e.items) ? e.items : []).forEach(function (it) {
+          var t = it && typeof it.title === 'string' ? it.title.slice(0, 80) : ''; if (!t) return;
+          var h = typeof it.heading === 'string' && it.heading ? ' › ' + it.heading.slice(0, 60) : '', c = typeof it.category === 'string' && it.category ? ' (' + it.category.slice(0, 30) + ')' : '', k = t + h;
+          if (!seen[k] && add.length + s.log.length < 200) { seen[k] = 1; add.push(/*i18n-skip*/'읽는 자료 · ' + t + h + c); }
+        });
+        return Object.assign({}, s, { search: Math.max(0, Math.floor(Number(e.n) || 0)), seen: seen, log: s.log.concat(add) });
+      }
       case 'model': return typeof e.model === 'string' && e.model ? Object.assign({}, s, { model: e.model.slice(0, 40) }) : s;
       case 'text': return Object.assign({}, s, { chars: Math.max(s.chars, Math.floor(Number(e.chars) || 0)), text: typeof e.text === 'string' ? e.text.slice(-6000) : s.text });
-      case 'tool': { var n = String(e.name || '').slice(0, 40); return n ? Object.assign({}, s, { tools: s.tools.concat([n]).slice(-8) }) : s; }
+      case 'step': return typeof e.text === 'string' && e.text && s.log.length < 200 ? Object.assign({}, s, { log: s.log.concat([e.text.slice(0, 240)]) }) : s;   // 앱이 한 판단(질문 종류, 검색어)
+      case 'tool': {
+        var n = String(e.name || '').slice(0, 40); if (!n) return s;
+        var inp = ''; try { inp = e.input && typeof e.input === 'object' ? JSON.stringify(e.input).slice(0, 200) : ''; } catch (x) { inp = ''; }
+        return Object.assign({}, s, { tools: s.tools.concat([n]).slice(-8), log: s.log.length < 200 ? s.log.concat([/*i18n-skip*/'도구 · ' + n + (inp && inp !== '{}' ? ' ' + inp : '')]) : s.log });
+      }
       case 'done': {
         var c = typeof e.cost === 'number' && e.cost >= 0 && e.cost < 10 ? e.cost : 0;
-        return Object.assign({}, s, { calls: s.calls + 1, cost: s.cost + c, costSeen: true, left: typeof e.left === 'number' && e.left >= 0 && e.left <= 1 ? e.left : s.left });
+        var fin = s.text && s.log.length < 200 ? s.log.concat([/*i18n-skip*/'AI 출력 ' + (s.calls + 1) + '\n' + s.text]) : s.log;
+        return Object.assign({}, s, { log: fin, text: '', calls: s.calls + 1, cost: s.cost + c, costSeen: true, left: typeof e.left === 'number' && e.left >= 0 && e.left <= 1 ? e.left : s.left });
       }
       case 'end': return Object.assign({}, s, { running: false, t1: now || s.t0, ok: e.ok !== false });
       default: return s;
@@ -40,7 +54,7 @@
     out.push(['글자', s.chars + '자']);
     if (s.tools.length) out.push(['도구', s.tools.join(', ')]);
     if (s.calls || !s.running) out.push(['AI 호출', s.calls + '번']);
-    out.push(['크레딧', s.costSeen ? money(s.cost) : s.running ? '계산 중' : s.calls ? '-' : '$0']);
+    out.push(['크레딧', s.costSeen ? money(s.cost) : '$0']);   // 끝난 호출의 합계(서버가 호출이 끝날 때마다 알려 준다). 진행 중인 호출 몫은 끝나면 더해진다
     var l = percent(s.left); if (l) out.push(['남은 양', l]);
     if (typeof dayTotal === 'number' && dayTotal > 0) out.push(['오늘 합계', money(dayTotal)]);
     return out;
@@ -64,8 +78,9 @@
     var sm = box.querySelector('summary'), line = rows(st, Date.now(), dayTotal()).filter(function (r) { return r[0] !== '자료 검색' && r[0] !== '남은 양' && r[0] !== '도구'; }).map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ');
     sm.textContent = st.running ? /*i18n-skip*/'출력 · 만드는 중 ' + secs(Date.now() - st.t0) : /*i18n-skip*/'출력 · ' + secs(st.t1 - st.t0) + ' · ' + money(st.cost);
     var out = box.querySelector('pre'), near = out.scrollHeight - out.scrollTop - out.clientHeight < 24;
-    if (out.textContent !== st.text) { out.textContent = st.text; if (near) out.scrollTop = out.scrollHeight; }
-    out.hidden = !st.text;
+    var shown = st.log.concat(st.text ? [/*i18n-skip*/'AI 출력 ' + (st.calls + 1) + (st.running ? /*i18n-skip*/' (만드는 중)' : '') + '\n' + st.text] : []).join('\n').replace(/\n(?=AI 출력 \d)/g, '\n\n');
+    if (out.textContent !== shown) { out.textContent = shown; if (near) out.scrollTop = out.scrollHeight; }
+    out.hidden = !shown;
     box.querySelector('p').textContent = line;
   }
   function schedule() { if (pending) return; pending = 1; (root.requestAnimationFrame || function (f) { return setTimeout(f, 50); })(paint); }
