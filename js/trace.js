@@ -1,4 +1,5 @@
-/* 실시간 보기 (TaloricTrace): 설정 > 답변 > 「실시간 보기」를 켜면, 답이 만들어지는 동안 화면 한쪽 작은 창에 지금 일어나는 일이 올라온다.
+/* 실시간 보기 (TaloricTrace): 설정 > 답변 > 「실시간 보기」를 켜면, 답이 만들어지는 동안 AI 가 내보내는 출력(글)이 작은 창에 그대로 올라오고, 그 아래 한 줄에 작게 시간·모델·글자·AI 호출·크레딧이 붙는다.
+   (옛 설명) 걸린 시간 등:
    걸린 시간, 자료 검색 건수, 모델 이름, 지금까지 나온 글자 수, 부른 도구, AI 를 부른 횟수, 쓴 크레딧, 남은 양.
    - 값은 js/agent.js 가 document 로 보내는 'taloric:trace' 신호(서버가 스트림에 실어 준 것)만 쓴다. 비용은 서버가 한 번의 AI 호출이 끝날 때 알려 주는 값(q.cost, 달러)이고, 호출이 끝나기 전에는 모른다(그동안은 "계산 중"). 짐작해서 채우지 않는다.
    - 크레딧은 이 질문의 합계와 이 기기에서 오늘(UTC, 서버 한도가 새로 시작하는 때) 쓴 합계. 남은 양은 서버가 알려 준 내 오늘 몫의 남은 비율(q.left).
@@ -9,14 +10,14 @@
   var KEY = 'taloric.v1.trace', DAY = 'taloric.v1.trace.day';
 
   // ---- 순수 함수 ----
-  function fresh(t0) { return { running: false, t0: t0 || 0, t1: 0, chars: 0, calls: 0, model: '', tools: [], search: null, cost: 0, costSeen: false, left: null, ok: true }; }
+  function fresh(t0) { return { running: false, t0: t0 || 0, t1: 0, chars: 0, text: '', calls: 0, model: '', tools: [], search: null, cost: 0, costSeen: false, left: null, ok: true }; }
   function reduce(s, e, now) {
     if (!e || typeof e.kind !== 'string') return s;
     switch (e.kind) {
       case 'start': return Object.assign(fresh(now), { running: true });
       case 'search': return Object.assign({}, s, { search: Math.max(0, Math.floor(Number(e.n) || 0)) });
       case 'model': return typeof e.model === 'string' && e.model ? Object.assign({}, s, { model: e.model.slice(0, 40) }) : s;
-      case 'text': return Object.assign({}, s, { chars: Math.max(s.chars, Math.floor(Number(e.chars) || 0)) });
+      case 'text': return Object.assign({}, s, { chars: Math.max(s.chars, Math.floor(Number(e.chars) || 0)), text: typeof e.text === 'string' ? e.text.slice(-6000) : s.text });
       case 'tool': { var n = String(e.name || '').slice(0, 40); return n ? Object.assign({}, s, { tools: s.tools.concat([n]).slice(-8) }) : s; }
       case 'done': {
         var c = typeof e.cost === 'number' && e.cost >= 0 && e.cost < 10 ? e.cost : 0;
@@ -60,28 +61,27 @@
     pending = 0;
     if (!box) return;
     place();
-    var dl = box.querySelector('dl'); dl.textContent = '';
-    rows(st, Date.now(), dayTotal()).forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
+    var sm = box.querySelector('summary'), line = rows(st, Date.now(), dayTotal()).filter(function (r) { return r[0] !== '자료 검색' && r[0] !== '남은 양' && r[0] !== '도구'; }).map(function (r) { return r[0] + ' ' + r[1]; }).join(' · ');
+    sm.textContent = st.running ? /*i18n-skip*/'출력 · 만드는 중 ' + secs(Date.now() - st.t0) : /*i18n-skip*/'출력 · ' + secs(st.t1 - st.t0) + ' · ' + money(st.cost);
+    var out = box.querySelector('pre'), near = out.scrollHeight - out.scrollTop - out.clientHeight < 24;
+    if (out.textContent !== st.text) { out.textContent = st.text; if (near) out.scrollTop = out.scrollHeight; }
+    out.hidden = !st.text;
+    box.querySelector('p').textContent = line;
   }
   function schedule() { if (pending) return; pending = 1; (root.requestAnimationFrame || function (f) { return setTimeout(f, 50); })(paint); }
-  // 창은 방금 온 답(마지막 봇 말풍선) 안, 👍/👎 줄 아래에 붙는다. 그 줄이 답이 끝난 뒤에 생기므로, 뒤에 뭔가 붙으면 다시 맨 아래로 옮긴다.
-  var watch = null, host = null;
-  function lastBot() { var t = root.document.getElementById('thread'), l = t && t.querySelectorAll(':scope > .msg.bot'); return l && l.length ? l[l.length - 1] : null; }
+  // 출력 블록: 새 답(봇 말풍선) 안 맨 위, 답 글 앞에 놓인다. 일하는 동안 열려서 출력이 흘러 올라오고, 끝나면 한 줄로 접힌다(눌러서 다시 연다).
+  // 떠 있지 않고 대화 흐름 안에 있어서 아무것도 가리지 않고 가려지지도 않는다.
   function place() {
     if (!box) return;
-    var m = lastBot();
-    if (!m) { box.hidden = true; return; }
-    if (m !== host) {
-      if (watch) watch.disconnect(); host = m;
-      if (root.MutationObserver) { watch = new root.MutationObserver(function () { if (box && box.parentNode === host && box.nextSibling) host.appendChild(box); }); watch.observe(host, { childList: true }); }
-    }
-    if (box.parentNode !== m || box.nextSibling) m.appendChild(box);
+    var t = root.document.getElementById('thread'), m = t && t.lastElementChild;
+    if (!m || !m.classList || !m.classList.contains('bot')) { box.hidden = true; return; }
+    if (box.parentNode !== m || m.firstChild !== box) m.insertBefore(box, m.firstChild);
     box.hidden = !enabled();
   }
   function ensureBox() {
     if (box) return box;
-    box = el('aside', 'live-trace'); box.setAttribute('aria-label', '실시간 보기'); box.setAttribute('role', 'status');
-    box.appendChild(el('dl'));
+    box = el('details', 'live-trace'); box.setAttribute('aria-label', '출력');
+    var sm = el('summary', null, '출력'); box.appendChild(sm); box.appendChild(el('pre')); box.appendChild(el('p'));
     return box;
   }
   function onEvent(ev) {
@@ -89,9 +89,9 @@
     var d = ev && ev.detail; if (!d) return;
     var was = st;
     st = reduce(st, d, Date.now());
-    if (d.kind === 'start') { ensureBox(); box.hidden = true; if (box.parentNode) box.remove(); host = null; clearInterval(timer); timer = setInterval(schedule, 200); }
+    if (d.kind === 'start') { ensureBox(); box.hidden = true; box.open = true; if (box.parentNode) box.remove(); clearInterval(timer); timer = setInterval(schedule, 200); }
     if (d.kind === 'done' && typeof d.cost === 'number') addDay(d.cost);
-    if (d.kind === 'end') { clearInterval(timer); timer = 0; }
+    if (d.kind === 'end') { clearInterval(timer); timer = 0; if (box) { paint(); box.open = false; } }
     if (box) schedule();
     return was;
   }
