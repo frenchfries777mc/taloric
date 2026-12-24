@@ -2650,5 +2650,16 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "파일이 너무 커서(1MB 넘음) 읽지 못해요.": "The file is too large (over 1 MB) to read.",
   "「{0}」 파일에 읽을 글이 없어요.": "There is no text to read in “{0}”.",
   "(길어서 앞부분만 읽었어요)": "(Too long, so only the beginning was read)",
-  "저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.": "Tell me the repository name in the form username/repo-name."
+  "저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.": "Tell me the repository name in the form username/repo-name.",
+  "못 푼 문제": "Open problems",
+  "완성한 것": "Finished",
+  "결정·설계 바뀜": "Decisions & design changes",
+  "작업 기록": "Work log",
+  "지금은 정리할 수 없어요. 잠시 뒤에 다시 말해 주세요.": "I can’t summarize right now. Please try again in a moment.",
+  "오늘 정리할 수 있는 횟수를 다 썼어요. 내일 다시 말해 주세요.": "You’ve used up today’s summaries. Please ask again tomorrow.",
+  "정리할 대화가 아직 없어요.": "There’s no conversation to summarize yet.",
+  "이번에는 정리하지 못했어요. 한 번 더 말해 주세요.": "I couldn’t summarize it this time. Please say it once more.",
+  "새로 적을 게 없었어요. 상태판은 그대로예요.": "There was nothing new to add. The status board is unchanged.",
+  "「{0}」 상태판에 적었어요.": "Added to the status board of “{0}”.",
+  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "Couldn’t save the status board. Please try again in a moment."
 });

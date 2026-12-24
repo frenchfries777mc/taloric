@@ -288,6 +288,7 @@ jobs:
           node test/jokes.test.js
           node test/wordchain.test.js
           node test/follow.test.js
+          node test/projstate.test.js
           node test/patchfx.test.js
           node test/recap.test.js
           node test/coach-extras.test.js
@@ -453,6 +454,12 @@ jobs:
           createdb proj
           psql -v ON_ERROR_STOP=1 -q -d proj -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129210000_taloric_projects.sql
           psql -v ON_ERROR_STOP=1 -d proj -f supabase/tests/projects.test.sql
+      - name: 프로젝트 상태판 SQL 시험 (내 것만, 24,000자 한도, 판 번호, 이전 판 10개, 남의 프로젝트에 못 씀, 지우면 같이 지움, 다시 실행)
+        run: |
+          createdb pstate
+          psql -v ON_ERROR_STOP=1 -q -d pstate -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129210000_taloric_projects.sql -f supabase/migrations/20261224200000_taloric_project_state.sql
+          psql -v ON_ERROR_STOP=1 -q -d pstate -f supabase/migrations/20261224200000_taloric_project_state.sql
+          psql -v ON_ERROR_STOP=1 -d pstate -f supabase/tests/project_state.test.sql
       - name: 내 기록 포스터 SQL 시험 (기간 안 기록만, 남의 것 제외, 전체는 첫 기록 날부터, 서비스 역할만 부름)
         run: |
           createdb recap

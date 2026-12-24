@@ -196,6 +196,19 @@
     ib.appendChild(el('p', 'pj-sub', num(p.instructions.length) + ' / ' + num(P.LIMITS.instructions) + '자 · 사이트 안전 규칙을 바꿀 수는 없어요'));
     left.appendChild(ib);
 
+    // 상태판(js/projstate.js): 비어 있으면 보이지 않는다. 읽기만 한다(채우는 건 대화에서 「여기까지 정리해 줘」)
+    var PS = window.TaloricProjState, stateLines = PS && PS.available() ? PS.lines(PS.get(p.id)) : [];
+    if (stateLines.length) {
+      var sc = card('상태');
+      stateLines.forEach(function (g) {
+        sc.appendChild(el('p', 'pj-sub', g.h));
+        var gl = el('ul', 'pj-items');
+        g.items.slice(0, 12).forEach(function (t) { gl.appendChild(el('li', 'pj-sub', t)); });
+        sc.appendChild(gl);
+      });
+      left.appendChild(sc);
+    }
+
     // 설정
     var sb = card('설정'), M = window.TaloricMemory, memOk = !!(M && M.want && M.want());
     sb.appendChild(toggle('사이트 위키·위키백과도 같이 찾기', '켜면 자료에 없는 질문도 찾아서 답해요', p.use_wiki, false, function () {
@@ -431,5 +444,5 @@
   if (P.signedIn()) start();
   renderNav();
 
-  window.TaloricProjectsUI = { leave: leave, sync: sync, owns: owns, showList: showList, showPage: showPage, mode: function () { return mode; }, pageId: function () { return pageId; } };
+  window.TaloricProjectsUI = { refresh: function () { if (mode === 'page' && !modal) { var y = view.scrollTop; renderView(); view.scrollTop = y; } }, leave: leave, sync: sync, owns: owns, showList: showList, showPage: showPage, mode: function () { return mode; }, pageId: function () { return pageId; } };
 })();

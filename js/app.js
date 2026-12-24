@@ -640,6 +640,7 @@
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       if (!att.length && window.TaloricImage && (r === 'image' || ((r === 'chat' || r === 'wiki' || r === 'web' || r === 'smalltalk') && TaloricImage.insist && TaloricImage.insist(text, c.messages)))) { runImage(c, text); return; }   // 분명한 그림 부탁("그리라고", 그림 이야기 중 "픽셀아트로")은 라우터가 잘못 골라도 그림으로
       if (r === 'research' && !att.length && window.TaloricResearch) { runResearch(c, text); return; }
+      if (r === 'projstate' && !att.length && window.TaloricProjState) { runProjState(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
@@ -682,6 +683,16 @@
   function runFollow(c, text) {
     busyNow = true; autosize();
     TaloricFollow.run(c, text).then(function (reply) {
+      busyNow = false; autosize();
+      var m = persist(c, 'bot', reply);
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    });
+  }
+  // ---- 프로젝트 상태판(js/projstate.js): 프로젝트 안 대화에서 "여기까지 정리해 줘"라고 하면 상태판에 적고 한 줄로 알린다 ----
+  function runProjState(c, text) {
+    busyNow = true; autosize();
+    TaloricProjState.run(c, text).then(function (reply) {
       busyNow = false; autosize();
       var m = persist(c, 'bot', reply);
       if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
