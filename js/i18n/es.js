@@ -2650,5 +2650,16 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "파일이 너무 커서(1MB 넘음) 읽지 못해요.": "El archivo es demasiado grande (más de 1 MB) para leerlo.",
   "「{0}」 파일에 읽을 글이 없어요.": "El archivo «{0}» no tiene texto que leer.",
   "(길어서 앞부분만 읽었어요)": "(Es largo, así que solo se leyó el principio)",
-  "저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.": "Dime el nombre del repositorio con el formato usuario/nombre-del-repositorio."
+  "저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.": "Dime el nombre del repositorio con el formato usuario/nombre-del-repositorio.",
+  "못 푼 문제": "Problemas sin resolver",
+  "완성한 것": "Terminado",
+  "결정·설계 바뀜": "Decisiones y cambios de diseño",
+  "작업 기록": "Registro de trabajo",
+  "지금은 정리할 수 없어요. 잠시 뒤에 다시 말해 주세요.": "Ahora no puedo hacer el resumen. Inténtalo de nuevo en un momento.",
+  "오늘 정리할 수 있는 횟수를 다 썼어요. 내일 다시 말해 주세요.": "Has usado los resúmenes de hoy. Pídelo de nuevo mañana.",
+  "정리할 대화가 아직 없어요.": "Todavía no hay conversación que resumir.",
+  "이번에는 정리하지 못했어요. 한 번 더 말해 주세요.": "Esta vez no pude resumirlo. Dímelo una vez más.",
+  "새로 적을 게 없었어요. 상태판은 그대로예요.": "No había nada nuevo que añadir. El panel de estado sigue igual.",
+  "「{0}」 상태판에 적었어요.": "Anotado en el panel de estado de «{0}».",
+  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "No se pudo guardar el panel de estado. Inténtalo de nuevo en un momento."
 });
