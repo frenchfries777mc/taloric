@@ -155,20 +155,25 @@
       })
       .then(function (out) { clearTimeout(timer); return out; }, function (e) { clearTimeout(timer); throw e; });
   }
-  // 계산 결과(코드가 계산)를 말투에 담아 쓰기: 고른 모델이 쓴 답에 계산한 숫자가 그대로 있고, 질문·계산에 없는 큰 숫자를 새로 만들지 않았을 때만 쓴다. 아니면 한 번 다시 쓰게 하고, 그래도 아니면 계산 결과 글(식 = 값)을 그대로 쓴다.
-  function calcReplyOk(text, pure, q, lead) {
-    var t = String(text || '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'), re = new RegExp('(^|[^0-9.])' + String(pure).replace(/\./g, '\\.') + '(?![0-9]|\\.\\d)');
-    if (!re.test(t)) return false;
-    var known = String(q + ' ' + lead).replace(/(\d),(?=\d{3}(?!\d))/g, '$1'), nums = t.match(/\d+(?:\.\d+)?/g) || [];
-    return nums.every(function (n) { return n.replace('.', '').length < 4 || n === pure || known.indexOf(n) >= 0; });
+  // 계산 결과(코드가 계산)를 고른 모델이 말투로 풀어 설명하기: 계산은 코드가 먼저 끝냈고, 모델은 그 값을 설명만 한다.
+  // 답에 계산한 숫자가 그대로 있고, 질문·계산에 없는 큰 숫자를 새로 만들지 않았을 때만 쓴다. 아니면 한 번 다시 쓰게 하고, 그래도 아니면 계산 결과 글(식 = 값)을 그대로 쓴다.
+  function numsOf(t) { return String(t || '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').match(/\d+(?:\.\d+)?/g) || []; }
+  function calcReplyOk(text, need, q, known) {
+    var t = String(text || '').replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+    need = [].concat(need || []);
+    for (var i = 0; i < need.length; i++) if (!new RegExp('(^|[^0-9.])' + String(need[i]).replace(/\./g, '\\.') + '(?![0-9]|\\.\\d)').test(t)) return false;
+    var kn = numsOf(q + ' ' + known + ' ' + need.join(' '));
+    return numsOf(t).every(function (n) { return n.replace('.', '').length < 4 || kn.indexOf(n) >= 0; });
   }
   async function calcPureReply(q, cr, prev, signal) {
     var PE = window.TaloricPersona; if (PE && PE.get() !== 'lunes') { try { await PE.ready(); } catch (e) { /* 말투 없이 */ } }
-    var shown = cr.lead.replace(/^.*=\s*/, ''), doc = [{ title: '계산 결과(코드가 계산함)', heading: '', url: '', category: '첨부', long: true, text: '질문의 계산을 코드가 정확히 계산했어요: ' + cr.lead + '\n답에 결과 ' + shown + ' 을(를) 이 모양 그대로 꼭 쓰세요. 다시 계산하거나 다른 숫자로 바꾸지 마세요. 식은 아래 카드에 따로 보여 줘요.' }];
+    var steps = (cr.card.steps || []).map(function (x) { return x.f + (x.r ? ' = ' + x.r : ''); }).join('\n'), plain = cr.lead.replace(/\*\*/g, ''),
+      need = cr.pure ? [cr.pure] : numsOf(plain.replace(/^.*?(?:=|은|는)\s*/, '')).filter(function (n) { return n.length >= 2 || n.indexOf('.') >= 0; }).slice(0, 2),
+      doc = [{ title: '계산 결과(코드가 계산함)', heading: '', url: '', category: '첨부', long: true, text: '질문의 계산을 코드가 이미 정확히 끝냈어요.\n결과: ' + plain + '\n계산 과정:\n' + steps + '\n이 결과를 풀어서 설명하세요. 결과 숫자는 이 모양 그대로 쓰고, 다시 계산하거나 다른 숫자로 바꾸지 마세요.' }];
     for (var i = 0; i < 2; i++) {
       try {
-        var out = await llamaPlain(i ? q + '\n[점검] 앞서 쓴 답에 계산 결과 ' + shown + ' 이 그대로 없었어요. 결과를 그대로 넣어 다시 쓰세요.' : q, doc, prev, signal);
-        if (calcReplyOk(out.text, cr.pure, q, cr.lead)) return out.text;
+        var out = await llamaPlain(i ? q + '\n[점검] 앞서 쓴 답에 계산 결과 숫자(' + need.join(', ') + ')가 그대로 없거나 없는 숫자가 있었어요. 결과를 그대로 넣어 다시 쓰세요.' : q, doc, prev, signal);
+        if (calcReplyOk(out.text, need, q, plain + ' ' + steps)) return out.text;
       } catch (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); break; }
     }
     return cr.lead;
@@ -718,7 +723,7 @@
         cr = planText ? await CA.ask(String(last.text), opts.signal, planText) : null;
       }
       if (ctx.cancelled) throw agentError('stop');
-      if (cr && cr.card && cr.pure && !local && !opts.room && llamaUrl()) {   // 질문 안의 숫자만으로 코드가 계산한 값: 말투는 고른 모델이 쓰되 계산한 숫자가 그대로 들어갔는지 코드가 보고, 아니면 계산 결과 글 그대로 보여 준다
+      if (cr && cr.card && !local && !opts.room && llamaUrl()) {   // 계산은 코드가 먼저 끝내고, 고른 모델이 그 결과를 말투로 풀어 설명한다. 계산한 숫자가 그대로 들어갔는지 코드가 보고, 아니면 계산 결과 글 그대로 보여 준다
         var pText = await calcPureReply(String(last.text), cr, prevTurns(opts.messages), opts.signal);
         if (ctx.cancelled) throw agentError('stop');
         ui.stream(pText); if (ui.calc) ui.calc(cr.card); ui.endBubble(); return { text: pText, steps: 1 };
