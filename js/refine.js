@@ -1,5 +1,6 @@
 /* 자료 다듬기: 서고에서 찾은 자료를 작은 모델(Metis·Fledge)이 헷갈리지 않게 손본다. 판단은 글자 규칙이 아니라 고른 모델이 한다.
    1) 못 찾았거나 점수가 낮으면 고른 모델이 질문 속 이름의 다른 표기(철자, 띄어쓰기, 영문, 별칭)를 적고, 그 말로도 한 번 더 찾아 합친다.
+   3) 「새로 나온·최신·신캐」처럼 가장 최근 것을 묻는 말이면(고른 모델이 판단), 지금 버전 기준으로 다시 찾고 답 쓰는 모델에게 「지금 버전에서 새로 생긴 것만」 쓰라고 알린다.
    2) 자료가 셋 이상이면 고른 모델이 질문에 직접 답이 되는 자료만 번호로 고르고, 그것만(최대 3개) 답 쓰는 모델에게 보낸다. */
 (function (root) {
   'use strict';
@@ -33,6 +34,26 @@
       seen[k] = 1; res.push(s);
     });
     return res;
+  }
+
+  // 가장 최근 것을 묻는 말인지(글자 규칙이 아니라 고른 모델이 판단). 맞으면 혼자서도 뜻이 통하는 검색어를 받는다.
+  function freshPrompt(q, prevQ) {
+    return /*i18n-skip*/'사용자 말이 어떤 대상(게임, 앱, 제품, 서비스 등)에서 「가장 최근에 나온·새로 추가된·이번 업데이트의·지금 버전의」 것을 묻는 말인지 정하세요. 신캐, 새로 나온 거, 최신 같은 줄임말과 속된 말도 포함해요. '
+      + /*i18n-skip*/'그냥 목록이나 설명을 묻는 말, 시점을 말하지 않은 말, 옛날 일을 묻는 말은 아니에요. '
+      + /*i18n-skip*/'맞으면 {"fresh":true,"q":"대상 이름을 넣어 혼자서도 뜻이 통하게 쓴 검색어 한 줄(예: 스틱세움 지금 버전에서 새로 들어온 캐릭터)"} 아니면 {"fresh":false}. JSON 한 줄만 쓰세요.'
+      + (prevQ ? /*i18n-skip*/'\n앞선 질문: ' + one(prevQ, 160) : '') + /*i18n-skip*/'\n질문: ' + one(q, 300);
+  }
+  // 고른 모델의 답 → { q } 또는 null (아니거나 깨진 글이면 평소처럼 간다)
+  function parseFresh(out) {
+    var t = String(out == null ? '' : out), m = t.match(/\{[\s\S]*\}/), j = null;
+    try { j = JSON.parse(m ? m[0] : t); } catch (e) { return null; }
+    if (!j || (j.fresh !== true && j.fresh !== 'true')) return null;
+    var q = one(j.q, 80);
+    return q.length >= 4 ? { q: q } : null;
+  }
+  function freshBlock() {
+    return /*i18n-skip*/'[최신 기준] 사용자는 가장 최근에 나온 것(새로 추가된 것, 지금 버전의 것)을 물었어요. 위 자료에 버전이나 날짜가 있으면 가장 최근(지금) 버전에서 새로 생긴 것만 답하세요. '
+      + /*i18n-skip*/'이전 버전에서 생긴 것은 새것으로 소개하지 마세요. 어느 버전에서 생겼는지 자료로 확인되지 않는 것은 새것이라고 말하지 마세요.';
   }
 
   function keyOf(r) { return [r && r.url || '', r && r.id || '', r && r.title || '', r && r.heading || ''].join('|'); }
@@ -78,6 +99,6 @@
     return picked.map(function (i) { return list[i - 1]; }).filter(Boolean);
   }
 
-  var api = { weak: weak, altPrompt: altPrompt, parseAlts: parseAlts, merge: merge, choosePrompt: choosePrompt, parseChoice: parseChoice, apply: apply, KEEP: KEEP };
+  var api = { freshPrompt: freshPrompt, parseFresh: parseFresh, freshBlock: freshBlock, weak: weak, altPrompt: altPrompt, parseAlts: parseAlts, merge: merge, choosePrompt: choosePrompt, parseChoice: parseChoice, apply: apply, KEEP: KEEP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricRefine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

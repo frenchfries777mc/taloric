@@ -468,8 +468,9 @@
     var RF = window.TaloricRefine, K = window.TaloricKnowledge;
     if (!RF || !K || !found || found.failed || found.skipped) return found;
     var sflags = { memory: false, lessons: false };
+    var prevQ = ''; for (var i = list.length - 2; i >= 0; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) { prevQ = String(list[i].text); break; }
+    var freshP = RF.freshPrompt ? pickLimited(RF.freshPrompt(q, prevQ), 3000, signal) : Promise.resolve('');   // 「새로 나온·최신」을 묻는 말인지: 고른 모델이 판단(다른 단계와 나란히 시작)
     if (RF.weak(found)) {
-      var prevQ = ''; for (var i = list.length - 2; i >= 0; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) { prevQ = String(list[i].text); break; }
       var alts = RF.parseAlts(await pickLimited(RF.altPrompt(q, prevQ), 3000, signal), q);
       if (alts.length) {
         var more = await Promise.all(alts.map(function (a) { return K.search(a, signal, sflags); }));
@@ -481,9 +482,18 @@
         trace2('step', { text: '다른 표기로 다시 찾기 · ' + alts.join(', ') });
       }
     }
+    var fr = RF.parseFresh ? RF.parseFresh(await freshP) : null, cq = q;
+    if (fr) {   // 가장 최근 것을 묻는 말: 지금 버전 기준 검색어로 한 번 더 찾아 합치고, 답에 「지금 버전에서 새로 생긴 것만」 붙인다
+      var fm = await K.search(fr.q, signal, sflags);
+      var fres = fm && !fm.failed && Array.isArray(fm.results) ? fm.results : [];
+      var fmerged = RF.merge(found.results, [fres]);
+      found = Object.assign({}, found, { results: fmerged, sources: K.sources(fmerged), fresh: fr, block: (found.block ? found.block + '\n\n' : '') + RF.freshBlock(fr) });
+      cq = fr.q;
+      trace2('step', { text: '최신 기준으로 다시 찾기 · ' + fr.q });
+    }
     var rs = found.results || [];
     if (rs.length >= 3) {
-      var picked = RF.parseChoice(await pickLimited(RF.choosePrompt(q, rs), 3000, signal), Math.min(rs.length, 8)), keep = RF.apply(rs, picked);
+      var picked = RF.parseChoice(await pickLimited(RF.choosePrompt(cq, rs), 3000, signal), Math.min(rs.length, 8)), keep = RF.apply(rs, picked);
       found = Object.assign({}, found, { results: keep, sources: K.sources(keep), sent: keep.length, picked: true });
       trace2('step', { text: '질문에 맞는 자료만 고르기 · ' + keep.length + '/' + rs.length });
     }
@@ -761,7 +771,7 @@
       var pm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, prevSnd = pm && pm.snd && pm.snd.length ? pm : null;
       if (CTs.wants(String(last.text || ''), !!prevSnd)) { addX('8비트 소리 만드는 법', CTs.instruction()); if (prevSnd) addX('앞서 만든 소리', CTs.toBlocks(prevSnd.snd, true)); }
     }
-    addX('사이트에서 고른 글', pick); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : '');
+    addX('사이트에서 고른 글', pick); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : ''); addX('최신 기준', found.fresh && window.TaloricRefine ? window.TaloricRefine.freshBlock(found.fresh) : '');
     if (last && last.att && last.att.length && window.TaloricAttach && TaloricAttach.blocks) TaloricAttach.blocks('', last.att).slice(0, -1).forEach(function (b) { if (b && b.type === 'text') addX('붙인 파일·사진', b.text); });
     var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
     for (var step = 0; step < L.steps; step++) {
