@@ -639,7 +639,8 @@
     }
     // 웹 검색·링크 읽기: 하이쿠가 'web' 으로 고른 말(최신 소식이나 말 속의 주소)만. 서고 검색은 그대로 하고, 웹 글은 [웹] 블록으로 따로 붙는다(js/web.js). 같이 쓰기 방·내 폴더·프로젝트·스킬·고른 글·파일이 낀 말은 건너뛴다.
     var WB = window.TaloricWeb;
-    if (WB && RT && route === 'web' && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
+    var noHit = !!(found && Array.isArray(found.results) && !found.failed && !found.skipped && !((found.results || []).length) && last && String(last.text || '').trim().length >= 4 && (!RT || !route || route === 'chat' || route === 'wiki'));   // 서고에서 못 찾았으면 「자료 없음」으로 끝내지 않고 웹에서 찾아 본다(웹이 꺼져 있거나 못 찾으면 아는 범위를 추측이라고 구분해 답한다: data/prompts.md docs.none)
+    if (WB && (RT ? (route === 'web' || noHit) : noHit) && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
       if (ui.wait) ui.wait();
       if (ui.webwait) ui.webwait();   // 상태줄: 웹 검색 중
       var wq = WB.urls(String(last.text || '')).length ? '' : await webQuery(String(last.text || ''), opts.messages, opts.signal);   // 주소를 읽는 말이 아니면 검색어를 앞 대화까지 보고 풀어 쓴다(「다시 검색해 봐」를 그대로 검색하면 엉뚱한 글이 온다)
