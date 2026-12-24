@@ -9,11 +9,11 @@ export async function pickApi(req, env, d) {
   seen.push(now); hits.set(ip, seen); if (hits.size > 2000) hits.clear();
   let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
   const prompt = b && typeof b.prompt === 'string' ? b.prompt.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\||\|>/g, ' ').trim() : '';
-  const long = b && b.long === true;   // 긴 글(대화에서 사실 뽑기 같은 보조 작업): 글 12,000자까지, 답 700토큰까지
+  const long = b && b.long === true;   // 긴 글(대화에서 사실 뽑기 같은 보조 작업): 글 12,000자까지, 답 1,500토큰까지
   if (!prompt || prompt.length > (long ? MAX_LONG : MAX_PROMPT)) return reply(req, { error: prompt ? 'big' : 'bad' }, prompt ? 413 : 400);
-  const input = { messages: [{ role: 'user', content: prompt }], max_tokens: long ? 700 : 160 };
+  const input = { messages: [{ role: 'user', content: prompt }], max_tokens: long ? 1500 : 160 };
   try {
-    const out = b.model === 'fledge' ? await withTimeout(Promise.resolve(env.AI.run(fledgeModel(env), input)), long ? 25000 : 8000) : await runLlama(env, CHAT_BASE, input, long ? 25000 : 8000);
-    return reply(req, { text: String(aiText(out) || '').slice(0, long ? 3000 : 200) });
+    const out = b.model === 'fledge' ? await withTimeout(Promise.resolve(env.AI.run(fledgeModel(env), input)), long ? 40000 : 8000) : await runLlama(env, CHAT_BASE, input, long ? 40000 : 8000);
+    return reply(req, { text: String(aiText(out) || '').slice(0, long ? 6000 : 200) });
   } catch (e) { return reply(req, { error: 'fail' }, 502); }
 }
