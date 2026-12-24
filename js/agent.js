@@ -529,7 +529,8 @@
 
   // "답이 아닌" 보조 호출(질문 바꿔 쓰기, 값 뽑기, 계획 짜기): 글만 돌려받는다. 거절이거나 빈 글이면 ''(부르는 쪽이 평소 채팅으로 넘어간다).
   // 서버가 거절을 오류로 알려도 ''로 바꾼다. 그 밖의 오류(한도, 끊김)는 그대로 던진다.
-  function aux(text, signal, max) {
+  function aux(text, signal, max, own) {
+    if (own && llamaUrl() && !window.__TALORIC_OWN_LEGACY) return completeOwn(String(text).slice(0, max), signal);   // 고른 모델(Metis·Fledge)이 한다. 실패하면 ''
     var G = window.TaloricGuard, body = String(text).slice(0, max);
     return transport([{ role: 'user', content: G ? G.wrap(body) : body }], function () {}, signal).then(function (r) { return G ? G.clean(r.text, r.stop) : (r.text || ''); },
       function (e) { if (window.TaloricGuard && TaloricGuard.isRefusalError(e)) return ''; throw e; });
@@ -593,7 +594,7 @@
     if (AO && route === 'asof' && !local && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) {
       if (ui.wait) ui.wait();
       try {
-        var aoOut = await Promise.race([aux(AO.readPrompt(String(last.text || ''), RT && RT.recent ? RT.recent(opts.messages) : ''), opts.signal, 2000), new Promise(function (res) { setTimeout(function () { res(''); }, 6000); })]);
+        var aoOut = await Promise.race([aux(AO.readPrompt(String(last.text || ''), RT && RT.recent ? RT.recent(opts.messages) : ''), opts.signal, 2000, true), new Promise(function (res) { setTimeout(function () { res(''); }, 6000); })]);
         asof = AO.parse(aoOut, String(last.text || ''));
       } catch (e) { if (ctx.cancelled || (e && e.code === 'stop')) throw agentError('stop'); asof = null; }
       if (ctx.cancelled) throw agentError('stop');
@@ -623,7 +624,7 @@
     if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
       var dmods = [R('namu') ? window.TaloricWikiSearch : null, R('music') ? window.TaloricMusic : null, R('links') ? window.TaloricLinks : null];
       for (var di = 0; di < dmods.length; di++) {
-        var dlead = dmods[di] ? await dmods[di].direct(String(last.text || ''), function (p) { return aux(p, opts.signal, 4000); }) : '';   // 두 번째 값: 곡 조건 같은 말 읽기를 AI(하이쿠)에게 맡기는 길(거절·실패면 기능 안에서 예전 규칙)
+        var dlead = dmods[di] ? await dmods[di].direct(String(last.text || ''), function (p) { return aux(p, opts.signal, 4000, true); }) : '';   // 두 번째 값: 곡 조건 같은 말 읽기를 AI(하이쿠)에게 맡기는 길(거절·실패면 기능 안에서 예전 규칙)
         if (ctx.cancelled) throw agentError('stop');
         if (dlead) { ui.stream(dlead); ui.endBubble(); return { text: dlead, steps: 1 }; }
       }
@@ -813,7 +814,7 @@
   }
 
   // 도구 없이 글 하나만 묻는 한 번의 요청(대화에서 기억할 사실을 뽑을 때 쓴다). 도구 호출이 와도 무시하고 글만 돌려준다.
-  function complete(text, signal) { return aux(text, signal, 9000); }
+  function complete(text, signal) { return aux(text, signal, 9000, true); }   // 고른 모델이 한다(Haiku 아님)
 
   // 도구 없이 긴 글 하나를 묻는다(GitHub 고치기: 파일 목록, 파일 내용). 도구 호출이 와도 글만 돌려준다.
   function completeLong(text, signal) { return aux(text, signal, 60000); }

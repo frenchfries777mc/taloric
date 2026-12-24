@@ -18,7 +18,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const out = await page.evaluate(async () => {
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
     const doc = (t, s) => ({ id: t, title: t, heading: '', url: 'https://frenchfries777.com/wiki/#' + t, category: '게임', text: t + ' 설명 글이에요.', score: s });
-    let searches = [], picks = [], answer = null, mode = 'good';
+    let searches = [], picks = [], answer = null, mode = 'good', lastLong = false;
     const sse = (s) => new Response(s, { status: 200 });
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
@@ -29,20 +29,23 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
         return Promise.resolve(new Response(JSON.stringify({ results: q === 'Harald' ? [] : [doc('스틱세움 시작', 0.8)], top: 0.8, min: 0.79 })));
       }
       if (url === 'https://k.test/pick') {
-        const p = JSON.parse(o.body).prompt; picks.push(p);
+        const pb = JSON.parse(o.body), p = pb.prompt; picks.push(p); lastLong = pb.long === true;
+        if (p === '긴 글 하나') return Promise.resolve(new Response(JSON.stringify({ text: '고른 모델 답' })));
         const t = p.indexOf('다른 표기') >= 0 ? '{"q":["Harald"]}' : p.indexOf('번호만 고르세요') >= 0 ? (mode === 'nopick' ? 'ㅇㅇ' : '1,2') : 'yes';
         return Promise.resolve(new Response(JSON.stringify({ text: t })));
       }
       if (url === 'https://k.test/answer') { answer = JSON.parse(o.body); return Promise.resolve(sse('data: {"t":"하랄드는 캐릭터예요."}\n\ndata: {"done":true,"stop":"end_turn"}\n\n')); }
       return realFetch(url, o);
     };
+    const own = async () => { const t = await TaloricAgent.complete('긴 글 하나'); return { t, long: picks[picks.length - 1] }; };
     const run = async (m) => {
       mode = m; searches = []; picks = []; answer = null; const ev = [];
       const ui = { wait() {}, stream() {}, endBubble() {}, sources() {}, evidence: (f) => ev.push(f), approve: async () => false, wrote() {}, persona() {} };
       const res = await TaloricAgent.run({ messages: [{ role: 'user', text: '스틱세움 하랄드 알려줘' }], ui, signal: new AbortController().signal });
       return { searches: searches.slice(), picks: picks.length, answer: answer && answer.results.map((r) => r.title), text: res.text, ev: ev[0] && ev[0].results.map((r) => r.title) };
     };
-    return { good: await run('good'), nopick: await run('nopick'), nohit: await run('nohit') };
+    const good = await run('good'), nopick = await run('nopick'), nohit = await run('nohit'), o2 = await own();
+    return { good, nopick, nohit, own: o2.t, ownLong: lastLong };
   });
   const g = out.good;
   ok(g.searches[0] === '스틱세움 하랄드 알려줘' && g.searches.indexOf('Harald') > 0, '약하면 다른 표기로도 찾음: ' + JSON.stringify(g.searches));
@@ -50,6 +53,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(JSON.stringify(g.ev) === '["하랄드","하랄드 스킬"]', '근거 보기도 같은 자료');
   ok(JSON.stringify(out.nopick.answer) === '["하랄드","하랄드 스킬","스틱세움 시작"]', '모델이 번호를 못 말하면 점수 높은 앞 3개: ' + JSON.stringify(out.nopick.answer));
   ok(out.nohit.searches.length >= 2 && out.nohit.answer && out.nohit.answer.length === 1, '다른 표기로도 못 찾으면 있는 그대로');
+  ok(out.own === '고른 모델 답' && out.ownLong === true, '보조 작업(complete)은 고른 모델 /pick 에 긴 글로 감(Haiku 아님): ' + out.own);
   ok(!errors.length, errors.join('\n'));
   await browser.close(); srv.close(); console.log('refine-browser: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -175,29 +175,21 @@
   }
 
   var MEMO_MS = 600000, picker = null, memo = { text: null, p: null, at: 0 };   // picker: 시험용(후보 → 이름 | Promise)
-  // 먼저 Metis(TaloricAgent.pick). 오류·빈 글·읽을 수 없는 글이거나 9초가 넘으면 null → 하이쿠(TaloricAgent.complete)로 한 번 더.
+  // 먼저 Metis(TaloricAgent.pick). 오류·빈 글·읽을 수 없는 글이거나 9초가 넘으면 null → 평소 채팅('chat').
   function viaMetis(pr, cands, signal) {
     var Ag = root.TaloricAgent;
-    if (!Ag || !Ag.pick || pr.length > PICKMAX) return Promise.resolve(null);   // 너무 긴 글은 /pick 이 뒤를 자르니 쓰지 않는다
+    if (!Ag || !Ag.pick) return Promise.resolve(null);
+    var run = pr.length > PICKMAX && Ag.completeOwn ? Ag.completeOwn : Ag.pick;   // 긴 글은 /pick 이 뒤를 자르니 긴 글용으로 보낸다
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0, onAbort = function () { if (ctl) ctl.abort(); };
     if (signal && ctl) signal.addEventListener('abort', onAbort);
     var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res(''); }, METIS_MS); });
     var done = function () { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); };
-    return Promise.race([Promise.resolve(Ag.pick(pr, ctl ? ctl.signal : signal)), limit]).then(function (out) { done(); return parse(out, cands); }, function () { done(); return null; });
-  }
-  function viaHaiku(pr, cands, signal) {
-    var Ag = root.TaloricAgent;
-    if (!Ag || !Ag.complete) return Promise.resolve('chat');
-    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
-    if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
-    var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res(''); }, TIMEOUT); });
-    return Promise.race([Ag.complete(pr, ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return pick(out, cands); },
-      function () { clearTimeout(timer); return 'chat'; });   // 거절·실패·멈춤: 조용히 평소 채팅
+    return Promise.race([Promise.resolve(run(pr, ctl ? ctl.signal : signal)), limit]).then(function (out) { done(); return parse(out, cands); }, function () { done(); return null; });
   }
   function ask(text, cands, prev, signal) {
     if (picker) { try { return Promise.resolve(picker(cands, text)).then(function (r) { return cands.indexOf(r) >= 0 ? r : 'chat'; }); } catch (e) { return Promise.resolve('chat'); } }
     var pr = prompt(text, cands, prev);
-    return viaMetis(pr, cands, signal).then(function (r) { return r || (signal && signal.aborted ? 'chat' : viaHaiku(pr, cands, signal)); });
+    return viaMetis(pr, cands, signal).then(function (r) { return r || 'chat'; });   // 고른 모델이 못 정하면 평소 채팅(Haiku 로 넘기지 않는다)
   }
 
   // 방금 말 앞의 최근 말들을 "사용자: …", "AI: …" 줄로(오래된 것부터). 없으면 ''.
