@@ -14,10 +14,18 @@ install(async (url, init, body, h) => {
   if (h.authorization !== 'Bearer ' + AT) return json({ error: 'invalid_access_token' }, 401);
   if (p === '/2/users/get_current_account') return json({ name: { display_name: '프라이' }, email: 'secret@example.com' });
   if (p === '/2/files/list_folder') return body.path === '/nope' ? json({ error: 'path/not_found' }, 409) : json({ entries: [{ '.tag': 'folder', name: '메모' }, { '.tag': 'file', name: 'a.txt', size: 12, server_modified: '2026-11-30T00:00:00Z' }, { '.tag': 'file' }], has_more: false });
+  if (p === '/2/files/upload' || p === '/2/files/download') { if (/[^\x00-\xff]/.test(h['dropbox-api-arg'] || '')) return json({ error: 'bad header' }, 400); }   // 진짜 HTTP 머리글처럼 한글이 그대로 들어 있으면 거절
   if (p === '/2/files/upload') {
     const arg = JSON.parse(h['dropbox-api-arg']); const dup = dbx.taken.has(arg.path.toLowerCase());
     dbx.uploads.push({ arg, text: new TextDecoder().decode(raw) });
     return json({ path_display: dup && arg.autorename ? arg.path.replace('.txt', ' (1).txt') : arg.path });
+  }
+  if (p === '/2/files/search_v2') return json({ matches: body.query === '없는파일' ? [] : [{ metadata: { metadata: { '.tag': 'file', name: 'pic.png', path_display: '/pic.png' } } }, { metadata: { metadata: { '.tag': 'file', name: 'notes.txt', path_display: '/메모/notes.txt' } } }] });
+  if (p === '/2/files/download') {
+    const arg = JSON.parse(h['dropbox-api-arg']); dbx.downloads = (dbx.downloads || []).concat(arg.path);
+    if (arg.path === '/없음.txt') return json({ error: 'path/not_found' }, 409);
+    if (arg.path === '/큰.txt') return new Response('x', { headers: { 'dropbox-api-result': JSON.stringify({ name: 'big.txt', size: 5000000, path_display: '/big.txt' }) } });
+    return new Response(arg.path === '/긴.txt' ? 'a'.repeat(30000) : '오늘 할 일\n- 장보기', { headers: { 'dropbox-api-result': JSON.stringify({ name: arg.path.split('/').pop(), size: 30, path_display: arg.path }).replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) } });
   }
   return null;
 });
@@ -43,6 +51,15 @@ r = await call('/connections/dropboxrun', { plan_id: planT.plan_id, hash: planT.
 r = await call('/connections/dropboxplan', { path: '/a.txt', text: '나중에' }); const planL = r.j;
 await call('/connections/put', { service: 'dropbox', token: AT });
 r = await call('/connections/dropboxrun', { plan_id: planL.plan_id, hash: planL.hash }); ok(r.j.error === 'changed' && dbx.uploads.length === 2, '그새 연결을 바꿨으면 계획은 못 쓴다');
+r = await call('/connections/dropboxread', { path: '/메모/notes.txt' }); ok(r.j.status === 'ok' && r.j.name === 'notes.txt' && r.j.text.includes('장보기') && !r.j.cut, '경로로 글 파일 읽기');
+r = await call('/connections/dropboxread', { q: 'notes' }); ok(r.j.status === 'ok' && r.j.path === '/메모/notes.txt' && dbx.downloads.includes('/메모/notes.txt'), '이름으로 찾아 읽기: 글이 아닌 파일(png)은 건너뛴다');
+r = await call('/connections/dropboxread', { q: '없는파일' }); ok(r.j.status === 'nofound', '이름으로 못 찾음');
+r = await call('/connections/dropboxread', { path: '/사진.png' }); ok(r.j.status === 'type' && !dbx.downloads.includes('/사진.png'), '글이 아닌 확장자는 내려받지 않는다');
+r = await call('/connections/dropboxread', { path: '/없음.txt' }); ok(r.j.error === 'nofound', '없는 파일');
+r = await call('/connections/dropboxread', { path: '/큰.txt' }); ok(r.j.status === 'big', '1MB 넘으면 거절');
+r = await call('/connections/dropboxread', { path: '/긴.txt', max: 2000 }); ok(r.j.status === 'ok' && r.j.text.length === 2000 && r.j.cut === true, '길면 앞부분만(max)');
+r = await call('/connections/dropboxread', { path: '/a/../b.txt' }); ok(r.s === 400, '상위 폴더 경로는 거절');
+ok(!JSON.stringify(db.taloric_conn_log).includes(AT), '읽기 기록에 토큰이 없다');
 db.taloric_conn_log.push(...Array.from({ length: 20 }, () => ({ user_id: uid, service: 'dropbox', kind: 'write', ref: 'x', created_at: new Date().toISOString() })));
 r = await call('/connections/dropboxplan', { path: '/a.txt', text: '한도' }); ok(r.s === 429, '하루 한도');
 ok(!JSON.stringify(db.taloric_plans).includes(AT) && !JSON.stringify(db.taloric_conn_log).includes(AT) && !JSON.stringify(db.taloric_plans).includes('rEfReSh'), '계획과 기록에 토큰이 없다');

@@ -3,7 +3,7 @@
 const assert = require('assert');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 require('../js/ops.js'); const H = require('../js/hf.js'), Ops = globalThis.TaloricOps;
-const c = (q) => H.classify(q);
+const c = (q) => H.rule(q);   // AI 가 안 될 때의 옛 규칙
 eq(c('허깅페이스에서 한국어 요약 모델 찾아 줘'), { kind: 'search', type: 'model', q: '한국어 요약' }, '모델 검색');
 eq(c('Hugging Face 데이터셋 중에 감성 분석 있어?'), { kind: 'search', type: 'dataset', q: '감성 분석' }, '데이터셋 검색: ' + JSON.stringify(c('Hugging Face 데이터셋 중에 감성 분석 있어?')));
 ok(c('내 허깅페이스 모델 보여 줘').kind === 'mine' && c('허깅페이스에 내가 올린 거 목록 알려줘').kind === 'mine', '내 저장소');

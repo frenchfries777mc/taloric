@@ -6,7 +6,7 @@
   var Ops = root.TaloricOps;
   if (!Ops) return;
   var ST = /스팀|steam/i;
-  var INFO = /왜\s|어떻게|가능해|돼\?|되나요|할\s*수\s*있/, INFO_STRONG = /방법|는\s*법|설명|차이|이란|뭔가요|가격|요금|세일|할인|무료|다운로드|설치|환불/;
+  var INFO = /왜\s|어떻게|가능해|돼\?|되나요|할\s*수\s*있/, INFO_STRONG = /방법|는\s*법|뭐야|무엇|설명|차이|이란|뭔가요|가격|요금|세일|할인|무료|다운로드|설치|환불/;
   var IMP = /(?:줘|주세요|줄래|해\s*봐|해봐|해라|부탁|해요|알려|보여)\s*[.!?]?$/;
 
   // 도전과제: 말에 「스팀」이 없어도 들어온다(「엘든링 도전과제 남은 거」). 내 진행을 묻는 말인지, 어느 게임인지는 AI 가 가려 낸다(flow 의 pick)
@@ -19,7 +19,13 @@
     if (/추천|뭐\s*할까|뭐\s*하지|할\s*만한|뭐\s*해볼|뭘\s*해/.test(q)) return { kind: 'recommend' };
     if (/코칭|분석|취향|성향|스타일|패턴|습관|평가/.test(q)) return { kind: 'coach' };
     if (/목록|리스트|보여|뭐\s*있|몇\s*시간|플레이\s*시간|많이\s*한|최근|라이브러리|몇\s*개|얼마나/.test(q)) return { kind: 'library' };
-    return null;
+    if (q.replace(ST, ' ').replace(/[\s?!.,]/g, '').length < 3) return null;   // 「스팀」만 말한 글은 건드리지 않는다
+    return { kind: 'ask' };   // 위 낱말에 안 걸린 말(「제일 오래 한 게임」, 「내 취향 어때」)은 무엇을 시키는지 하이쿠가 정한다(flow)
+  }
+  function kindPrompt(q) {
+    return '사용자가 Steam 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"library 또는 recommend 또는 coach 또는 none"}\n'
+      + /*i18n-skip*/'- library: 내 게임 목록·플레이 시간·가장 많이/최근에 한 게임을 알려 달라는 말. recommend: 다음에 할 게임을 추천해 달라는 말. coach: 내 플레이 성향·취향·습관을 분석·평가해 달라는 말.\n'
+      + /*i18n-skip*/'- none: 그 밖의 말(질문, 설명, 사용법, 세일·환불·설치 이야기).\n말은 한국어나 영어, 어떤 어순이어도 돼요.\n말: ' + String(q).slice(0, 400);
   }
 
   function lineOf(code) {
@@ -97,6 +103,15 @@
     });
   }
   function flow(q, c, item, signal) {
+    if (c.kind !== 'ask') return run(q, c, item, signal);
+    return Ops.ai(kindPrompt(q), signal).then(function (t) {
+      var o = Ops.jsonOf(t), k = o && o.intent;
+      if (k !== 'library' && k !== 'recommend' && k !== 'coach') return null;   // 사용법·세일 같은 질문이나 거절·깨진 글은 평소 채팅으로
+      if (!item && k !== 'recommend') return { lead: Ops.eul('Steam') + ' 연결해 주세요.', action: 'connect:steam' };
+      return run(q, { kind: k }, item, signal);
+    }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return null; });
+  }
+  function run(q, c, item, signal) {
     if (c.kind === 'achieve') return item ? achieveFlow(q, signal) : Promise.resolve(null);
     if (!item) {
       return Ops.ai(generalPrompt(q), signal).then(function (t) {
@@ -148,8 +163,8 @@
     body.appendChild(ul); card.appendChild(body); return { el: card, focus: null };
   }
 
-  Ops.register({ id: 'steam', name: 'Steam', classify: classify, noConn: function (c) { return c.kind === 'recommend' || c.kind === 'achieve'; }, flow: flow, build: build });
-  var api = { classify: classify, prompt: prompt, flow: flow, pickPrompt: pickPrompt, pickId: pickId, build: build };
+  Ops.register({ id: 'steam', name: 'Steam', classify: classify, noConn: function (c) { return c.kind === 'recommend' || c.kind === 'achieve' || c.kind === 'ask'; }, flow: flow, build: build });
+  var api = { classify: classify, kindPrompt: kindPrompt, prompt: prompt, flow: flow, pickPrompt: pickPrompt, pickId: pickId, build: build };
   root.TaloricSteam = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

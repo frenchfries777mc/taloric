@@ -24,14 +24,12 @@
     if ((cal || slide) && !MAIL.test(head) && !GFILE.test(head)) {
       if (INFO_STRONG.test(head) || /삭제|지워|지우|취소|수정|바꿔|옮겨|공유|초대|만들어\s*줘\s*$/.test(head) && slide) return null;
       if (cal && /삭제|지워|지우|취소해|수정|바꿔|옮겨|초대/.test(head)) return null;
-      if (!CUE.test(head) && !/잡아|등록|일정/.test(head) && !URLID.test(head)) return null;
       return { kind: 'google' };
     }
     var mail = MAIL.test(head), file = GFILE.test(head) && !HW.test(head);
     if (!mail && !file) return null;
     if (INFO_STRONG.test(head) || (mail && !file && NO.test(head)) || (file && NO.test(head) && !NEW.test(head))) return null;
-    if (!CUE.test(head) && !URLID.test(head)) return null;
-    return { kind: 'google' };
+    return { kind: 'google' };   // 읽기·분석·요약·질문처럼 어떤 부탁인지는 AI 가 정한다(낱말 목록에 없는 말도 놓치지 않게)
   }
   function idFromUrl(q) { var m = URLID.exec(String(q)); return m ? (m[1] || m[2]) : ''; }
   function jsonOf(t) { t = String(t || ''); var i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j <= i) return null; try { var o = JSON.parse(t.slice(i, j + 1)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
@@ -41,13 +39,15 @@
   }
   function prompt(q) {
     return '사용자 말을 Google 도구 한 번의 호출로 바꿔 주세요. 지금은 ' + nowLine() + ' 입니다. 답은 JSON 한 줄만(설명·코드 울타리 금지):\n'
-      + '{"svc":"gmail|drive|docs|sheets|calendar|slides","op":"search|read|summarize|append|list|create","q":"","name":"","range":"","text":"","rows":[],"from":"","days":0,"title":"","start":"","end":"","where":""}\n'
+      + '{"svc":"gmail|drive|docs|sheets|calendar|slides","op":"search|read|summarize|analyze|append|list|create","q":"","name":"","range":"","text":"","rows":[],"from":"","days":0,"title":"","start":"","end":"","where":""}\n'
+      + '- 어느 서비스든 analyze: 내용을 읽어서 분석·검토·정리하거나 그 내용에 대해 묻는 말(요약만이 아니라 「이 문서에서 환불 규정이 뭐야」, 「시트 분석해 줘」 같은 것). summarize 와 같은 값(name, q 등)을 채우세요. calendar 에는 쓰지 말고 list 를 쓰세요.\n'
       + '- gmail: op 는 search(목록), read(내용 보기), summarize(요약). q 는 Gmail 검색식(예: from:홍길동, newer_than:1d, is:unread, subject:회의). 조건이 없으면 in:inbox.\n'
       + '- drive: op 는 search(파일 목록만 보여 주기), read(내용 보기), summarize(요약), create(새 글 파일 만들기). 「찾아서 요약해 줘」「찾아서 읽어 줘」처럼 찾은 뒤 읽거나 요약하라는 말이면 search 가 아니라 summarize 나 read 예요(예: 「드라이브에 오사카 일정표 찾아서 요약해줘」는 {"svc":"drive","op":"summarize","name":"오사카 일정표"}). search 는 어떤 파일이 있는지 목록만 원할 때만 쓰세요. name 과 q 에 파일 이름이나 낱말을 넣으세요. create 면 name 에 파일 이름(말에 없으면 내용에 어울리는 짧은 이름, 예: 메모.txt), text 에 파일에 넣을 글(내용 말이 없으면 짧은 한두 줄을 지어서).\n'
-      + '- docs: op 는 read, summarize, append(문서 맨 끝에 글 덧붙이기). name 은 문서 이름(주소가 말에 있으면 비워도 됨). append 면 text 에 덧붙일 글.\n'
-      + '- sheets: op 는 read, append(맨 아래에 행 덧붙이기). name 은 시트 파일 이름, range 는 탭 이름이나 A1 범위(없으면 비움). append 면 rows 에 [["칸1","칸2"],…].\n'
+      + /*i18n-skip*/'- docs: op 는 read, summarize, analyze, append(문서 맨 끝에 글 덧붙이기). name 은 문서 이름(주소가 말에 있으면 비워도 됨). append 면 text 에 덧붙일 글.\n'
+      + /*i18n-skip*/'- sheets: op 는 read, analyze, append(맨 아래에 행 덧붙이기). name 은 시트 파일 이름, range 는 탭 이름이나 A1 범위(없으면 비움). append 면 rows 에 [["칸1","칸2"],…].\n'
       + '- calendar: op 는 list(일정 보기) 또는 create(일정 추가). list 면 from 에 시작 시각(예: 2026-12-02T00:00:00+09:00, 오늘이면 비워 둠), days 에 며칠치인지(기본 7), q 에 찾을 낱말(없으면 비움). create 면 title, start, end 를 시간대가 붙은 ISO 로(예: 2026-12-05T15:00:00+09:00), 하루 종일이면 날짜만(2026-12-05). 끝 시간이 말에 없으면 시작 한 시간 뒤. where 는 장소(없으면 비움).\n'
-      + '- slides: op 는 read, summarize. name 은 발표 자료 이름(주소가 말에 있으면 비워도 됨).\n'
+      + /*i18n-skip*/'- slides: op 는 read, summarize, analyze. name 은 발표 자료 이름(주소가 말에 있으면 비워도 됨).\n'
+      + '- 내 Google 에 시키는 일이 아닌 말(앱 추천, 사용법·방법 질문, 일반 설명, 잡담)이면 {"svc":"none"} 만 쓰세요.\n'
       + '- 메일 보내기·삭제, 파일 지우기·옮기기·공유처럼 읽기·덧붙이기·드라이브 새 글 파일 만들기가 아닌 일이면 {"svc":""} 만 쓰세요. 말에 없는 값은 지어내지 말고 비워 두세요.\n\n사용자 말: ' + String(q).slice(0, 1500);
   }
   var SVC = { gmail: 'gmail', drive: 'drive', docs: 'docs', sheets: 'sheets', calendar: 'calendar', slides: 'slides' }, NEED = { put: 'Drive 파일 만들기', gmail: 'Gmail', drive: 'Drive', docs: 'Docs', sheets: 'Sheets', calendar: 'Calendar', slides: 'Slides' };
@@ -114,9 +114,10 @@
     var P = Ops.post;
     return Ops.ai(prompt(q), signal).then(function (t) {
       var o = jsonOf(t); if (!o) return null;   // AI 가 거절했거나 깨진 글: 평소 채팅으로
+      if (o.svc === 'none') return null;   // 내 Google 에 시키는 일이 아닌 말(추천·설명·잡담)은 평소 채팅으로
       var svc = SVC[o.svc]; if (!svc) return { lead: '이 일은 아직 못 해요. 문서·시트는 읽기와 덧붙이기만, 일정은 보기와 추가만, 드라이브는 새 글 파일 만들기만 해요.' };
       var op = String(o.op || '');
-      if (svc === 'gmail') return gmail(P, o, op, signal);
+      if (svc === 'gmail') return gmail(P, o, op, signal, q);
       if (svc === 'calendar') return calendar(P, o, op, signal);
       if (svc === 'slides') return slides(P, o, op, q, signal);
       if (svc === 'drive') return drive(P, o, op, q, signal);
@@ -124,18 +125,19 @@
       return sheets(P, o, op, q, signal);
     });
   }
-  function gmail(P, o, op, signal) {
-    var many = op === 'summarize';
+  function gmail(P, o, op, signal, q) {
+    var many = op === 'summarize' || op === 'analyze';
     return P('googlegmail', { op: 'search', q: String(o.q || 'in:inbox').slice(0, 200), max: many ? 3 : 5 }, signal).then(function (r) {
       var b = bad(r); if (b) return b;
       var items = r.j.items || [];
       if (!items.length) return { lead: '조건에 맞는 메일이 없어요.' };
-      if (op !== 'summarize' && op !== 'read') return { lead: '메일 ' + items.length + '통이에요.', card: { svc: 'google', type: 'glist', title: 'Gmail', rows: items.map(function (m) { return { title: m.subject || '(제목 없음)', sub: [m.from, m.date].filter(Boolean).join(' · '), note: m.snippet }; }) } };
+      if (op !== 'summarize' && op !== 'read' && op !== 'analyze') return { lead: '메일 ' + items.length + '통이에요.', card: { svc: 'google', type: 'glist', title: 'Gmail', rows: items.map(function (m) { return { title: m.subject || '(제목 없음)', sub: [m.from, m.date].filter(Boolean).join(' · '), note: m.snippet }; }) } };
       var pick = op === 'read' ? items.slice(0, 1) : items;
       return Promise.all(pick.map(function (m) { return P('googlegmail', { op: 'read', id: m.id }, signal); })).then(function (rs) {
         var bb = rs.map(bad).filter(Boolean)[0]; if (bb) return bb;
         var mails = rs.map(function (x) { return x.j; });
         if (op === 'read') { var m = mails[0]; return { lead: '메일 내용이에요.', card: { svc: 'google', type: 'gtext', title: m.subject || '(제목 없음)', sub: [m.from, m.date].filter(Boolean).join(' · '), text: m.text, cut: m.cut } }; }
+        if (op === 'analyze') return Ops.askAbout(/*i18n-skip*/'Gmail 메일', mails.map(function (m, i) { return '[메일 ' + (i + 1) + '] 보낸이: ' + m.from + '\n제목: ' + m.subject + '\n본문: ' + m.text.slice(0, 3500); }).join('\n\n'), q, signal, { svc: 'google', type: 'glist', title: 'Gmail', rows: items.map(function (m) { return { title: m.subject || '(제목 없음)', sub: [m.from, m.date].filter(Boolean).join(' · '), note: m.snippet }; }) });
         return summarize('메일', mails.map(function (m, i) { return '[메일 ' + (i + 1) + '] 보낸이: ' + m.from + '\n제목: ' + m.subject + '\n본문: ' + m.text.slice(0, 3500); }).join('\n\n') + '\n\n메일마다 번호를 붙여 따로 요약하세요.', signal).then(function (s) {
           if (!s) return { lead: '요약하지 못했어요. 메일 목록만 보여 드려요.', card: { svc: 'google', type: 'glist', title: 'Gmail', rows: items.map(function (m) { return { title: m.subject || '(제목 없음)', sub: [m.from, m.date].filter(Boolean).join(' · '), note: m.snippet }; }) } };
           return { lead: '메일 ' + mails.length + '통을 요약했어요.', card: { svc: 'google', type: 'gtext', title: 'Gmail 요약', sub: mails.map(function (m) { return m.subject || '(제목 없음)'; }).join(' / ').slice(0, 200), text: s } };
@@ -151,7 +153,7 @@
         return { lead: '이 파일을 Drive 에 만들까요?', card: { svc: 'google', type: 'gplan', kind: 'drivefile', plan_id: r.j.plan_id, hash: r.j.hash, title: r.j.title, preview: r.j.preview, more: !!r.j.more } };
       });
     }
-    var reading = op === 'read' || op === 'summarize';   // 「찾아서 요약해 줘」는 찾기에서 멈추지 않고 읽는 일까지 이어진다(이름은 name 이나 q 어느 쪽에 와도 된다)
+    var reading = op === 'read' || op === 'summarize' || op === 'analyze';   // 「찾아서 요약해 줘」는 찾기에서 멈추지 않고 읽는 일까지 이어진다(이름은 name 이나 q 어느 쪽에 와도 된다)
     if (!reading || (!o.name && !o.q && !idFromUrl(q) && !o.id)) {
       var t = String(o.q || o.name || '').trim();
       if (!t) return Promise.resolve({ lead: '찾을 파일 이름이나 낱말을 알려 주세요.' });
@@ -167,13 +169,14 @@
       function next(i) {   // 글로 읽을 수 없는 형식(사진·PDF 등)이면 다음 후보로 넘어간다
         return P('googledrive', { op: 'read', id: ids[i].id }, signal).then(function (r) {
           if (r.j && r.j.error === 'type' && i + 1 < ids.length) return next(i + 1);
-          var b = bad(r); return b || textCard(r.j, op, signal);
+          var b = bad(r); return b || textCard(r.j, op, signal, q);
         });
       }
       return next(0);
     });
   }
-  function textCard(j, op, signal) {
+  function textCard(j, op, signal, q) {
+    if (op === 'analyze') return Ops.askAbout(/*i18n-skip*/'Google 문서 「' + tx(j.name) + '」', j.text, q, signal, { svc: 'google', type: 'gtext', title: j.name, text: j.text, cut: j.cut });
     if (op !== 'summarize') return { lead: '「' + j.name + '」 내용이에요.', card: { svc: 'google', type: 'gtext', title: j.name, text: j.text, cut: j.cut } };
     return summarize(j.name, j.text, signal).then(function (s) { return s ? { lead: '「' + tx(j.name) + '」을 요약했어요.\n\n' + s } : { lead: '요약하지 못했어요. 내용을 그대로 보여 드려요.', card: { svc: 'google', type: 'gtext', title: j.name, text: j.text, cut: j.cut } }; });
   }
@@ -189,7 +192,7 @@
           return { lead: '문서 맨 끝에 덧붙일 글이에요.', card: { svc: 'google', type: 'gplan', kind: 'docappend', plan_id: r.j.plan_id, hash: r.j.hash, title: r.j.title, preview: r.j.preview, more: !!r.j.more } };
         });
       }
-      return P('googledocs', { id: f.id }, signal).then(function (r) { var b = bad(r); return b || textCard(r.j, op, signal); });
+      return P('googledocs', { id: f.id }, signal).then(function (r) { var b = bad(r); return b || textCard(r.j, op, signal, q); });
     });
   }
   function when(e) {   // 일정 시각을 짧게(하루 종일이면 날짜만)
@@ -217,7 +220,7 @@
   function slides(P, o, op, q, signal) {
     return findFile(P, o, q, 'slide', signal).then(function (f) {
       if (f.lead) return f;
-      return P('googleslides', { id: f.id }, signal).then(function (r) { var b = bad(r); return b || textCard(r.j, op, signal); });
+      return P('googleslides', { id: f.id }, signal).then(function (r) { var b = bad(r); return b || textCard(r.j, op, signal, q); });
     });
   }
   function sheets(P, o, op, q, signal) {
@@ -235,6 +238,7 @@
       return P('googlesheets', { id: f.id, range: String(o.range || '') }, signal).then(function (r) {
         var b = bad(r); if (b) return b;
         if (!r.j.rows.length) return { lead: '「' + r.j.name + '」 ' + r.j.range + ' 은 비어 있어요.' };
+        if (op === 'analyze') return Ops.askAbout(/*i18n-skip*/'Google 시트 「' + tx(r.j.name) + '」 ' + r.j.range, r.j.rows.map(function (row) { return row.join(' | '); }).join('\n'), q, signal, { svc: 'google', type: 'gsheet', title: r.j.name, range: r.j.range, rows: r.j.rows, more: r.j.more || 0 });
         return { lead: '「' + r.j.name + '」 ' + r.j.range + ' 이에요.', card: { svc: 'google', type: 'gsheet', title: r.j.name, range: r.j.range, rows: r.j.rows, more: r.j.more || 0 } };
       });
     });
@@ -289,7 +293,7 @@
     card.appendChild(body); return { el: card, focus: no };
   }
 
-  Ops.register({ id: 'google', name: 'Google', classify: classify, flow: flow, build: build });
+  Ops.register({ id: 'google', name: 'Google', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
   var api = { classify: classify, idFromUrl: idFromUrl, flow: flow, capLine: capLine, _setAb: function (v) { abNow = v; abAt = Date.now(); } };
   root.TaloricGoogle = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
