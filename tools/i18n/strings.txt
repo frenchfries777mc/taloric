@@ -2613,3 +2613,28 @@ Notion 에서 읽을 수 있는 페이지가 없어요. 노션에서 페이지�
 Notion을 연결해 주세요.‖Please connect Notion.‖Conecta Notion, por favor.‖Notion を接続してください。‖Veuillez connecter Notion.
 읽은 페이지‖Pages read‖Páginas leídas‖読んだページ‖Pages lues
 길어서 앞부분만 읽었어요.‖Too long, so only the beginning was read.‖Es largo, así que solo se leyó el principio.‖長いので前半のみ読みました。‖Trop long : seul le début a été lu.
+개발 일지‖Dev diary‖Diario de desarrollo‖開発日誌‖Journal de développement
+숙련도‖Mastery‖Maestría‖熟練度‖Maîtrise
+랭킹‖Ranking‖Clasificación‖ランキング‖Classement
+누구의 정보인지 이름을 말해 주세요.‖Tell me whose info you mean (their name).‖Dime de quién quieres la información (su nombre).‖誰の情報か名前を教えてください。‖Dites-moi de qui il s’agit (son nom).
+게임별 랭킹‖Rankings by game‖Clasificaciones por juego‖ゲーム別ランキング‖Classements par jeu
+대표 캐릭터‖Main character‖Personaje principal‖メインキャラクター‖Personnage principal
+숙련 단계‖Mastery tier‖Nivel de maestría‖熟練段階‖Palier de maîtrise
+캐릭터별 숙련 점수‖Mastery points by character‖Puntos de maestría por personaje‖キャラクター別の熟練ポイント‖Points de maîtrise par personnage
+전적‖Record‖Historial‖戦績‖Bilan
+그 사용자의 정보를 읽지 못했어요.‖I couldn’t read that user’s info.‖No pude leer la información de ese usuario.‖そのユーザーの情報を読めませんでした。‖Je n’ai pas pu lire les infos de cet utilisateur.
+가입‖Joined‖Se unió‖登録日‖Inscription
+아직 올라온 기록이 없어요‖No records uploaded yet‖Aún no hay registros‖まだ記録がありません‖Aucun enregistrement pour l’instant
+순위에 오른 게임이 없어요‖Not ranked in any game‖No aparece en ningún ranking‖ランクインしているゲームはありません‖Classé dans aucun jeu
+최근 플레이‖Recently played‖Jugado recientemente‖最近のプレイ‖Joué récemment
+최근 게시물‖Recent posts‖Publicaciones recientes‖最近の投稿‖Publications récentes
+쓴 글이 없어요‖No posts yet‖Aún no hay publicaciones‖投稿はありません‖Aucune publication
+그런 게시물이 아직 없어요.‖There are no such posts yet.‖Todavía no hay publicaciones así.‖該当する投稿はまだありません。‖Il n’y a pas encore de telles publications.
+공개 채팅 글이 아직 없어요.‖No public chat messages yet.‖Aún no hay mensajes en el chat público.‖公開チャットにはまだ書き込みがありません。‖Pas encore de messages dans le chat public.
+커뮤니티 채팅‖Community chat‖Chat de la comunidad‖コミュニティチャット‖Chat de la communauté
+이번 달 출석‖Check-ins this month‖Asistencias este mes‖今月の出席‖Présences ce mois-ci
+최근 출석일‖Recent check-in days‖Días de asistencia recientes‖最近の出席日‖Jours de présence récents
+내 출석‖My check-ins‖Mis asistencias‖私の出席‖Mes présences
+다른 사람의 출석 기록은 사이트에서 본인만 볼 수 있게 잠겨 있어서 읽을 수 없어요.‖Other people’s check-in records are locked so only they can see them on the site, so I can’t read them.‖Los registros de asistencia de otras personas están bloqueados y solo ellas pueden verlos en el sitio, así que no puedo leerlos.‖他の人の出席記録は本人だけが見られるようロックされているため、読めません。‖Les présences des autres sont verrouillées : seul leur propriétaire peut les voir sur le site, donc je ne peux pas les lire.
+내 챗 목록‖My chat list‖Mi lista de chats‖私のチャット一覧‖Ma liste de chats
+들어가 있는 챗방이 없어요.‖You’re not in any chat rooms.‖No estás en ninguna sala de chat.‖参加しているチャットルームはありません。‖Vous n’êtes dans aucune salle de chat.
