@@ -8,7 +8,7 @@
 // 기억 정리(/memory/compact/*): 60개가 가득 차면 브라우저가 AI(Haiku)를 1번 불러 오래된 기억을 합칠 묶음을 받아 오고, 이 Worker 가 다시 거른 뒤 DB 함수(kb_mem_compact)로 한 번에 적용한다. 원본은 30일 보관(되돌리기). 고정·직접 고친 기억은 건드리지 않는다.
 // 답변 평가(/feedback): 로그인 사용자의 👍/👎 한 표(답 하나에 한 표)와 이유, 질문 한 줄(300자, 연락처·번호·비밀 값이 보이면 질문은 저장하지 않음), 읽은 자료 번호와 점수를 저장한다. 대화 전체와 답 내용은 받지 않는다. 사용자가 공유를 끄면(kb_feedback_settings.share) 받지 않고, 하루 200표까지만 받는다.
 // 관리자 대시보드(/admin/overview, 읽기 전용, 관리자는 표 taloric_admins(0020 SQL) 또는 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 그 표나 변수에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
-// API 키(/apikeys 관리, /v1/ask·/v1/usage 키로 부르기): 아래 「API 키」 부분과 0027 SQL. 화면 스위치 없이 한도는 자동이다.
+// API 키(/apikeys 관리, /v1/ask·/v1/usage 키로 부르기): 아래 「API 키」 부분과 0027 SQL. 키에는 한도가 없고 키 주인의 오늘 몫에서 깎인다.
 // GitHub(/github/*): 내 저장소를 고쳐서 PR 열기, 확인 후 합치기, 저장소 만들기. 코드는 github.js, 표는 0031 SQL. 앱 설정은 관리자가 「GitHub 앱 만들기」를 한 번 누르면 DB 에 저장된다(변수 입력 없음).
 // 위키백과 실시간 검색(/wiki): 「위키백과에서 찾아 줘」 한 번에 한국어 위키백과 요약을 돌려준다(글 저장 없음, 변수 WIKI_MODE=off 로 끈다). 코드는 wiki.js.
 // 이 파일은 calc.js, github.js, wiki.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 파일을 함께).
@@ -23,6 +23,7 @@ import { webReadApi } from './webread.js';   // 웹 검색·링크 읽기(/webre
 import { imageApi } from './imagegen.js';   // 그림 만들기(/image): Workers AI flux-1-schnell 한 장
 import { webApi } from './webrun.js';   // 서버 브라우저(/web/*): 설치 없이 Taloric 이 사이트를 열고 누르고 입력한다
 import { pickApi } from './pick.js';   // 고르기 한 번(/pick): 사용자가 고른 모델이 짧은 판정에 답한다
+import { ownerQuota } from './svcquota.js';   // API 키로 부른 일을 키 주인의 오늘 몫(ff-ai)에서 깎는다
 import { suggestApi } from './suggest.js';   // 서고 자동완성(입력창에서 제목 찾기)
 import { personaBlock, personaId } from './persona.js';   // 채팅 말투(인격) 블록: 화면이 id 만 보내고 글은 여기서 만든다
 import { connectionsApi } from './connections.js';
@@ -1561,9 +1562,9 @@ const PANEL_Q_MAX = 300;
 // ---------------------------------------------------------------------------------------------
 // API 키 (/apikeys, /v1/*). 로그인한 사용자가 설정의 「API 키」(api.html)에서 키를 만들어 자기 앱에서 Taloric 를 부른다.
 // 키는 tlrc_ + 32글자. 만들 때 한 번만 보여 주고 표 taloric_api_keys(0027 SQL)에는 SHA-256 해시와 앞 9글자만 둔다. 한 사람 키 3개까지.
-// 한도는 사용자가 정하지 않고 자동이다(SQL 함수 taloric_api_hit): 사람 단위로 하루 최소 20회·분당 5회는 늘 보장하고, 오늘 API 전체 사용이 적으면 최대 60회·15회까지 올라간다. 관리자(taloric_admins)는 제한이 없다.
-// 선택 변수: API_DAY_MIN(20), API_DAY_MAX(60), API_MIN_MIN(5), API_MIN_MAX(15), API_TOTAL_DAY(2000: 하루 전체 상한, 넘으면 503). 화면 스위치는 없다.
-// POST /v1/calc: 숫자 질문을 서고의 표에서 코드로 계산해 JSON 으로 준다({status, lead, card(계산 단계·근거 표), source:'Taloric', data_updated}). 한도는 ask 와 따로 더 넉넉하다(0029 SQL, 변수 API_CALC_DAY_MIN(60)·DAY_MAX(200)·MIN_MIN(10)·MIN_MAX(30)·TOTAL_DAY(3000)). 표 원본은 내주지 않는다.
+// 키 자체에는 한도가 없다(분당·하루·전체 상한 없음). 키로 부른 일은 키 주인의 오늘 몫(채팅과 같은 ff-ai 의 사람별 몫)에서 깎이고, 몫이 차면 채팅처럼 막힌다(429 daily_limit, 서비스 전체가 가득 찼으면 503 busy). 관리자(taloric_admins)는 몫을 안 쓴다. 깎는 길은 svcquota.js.
+// 있는 키인지 확인(없는 키·폐기·만료 거부)과, 틀린 키로 마구 두드리는 주소를 막는 한도(주소별 틀린 키 분당 120번)만 남는다. 맞는 키 요청은 세지 않는다.
+// POST /v1/calc: 숫자 질문을 서고의 표에서 코드로 계산해 JSON 으로 준다({status, lead, card(계산 단계·근거 표), source:'Taloric', data_updated}). 표 원본은 내주지 않는다.
 // /apikeys(관리: 로그인 토큰으로 확인)는 사이트에서만 부를 수 있다(origin 검사). /v1/*(키로 부르기)는 누구의 앱에서든 부를 수 있어 origin 검사 대신 키로 확인한다.
 // ---------------------------------------------------------------------------------------------
 export const API_KEY_RE = /^tlrc_[A-Za-z0-9_-]{32}$/;
@@ -1577,26 +1578,14 @@ export function newApiKey() {
   let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
   return 'tlrc_' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
 }
-const apiNums = (env) => ({
-  dayMin: Math.floor(num(env && env.API_DAY_MIN, 20)), dayMax: Math.floor(num(env && env.API_DAY_MAX, 60)),
-  minMin: Math.floor(num(env && env.API_MIN_MIN, 5)), minMax: Math.floor(num(env && env.API_MIN_MAX, 15)),
-  total: Math.floor(num(env && env.API_TOTAL_DAY, 2000))
-});
-// /v1/calc 는 계산이 코드라 질문(ask)보다 넉넉하다: 별도 세기(calc_n)와 별도 한도. 계획만 AI 가 고르므로 전체 상한은 따로 둔다.
-const apiCalcNums = (env) => ({
-  dayMin: Math.floor(num(env && env.API_CALC_DAY_MIN, 60)), dayMax: Math.floor(num(env && env.API_CALC_DAY_MAX, 200)),
-  minMin: Math.floor(num(env && env.API_CALC_MIN_MIN, 10)), minMax: Math.floor(num(env && env.API_CALC_MIN_MAX, 30)),
-  total: Math.floor(num(env && env.API_CALC_TOTAL_DAY, 3000))
-});
-// 분당 한도: 하루 한도와 같은 "여유"로 최소~최대 사이를 오간다
-export const apiPerMinute = (n, free) => n.minMin + Math.floor(Math.max(n.minMax - n.minMin, 0) * Math.min(Math.max(Number(free) || 0, 0), 1));
-const apiCors = () => ({ 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': 'x-ratelimit-limit,x-ratelimit-remaining,retry-after', 'cache-control': 'no-store' });
+const apiCors = () => ({ 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-expose-headers': 'retry-after', 'cache-control': 'no-store' });
 const apiReply = (body, status, extra) => new Response(JSON.stringify(body), { status: status || 200, headers: { ...apiCors(), 'content-type': 'application/json', ...(extra || {}) } });
-async function apiUsage(env, uid, count, calc) {
-  const n = calc ? apiCalcNums(env) : apiNums(env), admin = await isAdmin(env, uid);
-  const r = await rest(env, calc ? 'rpc/taloric_api_calc_hit' : 'rpc/taloric_api_hit', { method: 'POST', body: { p_user: uid, p_count: !!count, p_min: n.dayMin, p_max: n.dayMax, p_total_max: n.total, p_unlimited: admin } });
-  return { admin, n, r: r || {}, perMin: admin ? null : apiPerMinute(n, r && r.free) };
+// 키 주인의 몫: 관리자는 몫을 안 쓴다. 못 부르면 던진다(→ 503).
+async function ownerShare(env, uid, mode) {
+  if (await isAdmin(env, uid)) return { admin: true, ok: true, left: null };
+  return { admin: false, ...(await ownerQuota(env, uid, mode)) };
 }
+const leftOf = (r) => ({ left: r.admin || !Number.isFinite(r.left) ? null : r.left });
 // 키 확인: 맞으면 { id, user_id }, 아니면 null(없는 키, 폐기, 만료). DB 가 안 되면 던진다.
 export async function apiKeyAuth(req, env, ctx) {
   const m = /^Bearer\s+(\S{1,200})$/.exec(req.headers.get('authorization') || '');
@@ -1610,12 +1599,15 @@ export async function apiKeyAuth(req, env, ctx) {
   }
   return { id: k.id, user_id: k.user_id };
 }
-const apiHits = new Map(), apiCalcHits = new Map(), apiIpHits = new Map();   // 키(또는 주소) → 최근 요청 시각들(이 Worker 인스턴스 안에서만 센다)
-function apiBurst(map, id, limit, now) {
-  const recent = (map.get(id) || []).filter((t) => now - t < 60000);
-  if (recent.length >= limit) return Math.max(1, Math.ceil((60000 - (now - recent[0])) / 1000));
-  recent.push(now); map.set(id, recent); if (map.size > 2000) map.clear();
-  return 0;
+const apiBadKeys = new Map();   // 주소 → 틀린 키로 부른 최근 시각들(이 Worker 인스턴스 안에서만 센다). 맞는 키는 세지 않는다
+const API_BAD_PER_MIN = 120;
+function badKeyWait(ip, now) {
+  const recent = (apiBadKeys.get(ip) || []).filter((t) => now - t < 60000);
+  apiBadKeys.set(ip, recent);
+  return recent.length >= API_BAD_PER_MIN ? Math.max(1, Math.ceil((60000 - (now - recent[0])) / 1000)) : 0;
+}
+function badKeyNote(ip, now) {
+  const recent = apiBadKeys.get(ip) || []; recent.push(now); apiBadKeys.set(ip, recent); if (apiBadKeys.size > 2000) apiBadKeys.clear();
 }
 async function v1Api(req, env, ctx, parts) {
   const sub = parts.length === 2 ? parts[1] : '';
@@ -1625,34 +1617,29 @@ async function v1Api(req, env, ctx, parts) {
   if (calc && String(env.CALC_MODE || '').toLowerCase() === 'off') return apiReply({ error: 'busy' }, 503);
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return apiReply({ error: 'busy' }, 503);
   const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x';
-  const ipWait = apiBurst(apiIpHits, ip, 120, now);   // 틀린 키로 마구 두드리는 것을 막는 넉넉한 주소별 한도
+  const ipWait = badKeyWait(ip, now);   // 틀린 키로 마구 두드리는 것만 막는다
   if (ipWait) return apiReply({ error: 'rate_limited' }, 429, { 'retry-after': String(ipWait) });
   let key, use;
   try {
     key = await apiKeyAuth(req, env, ctx);
-    if (!key) return apiReply({ error: 'invalid_key' }, 401);
-    use = await apiUsage(env, key.user_id, false, calc);
+    if (!key) { badKeyNote(ip, now); return apiReply({ error: 'invalid_key' }, 401); }
+    use = await ownerShare(env, key.user_id, 'check');
   } catch (e) { return apiReply({ error: 'busy' }, 503); }
-  const info = (r) => ({ today: r.user_n || 0, limit: use.admin ? null : r.limit });
-  const heads = (r) => use.admin ? {} : { 'x-ratelimit-limit': String(r.limit), 'x-ratelimit-remaining': String(Math.max(r.limit - (r.user_n || 0), 0)) };
-  if (sub === 'usage') return apiReply({ usage: { ...info(use.r), per_minute: use.perMin } }, 200, heads(use.r));
-  if (use.r.reason === 'total') return apiReply({ error: 'busy' }, 503);
-  if (!use.admin) {
-    const wait = apiBurst(calc ? apiCalcHits : apiHits, key.id, use.perMin, now);
-    if (wait) return apiReply({ error: 'rate_limited' }, 429, { 'retry-after': String(wait), ...heads(use.r) });
-    if (use.r.ok === false) return apiReply({ error: 'daily_limit' }, 429, { 'retry-after': String(secondsToKstMidnight(now)), ...heads(use.r) });
-  }
+  const blocked = (r) => r.reason === 'budget' ? apiReply({ error: 'busy' }, 503) : apiReply({ error: 'daily_limit' }, 429, { 'retry-after': String(secondsToUtcMidnight(now)) });
+  if (sub === 'usage') return use.ok ? apiReply({ usage: leftOf(use) }) : apiReply({ usage: { left: 0 } });
+  if (!use.ok) return blocked(use);
   const rb = await readBody(req);
   const q = rb.b && typeof rb.b.q === 'string' ? rb.b.q.replace(/[\u0000-\u001f]+/g, ' ').trim() : '';
   if (rb.err === 413 || q.length > (calc ? CALC_Q_MAX : API_Q_MAX)) return apiReply({ error: 'bad_request' }, 400);
   if (!q) return apiReply({ error: 'bad_request' }, 400);
+  // 답을 낸 뒤에 한 번 깎는다. 깎다가 몫이 그 사이에 찼어도 이미 만든 답은 돌려준다
+  const charge = async () => { try { return await ownerShare(env, key.user_id, 'charge'); } catch (e) { return use; } };
   if (calc) {   // 숫자는 코드가 표에서 계산한다(AI 는 어느 표·행·계산인지 고르기만 한다). 계산하지 못해도 status 'none' 으로 답하고, 질문은 센다
     let out;
     try { out = await calcAnswer(env, q); } catch (e) { return apiReply({ error: 'busy' }, 503); }
-    let after = use.r;
-    try { after = (await apiUsage(env, key.user_id, true, true)).r || use.r; } catch (e) { /* 세지 못해도 답은 돌려준다 */ }
+    const after = await charge();
     const body = out.status === 'ok' || out.status === 'partial' ? { status: out.status, lead: out.lead, card: out.card } : { status: 'none' };
-    return apiReply({ ...body, source: 'Taloric', data_updated: kstDate(out.updated), usage: info(after) }, 200, heads(after));
+    return apiReply({ ...body, source: 'Taloric', data_updated: kstDate(out.updated), usage: leftOf(after) });
   }
   let results;
   try {
@@ -1661,19 +1648,18 @@ async function v1Api(req, env, ctx, parts) {
     results = pick(rows, { minScore, lang: detectLang(q), k: 5, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
   } catch (e) { return apiReply({ error: 'busy' }, 503); }
   // 자료가 없으면 모델을 부르지 않고(돈이 안 든다) 세지도 않는다
-  if (!results.length) return apiReply({ answer: '서고에서 관련 자료를 찾지 못했어요.', sources: [], usage: info(use.r) }, 200, heads(use.r));
+  if (!results.length) return apiReply({ answer: '서고에서 관련 자료를 찾지 못했어요.', sources: [], usage: leftOf(use) });
   let text;
   try {
     const out = await rawLlama(env, chatPrompt(q, results).prompt);
     text = stripStrayCjk(aiText(out), q, results.map((r) => r.title + r.heading + r.text).join('\n')).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '').trim().slice(0, CHAT_OUT_MAX);
   } catch (e) { return apiReply({ error: 'busy' }, 503); }
   if (!text) return apiReply({ error: 'busy' }, 503);
-  let after = use.r;
-  try { after = (await apiUsage(env, key.user_id, true)).r || use.r; } catch (e) { /* 세지 못해도 답은 돌려준다 */ }
-  return apiReply({ answer: text, sources: results.map((r) => ({ title: r.title, url: r.url })), usage: info(after) }, 200, heads(after));
+  const after = await charge();
+  return apiReply({ answer: text, sources: results.map((r) => ({ title: r.title, url: r.url })), usage: leftOf(after) });
 }
 const kstDate = (iso) => { const t = Date.parse(iso || ''); return t ? new Date(t + 9 * 3600000).toISOString().slice(0, 10) : null; };
-const secondsToKstMidnight = (now) => { const k = new Date(now + 9 * 3600000); return Math.max(1, Math.ceil((Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + 1) - k.getTime()) / 1000)); };
+const secondsToUtcMidnight = (now) => { const d = new Date(now); return Math.max(1, Math.ceil((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - now) / 1000)); };   // ff-ai 의 하루는 UTC 날짜
 
 // 관리(/apikeys): GET 목록과 오늘 사용량, POST {name, days} 새 키(원문은 이 답에만 한 번), DELETE /apikeys/:id 폐기.
 async function apiKeysApi(req, env, parts) {
@@ -1682,8 +1668,8 @@ async function apiKeysApi(req, env, parts) {
   if (!uid) return reply(req, { error: 'auth' }, 401);
   const base = 'taloric_api_keys?user_id=eq.' + uid;
   if (req.method === 'GET') {
-    const [keys, use] = await Promise.all([rest(env, base + '&revoked_at=is.null&order=created_at.asc&select=id,name,prefix,created_at,expires_at,last_used_at'), apiUsage(env, uid, false)]);
-    return reply(req, { keys: keys || [], max: API_KEY_MAX, usage: { today: use.r.user_n || 0, limit: use.admin ? null : use.r.limit, per_minute: use.perMin } });
+    const [keys, use] = await Promise.all([rest(env, base + '&revoked_at=is.null&order=created_at.asc&select=id,name,prefix,created_at,expires_at,last_used_at'), ownerShare(env, uid, 'check').catch(() => null)]);
+    return reply(req, { keys: keys || [], max: API_KEY_MAX, usage: use ? { left: use.ok ? leftOf(use).left : 0, admin: use.admin } : null });
   }
   if (req.method === 'DELETE') {
     if (!UUID.test(parts[1])) return reply(req, { error: 'bad' }, 400);
@@ -1842,7 +1828,7 @@ export async function publicRows(env, rows) {
   return rows.filter((r) => !vis.has(String(r.doc_id)) || vis.get(String(r.doc_id)) === 'public');
 }
 const mcpDeps = {
-  apiKeyAuth: (req, env, ctx) => apiKeyAuth(req, env, ctx), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid),
+  apiKeyAuth: (req, env, ctx) => apiKeyAuth(req, env, ctx), ownerQuota: (env, uid, mode) => ownerQuota(env, uid, mode), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid),
   rest: (env, path, init) => rest(env, path, init), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env),
   search: async (env, q, limit) => {
     const rows = await publicRows(env, await match(env, await embed(env, q), FETCH_ROWS));

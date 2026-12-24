@@ -1,5 +1,5 @@
 /* API 키 페이지(api.html): 내 키 목록과 오늘 사용량, 새 키 만들기(키는 만든 직후 한 번만 보인다), 폐기, 요청 예시 코드.
-   서버는 지식 Worker 의 /apikeys(로그인 토큰으로 부른다). 한도는 서버가 자동으로 정하고 여기서는 숫자만 보여 준다.
+   서버는 지식 Worker 의 /apikeys(로그인 토큰으로 부른다). 키에는 한도가 없고 내 오늘 몫의 남은 비율만 보여 준다.
    사용자가 쓴 글(키 이름)은 항상 textContent 로만 넣는다. */
 (function () {
   'use strict';
@@ -69,8 +69,8 @@
   function draw(data) {
     keys = data.keys || []; max = data.max || 3;
     var live = keys.filter(function (k) { return !k.expires_at || Date.parse(k.expires_at) > Date.now(); }).length;
-    var u = data.usage || {};
-    $('sumLine').textContent = '키 ' + live + '/' + max + ' · ' + (u.limit == null ? '오늘 ' + (u.today || 0) + ' · 제한 없음' : '오늘 ' + (u.today || 0) + '/' + u.limit + ' · 분당 ' + u.per_minute);
+    var u = data.usage, left = u && !u.admin && typeof u.left === 'number' ? Math.max(0, Math.min(100, Math.round(u.left * 100))) : null;   // 키에는 한도가 없고 내 오늘 몫(채팅과 같은 몫)에서 깎인다
+    $('sumLine').textContent = '키 ' + live + '/' + max + (u && u.admin ? ' · 오늘 제한 없음' : left == null ? '' : ' · 오늘 ' + (left > 0 ? Math.max(1, left) : 0) + '% 남음');
     $('sumLine').hidden = false;
     $('newKey').hidden = false; $('newKey').disabled = live >= max;
     var body = $('keysBody'); body.textContent = '';
