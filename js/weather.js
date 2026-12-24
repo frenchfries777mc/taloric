@@ -14,13 +14,28 @@
     t = t.replace(/(?:의|에서|에는|에|은|는|이|가)(?=\s|$)/g, '').replace(/\s+/g, ' ').trim();
     return t.slice(0, 40);
   }
-  function classify(q) {
+  function rule(q) {   // AI 가 안 될 때만 쓰는 옛 글자 규칙
     q = String(q || '').trim();
     if (!q || q.length > 120 || !WX.test(q) || INFO_STRONG.test(q) || LATER.test(q)) return null;
     return { kind: 'weather', place: placeOf(q) };
   }
+  // 날씨 낱말이 있으면 일단 후보로 하고, 오늘 날씨를 묻는 말인지와 어느 지역인지는 하이쿠가 정한다.
+  function classify(q) { q = String(q || '').trim(); return !q || q.length > 200 || !WX.test(q) ? null : { kind: 'ask' }; }
+  function prompt(q) {
+    return '사용자 말이 어느 지역의 오늘(지금) 날씨·기온·미세먼지·우산이 필요한지를 묻는 것인지 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"now 또는 none","place":""}\n'
+      + '- now: 오늘이나 지금의 날씨·기온·비 올지·미세먼지를 묻는 말. place 는 말한 지역 이름(도시·구·동, 예: 서울, 부산 해운대. 말에 없으면 빈 글. 지어내지 마세요).\n'
+      + /*i18n-skip*/'- none: 내일·모레·주간·과거 날씨, 날씨 원리나 용어 설명, 사용법, 날씨 API·키 이야기, 그 밖의 말.\n말은 한국어나 영어, 어떤 어순이어도 돼요.\n말: ' + String(q).slice(0, 200);
+  }
+  function fromAi(o) {
+    if (!o) return undefined;
+    if (o.intent !== 'now') return null;
+    return { kind: 'weather', place: typeof o.place === 'string' ? o.place.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40) : '' };
+  }
   var num = function (v, u) { return v == null ? '-' : (Math.round(v * 10) / 10) + u; };
   function flow(q, c, item, signal) {
+    return Ops.ai(prompt(q), signal).then(function (t) { var x = fromAi(Ops.jsonOf(t)); return x === undefined ? rule(q) : x; }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return rule(q); }).then(function (cc) { return cc ? act(cc, signal) : null; });
+  }
+  function act(c, signal) {
     if (!c.place) return Promise.resolve({ lead: '어느 지역인지 말해 주세요. (예: 서울 날씨 어때)' });
     return Ops.post('weather', { place: c.place }, signal).then(function (r) {
       var j = r.j || {};
@@ -40,7 +55,7 @@
     body.appendChild(O.dl(rows)); card.appendChild(body); return { el: card, focus: null };
   }
   Ops.register({ id: 'weather', name: '날씨', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
-  var api = { classify: classify };
+  var api = { classify: classify, rule: rule, prompt: prompt, fromAi: fromAi, flow: flow };
   root.TaloricWeather = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

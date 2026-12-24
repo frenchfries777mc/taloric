@@ -3,7 +3,7 @@
 const assert = require('assert');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 require('../js/ops.js'); const W = require('../js/weather.js'), Ops = globalThis.TaloricOps;
-const c = (q) => W.classify(q);
+const c = (q) => W.rule(q);   // AI 가 안 될 때의 옛 규칙
 eq(c('서울 날씨 어때'), { kind: 'weather', place: '서울' }, '서울');
 eq(c('웹에서 검색해서 오늘 서울 날씨 알려줘'), { kind: 'weather', place: '서울' }, '검색 말투가 낀 말도 서울');
 eq(c('인터넷 검색 부산 미세먼지'), { kind: 'weather', place: '부산' }, '인터넷 검색 부산');

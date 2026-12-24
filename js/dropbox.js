@@ -20,12 +20,12 @@
   function prompt(q, hasText, messages) {
     var arr = Array.isArray(messages) ? messages.slice(0, -1).filter(function (m) { return m && m.text && !m.co; }).slice(-4) : [], ctx = arr.map(function (m) { return (m.role === 'bot' ? 'Taloric: ' : '사용자: ') + String(m.text).replace(/\s+/g, ' ').slice(0, 300); }).join('\n');
     var body = hasText ? q.replace(FENCE, ' [내용] ').replace(QUOTE, ' [내용] ') : q;
-    return '사용자가 Dropbox 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"upload 또는 list 또는 none","path":"","text":""}\n'
-      + '- upload: 글(텍스트) 파일을 Dropbox 에 올리거나 새로 만들어 달라는 말. list: 폴더 안 파일 이름을 보여 달라는 말. none: 그 밖의 말(질문, 설명, 사용법, 가격, 다른 일).\n'
+    return '사용자가 Dropbox 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"upload 또는 list 또는 read 또는 analyze 또는 none","path":"","text":"","name":""}\n'
+      + /*i18n-skip*/'- upload: 글(텍스트) 파일을 Dropbox 에 올리거나 새로 만들어 달라는 말. list: 폴더 안 파일 이름을 보여 달라는 말. read: 글 파일 하나의 내용을 보여 달라는 말. analyze: 글 파일 하나를 읽어서 요약·분석·정리·검토하거나 그 내용에 대해 묻는 말. none: 그 밖의 말(질문, 설명, 사용법, 가격, 다른 일).\n'
       + '- 말은 한국어나 영어, 어떤 어순이어도 돼요(예: "upload a note named test.txt to Dropbox with the text hello" 는 path /test.txt, text hello).\n'
       + '- upload 의 path: /폴더/이름.확장자 모양. 사용자가 말한 이름과 확장자는 글자 그대로 쓰세요(README.text 면 /README.text). 이름을 안 줬으면 내용에 어울리는 짧은 이름을 직접 정하고 확장자는 .txt (예: /note.txt). 폴더를 안 말했으면 맨 위 폴더에 두세요.\n'
       + '- upload 의 text: 올릴 글. 따옴표 같은 겉 표시는 벗기고 사용자가 준 글자 그대로 쓰세요. ' + (hasText ? '이번 말의 내용은 [내용] 이라고 가려져 있으니 text 는 빈 글로 두세요. ' : '') + '내용을 아무거나 정하라고 맡겼으면 한두 줄짜리 무난한 글을 직접 쓰세요. 내용을 말하지도 맡기지도 않았으면 빈 글.\n'
-      + '- list 의 path: 볼 폴더(없으면 /).\n'
+      + /*i18n-skip*/'- list 의 path: 볼 폴더(없으면 /). read·analyze 의 path: 파일 경로를 말했으면 /폴더/이름.확장자, name: 경로 없이 파일 이름이나 낱말만 말했으면 그 이름(확장자까지 말했으면 같이).\n'
       + (ctx ? '- 마지막 말만 시키는 일이에요. 앞 대화는 빠진 이름이나 내용을 채울 때만 참고하세요.\n\n앞 대화:\n' + ctx + '\n' : '\n')
       + '말: ' + body.slice(0, 3000);
   }
@@ -35,11 +35,30 @@
     var fixed = quoted(q);
     return Ops.ai(prompt(q, !!fixed, messages), signal).then(function (t) {
       var o = Ops.jsonOf(t); if (!o) return null;   // 하이쿠가 거절했거나 깨진 글을 줬다: 막지 않고 평소 채팅으로 넘어간다
-      if (o.intent !== 'upload' && o.intent !== 'list') return null;   // 사용법·가격 같은 질문은 평소 채팅이 답한다
+      if (o.intent !== 'upload' && o.intent !== 'list' && o.intent !== 'read' && o.intent !== 'analyze') return null;   // 사용법·가격 같은 질문은 평소 채팅이 답한다
       if (!item) return { lead: 'Dropbox를 연결해 주세요.', action: 'connect:dropbox' };
       var path = String(o.path == null ? '' : o.path).trim();
+      if (o.intent === 'read' || o.intent === 'analyze') return readFlow(q, o.intent, path, String(o.name == null ? '' : o.name).trim().slice(0, 100), signal);
       return run(o.intent === 'list' ? { kind: 'list', path: path ? path.replace(/\/+$/, '') || '/' : '/' } : { kind: 'upload', path: path, text: fixed || String(o.text == null ? '' : o.text) }, signal);
     }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return null; });
+  }
+  // 글 파일 하나를 읽는다. path 가 있으면 그 파일, 없으면 이름으로 찾은 첫 글 파일. analyze 면 읽은 글을 AI 가 요청에 맞게 답한다.
+  function readFlow(q, intent, path, name, signal) {
+    if (!path && !name) return Promise.resolve({ lead: '어느 파일인지 이름이나 경로를 말해 주세요. (예: /메모/notes.txt)' });
+    return Ops.post('dropboxread', path ? { path: path, max: 16000 } : { q: name, max: 16000 }, signal).then(function (r) {
+      var j = r.j || {};
+      if (r.s === 429) return { lead: Ops.LINE.limit };
+      if (r.s === 400) return { lead: '파일 경로를 알아보지 못했어요. 다시 말해 주세요.' };
+      if (j.error === 'denied') return { lead: 'Dropbox 파일을 읽을 권한이 없어요. Dropbox 앱 설정에서 「files.content.read」 권한을 켜고 연결 페이지에서 다시 연결해 주세요.' };
+      if (j.error) return { lead: j.error === 'nofound' ? '파일을 찾지 못했어요.' : Ops.lineFor(j.error === 'unlinked' ? 'fail' : j.error) };
+      if (j.status === 'nofound') return { lead: '「' + (path || name) + '」 글 파일을 찾지 못했어요. 이름을 확인해 주세요.' };
+      if (j.status === 'type') return { lead: '글로 읽을 수 없는 형식이에요. (txt, md, csv, json 같은 글 파일만 읽어요)' };
+      if (j.status === 'big') return { lead: '파일이 너무 커서(1MB 넘음) 읽지 못해요.' };
+      if (!String(j.text || '').trim()) return { lead: '「' + j.name + '」 파일에 읽을 글이 없어요.' };
+      var card = { svc: 'dropbox', type: 'dbxfile', name: j.name, path: j.path, text: j.text, cut: !!j.cut };
+      if (intent === 'read') return { lead: '「' + j.name + '」 내용이에요.', card: card };
+      return Ops.askAbout(/*i18n-skip*/'Dropbox 파일 「' + j.name + '」', j.text, q, signal, card).then(function (x) { if (j.cut && x.lead && x.lead !== Ops.LINE.fail) x.lead = '(길어서 앞부분만 읽었어요)\n' + x.lead; return x; });
+    });
   }
   function run(c, signal) {
     var P = Ops.post;
@@ -65,6 +84,12 @@
   function build(spec, O) {
     var card = O.el('div', 'calc-card gh-card'), body = O.el('div', 'cc-sec');
     function out(text, bad) { var p = O.el('p', 'gh-out' + (bad ? ' bad' : ''), text); body.appendChild(p); return p; }
+    if (spec.type === 'dbxfile') {
+      O.head(card, 'Dropbox', spec.name);
+      body.appendChild(O.el('pre', 'gh-prompt', spec.text.length > 3000 ? spec.text.slice(0, 3000) + '\n…' : spec.text));
+      if (spec.cut) out('길어서 앞부분만 읽었어요.');
+      card.appendChild(body); return { el: card, focus: null };
+    }
     if (spec.type === 'dbxlist') {
       O.head(card, 'Dropbox', spec.path);
       var ul = O.el('ul', 'hf-list');

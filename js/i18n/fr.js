@@ -2610,5 +2610,20 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "「{0}」 페이지에 읽을 글이 없어요.": "La page « {0} » ne contient aucun texte à lire.",
   "Notion을 연결해 주세요.": "Veuillez connecter Notion.",
   "읽은 페이지": "Pages lues",
-  "길어서 앞부분만 읽었어요.": "Trop long : seul le début a été lu."
+  "길어서 앞부분만 읽었어요.": "Trop long : seul le début a été lu.",
+  "분석할 기록이 아직 없어요.": "Aucun enregistrement à analyser pour l’instant.",
+  "분석할 기록이 없어요.": "Il n’y a aucun enregistrement à analyser.",
+  "분석할 만큼 최근에 들은 곡이 없어요.": "Pas assez de titres écoutés récemment pour une analyse.",
+  "Discord를 연결해 주세요.": "Veuillez connecter Discord.",
+  "Kaggle을 연결해 주세요.": "Veuillez connecter Kaggle.",
+  "어느 파일인지 이름이나 경로를 말해 주세요. (예: /메모/notes.txt)": "Indiquez le nom ou le chemin du fichier. (ex. : /memo/notes.txt)",
+  "파일 경로를 알아보지 못했어요. 다시 말해 주세요.": "Je n’ai pas compris le chemin du fichier. Pouvez-vous le répéter ?",
+  "Dropbox 파일을 읽을 권한이 없어요. Dropbox 앱 설정에서 「files.content.read」 권한을 켜고 연결 페이지에서 다시 연결해 주세요.": "Pas d’autorisation pour lire les fichiers Dropbox. Activez la permission « files.content.read » dans les paramètres de votre app Dropbox, puis reconnectez-vous depuis la page des connexions.",
+  "파일을 찾지 못했어요.": "Fichier introuvable.",
+  "「{0}」 글 파일을 찾지 못했어요. 이름을 확인해 주세요.": "Fichier texte « {0} » introuvable. Vérifiez le nom.",
+  "글로 읽을 수 없는 형식이에요. (txt, md, csv, json 같은 글 파일만 읽어요)": "Ce format ne peut pas être lu comme du texte. (Seuls les fichiers texte comme txt, md, csv, json.)",
+  "파일이 너무 커서(1MB 넘음) 읽지 못해요.": "Le fichier est trop volumineux (plus de 1 Mo) pour être lu.",
+  "「{0}」 파일에 읽을 글이 없어요.": "Le fichier « {0} » ne contient aucun texte à lire.",
+  "(길어서 앞부분만 읽었어요)": "(Trop long : seul le début a été lu)",
+  "저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.": "Indiquez le nom du dépôt sous la forme utilisateur/nom-du-dépôt."
 });
