@@ -486,8 +486,9 @@
     if (fr) {   // 가장 최근 것을 묻는 말: 지금 버전 기준 검색어로 한 번 더 찾아 합치고, 답에 「지금 버전에서 새로 생긴 것만」 붙인다
       var fm = await K.search(fr.sq || fr.q, signal, sflags);
       var fres = fm && !fm.failed && Array.isArray(fm.results) ? fm.results : [];
-      var fmerged = RF.merge(found.results, [fres]);
-      found = Object.assign({}, found, { results: fmerged, sources: K.sources(fmerged), fresh: fr, block: (found.block ? found.block + '\n\n' : '') + RF.freshBlock(fr) });
+      var fkeep = fres.slice(0, RF.KEEP);   // 「지금 버전 새것」 말로 찾은 앞 3개를 그대로 쓴다(작은 모델의 자료 고르기가 옛 버전 글을 고르곤 해서 이 길에서는 건너뛴다)
+      found = Object.assign({}, found, fkeep.length ? { results: fkeep, sources: K.sources(fkeep), sent: fkeep.length } : {}, { fresh: fr, block: (found.block ? found.block + '\n\n' : '') + RF.freshBlock(fr) });
+      if (fkeep.length) { trace2('step', { text: '최신 기준으로 다시 찾기 · ' + fr.q }); return found; }
       cq = fr.q;
       trace2('step', { text: '최신 기준으로 다시 찾기 · ' + fr.q });
     }
