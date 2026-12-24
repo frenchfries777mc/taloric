@@ -97,6 +97,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       const body = route.request().postData() || ''; st.agents.push(body);
       const sse = (t) => route.fulfill({ status: 200, headers: H, contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n' });
       if (/사용자가 Supabase 프로젝트/.test(body)) { const rq = body.split('요청: ').pop(); return sse(JSON.stringify(/지워/.test(rq) ? { sql: "delete from users where email like '%test%'", undo: '' } : /없애/.test(rq) ? { sql: 'drop table users', undo: '' } : /추가/.test(rq) ? { sql: "insert into users(email) values ('n@b.c')", undo: "delete from users where email='n@b.c'" } : { sql: 'select id, email, password_hash from users limit 50', undo: '' })); }
+      if (/사용자가 Notion 에 시키려는 일을/.test(body)) { const rq = body.split('말: ').pop(), tx = /「([^」]*)」/.exec(rq); return sse(JSON.stringify(/추가/.test(rq) ? { intent: 'append', page: '회의록', text: tx ? tx[1] : '' } : /읽어/.test(rq) ? { intent: 'read', page: '회의록' } : { intent: 'search', page: '회의록' })); }   // 무슨 일인지는 하이쿠가 정한다(js/notion.js flow)
       if (/사용자가 Dropbox 에 시키려는 일을/.test(body)) { const rq = body.split('말: ').pop(); return sse(JSON.stringify(/폴더 보여/.test(rq) ? { intent: 'list', path: '' } : /notes\.txt/.test(rq) ? { intent: 'upload', path: '/메모/notes.txt', text: '' } : { intent: 'upload', path: '', text: '' })); }   // 올리기인지 보기인지는 하이쿠가 정한다(js/dropbox.js flow)
       if (/Cloudflare DNS 레코드 값을 뽑아/.test(body)) return sse('{"zone":"example.com","name":"blog","type":"CNAME","content":"x.pages.dev","proxied":false}');
       if (/Steam 게임 목록이에요/.test(body)) return sse('Gamma 같은 게임을 추천해요.');
@@ -520,7 +521,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     st.conn = [{ service: 'notion', label: '팀' }];
     await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
     const sc = page.locator('.gh-card');
-    ok(/Notion/.test(await sc.locator('.cc-chip').innerText()) && await sc.locator('.hf-list li').count() === 2 && st.calls.some((c) => c.p === '/connections/notionsearch' && c.b.q === '회의록') && st.agents.length === 0, '찾기 결과, AI 는 부르지 않는다');
+    ok(/Notion/.test(await sc.locator('.cc-chip').innerText()) && await sc.locator('.hf-list li').count() === 2 && st.calls.some((c) => c.p === '/connections/notionsearch' && c.b.q === '회의록') && st.agents.length >= 1 && st.agents.every((b) => /Notion 에 시키려는 일/.test(b)), '찾기 결과, AI 는 무슨 일인지 읽는 데만 부른다');
     ok(await sc.locator('a').count() === 1 && await sc.locator('a').first().getAttribute('href') === 'https://www.notion.so/n1' && (await sc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined, 'notion.so 링크만 링크, 이름 속 HTML 과 javascript: 는 글자로만');
     await fresh(); await say('노션 회의록 페이지 읽어 줘');
     await page.waitForSelector('.gh-card .gh-reply', { timeout: 10000 });
