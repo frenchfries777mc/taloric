@@ -2610,5 +2610,9 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "「{0}」 페이지에 읽을 글이 없어요.": "No text to read on the page “{0}”.",
   "Notion을 연결해 주세요.": "Please connect Notion.",
   "읽은 페이지": "Pages read",
-  "길어서 앞부분만 읽었어요.": "Too long, so only the beginning was read."
+  "길어서 앞부분만 읽었어요.": "Too long, so only the beginning was read.",
+  "PDF로 만들 글이 이 대화에 아직 없어요. 만들 내용을 먼저 보내거나 물어봐 주세요.": "There's nothing in this chat to turn into a PDF yet. Send or ask for the content first.",
+  "방금 읽은 노션 페이지를 PDF로 만들었어요. 「받기」를 누르면 내려받아요.": "Made the Notion page I just read into a PDF. Press Download to save it.",
+  "앞에서 만든 문서를 PDF로 만들었어요. 「받기」를 누르면 내려받아요.": "Made the document from earlier into a PDF. Press Download to save it.",
+  "바로 앞 답을 PDF로 만들었어요. 「받기」를 누르면 내려받아요.": "Made the previous answer into a PDF. Press Download to save it."
 });

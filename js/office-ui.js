@@ -1,6 +1,6 @@
 /* 워드·엑셀·파워포인트 연결부 (TaloricOfficeUI). 무거운 읽기·만들기 코드(js/office.js, js/office-make.js)는 쓸 때 처음 불러온다.
    - read(file): 올린 .xlsx .docx .pptx 를 이 브라우저 안에서 글로 바꾼다(js/attach.js 가 부른다).
-   - download(ext, text, name): 파일 카드의 글을 진짜 파일로 만들어 내려받는다(js/artifact.js 가 부른다. 누를 때만).
+   - download(ext, text, name): 파일 카드의 글을 진짜 파일로 만들어 내려받는다(js/artifact.js 가 부른다. 누를 때만). pdf 는 js/pdfmake.js 와 한글 글꼴을 그때 불러온다.
    - tableAttach(box, msg): 답 속에 마크다운 표가 있으면 👍/👎 줄에 엑셀 받기 아이콘을 붙인다(표가 여러 개면 시트로 나눈다). 아이콘만, 누를 때만 만든다.
    순수 함수(kind, hasTable)는 Node 에서도 돈다(test/office.test.js). */
 (function (root) {
@@ -25,15 +25,27 @@
     if (!loadP) loadP = loadScript('js/office.js').then(function () { return loadScript('js/office-make.js'); }).then(function () { return root.TaloricOfficeCore; }, function (e) { loadP = null; throw e; });
     return loadP;
   }
+  // PDF: 같은 마크다운 읽기(js/office-make.js)를 쓰고, 한글 글꼴(2MB)은 PDF 를 처음 받을 때 한 번만 불러온다
+  var pdfP = null, fontP = null;
+  function loadPdf() {
+    if (root.TaloricPdfMake && root.TaloricPdfMake.build) return Promise.resolve(root.TaloricPdfMake);
+    if (!pdfP) pdfP = load().then(function () { return loadScript('js/pdfmake.js'); }).then(function () { if (!root.TaloricPdfMake) throw new Error(/*i18n-skip*/'PDF 도구를 불러오지 못했어요'); return root.TaloricPdfMake; }, function (e) { pdfP = null; throw e; });
+    return pdfP;
+  }
+  function pdfFont(P) {
+    if (!fontP) fontP = root.fetch(P.FONT).then(function (r) { if (!r.ok) throw new Error(/*i18n-skip*/'글꼴을 불러오지 못했어요'); return r.arrayBuffer(); }).catch(function (e) { fontP = null; throw e; });
+    return fontP;
+  }
   function read(file, name) { return load().then(function (C) { return file.arrayBuffer().then(function (buf) { return C.read(name, buf); }); }); }
 
   function save(bytes, ext, name) {
-    var url = root.URL.createObjectURL(new Blob([bytes], { type: root.TaloricOfficeCore.MIME[ext] || 'application/octet-stream' }));
+    var url = root.URL.createObjectURL(new Blob([bytes], { type: ext === 'pdf' ? 'application/pdf' : (root.TaloricOfficeCore.MIME[ext] || 'application/octet-stream') }));
     var a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; a.hidden = true;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { root.URL.revokeObjectURL(url); }, 10000);
   }
   function download(ext, text, name) {
+    if (ext === 'pdf') return loadPdf().then(function (P) { return pdfFont(P).then(function (f) { return P.build(text, String(name || '').replace(/\.[^.]+$/, ''), f); }); }).then(function (bytes) { save(bytes, 'pdf', name); });
     return load().then(function (C) { save(C.build(ext, text, String(name || '').replace(/\.[^.]+$/, '')), ext, name); });
   }
   function info(ext, text) { return root.TaloricOfficeCore && root.TaloricOfficeCore.info ? root.TaloricOfficeCore.info(ext, text) : ''; }

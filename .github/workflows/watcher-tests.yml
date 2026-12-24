@@ -53,6 +53,7 @@ jobs:
         run: |
           node test/art.test.js
           node test/tone.test.js
+          node test/followup.test.js
           node test/world-collect.test.js
           node test/art-browser.test.js
       - name: 출석 보상 화면 시험 (한국 시간 날짜, 서버 값 해석, 받은 날 알림과 사이드바 표시, 같은 날 중복 호출 없음; 화면 시험은 Playwright 가 있을 때만)
@@ -105,9 +106,10 @@ jobs:
         run: |
           node test/photoread.test.js
           node test/photoread-browser.test.js
-      - name: 워드 엑셀 파워포인트 시험 (zip 읽기 쓰기, 엑셀 수식 계산과 허용 밖 수식 거절, 워드 파워포인트 왕복, zip 폭탄 암호 거절; 화면 시험은 Playwright 가 있을 때만. 올리기 칩, 옛 형식 안내, 표를 엑셀로, 파일 카드 받기)
+      - name: 워드 엑셀 파워포인트 PDF 시험 (PDF 만들기: 한글 부분 글꼴·쪽 나누기·앞 답 고르기, zip 읽기 쓰기, 엑셀 수식 계산과 허용 밖 수식 거절, 워드 파워포인트 왕복, zip 폭탄 암호 거절; 화면 시험은 Playwright 가 있을 때만. 올리기 칩, 옛 형식 안내, 표를 엑셀로, 파일 카드 받기)
         run: |
           node test/office.test.js
+          node test/pdfmake.test.js
           node test/office-browser.test.js
       - name: 상태줄 문구 시험
         run: node test/status-phrases.test.js

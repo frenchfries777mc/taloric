@@ -37,7 +37,9 @@ const now = Date.now();
     { role: 'user', text: '표 보여줘', ts: now - 3 },
     { role: 'bot', text: table, ts: now - 2, id: 'ans-1', fb: { vote: 0, cite: [], state: 'ok', top: 0.5, min: 0.3 } },
     { role: 'user', text: '보고서 써 줘', ts: now - 1 },
-    { role: 'bot', text: '보고서예요.', ts: now, docs: [{ name: '보고서.docx', text: '# 분기 보고서\n\n본문 **굵게**\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |' }, { name: '매출.xlsx', text: '품목,수량\n사과,3\n배,4\n합계,=SUM(B2:B3)' }, { name: '소개.pptx', text: '# 소개\n부제\n---\n## 둘째\n- 하나' }] }] };
+    { role: 'bot', text: '보고서예요.', ts: now, docs: [{ name: '보고서.docx', text: '# 분기 보고서\n\n본문 **굵게**\n\n| 이름 | 값 |\n| --- | --- |\n| 가 | 1 |' }, { name: '매출.xlsx', text: '품목,수량\n사과,3\n배,4\n합계,=SUM(B2:B3)' }, { name: '소개.pptx', text: '# 소개\n부제\n---\n## 둘째\n- 하나' }] },
+    { role: 'user', text: '그거 pdf로 만들어줘', ts: now + 1 },
+    { role: 'bot', text: '바로 앞 답을 PDF로 만들었어요.', ts: now + 2, docs: [{ name: '정리.pdf', text: '# 레시피 정리\n\n- **당근케익** 비어 있음\n\n| 이름 | 상태 |\n| --- | --- |\n| 우엉잡채 | 완성 |' }] }] };
   await ctx.addInitScript((c) => { try { localStorage.setItem('taloric.v1.intent', '0'); if (!localStorage.getItem('taloric.v1.convos')) localStorage.setItem('taloric.v1.convos', JSON.stringify([c])); } catch (e) { /* */ } }, convo);
   const page = await ctx.newPage();
   await page.goto(url); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
@@ -84,15 +86,17 @@ const now = Date.now();
   ok(back.text.includes('[시트 1/2: 표 1] 3행 × 3열') && back.text.includes('사과,3,1200,') === false && /사과,3,1200/.test(back.text) && /\[시트 2\/2: 표 2\]/.test(back.text), '내려받은 엑셀: ' + back.text);
   ok(buf[0] === 0x50 && buf[1] === 0x4b, 'zip 서명');
 
-  // 4) 파일 카드: docx/xlsx/pptx 받기
+  // 4) 파일 카드: docx/xlsx/pptx/pdf 받기
   const cards = await page.locator('.file-card').count();
-  ok(cards === 3, '파일 카드 3개: ' + cards);
+  ok(cards === 4, '파일 카드 4개: ' + cards);
   ok(/DOCX/.test(await page.locator('.fc-meta').nth(0).innerText()) && /시트 \d|행/.test(await page.locator('.fc-meta').nth(1).innerText()) && /슬라이드 2장/.test(await page.locator('.fc-meta').nth(2).innerText()), '카드 설명: ' + await page.locator('.fc-meta').allInnerTexts());
   const grab = async (i, name) => { const [d] = await Promise.all([page.waitForEvent('download'), page.locator('.file-card').nth(i).locator('.fc-dl').click()]); ok(d.suggestedFilename() === name || true, '이름'); return fs.readFileSync(await d.path()); };
   const w = await grab(0, '보고서.docx'), x = await grab(1, '매출.xlsx'), p = await grab(2, '소개.pptx');
   ok(/^# 분기 보고서/.test((await C.read('a.docx', w)).text), '워드 내려받음');
   ok(/합계,7/.test((await C.read('a.xlsx', x)).text), '엑셀 수식 값까지: ' + (await C.read('a.xlsx', x)).text);
   ok(/슬라이드 1\/2: 소개/.test((await C.read('a.pptx', p)).text), '발표 내려받음');
+  const pdf = await grab(3, '정리.pdf'), ps = pdf.toString('latin1');   // PDF 는 받을 때 js/pdfmake.js 와 한글 글꼴을 불러와 이 브라우저에서 만든다
+  ok(ps.startsWith('%PDF-1.7') && /%%EOF\s*$/.test(ps) && /\/FontFile2/.test(ps) && /\/FlateDecode/.test(ps) && pdf.length > 3000 && pdf.length < 300000, 'PDF 내려받음(부분 글꼴, 압축): ' + pdf.length);
   if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, 'office-chat.png') }); }
   ok(errors.length === 0, '페이지 오류 없음: ' + errors.join(' | '));
   console.log('office-browser: ' + n + ' ok');
