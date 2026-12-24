@@ -146,7 +146,7 @@
       var items = p.items || [];
       if (items.length < 4 || !root.TaloricAgent || !root.TaloricAgent.complete) return { none: true };
       store(COMPACT_LAST, String(Date.now()));
-      return root.TaloricAgent.complete(compactPrompt(items), signal).then(function (text) {
+      return (root.TaloricAgent.completeOwn || root.TaloricAgent.complete)(compactPrompt(items), signal).then(function (text) {
         var groups = parseGroups(text, items);
         if (!groups.length) return { none: true };
         return api('POST', '/memory/compact', { groups: groups, est: p.est && p.est.micro }).then(function (r) {
@@ -165,7 +165,7 @@
     if (now - last < MIN_GAP) return Promise.resolve(null);
     if (!transcript(messages)) return Promise.resolve(null);
     memLast = now; store(LAST, String(now));
-    return root.TaloricAgent.complete(prompt(messages), signal).then(function (text) {
+    return (root.TaloricAgent.completeOwn || root.TaloricAgent.complete)(prompt(messages), signal).then(function (text) {
       var facts = parseFacts(text);
       if (!facts.length) return { saved: [], updated: [], skipped: 0 };
       var apply = function (r) {

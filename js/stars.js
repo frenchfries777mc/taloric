@@ -163,7 +163,7 @@
     var fallback = { topic: clip(question, 14), group: '기타' };
     var A = root.TaloricAgent;
     if (!A || !A.complete) return Promise.resolve(fallback);
-    return A.complete(topicPrompt(question, answer)).then(function (text) { return parseTopic(text) || fallback; }, function () { return fallback; });
+    return (A.completeOwn || A.complete)(topicPrompt(question, answer)).then(function (text) { return parseTopic(text) || fallback; }, function () { return fallback; });
   }
 
 
@@ -182,7 +182,7 @@
   function makeGhosts(stars, no) {
     var A = root.TaloricAgent;
     if (!A || !A.complete || stars.length < 3) return Promise.resolve(null);
-    return A.complete(ghostPrompt(stars, no)).then(function (text) {
+    return (A.completeOwn || A.complete)(ghostPrompt(stars, no)).then(function (text) {
       var cand = parseGhosts(text, stars, no);
       return Promise.all(cand.map(grounded)).then(function (okList) { return keepGhosts(cand.filter(function (g, i) { return okList[i]; }), stars); });
     }, function () { return null; });
