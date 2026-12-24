@@ -143,6 +143,15 @@
     }
     return '사용자 말에 답하려면 사이트·위키 자료를 찾아봐야 하는지 정하세요. yes 나 no 한 단어로만 답하세요(yes 중 Taloric 자신을 묻는 말은 self).\n' + base + 'self: yes 이면서 말이 Taloric(이 앱, 너 자신)에 대한 것일 때: 설치, 사용법, 요금, 한도, 쓸 수 있는 기기, 저장 위치, 만든 사람, 어떤 기능이 있는지. 게임·위키·일반 지식 질문은 self 가 아니다.\n' + '말: ' + oneLn(q, 200);
   }
+  // 기능 고르기(js/router.js)가 같은 호출에서 이 판정까지 함께 묻도록 쓰는 설명 글(JSON 칸 need, follow, self, q 의 기준). 판정 기준은 judgePrompt 와 같다.
+  function judgeSpec(hasPrev, inProject) {
+    var base = P('judge.yes') + '\n' + P('judge.no') + '\n';
+    if (inProject) base += '지금 사용자는 Taloric 의 프로젝트(지침과 자료를 모아 두는 기능) 안에서 말하는 중이다. 프로젝트, 지침, 자료, 공유 같은 낱말이 나와도 그 프로젝트에 적힌 글이 아니라 Taloric 이 가진 기능을 묻는 말이면 yes 이고 self 이다.\n';
+    return 'need ' + base
+      + (hasPrev ? 'follow: 방금 말이 앞 대화를 모르면 뜻이 안 통하는 말(예: "재료 몇 개 필요해?", "예시 코드로 보여줘", "그럼 두 번째는?", "복리면?", "매운 걸로 바꾸려면?")이면 true. 앞 대화와 상관없이 혼자서도 뜻이 통하는 새 질문이면 false.\n' : 'follow: 앞 대화가 없으니 false.\n')
+      + 'self: need 가 yes 이면서 말이 Taloric(이 앱, 너 자신)에 대한 것일 때: 설치, 사용법, 요금, 한도, 쓸 수 있는 기기, 저장 위치, 만든 사람, 어떤 기능이 있는지. 게임·위키·일반 지식 질문은 self 가 아니다.\n'
+      + (hasPrev ? 'q: follow 가 true 일 때만, 앞 대화의 주제를 넣어 혼자서도 뜻이 통하게 고쳐 쓴 검색어 한 줄(40자 안쪽). 아니면 빈 글.\n' : 'q: 빈 글.\n');
+  }
   function judgeRead(out) { return !/^\W*no\b/i.test(String(out == null ? '' : out)); }
   // JSON 이면 { yes, follow, q }, 아니면 예전처럼 yes/no 글자로 읽는다(깨지거나 비면 찾는다, 이어 묻는 말은 아님).
   function judgeParse(out) {
@@ -174,7 +183,8 @@
     var sc = typeof AbortController === 'function' ? new AbortController() : null;
     if (sc && signal) signal.addEventListener('abort', function () { sc.abort(); });
     var M0 = root.TaloricMemory, wantsMem = !!(M0 && M0.want && M0.want()) && !(o && o.memory === false);
-    var verdict = o && o.judge ? judgeFull(q, signal, o.prev, !!(o && o.project)).then(function (v) { if (!v.yes && !wantsMem && sc) sc.abort(); return v; }) : Promise.resolve({ yes: true, follow: false, q: '' });
+    // o.verdict: 기능 고르기가 같은 호출에서 이미 정한 판정(js/router.js takeVerdict). 있으면 AI 를 또 부르지 않는다.
+    var verdict = o && o.judge ? (o.verdict ? Promise.resolve(o.verdict) : judgeFull(q, signal, o.prev, !!(o && o.project))).then(function (v) { if (!v.yes && !wantsMem && sc) sc.abort(); return v; }) : Promise.resolve({ yes: true, follow: false, q: '' });
     var found = Promise.all([search(q, sc ? sc.signal : signal, o), verdict]).then(function (x) {
       var v = x[1];
       if (!v.yes) return { results: [], memories: x[0].memories || [], top: null, min: null, failed: false, skipped: true };
@@ -200,6 +210,6 @@
     });
   }
 
-  var api = { enabled: enabled, search: search, lookup: lookup, judge: judge, judgeFull: judgeFull, judgeParse: judgeParse, judgePrompt: judgePrompt, judgeRead: judgeRead, _judge: function (f) { judgePick = f || null; }, block: block, pack: pack, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources, declines: declines, kindOf: kindOf };
+  var api = { enabled: enabled, search: search, lookup: lookup, judge: judge, judgeFull: judgeFull, judgeParse: judgeParse, judgePrompt: judgePrompt, judgeSpec: judgeSpec, judgeRead: judgeRead, _judge: function (f) { judgePick = f || null; }, block: block, pack: pack, sources: sources, safeUrl: safeUrl, safeLicense: safeLicense, stripSources: stripSources, declines: declines, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricKnowledge = api;
 })(typeof window !== 'undefined' ? window : globalThis);

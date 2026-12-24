@@ -119,6 +119,13 @@ const R = (o) => Object.assign({ title: '스틱세움 시작하기', url: 'https
     qs.length = 0;
     await K.lookup('Taloric 무료야?', undefined, undefined, { judge: true });
     ok(qs[1] === 'Taloric 무료야?', 'self: 이미 Taloric 이 있으면 그대로');
+    // 기능 고르기가 같은 호출에서 이미 정한 판정(o.verdict)을 주면 판정 AI 를 따로 부르지 않는다(시험용 _judge 가 불리면 안 된다)
+    let judgeCalls = 0; K._judge(() => { judgeCalls++; return true; });
+    const vno = await K.lookup('야', undefined, undefined, { judge: true, verdict: { yes: false, follow: false, q: '' } });
+    ok(judgeCalls === 0 && vno.skipped === true, 'verdict no: 판정을 또 묻지 않고 건너뛴다');
+    const vyes = await K.lookup('스틱세움 조작', undefined, undefined, { judge: true, verdict: { yes: true, follow: false, q: '' } });
+    ok(judgeCalls === 0 && !vyes.skipped && vyes.results.length === 1, 'verdict yes: 판정을 또 묻지 않고 찾는다');
+    ok(K.judgeSpec(true, false).includes('follow') && K.judgeSpec(false, false).includes('앞 대화가 없으니') && K.judgeSpec(true, true).includes('안에서 말하는 중이다'), 'judgeSpec: 기준 글');
     K._judge(() => true);
     K._judge(() => false);
     const jo = await K.lookup('야', undefined, undefined, { judge: false });

@@ -13,6 +13,14 @@ ok(R.weak({ results: [D('a', 0.9)], top: 0.9 }) === false, '점수 높음');
 ok(R.weak({ results: [D('a')], top: null }) === false, '점수 모르면 약하지 않음');
 ok(!R.weak({ results: [], skipped: true }) && !R.weak({ results: [], failed: true }) && !R.weak(null), '건너뜀·실패·null 은 손대지 않음');
 
+// good: 처음 결과로 충분한가(셋 이상 + 1등 0.84 이상) → 다시 찾기·고르기를 건너뛴다
+ok(R.good({ results: [D('a', 0.85), D('b', 0.84), D('c', 0.83)], top: 0.85 }) === true, '셋 이상 + 0.85 는 충분');
+ok(R.good({ results: [D('a', 0.84), D('b', 0.8), D('c', 0.8)], top: 0.84 }) === true && R.good({ results: [D('a', 0.839), D('b', 0.8), D('c', 0.8)], top: 0.839 }) === false, '경계 0.84');
+ok(R.good({ results: [D('a', 0.9), D('b', 0.8)], top: 0.9 }) === false, '둘뿐이면 충분하지 않음');
+ok(R.good({ results: [D('a'), D('b'), D('c')], top: null }) === false && R.good(null) === false && R.good({ failed: true, results: [] }) === false && R.good({ skipped: true, results: [D('a', 0.9), D('b', 0.9), D('c', 0.9)], top: 0.9 }) === false, '점수 모름·실패·건너뜀은 충분하지 않음');
+ok(R.weak({ results: [D('a', 0.85), D('b', 0.84), D('c', 0.83)], top: 0.85 }) === false, '0.85 이고 셋 이상이면 약하지 않다(다른 표기 안 찾음)');
+ok(R.weak({ results: [D('a', 0.85)], top: 0.85 }) === true, '0.85 라도 하나뿐이면 아직 약하다');
+
 // parseAlts
 let a = R.parseAlts('{"q":["Harald","스틱세움 하랄드","하랄드 ","harald","a"]}', '스틱세움 하랄드');
 ok(a.length === 2 && a[0] === 'Harald' && a[1] === '하랄드', '같은 말·한 글자·중복(대소문자) 뺌: ' + JSON.stringify(a));

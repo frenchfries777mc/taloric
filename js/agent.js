@@ -472,7 +472,7 @@
   async function refineFound(found, q, list, signal, trace2) {
     var RF = window.TaloricRefine, K = window.TaloricKnowledge;
     if (!RF || !K || !found || found.failed || found.skipped) return found;
-    var sflags = { memory: false, lessons: false };
+    var sflags = { memory: false, lessons: false }, enough = RF.good(found);   // enough: 처음 찾은 자료로 충분하면(점수 높고 셋 이상) 다시 찾기·자료 고르기를 하지 않는다
     var prevQ = ''; for (var i = list.length - 2; i >= 0; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) { prevQ = String(list[i].text); break; }
     var freshP = RF.freshPrompt ? pickLimited(RF.freshPrompt(q, prevQ), 3000, signal) : Promise.resolve('');   // 「새로 나온·최신」을 묻는 말인지: 고른 모델이 판단(다른 단계와 나란히 시작)
     if (RF.weak(found)) {
@@ -498,7 +498,11 @@
       trace2('step', { text: '최신 기준으로 다시 찾기 · ' + fr.q });
     }
     var rs = found.results || [];
-    if (rs.length >= 3) {
+    if (enough && rs.length >= 3) {   // 고르기 대신 점수 높은 앞 3개(고른 모델이 보내던 만큼)
+      var top3 = RF.apply(rs, null);
+      found = Object.assign({}, found, { results: top3, sources: K.sources(top3), sent: top3.length });
+      trace2('step', { text: '처음 찾은 자료로 충분해서 그대로 쓰기 · ' + top3.length + '/' + rs.length });
+    } else if (rs.length >= 3) {
       var picked = RF.parseChoice(await pickLimited(RF.choosePrompt(cq, rs), 3000, signal), Math.min(rs.length, 8)), keep = RF.apply(rs, picked);
       found = Object.assign({}, found, { results: keep, sources: K.sources(keep), sent: keep.length, picked: true });
       trace2('step', { text: '질문에 맞는 자료만 고르기 · ' + keep.length + '/' + rs.length });
@@ -569,8 +573,8 @@
     }
     // 기능 고르기: 아래 기능들(코치, GitHub, 나무위키·음악, FF777, 프롬프트 대행, SQL·Cloudflare, 계산, 위키백과)은 글자 규칙이 후보만 모으고 어느 기능인지는 하이쿠가 정한다(js/router.js).
     // 하이쿠가 거절하거나 실패하면 'chat' 이라 평소 채팅으로 간다. 라우터가 없으면(시험) 예전처럼 규칙만으로 간다.
-    var RT = window.TaloricRouter, route = null;
-    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { if (ui.wait) ui.wait(); route = await RT.route(String(last.text || ''), opts.messages, opts.signal, { mode: 'take' }); trace('step', { text: '판단 · 질문 종류 ' + (route || '일반') }); if (ctx.cancelled) throw agentError('stop'); }
+    var RT = window.TaloricRouter, route = null, verdict = null;   // verdict: 기능 고르기가 같은 호출에서 정한 「자료를 찾아봐야 하는지」(없으면 knowledge.judgeFull 이 따로 묻는다)
+    if (RT && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj) { if (ui.wait) ui.wait(); route = await RT.route(String(last.text || ''), opts.messages, opts.signal, { mode: 'take' }); if (RT.takeVerdict) verdict = RT.takeVerdict(String(last.text || '')); trace('step', { text: '판단 · 질문 종류 ' + (route || '일반') + (verdict ? ' · 자료 ' + (verdict.yes ? '찾기' : '안 찾기') : '') }); if (ctx.cancelled) throw agentError('stop'); }
     var R = function (id) { return !RT || route === id; };
     // 내 파일로 계산하기: 붙인 CSV/TSV 표의 합계·평균·월별 합계 같은 질문은 이 브라우저 안에서 코드로 계산한다(js/csvcalc.js). AI 는 어느 열을 어떤 조건으로 계산할지 계획만 JSON 으로 주고 숫자는 만들지 못한다.
     // 방금 붙인 표면 바로 계획을 받아 보고(계산 질문이 아니면 AI 가 none 이라고 해서 평소 답으로 간다), 앞서 붙인 표는 하이쿠가 mytable 로 골랐을 때만 쓴다.
@@ -699,7 +703,7 @@
       trace('step', { text: '검색어 · ' + String(q).slice(0, 200) });
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
-      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length), prev: !local && !asof && !last.quote && window.TaloricRouter ? (window.TaloricRouter.recent(opts.messages) || undefined) : undefined }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false, lessons: false } : { memory: false }) : {}, pj && !pj.room ? { project: true } : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
+      found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length), verdict: verdict || undefined, prev: !local && !asof && !last.quote && window.TaloricRouter ? (window.TaloricRouter.recent(opts.messages) || undefined) : undefined }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false, lessons: false } : { memory: false }) : {}, pj && !pj.room ? { project: true } : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
       if (!local && !live && !last.quote && !(last.files && last.files.length)) found = await refineFound(found, q, opts.messages, opts.signal, trace);   // 못 찾았거나 약하면 다른 표기로 다시 찾고, 맞는 자료만 골라 보낸다
       trace('search', { n: ((found && found.results) || []).length, items: srcItems(found) });
       if (ctx.cancelled) throw agentError('stop');
