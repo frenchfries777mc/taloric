@@ -41,6 +41,7 @@ ok(/질문: .*하랄드/.test(R.choosePrompt('스틱세움 하랄드', L.map(x =
 // 최신 기준 (가장 최근 것을 묻는 말은 고른 모델이 판단)
 ok(/질문: 스틱세움 신캐/.test(R.freshPrompt('스틱세움 신캐 누구 나왔어?', '')) && /앞선 질문: 하랄드/.test(R.freshPrompt('그럼 최신은?', '하랄드')), '최신 판단 글 모양');
 ok(R.parseFresh('{"fresh":true,"q":"스틱세움 지금 버전에서 새로 들어온 캐릭터"}').q === '스틱세움 지금 버전에서 새로 들어온 캐릭터', '최신이면 검색어');
+ok(/지금 버전에서 새로 추가된 것$/.test(R.parseFresh('{"fresh":true,"q":"스틱세움 신캐"}').sq), '찾는 말에 지금 버전 새것을 붙임');
 ok(R.parseFresh('설명 {"fresh":"true","q":"게임 최신 업데이트 추가 캐릭터"} 끝').q.length > 4, '앞뒤 글이 있어도 읽음');
 ok(R.parseFresh('{"fresh":false}') === null && R.parseFresh('yes') === null && R.parseFresh('') === null && R.parseFresh('{"fresh":true,"q":"짧"}') === null && R.parseFresh('{"fresh":true}') === null, '아니거나 깨지면 평소처럼(null)');
 ok(/가장 최근/.test(R.freshBlock()) && /이전 버전에서 생긴 것은 새것으로 소개하지 마세요/.test(R.freshBlock()), '최신 기준 안내 글');

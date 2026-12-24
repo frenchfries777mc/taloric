@@ -484,7 +484,7 @@
     }
     var fr = RF.parseFresh ? RF.parseFresh(await freshP) : null, cq = q;
     if (fr) {   // 가장 최근 것을 묻는 말: 지금 버전 기준 검색어로 한 번 더 찾아 합치고, 답에 「지금 버전에서 새로 생긴 것만」 붙인다
-      var fm = await K.search(fr.q, signal, sflags);
+      var fm = await K.search(fr.sq || fr.q, signal, sflags);
       var fres = fm && !fm.failed && Array.isArray(fm.results) ? fm.results : [];
       var fmerged = RF.merge(found.results, [fres]);
       found = Object.assign({}, found, { results: fmerged, sources: K.sources(fmerged), fresh: fr, block: (found.block ? found.block + '\n\n' : '') + RF.freshBlock(fr) });
