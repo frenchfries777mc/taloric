@@ -4,7 +4,7 @@
 // 확인 못 한 것: 실제 계정 시험(이 코드는 공식 문서의 경로·모양만 따랐다), 요청 한도(문서상 초당 평균 3번), Notion-Version 값은 2022-06-28 로 고정.
 import { registerProvider, registerRoute, loadToken, createPlan, takePlan, finishPlan, logAct, countToday } from './connections.js';
 
-export const NOTION_LIMITS = { search: 8, writeDay: 30, textMax: 4000, appendMax: 6000, titleMax: 120, timeoutMs: 20000, pages: 3 };
+export const NOTION_LIMITS = { search: 8, writeDay: 30, textMax: 4000, textMaxRead: 20000, blockReqs: 24, depth: 3, appendMax: 6000, titleMax: 120, timeoutMs: 20000, pages: 3 };
 const API = 'https://api.notion.com/v1', VERSION = '2022-06-28';
 const ID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 const recent = new Map();
@@ -60,6 +60,41 @@ async function search(env, d, uid, b) {
 }
 
 const TEXTY = ['paragraph', 'heading_1', 'heading_2', 'heading_3', 'bulleted_list_item', 'numbered_list_item', 'to_do', 'quote', 'callout', 'toggle', 'code'];
+// 블록 한 줄의 글(표 줄은 칸을 | 로 잇고, 하위 페이지·데이터베이스는 제목만)
+function lineOf(bl) {
+  if (!bl) return '';
+  if (bl.type === 'table_row') return (Array.isArray(bl.table_row && bl.table_row.cells) ? bl.table_row.cells.map(plain).join(' | ') : '').trim();
+  if (bl.type === 'child_page') return '▸ ' + str(bl.child_page && bl.child_page.title, 120);
+  if (bl.type === 'child_database') return '▸ ' + str(bl.child_database && bl.child_database.title, 120);
+  if (!TEXTY.includes(bl.type)) return '';
+  const t = plain(bl[bl.type] && bl[bl.type].rich_text);
+  if (!t) return '';
+  const h = bl.type === 'heading_1' ? '# ' : bl.type === 'heading_2' ? '## ' : bl.type === 'heading_3' ? '### ' : '';
+  return (bl.type === 'bulleted_list_item' ? '• ' : bl.type === 'to_do' ? (bl.to_do.checked ? '☑ ' : '☐ ') : h) + t;
+}
+// 페이지 블록을 위에서 아래로, 접힌 목록·열·표 같은 하위 블록도 몇 겹까지 읽는다(요청 수 상한 안에서)
+async function readBlocks(token, rootId, max) {
+  const lines = []; let reqs = 0, len = 0, cut = false, err = '';
+  async function walk(id, depth, indent) {
+    let cursor = '';
+    for (let i = 0; i < NOTION_LIMITS.pages * 2; i++) {
+      if (reqs >= NOTION_LIMITS.blockReqs) { cut = true; return; }
+      reqs++;
+      const r = await nt(token, 'GET', '/blocks/' + id + '/children?page_size=100' + (cursor ? '&start_cursor=' + encodeURIComponent(cursor) : ''));
+      if (r.s !== 200 || !r.j || !Array.isArray(r.j.results)) { if (!err && reqs === 1) err = failOf(r); return; }
+      for (const bl of r.j.results) {
+        const t = lineOf(bl);
+        if (t) { lines.push(indent + t); len += t.length + indent.length + 1; if (len > max) { cut = true; return; } }
+        if (bl && bl.has_children && bl.type !== 'child_page' && bl.type !== 'child_database' && depth < NOTION_LIMITS.depth) { await walk(bl.id, depth + 1, bl.type === 'table' || bl.type === 'column_list' || bl.type === 'column' ? indent : indent + '  '); if (cut) return; }
+      }
+      if (!r.j.has_more) return;
+      cursor = str(r.j.next_cursor, 100);
+    }
+    cut = true;
+  }
+  await walk(rootId, 0, '');
+  return { text: lines.join('\n'), cut, err };
+}
 async function read(env, d, uid, b) {
   const c = await loadToken(env, d, uid, 'notion');
   if (!c) return { body: { error: 'unlinked' } };
@@ -71,21 +106,12 @@ async function read(env, d, uid, b) {
     const f = await findPages(c.token, q); if (f.error) return { body: { error: f.error } };
     page = pick(f.items, q); if (!page) return { body: { status: 'nofound', q } };
   }
-  const lines = []; let cursor = '', more = false;
-  for (let i = 0; i < NOTION_LIMITS.pages; i++) {
-    const r = await nt(c.token, 'GET', '/blocks/' + page.id + '/children?page_size=100' + (cursor ? '&start_cursor=' + encodeURIComponent(cursor) : ''));
-    if (r.s !== 200 || !r.j || !Array.isArray(r.j.results)) return { body: { error: failOf(r) } };
-    for (const bl of r.j.results) {
-      if (!bl || !TEXTY.includes(bl.type)) continue;
-      const t = plain(bl[bl.type] && bl[bl.type].rich_text);
-      if (t) lines.push((bl.type === 'bulleted_list_item' ? '• ' : bl.type === 'to_do' ? (bl.to_do.checked ? '☑ ' : '☐ ') : '') + t);
-    }
-    if (!r.j.has_more) { cursor = ''; break; }
-    cursor = str(r.j.next_cursor, 100); more = true;
-  }
-  let text = lines.join('\n'), cut = false;
-  if (text.length > NOTION_LIMITS.textMax) { text = text.slice(0, NOTION_LIMITS.textMax); cut = true; }
-  return { body: { status: 'ok', page, text, cut: cut || (more && !!cursor) } };
+  const max = Math.min(Math.max(Number(b.max) || NOTION_LIMITS.textMax, 500), NOTION_LIMITS.textMaxRead);
+  const rd = await readBlocks(c.token, page.id, max);
+  if (rd.err) return { body: { error: rd.err } };
+  let text = rd.text, cut = rd.cut;
+  if (text.length > max) { text = text.slice(0, max); cut = true; }
+  return { body: { status: 'ok', page, text, cut } };
 }
 
 const blocksOf = (text) => String(text).split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 40).flatMap((s) => {
