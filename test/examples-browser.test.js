@@ -21,7 +21,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', (route) => {
     const req = route.request(); if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     // 자료 판단 호출(js/knowledge.js judgePrompt 등)은 이 시험의 대상이 아니라서 실패로 돌려보낸다
-    if (/\/pick$/.test(req.url())) { const pb = JSON.parse(req.postData() || '{}'); if (/사용자 말이 아래 기능|자료를 찾아봐야 하는지|검색창에 넣을 검색어|사이트·위키 자료|자료실에서 찾을 말을 다른 표기|질문에 직접 답이 되는 자료의 번호/.test(String(pb.prompt || ''))) return route.fulfill({ status: 502, headers: H, contentType: 'application/json', body: '{"error":"fail"}' });  picks.push(pb); return route.fulfill({ status: pickStatus, headers: H, contentType: 'application/json', body: pickStatus === 200 ? JSON.stringify({ text: pickOut }) : '{"error":"fail"}' }); }
+    if (/\/pick$/.test(req.url())) { const pb = JSON.parse(req.postData() || '{}'); if (/사용자 말이 아래 기능|자료를 찾아봐야 하는지|검색창에 넣을 검색어|사이트·위키 자료|가장 최근에 나온·새로 추가된|자료실에서 찾을 말을 다른 표기|질문에 직접 답이 되는 자료의 번호/.test(String(pb.prompt || ''))) return route.fulfill({ status: 502, headers: H, contentType: 'application/json', body: '{"error":"fail"}' });  picks.push(pb); return route.fulfill({ status: pickStatus, headers: H, contentType: 'application/json', body: pickStatus === 200 ? JSON.stringify({ text: pickOut }) : '{"error":"fail"}' }); }
     searches.push(req.url());
     if (/\/answer$/.test(req.url())) return route.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
     return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });

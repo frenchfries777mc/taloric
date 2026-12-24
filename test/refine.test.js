@@ -38,4 +38,10 @@ ok(R.apply(L, []).length === 0, '하나도 안 맞으면 비움(웹 검색 같�
 ok(R.apply([D('a', 0.93), D('b', 0.8), D('c', 0.8)], []).length === 1, '1등이 아주 높으면 1등만');
 ok(R.apply([], null).length === 0 && R.apply([], []).length === 0, '빈 목록 안전');
 ok(/질문: .*하랄드/.test(R.choosePrompt('스틱세움 하랄드', L.map(x => D(x.title, x.score)))) && R.choosePrompt('q', L).split('\n').filter(l => /^\d\. /.test(l)).length === 4, '고르기 글 모양');
+// 최신 기준 (가장 최근 것을 묻는 말은 고른 모델이 판단)
+ok(/질문: 스틱세움 신캐/.test(R.freshPrompt('스틱세움 신캐 누구 나왔어?', '')) && /앞선 질문: 하랄드/.test(R.freshPrompt('그럼 최신은?', '하랄드')), '최신 판단 글 모양');
+ok(R.parseFresh('{"fresh":true,"q":"스틱세움 지금 버전에서 새로 들어온 캐릭터"}').q === '스틱세움 지금 버전에서 새로 들어온 캐릭터', '최신이면 검색어');
+ok(R.parseFresh('설명 {"fresh":"true","q":"게임 최신 업데이트 추가 캐릭터"} 끝').q.length > 4, '앞뒤 글이 있어도 읽음');
+ok(R.parseFresh('{"fresh":false}') === null && R.parseFresh('yes') === null && R.parseFresh('') === null && R.parseFresh('{"fresh":true,"q":"짧"}') === null && R.parseFresh('{"fresh":true}') === null, '아니거나 깨지면 평소처럼(null)');
+ok(/가장 최근/.test(R.freshBlock()) && /이전 버전에서 생긴 것은 새것으로 소개하지 마세요/.test(R.freshBlock()), '최신 기준 안내 글');
 console.log('refine ok: ' + n);
