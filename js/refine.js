@@ -49,7 +49,7 @@
     try { j = JSON.parse(m ? m[0] : t); } catch (e) { return null; }
     if (!j || (j.fresh !== true && j.fresh !== 'true')) return null;
     var q = one(j.q, 80);
-    return q.length >= 4 ? { q: q } : null;
+    return q.length >= 4 ? { q: q, sq: one(q + /*i18n-skip*/' 지금 버전에서 새로 추가된 것', 120) } : null;   // sq: 찾을 때 쓰는 말(모델이 대상만 적어도 「지금 버전 새것」 글이 뜨게)
   }
   function freshBlock() {
     return /*i18n-skip*/'[최신 기준] 사용자는 가장 최근에 나온 것(새로 추가된 것, 지금 버전의 것)을 물었어요. 위 자료에 버전이나 날짜가 있으면 가장 최근(지금) 버전에서 새로 생긴 것만 답하세요. '
