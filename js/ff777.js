@@ -418,6 +418,31 @@
       });
     });
   }
+  // 내 챗 목록(읽기만): 내가 들어간 방을 최근 순으로. 안 읽은 방은 표시한다. 글은 보내지 않는다.
+  function readRooms(cl, me) {
+    return D.rooms(cl, me).then(function (rooms) {
+      rooms = (rooms || []).slice(0, 15);
+      if (!rooms.length) return { lead: '들어가 있는 챗방이 없어요.' };
+      var dmIds = []; rooms.forEach(function (r) { if (r.kind === 'dm' && r.dm_key && !/^news_/.test(r.dm_key)) dmIds.push.apply(dmIds, String(r.dm_key).split('_')); });
+      return D.profiles(cl, dmIds.filter(function (x) { return x !== me; })).then(function (pp) {
+        var names = nameMap(pp), rows = rooms.map(function (r) {
+          var unread = !r.muted && r.last_at && (!r.last_read_at || r.last_at > r.last_read_at);
+          return [D.roomTitle(r, me, names), (r.last_at ? String(r.last_at).slice(5, 10) + ' · ' : '') + cut(String(r.last_text || '').replace(/\s+/g, ' '), 60) + (unread ? /*i18n-skip*/' · 안 읽음' : '')];
+        });
+        return info('내 챗 목록', rows, /*i18n-skip*/'챗방이 ' + rooms.length + /*i18n-skip*/'개예요.');
+      });
+    });
+  }
+  // 로그인한 내 토큰으로 fn(cl, me)를 부른다. 다른 모듈(js/ffplayer.js)이 같은 문(로그인·연결 확인)을 쓰게 한다.
+  function withMe(fn, signal) {
+    var g = gate(); if (g) return Promise.resolve(g);
+    return sb().then(function (cl) {
+      return uidOf(cl).then(function (me) { return me ? fn(cl, me) : { lead: L.login, action: 'login' }; });
+    }).catch(function (e) {
+      if (signal && signal.aborted) return null;
+      return { lead: e && e.message === 'login' ? L.login : errText(e) };
+    });
+  }
   function readPosts(cl, me) {
     return cl.from('ff_posts').select('id,game,title,created_at').eq('user_id', me).order('created_at', { ascending: false }).limit(10).then(ok).then(function (rows) {
       if (!rows || !rows.length) return { lead: '쓴 게시물이 없어요.' };
@@ -773,7 +798,7 @@
   })();
 
   var api = { classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, calc: calc, bestPlan: bestPlan, daysToReach: daysToReach, dailyTotal: dailyTotal, nextStreak: nextStreak,
-    _reset: function () { adminCache = null; pending = null; }, sendSlots: sendSlots, postSlots: postSlots, nickSlot: nickSlot, matchName: matchName, quotes: quotes, errText: errText, today: today, DAY_LIMIT: DAY_LIMIT };
+    _reset: function () { adminCache = null; pending = null; }, readRooms: readRooms, withMe: withMe, sendSlots: sendSlots, postSlots: postSlots, nickSlot: nickSlot, matchName: matchName, quotes: quotes, errText: errText, today: today, DAY_LIMIT: DAY_LIMIT };
   root.TaloricFF777 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
