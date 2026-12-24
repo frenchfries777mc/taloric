@@ -94,7 +94,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await say('스틱세움 하랄드 알려 줘'); await idle();
   ok(webCalls.length === 1 && /하랄드/.test(webCalls[0].q), '서고에 없으면 웹을 읽는다: ' + JSON.stringify(webCalls));
   ok(/\[웹\]/.test(chat[chat.length - 1]) && /하랄드/.test(chat[chat.length - 1]), '웹 글이 AI 에게 간다');
-  ok(/추측/.test(chat[chat.length - 1]) && /자료 얘기는 하지/.test(chat[chat.length - 1]) && /먼저 답하세요/.test(chat[chat.length - 1]), '자료 없음 안내가 아는 범위를 추측과 구분해 답하게 한다');
+  ok(/자료 얘기는 하지/.test(chat[chat.length - 1]) && /근거로 답하세요/.test(chat[chat.length - 1]) && /추측으로 채우지 말고/.test(chat[chat.length - 1]), '자료 없음 안내가 웹 근거를 먼저 쓰고 추측으로 채우지 않게 한다');
   wikiEmpty = false;
 
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
