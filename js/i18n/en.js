@@ -2604,5 +2604,11 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "스킬 제목을 적어 주세요.": "Write the skill title.",
   "설명을 적거나 자료 폴더를 올려 주세요.": "Write a description or upload a materials folder.",
   "자료가 너무 많아요. 다른 스킬의 자료를 줄이거나 폴더를 작게 해 주세요.": "Too much material. Reduce another skill’s materials or use a smaller folder.",
-  "자료가 너무 많아요. 폴더를 작게 하거나 다른 스킬의 자료를 줄여 주세요.": "Too much material. Use a smaller folder or reduce another skill’s materials."
+  "자료가 너무 많아요. 폴더를 작게 하거나 다른 스킬의 자료를 줄여 주세요.": "Too much material. Use a smaller folder or reduce another skill’s materials.",
+  "Notion 에서 읽을 수 있는 페이지가 없어요. 노션에서 페이지의 「연결」 메뉴로 Taloric 연결을 추가해야 보여요.": "No readable pages in Notion. Add the Taloric connection from a page’s “Connections” menu in Notion first.",
+  "「{0}」 페이지를 찾지 못했어요. 노션에서 그 페이지의 「연결」 메뉴로 Taloric 연결을 추가해야 보여요.": "Couldn’t find the page “{0}”. Add the Taloric connection from that page’s “Connections” menu in Notion first.",
+  "「{0}」 페이지에 읽을 글이 없어요.": "No text to read on the page “{0}”.",
+  "Notion을 연결해 주세요.": "Please connect Notion.",
+  "읽은 페이지": "Pages read",
+  "길어서 앞부분만 읽었어요.": "Too long, so only the beginning was read."
 });

@@ -17,7 +17,9 @@ install(async (url, init, body, h, method) => {
   let m = /^\/pages\/([^/]+)$/.exec(p); if (m && method === 'GET') return m[1] === P1 ? json(pageObj(P1, '회의록')) : json({}, 404);
   m = /^\/blocks\/([^/?]+)\/children/.exec(p);
   if (m && method === 'GET') {
+    if (m[1] === 'kid1') return json({ results: [{ type: 'table_row', table_row: { cells: [T('가'), T('나')] } }, { type: 'child_page', child_page: { title: '하위' } }], has_more: false });
     const blocks = [{ type: 'heading_1', heading_1: { rich_text: T('제목') } }, { type: 'paragraph', paragraph: { rich_text: T('첫 줄 <b>x</b>') } }, { type: 'bulleted_list_item', bulleted_list_item: { rich_text: T('항목') } }, { type: 'to_do', to_do: { rich_text: T('할 일'), checked: true } }, { type: 'image', image: {} }, { type: 'paragraph', paragraph: { rich_text: [] } }];
+    if (nt.nest) blocks.push({ type: 'toggle', id: 'kid1', has_children: true, toggle: { rich_text: T('접힘') } });
     if (nt.long) for (let i = 0; i < 3; i++) blocks.push({ type: 'paragraph', paragraph: { rich_text: T('가'.repeat(2000)) } });
     return json({ results: blocks, has_more: false });
   }
@@ -37,7 +39,8 @@ r = await call('/connections/notionsearch', { q: '회의록' }); ok(r.j.items.le
 r = await call('/connections/notionsearch', { q: '없는말' }); ok(r.j.items.length === 0, '없으면 빈 목록');
 // ── 읽기 ──
 r = await call('/connections/notionread', { q: '회의록' }); ok(r.j.status === 'ok' && r.j.page.title === '회의록' && r.j.page.id === P1, '제목이 같은 페이지를 먼저 고른다');
-ok(r.j.text === '제목\n첫 줄 <b>x</b>\n• 항목\n☑ 할 일' && !r.j.cut, '글 블록만 글자로(그림·빈 줄은 뺀다)');
+ok(r.j.text === '# 제목\n첫 줄 <b>x</b>\n• 항목\n☑ 할 일' && !r.j.cut, '글 블록만 글자로(그림·빈 줄은 뺀다)');
+nt.nest = true; r = await call('/connections/notionread', { q: '회의록' }); ok(r.j.text.endsWith('접힘\n  가 | 나\n  ▸ 하위'), '접힌 블록·표·하위 페이지도 읽는다'); nt.nest = false;
 r = await call('/connections/notionread', { id: P1.replace(/-/g, '') }); ok(r.j.status === 'ok' && r.j.page.title === '회의록', '아이디로 읽기');
 r = await call('/connections/notionread', { id: P2 }); ok(r.j.error === 'nofound', '못 찾는 아이디');
 r = await call('/connections/notionread', { q: '없는말' }); ok(r.j.status === 'nofound', '없는 제목');
