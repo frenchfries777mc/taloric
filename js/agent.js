@@ -447,6 +447,40 @@
     return (!local && A && A.enabled() ? base + '\n' + A.instruction() : base) + code + sound + cap;
   }
 
+  // 서고에서 찾은 자료 손보기(js/refine.js): 약하면 고른 모델(Metis·Fledge)이 쓴 다른 표기로 한 번 더 찾아 합치고, 셋 이상이면 질문에 맞는 자료만 골라 최대 3개만 답 쓰는 모델에게 보낸다.
+  // 모델이 실패하거나 늦으면(3초) 그 단계는 건너뛰고 찾은 그대로 간다. 판단은 글자 규칙이 아니라 고른 모델이 한다.
+  function pickLimited(text, ms, signal) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
+    if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
+    var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res(''); }, ms); });
+    return Promise.race([pick(text, ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return out; }, function () { clearTimeout(timer); return ''; });
+  }
+  async function refineFound(found, q, list, signal, trace2) {
+    var RF = window.TaloricRefine, K = window.TaloricKnowledge;
+    if (!RF || !K || !found || found.failed || found.skipped) return found;
+    var sflags = { memory: false, lessons: false };
+    if (RF.weak(found)) {
+      var prevQ = ''; for (var i = list.length - 2; i >= 0; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) { prevQ = String(list[i].text); break; }
+      var alts = RF.parseAlts(await pickLimited(RF.altPrompt(q, prevQ), 3000, signal), q);
+      if (alts.length) {
+        var more = await Promise.all(alts.map(function (a) { return K.search(a, signal, sflags); }));
+        var merged = RF.merge(found.results, more.filter(function (m) { return m && !m.failed; }).map(function (m) { return m.results; }));
+        if (merged.length > (found.results || []).length || (merged[0] && (found.results || [])[0] !== merged[0])) {
+          var tops = merged.map(function (r) { return typeof r.score === 'number' ? r.score : 0; });
+          found = Object.assign({}, found, { results: merged, sources: K.sources(merged), top: Math.max.apply(null, tops.concat([found.top || 0])), alts: alts });
+        }
+        trace2('step', { text: '다른 표기로 다시 찾기 · ' + alts.join(', ') });
+      }
+    }
+    var rs = found.results || [];
+    if (rs.length >= 3) {
+      var picked = RF.parseChoice(await pickLimited(RF.choosePrompt(q, rs), 3000, signal), Math.min(rs.length, 8)), keep = RF.apply(rs, picked);
+      found = Object.assign({}, found, { results: keep, sources: K.sources(keep), sent: keep.length, picked: true });
+      trace2('step', { text: '질문에 맞는 자료만 고르기 · ' + keep.length + '/' + rs.length });
+    }
+    return found;
+  }
+
   // 질문을 검색에 알맞은 짧은 검색어로 다듬는다(서버 AI, 도구 없이 한 번). 실패하면 원래 질문 그대로 검색한다.
   async function rewriteQuery(q, list, signal) {
     var prev = '';
@@ -633,6 +667,7 @@
       if (ctx.cancelled) throw agentError('stop');
       var WS = window.TaloricWikiSearch, live = WS && !local && !pj && !opts.skill && !last.quote && R('wiki') && WS.wanted(String(last.text)) ? await WS.lookup(String(last.text), opts.signal) : null;   // 「위키백과에서 찾아 줘」: 한국어 위키백과에서 실시간으로 찾은 요약이 서고 검색을 대신한다(못 찾으면 평소 서고 검색)
       found = live || await K.lookup(q, opts.signal, local ? LM.BLOCK_CHARS : undefined, Object.assign({ judge: !local && !last.quote && !(last.files && last.files.length), prev: !local && !asof && !last.quote && window.TaloricRouter ? (window.TaloricRouter.recent(opts.messages) || undefined) : undefined }, pj && !pj.memory ? (pj.room ? { memory: false, activity: false, lessons: false } : { memory: false }) : {}, pj && !pj.room ? { project: true } : {}));   // 자료를 찾아 답할지는 하이쿠가 정한다(고른 글이나 파일이 있으면 항상 찾는다)
+      if (!local && !live && !last.quote && !(last.files && last.files.length)) found = await refineFound(found, q, opts.messages, opts.signal, trace);   // 못 찾았거나 약하면 다른 표기로 다시 찾고, 맞는 자료만 골라 보낸다
       trace('search', { n: ((found && found.results) || []).length, items: srcItems(found) });
       if (ctx.cancelled) throw agentError('stop');
       if (ui.searched) ui.searched(found);   // 상태줄 문구를 1등 자료의 종류에 맞추도록 알린다

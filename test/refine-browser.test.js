@@ -1,0 +1,55 @@
+'use strict';
+// 실행: node test/refine-browser.test.js   (Playwright 크롬 필요. 서버는 가짜. 약한 검색 → 다른 표기로 다시 찾기 → 맞는 자료만 골라 답에 보내기)
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
+const srv = http.createServer((q, r) => {
+  const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+});
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+(async () => {
+  await new Promise((r) => srv.listen(0, r));
+  const browser = await chromium.launch(), page = await browser.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('http://localhost:' + srv.address().port + '/'); await page.evaluate(() => { if (window.TaloricRouter) TaloricRouter._legacy(); });
+  const out = await page.evaluate(async () => {
+    window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
+    const doc = (t, s) => ({ id: t, title: t, heading: '', url: 'https://frenchfries777.com/wiki/#' + t, category: '게임', text: t + ' 설명 글이에요.', score: s });
+    let searches = [], picks = [], answer = null, mode = 'good';
+    const sse = (s) => new Response(s, { status: 200 });
+    const realFetch = window.fetch;
+    window.fetch = (url, o) => {
+      url = String(url);
+      if (url === 'https://k.test/search') {
+        const q = JSON.parse(o.body).q; searches.push(q);
+        if (q === 'Harald' && mode !== 'nohit') return Promise.resolve(new Response(JSON.stringify({ results: [doc('하랄드', 0.91), doc('하랄드 스킬', 0.88), doc('스틱세움 시작', 0.84), doc('광고', 0.8)], top: 0.91, min: 0.79 })));
+        return Promise.resolve(new Response(JSON.stringify({ results: q === 'Harald' ? [] : [doc('스틱세움 시작', 0.8)], top: 0.8, min: 0.79 })));
+      }
+      if (url === 'https://k.test/pick') {
+        const p = JSON.parse(o.body).prompt; picks.push(p);
+        const t = p.indexOf('다른 표기') >= 0 ? '{"q":["Harald"]}' : p.indexOf('번호만 고르세요') >= 0 ? (mode === 'nopick' ? 'ㅇㅇ' : '1,2') : 'yes';
+        return Promise.resolve(new Response(JSON.stringify({ text: t })));
+      }
+      if (url === 'https://k.test/answer') { answer = JSON.parse(o.body); return Promise.resolve(sse('data: {"t":"하랄드는 캐릭터예요."}\n\ndata: {"done":true,"stop":"end_turn"}\n\n')); }
+      return realFetch(url, o);
+    };
+    const run = async (m) => {
+      mode = m; searches = []; picks = []; answer = null; const ev = [];
+      const ui = { wait() {}, stream() {}, endBubble() {}, sources() {}, evidence: (f) => ev.push(f), approve: async () => false, wrote() {}, persona() {} };
+      const res = await TaloricAgent.run({ messages: [{ role: 'user', text: '스틱세움 하랄드 알려줘' }], ui, signal: new AbortController().signal });
+      return { searches: searches.slice(), picks: picks.length, answer: answer && answer.results.map((r) => r.title), text: res.text, ev: ev[0] && ev[0].results.map((r) => r.title) };
+    };
+    return { good: await run('good'), nopick: await run('nopick'), nohit: await run('nohit') };
+  });
+  const g = out.good;
+  ok(g.searches[0] === '스틱세움 하랄드 알려줘' && g.searches.indexOf('Harald') > 0, '약하면 다른 표기로도 찾음: ' + JSON.stringify(g.searches));
+  ok(JSON.stringify(g.answer) === '["하랄드","하랄드 스킬"]', '고른 자료만 답에 보냄: ' + JSON.stringify(g.answer));
+  ok(JSON.stringify(g.ev) === '["하랄드","하랄드 스킬"]', '근거 보기도 같은 자료');
+  ok(JSON.stringify(out.nopick.answer) === '["하랄드","하랄드 스킬","스틱세움 시작"]', '모델이 번호를 못 말하면 점수 높은 앞 3개: ' + JSON.stringify(out.nopick.answer));
+  ok(out.nohit.searches.length >= 2 && out.nohit.answer && out.nohit.answer.length === 1, '다른 표기로도 못 찾으면 있는 그대로');
+  ok(!errors.length, errors.join('\n'));
+  await browser.close(); srv.close(); console.log('refine-browser: ' + n + ' ok');
+})().catch((e) => { console.error(e); process.exit(1); });

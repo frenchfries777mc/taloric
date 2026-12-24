@@ -28,6 +28,7 @@
     "js/chiptune.js",
     "js/chiptune-ui.js",
     "js/knowledge.js",
+    "js/refine.js",
     "js/evidence.js",
     "js/art.js",
     "js/calc.js",
