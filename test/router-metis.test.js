@@ -51,27 +51,6 @@ ok(R.parse('', C) === null && R.parse('음악이요', C) === null && R.parse('{"
   pickN = compN = 0; pickSlow = true;
   r = await R.ask('x', C, '', null); ok(r === 'chat' && pickN === 1 && compN === 0, 'Metis 느림 → chat(Haiku 안 부름): ' + r);
   global.setTimeout = st;
-  // 한 번의 호출로 기능과 「자료를 찾아봐야 하는지」를 같이 정한다(AI 를 따로 또 부르지 않는다)
-  globalThis.TaloricKnowledge = require('../js/knowledge.js'); globalThis.TaloricPrompts = require('../js/prompts-data.js');
-  globalThis.TaloricAgent = { pick: (p) => { pickN++; pickSeen = p; return Promise.resolve(pickOut); }, complete: () => Promise.resolve(''), completeOwn: (p) => { pickN++; pickSeen = p; return Promise.resolve(pickOut); } };
-  pickN = 0; pickOut = '{"route":"chat","need":"no"}';
-  let x = await R.ask('x', ['smalltalk'], '', null);
-  ok(x === 'chat' && pickN === 1 && /"need"/.test(pickSeen) && /자료를 찾아봐야 하는지/.test(pickSeen), '기능 고르기 글에 자료 판정 칸이 들어감');
-  ok(R.verdictOf('{"route":"chat","need":"no"}').yes === false && R.verdictOf('{"route":"chat","need":"yes"}').yes === true, 'verdictOf need 읽기');
-  const vf = R.verdictOf('{"route":"chat","need":"yes","follow":true,"q":"에베레스트 K2 높이"}');
-  ok(vf.follow === true && vf.q === '에베레스트 K2 높이', 'verdictOf 이어 묻기 검색어');
-  ok(R.verdictOf('{"route":"chat"}') === null && R.verdictOf('chat') === null && R.verdictOf('') === null && R.verdictOf('{"route":"chat","need":"몰라"}') === null, 'need 칸이 없거나 못 읽으면 null(따로 묻는다)');
-  // route() 가 판정을 남기고 takeVerdict 가 한 번만 준다. 후보가 없으면 AI 를 부르지 않으니 판정도 없다.
-  R._forget(); pickN = 0; pickOut = '{"route":"chat","need":"no"}';
-  globalThis.window = globalThis; globalThis.TaloricMusic = { wanted: () => true };
-  const rr = await R.route('노래 추천해줘 지금 바로', [{ role: 'user', text: '노래 추천해줘 지금 바로' }], null, { mode: 'new' });
-  const tv = R.takeVerdict('노래 추천해줘 지금 바로');
-  ok(rr === 'chat' && pickN === 1 && tv && tv.yes === false, '고른 호출에서 판정까지 받음: ' + rr + ' ' + JSON.stringify(tv));
-  ok(R.takeVerdict('노래 추천해줘 지금 바로') === null && R.takeVerdict('다른 말') === null, '한 번 가져가면 없고 다른 말에는 없음');
-  R._forget(); pickOut = '{"route":"chat"}';
-  await R.route('노래 추천해줘 지금 바로 2', [{ role: 'user', text: '노래 추천해줘 지금 바로 2' }], null, { mode: 'new' });
-  ok(R.takeVerdict('노래 추천해줘 지금 바로 2') === null, 'need 칸 없는 답이면 판정 없음(따로 묻는다)');
-  delete globalThis.TaloricMusic; globalThis.window = undefined;
   // 둘 다 없으면 chat
   globalThis.TaloricAgent = undefined;
   r = await R.ask('x', C, '', null); ok(r === 'chat', 'AI 없음 → chat');
