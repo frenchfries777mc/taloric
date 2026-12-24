@@ -1,6 +1,6 @@
 'use strict';
 // 실행: node test/calc-pure-browser.test.js   (Playwright 크롬 필요. 서버·AI 는 가짜)
-// 질문 안의 숫자만으로 코드가 계산한 값(/calc 의 pure): 고른 모델이 말투로 답하되 계산한 숫자가 그대로 없으면 다시 쓰게 하고, 그래도 아니면 「식 = 값」을 그대로 보여 준다.
+// 계산 도구(/calc)가 먼저 계산하고 고른 모델이 그 결과를 풀어 설명한다(표 계산, 질문 안의 숫자 계산 모두): 말투로 답하되 계산한 숫자가 그대로 없으면 다시 쓰게 하고, 그래도 아니면 「식 = 값」을 그대로 보여 준다.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
@@ -47,7 +47,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       return { text: res.text, texts, cards: cards.length, answers: answers.length, doc: answers[0] ? JSON.stringify(answers[0].results) : '', q: answers[0] ? answers[0].q : '', err, asked: calcBody && calcBody.q };
     };
     const r = {};
-    r.good = await run('good'); r.wrong = await run('wrong'); r.once = await run('once'); r.invent = await run('invent'); r.fail = await run('limit'); r.table = await run('good', 'table');
+    r.good = await run('good'); r.wrong = await run('wrong'); r.once = await run('once'); r.invent = await run('invent'); r.fail = await run('limit'); r.table = await run('good', 'table'); r.tableWrong = await run('wrong', 'table');
     r.verify = [TaloricAgent._calcReplyOk('7,006,652야', '7006652', 'q', 'l'), TaloricAgent._calcReplyOk('7006653야', '7006652', 'q', 'l'), TaloricAgent._calcReplyOk('가격은 17006652원', '7006652', 'q', 'l'), TaloricAgent._calcReplyOk('약 78.2% 야', '78.2', '3% 50번', 'l'), TaloricAgent._calcReplyOk('약 78.25% 야', '78.2', '3% 50번', 'l'), TaloricAgent._calcReplyOk('100%야', '78.2', '3% 50번', 'l')];
     return r;
   });
@@ -58,7 +58,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(out.once.text === '다시 보니 7006652네.' && out.once.answers === 2, '두 번째 답이 맞으면 그것을 쓴다: ' + JSON.stringify(out.once));
   ok(out.invent.text === LEAD, '새로 지어낸 큰 숫자가 있으면 거절: ' + out.invent.text);
   ok(out.fail.text === LEAD && out.fail.cards === 1 && !out.fail.err, '고른 모델이 실패해도 계산 결과는 그대로: ' + JSON.stringify(out.fail));
-  ok(out.table.answers === 0 && out.table.cards === 1 && out.table.text === LEAD, 'pure 가 아닌 표 계산은 예전처럼 결과 글 그대로');
+  ok(out.table.answers === 1 && out.table.cards === 1 && out.table.text === '어쩌라고, 1234 곱하기 5678은 7,006,652야.', '표 계산도 코드가 먼저 계산하고 모델이 설명: ' + JSON.stringify(out.table));
+  ok(/계산 과정/.test(out.good.doc) && /1234 × 5678 = 7,006,652/.test(out.good.doc), '계산 과정(식)도 자료로 넘김');
+  ok(out.tableWrong.text === LEAD && out.tableWrong.answers === 2, '표 계산도 모델이 숫자를 틀리면 식 = 값 그대로');
   assert.deepStrictEqual(out.verify, [true, false, false, true, false, false]); n++;
   ok(!errors.length, errors.join('\n'));
   await browser.close(); srv.close();
