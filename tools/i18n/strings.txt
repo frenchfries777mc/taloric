@@ -2653,3 +2653,14 @@ Dropbox 파일을 읽을 권한이 없어요. Dropbox 앱 설정에서 「files.
 「{0}」 파일에 읽을 글이 없어요.‖There is no text to read in “{0}”.‖El archivo «{0}» no tiene texto que leer.‖「{0}」に読める文章がありません。‖Le fichier « {0} » ne contient aucun texte à lire.
 (길어서 앞부분만 읽었어요)‖(Too long, so only the beginning was read)‖(Es largo, así que solo se leyó el principio)‖(長いので前半のみ読みました)‖(Trop long : seul le début a été lu)
 저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.‖Tell me the repository name in the form username/repo-name.‖Dime el nombre del repositorio con el formato usuario/nombre-del-repositorio.‖リポジトリ名を ユーザー名/リポジトリ名 の形で教えてください。‖Indiquez le nom du dépôt sous la forme utilisateur/nom-du-dépôt.
+못 푼 문제‖Open problems‖Problemas sin resolver‖未解決の問題‖Problèmes non résolus
+완성한 것‖Finished‖Terminado‖完成したこと‖Terminé
+결정·설계 바뀜‖Decisions & design changes‖Decisiones y cambios de diseño‖決定・設計の変更‖Décisions et changements de conception
+작업 기록‖Work log‖Registro de trabajo‖作業の記録‖Journal de travail
+지금은 정리할 수 없어요. 잠시 뒤에 다시 말해 주세요.‖I can’t summarize right now. Please try again in a moment.‖Ahora no puedo hacer el resumen. Inténtalo de nuevo en un momento.‖今はまとめられません。少ししてからもう一度お願いします。‖Je ne peux pas faire le point pour l’instant. Réessayez dans un moment.
+오늘 정리할 수 있는 횟수를 다 썼어요. 내일 다시 말해 주세요.‖You’ve used up today’s summaries. Please ask again tomorrow.‖Has usado los resúmenes de hoy. Pídelo de nuevo mañana.‖今日のまとめの回数を使い切りました。明日もう一度お願いします。‖Vous avez utilisé tous les bilans du jour. Redemandez demain.
+정리할 대화가 아직 없어요.‖There’s no conversation to summarize yet.‖Todavía no hay conversación que resumir.‖まとめる会話がまだありません。‖Il n’y a pas encore de conversation à résumer.
+이번에는 정리하지 못했어요. 한 번 더 말해 주세요.‖I couldn’t summarize it this time. Please say it once more.‖Esta vez no pude resumirlo. Dímelo una vez más.‖今回はまとめられませんでした。もう一度お願いします。‖Je n’ai pas pu faire le point cette fois. Dites-le encore une fois.
+새로 적을 게 없었어요. 상태판은 그대로예요.‖There was nothing new to add. The status board is unchanged.‖No había nada nuevo que añadir. El panel de estado sigue igual.‖新しく書くことはありませんでした。状況ボードはそのままです。‖Rien de nouveau à ajouter. Le tableau d’état reste inchangé.
+「{0}」 상태판에 적었어요.‖Added to the status board of “{0}”.‖Anotado en el panel de estado de «{0}».‖「{0}」の状況ボードに書きました。‖Ajouté au tableau d’état de « {0} ».
+상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.‖Couldn’t save the status board. Please try again in a moment.‖No se pudo guardar el panel de estado. Inténtalo de nuevo en un momento.‖状況ボードを保存できませんでした。少ししてからもう一度お願いします。‖Impossible d’enregistrer le tableau d’état. Réessayez dans un moment.
