@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       file:
-        description: '시나리오 파일(tools/stress 안): 예 live-2b.json'
+        description: '시나리오 파일(tools/stress 안): 예 live-2b.json. refine-eval 이라고 쓰면 자료 다듬기 효과 시험(검색·고르기만 부름)을 돈다'
         required: true
         default: 'live-2b.json'
 
@@ -22,10 +22,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save playwright@1.49 && npx playwright install --with-deps chromium
+      - if: inputs.file != 'refine-eval'
+        run: npm i --no-save playwright@1.49 && npx playwright install --with-deps chromium
       - name: 사용량 확인(전)
         run: curl -s https://ff-ai.frenchfries777mc.workers.dev/ | head -c 600; echo
+      - name: 자료 다듬기 효과 재기
+        if: inputs.file == 'refine-eval'
+        run: node tools/stress/refine-eval.js stress-out.json
       - name: 질문 던지기
+        if: inputs.file != 'refine-eval'
         run: node tools/stress/live.js "tools/stress/${{ inputs.file }}" https://taloric.frenchfries777.com/ stress-out.json
       - name: 사용량 확인(후)
         if: always()
