@@ -22,6 +22,8 @@ async function access(token) {   // 리프레시 모양이면 매번 새 액세�
 const rpc = (at, path, body) => call(RPC + path, { method: 'POST', headers: { authorization: 'Bearer ' + at, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
 const failOf = (r) => (r.s === 401 ? 'denied' : r.s === 403 ? 'denied' : r.s === 409 ? 'nofound' : r.s === 429 ? 'limit' : r.s === 0 ? 'net' : 'upstream');
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+// Dropbox-API-Arg 는 HTTP 머리글이라 한글 같은 글자는 \uXXXX 로 적어야 한다(그대로 두면 fetch 가 머리글을 거절한다). Dropbox 가 주는 dropbox-api-result 도 같은 모양이다.
+const argHeader = (o) => JSON.stringify(o).replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 
 export function cleanPath(p) {   // '/폴더/파일.txt' 만. 상위 폴더(..), 제어문자, 너무 긴 이름은 거절
   let s = String(p || '').trim().replace(/\\/g, '/');
@@ -65,6 +67,32 @@ async function list(env, d, uid, b) {
   const items = r.j.entries.map((e) => ({ name: str(e.name, 200), folder: e['.tag'] === 'folder', size: Number(e.size) || 0, modified: str(e.server_modified, 30) })).filter((x) => x.name);
   return { body: { path: path || '/', items, more: !!r.j.has_more } };
 }
+// 글 파일 하나 읽기(읽기만). path 가 있으면 그 파일, 없으면 이름(q)으로 찾은 첫 파일. 글로 읽을 수 있는 확장자만, 1MB 까지.
+const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|log|html?|xml|ya?ml|js|ts|py|css|ini|toml|tex|srt|rtf)$/i;
+async function readFile(env, d, uid, b) {
+  const g = await guard(env, d, uid); if (g.out) return g.out;
+  let path = cleanPath(b.path);
+  if (path === null) return { s: 400, body: { error: 'bad' } };
+  if (!path || path === '/' || path.endsWith('/')) {
+    const q = str(b.q, 100).trim(); if (!q) return { body: { status: 'nofound' } };
+    const r = await rpc(g.at, '/2/files/search_v2', { query: q, options: { max_results: 10, filename_only: true, file_status: 'active' } });
+    if (r.s !== 200 || !r.j || !Array.isArray(r.j.matches)) return { body: { error: failOf(r) } };
+    const hit = r.j.matches.map((m) => m.metadata && m.metadata.metadata).filter((m) => m && m['.tag'] === 'file' && TEXT_EXT.test(String(m.name || '')))[0];
+    if (!hit) return { body: { status: 'nofound' } };
+    path = str(hit.path_display, 300) || str(hit.path_lower, 300);
+  }
+  if (!TEXT_EXT.test(path)) return { body: { status: 'type', path } };
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), DBX_LIMITS.timeoutMs);
+  let r;
+  try { r = await fetch(CONTENT + '/2/files/download', { method: 'POST', headers: { authorization: 'Bearer ' + g.at, 'dropbox-api-arg': argHeader({ path }) }, signal: ctl.signal, redirect: 'manual' }); }
+  catch (e) { return { body: { error: 'net' } }; } finally { clearTimeout(timer); }
+  if (r.status !== 200) { const t = await r.text().catch(() => ''); return { body: { error: r.status === 409 ? 'nofound' : r.status === 429 ? 'limit' : r.status === 400 || r.status === 401 || r.status === 403 || /missing_scope/.test(t) ? 'denied' : 'upstream' } }; }
+  let meta = {}; try { meta = JSON.parse(r.headers.get('dropbox-api-result') || '{}'); } catch (e) { meta = {}; }
+  if (Number(meta.size) > 1048576) return { body: { status: 'big', path } };
+  const text = (await r.text().catch(() => '')).replace(/\u0000/g, '');
+  const max = Math.min(Math.max(Number(b.max) || DBX_LIMITS.textMax, 500), 60000);
+  return { body: { status: 'ok', path: str(meta.path_display, 300) || path, name: str(meta.name, 200) || path.split('/').pop(), text: text.slice(0, max), cut: text.length > max } };
+}
 async function plan(env, d, uid, b) {
   const c = await loadToken(env, d, uid, 'dropbox');
   if (!c) return { body: { error: 'unlinked' } };
@@ -84,7 +112,7 @@ async function run(env, d, uid, b) {
   const c = await loadToken(env, d, uid, 'dropbox');
   if (!c || c.rev !== p.rev || !cleanPath(p.path)) return fail('changed');
   const at = await access(c.token); if (!at) return fail('denied');
-  const r = await call(CONTENT + '/2/files/upload', { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/octet-stream', 'dropbox-api-arg': JSON.stringify({ path: p.path, mode: 'add', autorename: true, mute: false }) }, body: new TextEncoder().encode(p.text) });
+  const r = await call(CONTENT + '/2/files/upload', { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/octet-stream', 'dropbox-api-arg': argHeader({ path: p.path, mode: 'add', autorename: true, mute: false }) }, body: new TextEncoder().encode(p.text) });
   if (r.s < 200 || r.s >= 300 || !r.j) return fail(failOf(r));
   await logAct(env, d, uid, 'dropbox', 'write', 'upload ' + p.path).catch(() => null);
   const saved = str(r.j.path_display, 300) || p.path;
@@ -92,5 +120,6 @@ async function run(env, d, uid, b) {
   return { body: { ok: true, path: saved, renamed: saved.toLowerCase() !== p.path.toLowerCase() } };
 }
 registerRoute('dropboxlist', list);
+registerRoute('dropboxread', readFile);
 registerRoute('dropboxplan', plan);
 registerRoute('dropboxrun', run);

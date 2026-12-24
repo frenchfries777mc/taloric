@@ -76,6 +76,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (u.pathname === '/connections/youtubecaps') return /BBBBBBBBBBB/.test(b.url) ? J({ status: 'nocaps', id: 'B', title: '자막 없는 영상', channel: '채널', seconds: 60 }) : J({ status: 'ok', id: 'A', title: '강의 1', channel: '채널', seconds: 600, lang: 'ko', auto: true, text: '안녕하세요 오늘은 강의입니다', cut: false });
       if (u.pathname === '/connections/discordplan') return J({ status: 'plan', plan_id: 'dc-p', hash: 'e'.repeat(64), to: '공지방', text: b.text });
       if (u.pathname === '/connections/discordrun') return J({ ok: true, to: '공지방' });
+      if (/^\/connections\/google/.test(u.pathname) && !st.conn.some((x) => x.service === 'google')) return J({ error: 'unlinked' });   // 진짜 서버처럼 연결이 없으면 unlinked
       if (u.pathname === '/connections/googlegmail') return b.op === 'read' ? J({ id: b.id, from: '철수', subject: '회의 <b>안내</b>', date: '12/1', text: '내일 3시에 회의합니다', cut: false }) : J({ items: [{ id: 'aa11bb22', from: '철수', subject: '<img src=x onerror=window.__xss=1>', date: '12/1', snippet: '미리보기' }, { id: 'cc33dd44', from: '영희', subject: '점심', date: '12/1', snippet: '' }] });
       if (u.pathname === '/connections/googleplan') return J({ status: 'plan', kind: b.kind, plan_id: 'g-p', hash: 'g'.repeat(64), title: '성적', tab: '시트1', rows: b.rows || [], preview: b.text || '' });
       if (u.pathname === '/connections/googlerun') return J({ ok: true, title: '성적' });
@@ -99,6 +100,11 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
       if (/사용자가 Supabase 프로젝트/.test(body)) { const rq = body.split('요청: ').pop(); return sse(JSON.stringify(/지워/.test(rq) ? { sql: "delete from users where email like '%test%'", undo: '' } : /없애/.test(rq) ? { sql: 'drop table users', undo: '' } : /추가/.test(rq) ? { sql: "insert into users(email) values ('n@b.c')", undo: "delete from users where email='n@b.c'" } : { sql: 'select id, email, password_hash from users limit 50', undo: '' })); }
       if (/사용자가 Notion 에 시키려는 일을/.test(body)) { const rq = body.split('말: ').pop(), tx = /「([^」]*)」/.exec(rq); return sse(JSON.stringify(/추가/.test(rq) ? { intent: 'append', page: '회의록', text: tx ? tx[1] : '' } : /읽어/.test(rq) ? { intent: 'read', page: '회의록' } : { intent: 'search', page: '회의록' })); }   // 무슨 일인지는 하이쿠가 정한다(js/notion.js flow)
       if (/사용자가 Dropbox 에 시키려는 일을/.test(body)) { const rq = body.split('말: ').pop(); return sse(JSON.stringify(/폴더 보여/.test(rq) ? { intent: 'list', path: '' } : /notes\.txt/.test(rq) ? { intent: 'upload', path: '/메모/notes.txt', text: '' } : { intent: 'upload', path: '', text: '' })); }   // 올리기인지 보기인지는 하이쿠가 정한다(js/dropbox.js flow)
+      if (/사용자가 Hugging Face 에 시키려는 일을/.test(body)) { const rq = body.split('말: ').pop(); return sse(JSON.stringify(/찾아/.test(rq) ? { intent: 'search', type: 'model', q: '요약' } : /내 허깅페이스/.test(rq) ? { intent: 'mine' } : /만들어/.test(rq) ? { intent: 'create', type: 'model', name: 'my-model', private: true } : /공개로 바꿔/.test(rq) ? { intent: 'visibility', repo: 'me/pet-model', private: false } : { intent: 'none' })); }   // js/hf.js flow
+      if (/사용자가 Kaggle 에 시키려는 일을/.test(body)) { const rq = body.split('말: ').pop(); return sse(JSON.stringify(/상태/.test(rq) ? { intent: 'status', slug: 'lora-train' } : { intent: 'list' })); }   // js/kaggle.js flow
+      if (/사용자가 Discord 에 시키려는 일을/.test(body)) return sse('{"intent":"text","text":""}');   // 「」 안의 글은 코드가 그대로 쓴다(js/discord.js)
+      if (/어느 지역의 오늘\(지금\) 날씨/.test(body)) return sse('{"intent":"now","place":"서울"}');   // js/weather.js flow
+      if (/사용자가 번역을 시키는 말인지/.test(body)) { const rq = body.split('말: ').pop(); return sse(JSON.stringify({ intent: 'translate', target: /일본어/.test(rq) ? 'ja' : 'en', engine: '', text: '' })); }   // js/translate.js flow
       if (/Cloudflare DNS 레코드 값을 뽑아/.test(body)) return sse('{"zone":"example.com","name":"blog","type":"CNAME","content":"x.pages.dev","proxied":false}');
       if (/Steam 게임 목록이에요/.test(body)) return sse('Gamma 같은 게임을 추천해요.');
       if (/YouTube 영상 「강의 1」/.test(body)) return sse('핵심은 강의라는 점이에요.');
@@ -474,7 +480,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await page.waitForSelector('.gh-card .hf-list', { timeout: 10000 });
     const sc = page.locator('.gh-card');
     ok(/Hugging Face/.test(await sc.locator('.cc-chip').innerText()) && await sc.locator('.hf-list li').count() === 2 && /다운로드 12\.3K/.test(await sc.innerText()), '연결 없이 모델 검색 결과');
-    ok(st.calls.some((c) => c.p === '/connections/hfsearch' && c.b.q === '요약' && c.b.type === 'model') && st.agents.length === 0, '검색어는 요약, AI 는 부르지 않는다');
+    ok(st.calls.some((c) => c.p === '/connections/hfsearch' && c.b.q === '요약' && c.b.type === 'model') && st.agents.length === 1 && /Hugging Face 에 시키려는 일/.test(st.agents[0]), '검색어는 요약, AI 는 무슨 일인지 정할 때 한 번만 부른다');
     ok(await sc.locator('a').first().getAttribute('href') === 'https://huggingface.co/org/best-model' && /noopener/.test(await sc.locator('a').first().getAttribute('rel')), '모델 링크(새 탭, noopener)');
     ok((await sc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined, '이름 속 HTML 은 글자로만');
     await shot(page, 'ops-hf-search-dark');
@@ -552,7 +558,7 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     await fresh(); await say('캐글 노트북 목록 보여 줘');
     await page.waitForSelector('.gh-card .hf-list', { timeout: 12000 });
     const kc = page.locator('.gh-card');
-    ok(await kc.locator('.hf-list li').count() === 2 && /비공개 · GPU/.test(await kc.innerText()) && await kc.locator('a').first().getAttribute('href') === 'https://www.kaggle.com/code/me/lora-train' && (await kc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined && st.agents.length === 0, '목록(링크, 이름 속 HTML 은 글자로만, AI 안 부름)');
+    ok(await kc.locator('.hf-list li').count() === 2 && /비공개 · GPU/.test(await kc.innerText()) && await kc.locator('a').first().getAttribute('href') === 'https://www.kaggle.com/code/me/lora-train' && (await kc.locator('img').count()) === 0 && (await page.evaluate(() => window.__xss)) === undefined && st.agents.length === 1, '목록(링크, 이름 속 HTML 은 글자로만, AI 는 무슨 일인지 정할 때 한 번만)');
     await fresh(); await say('캐글 lora-train 노트북 상태 알려 줘');
     await page.waitForFunction(() => /실행 중/.test(document.body.innerText) && document.querySelector('.gh-card .gh-dl'), null, { timeout: 10000 });
     ok(st.calls.filter((c) => c.p === '/connections/kagglestatus').slice(-1)[0].b.ref === 'me/lora-train', '이름으로 고른 노트북의 상태');
@@ -627,10 +633,10 @@ const KEY = 'sk-ant-api03-ZZZZZZZZZZZZZZZZ-ab12';
     const fresh = async () => { await page.evaluate(() => document.getElementById('newBtn').click()); st.agents.length = 0; };
     await say('서울 날씨 어때');
     await page.waitForSelector('.gh-card .gh-dl', { timeout: 12000 });
-    ok(/흐림/.test(await page.locator('.gh-card').innerText()) && /나쁨/.test(await page.locator('.gh-card').innerText()) && st.calls.some((c) => c.p === '/connections/weather' && c.b.place === '서울') && st.agents.length === 0, '날씨: 연결 없이 카드, AI 는 부르지 않는다');
+    ok(/흐림/.test(await page.locator('.gh-card').innerText()) && /나쁨/.test(await page.locator('.gh-card').innerText()) && st.calls.some((c) => c.p === '/connections/weather' && c.b.place === '서울') && st.agents.length === 1, '날씨: 연결 없이 카드, AI 는 지역·뜻을 정할 때 한 번만');
     await fresh(); await say('영어로 번역해 줘 「안녕하세요」');
     await page.waitForFunction(() => /DeepL 번역이에요/.test(document.body.innerText), null, { timeout: 12000 });
-    ok(/\[en\]안녕하세요/.test(await page.locator('.gh-card .gh-prompt').innerText()) && st.agents.length === 0, '번역: 결과 카드, AI 는 부르지 않는다');
+    ok(/\[en\]안녕하세요/.test(await page.locator('.gh-card .gh-prompt').innerText()) && st.agents.length === 1, '번역: 결과 카드, AI 는 뜻을 정할 때 한 번만(「」 안의 글은 AI 를 거치지 않는다)');
     await fresh(); await say('일본어로 번역해 줘 「안녕」');
     await page.waitForSelector('.coach-act .btn', { timeout: 10000 });
     ok(await page.locator('.coach-act .btn').innerText() === 'DeepL 연결', '번역: 키가 없으면 연결 단추');
