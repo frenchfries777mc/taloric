@@ -4,7 +4,9 @@
    누구에게 보이는가는 서버가 정한다: taloric-knowledge Worker 의 /admin/overview 가 로그인 토큰으로 확인한 사용자 번호가
    Worker 변수 ADMIN_USER_IDS 에 있을 때만 200 을 준다. 그 밖(로그아웃, 일반 사용자, 서버 미설정)은 탭 자체가 안 생긴다.
    관리자 계정이어도 스위치는 기본 꺼짐이다. 꺼져 있으면 숫자를 불러오지 않는다(탭에는 스위치만 보인다).
-   받아 쓰는 것은 개수와 크기뿐이다. 모든 글은 textContent 로만 화면에 넣는다. 서비스 키는 이 파일에 없다. */
+   받아 쓰는 것은 개수와 크기뿐이다. 모든 글은 textContent 로만 화면에 넣는다. 서비스 키는 이 파일에 없다.
+   실수 장부와 확신 성적표(/admin/ledger)도 여기에만 있다: 사용자가 바로잡았거나 👎 한 답의 질문·답 앞부분·바로잡은 말(사용자 번호 없음)과, 확신 구간별로 실제로 맞은 비율.
+   장부 한 줄마다 「모두에게 적용」(다른 사람 답에도 지난 실수로 붙인다), 「오지적」(장부에서 빼고 맞은 답으로 센다), 「지우기」 단추가 있다. */
 (function (root) {
   'use strict';
   var PREF = 'taloric.v1.admin', TIMEOUT = 15000;
@@ -47,6 +49,29 @@
   }
   function gapStatusLabel(g) {
     return g.status === 'wikipedia' ? '위키백과 승인: ' + (g.topic || '') + ' (넣기 대기)' : g.status === 'hub' ? '내 사이트에 쓸 글' + (g.topic ? ': ' + g.topic : '') : '';
+  }
+  // 확신 성적표(/admin/ledger 의 calib): 구간마다 "판정 n개 중 맞음 m개(%)". 잘 맞춘 확신이면 구간 숫자와 맞은 비율이 비슷하다.
+  function pct(a, b) { return b ? Math.round(a / b * 100) : null; }
+  function calibRows(cal) {
+    cal = cal || {};
+    var bs = (cal.buckets || []).filter(function (b) { return b && b.n > 0; });
+    if (!bs.length) return [['상태', '아직 확신을 매긴 답이 없어요']];
+    return bs.map(function (b) {
+      var p = pct(b.right, b.decided), wait = (b.n || 0) - (b.decided || 0);
+      return [b.lo + '~' + b.hi + '%', b.decided ? '판정 ' + nf(b.decided) + '개 중 맞음 ' + nf(b.right) + '개 (' + p + '%)' + (b.avgConf != null ? ' · 평균 확신 ' + b.avgConf + '%' : '') + (wait ? ' · 판정 대기 ' + nf(wait) : '') : '판정 대기 ' + nf(wait) + '개'];
+    });
+  }
+  function calibSummary(cal) {
+    cal = cal || {};
+    if (!cal.total) return '아직 확신을 매긴 답이 없어요. 로그인한 사용자가 사실을 묻는 질문을 하면 쌓여요.';
+    var p = pct(cal.right, cal.decided);
+    return '확신 매긴 답 ' + nf(cal.total) + '개 · 맞음·틀림이 붙은 답 ' + nf(cal.decided) + '개' + (cal.decided ? ' · 실제 정답률 ' + p + '% · 평균 확신 ' + (cal.avgConf == null ? '-' : cal.avgConf + '%') + ' · 브라이어 점수 ' + (cal.brier == null ? '-' : cal.brier) + ' (0에 가까울수록 좋음)' : '');
+  }
+  var LSRC = { correction: '바로잡음', down: '👎 만' }, LSTAT = { open: '본인 답에만 적용 중', shared: '모두에게 적용 중', dismissed: '오지적(적용 안 함)' };
+  function ledgerMeta(m) { return [LSRC[m.source] || m.source, when(m.at), LSTAT[m.status] || m.status].join(' · '); }
+  function ledgerCounts(c) {
+    c = c || {};
+    return '본인에게만 ' + nf(c.open) + ' · 모두에게 ' + nf(c.shared) + ' · 오지적 ' + nf(c.dismissed) + ' · 바로잡음 ' + nf(c.correction) + ' · 👎 만 ' + nf(c.down) + ' · 최근 7일 ' + nf(c.week);
   }
   function runLine(r) {
     var s = r.summary || {}, keys = Object.keys(s).slice(0, 5);
@@ -206,6 +231,8 @@
   var trainCall = function () { return call('/admin/train-state').then(function (j) { return j && j.admin === true ? j : null; }); };
   var trainGo = function (mode) { return call('/admin/train-start', { mode: mode || 'auto' }, 40000).then(function (j) { return j && j.admin === true ? j : null; }); };
   var decide = function (key, status, topic) { return call('/admin/gaps', { key: key, status: status, topic: topic || '' }); };
+  var ledgerCall = function () { return call('/admin/ledger').then(function (j) { return j && j.admin === true ? j : null; }); };
+  var ledgerDecide = function (id, status) { return call('/admin/ledger-decide', { id: id, status: status }); };
 
   // ---- 설정 창 탭 ----
   function mount() {
@@ -262,6 +289,39 @@
             var r2 = el('div', 'adm-gap-row'); r2.appendChild(inp); r2.appendChild(ok); r2.appendChild(mine); r2.appendChild(no); card.appendChild(r2);
           }
           card.appendChild(note); body.appendChild(card);
+        });
+      }
+      // 확신 성적표와 실수 장부(운영자만): 구간별 정답률, 확신이 높았는데 틀린 답, 장부 한 줄마다 단추
+      var led = null, ledMsg = '';
+      function reloadLedger() { ledgerCall().then(function (j) { led = j; ledMsg = j ? '' : '실수 장부를 불러오지 못했어요.'; if (lastD) draw(lastD); }); }
+      function drawLedger() {
+        body.appendChild(el('h5', null, '확신 성적표'));
+        if (!led || led.ready !== true) { body.appendChild(el('p', 'adm-at', led && led.ready === false ? '20261224100000_taloric_ledger.sql 을 먼저 실행해 주세요(없으면 이 칸은 비어 있어요).' : (ledMsg || '불러오는 중…'))); return; }
+        body.appendChild(el('p', 'adm-at', calibSummary(led.calib)));
+        var dl = el('dl', 'adm-kv'); calibRows(led.calib).forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); }); body.appendChild(dl);
+        if ((led.misses || []).length) {
+          body.appendChild(el('p', 'adm-at', '확신 80% 넘게 걸고 틀린 답'));
+          var ml = el('dl', 'adm-kv'); led.misses.forEach(function (x) { ml.appendChild(el('dt', null, x.conf + '%')); ml.appendChild(el('dd', null, x.question + ' · ' + when(x.at))); }); body.appendChild(ml);
+        }
+        body.appendChild(el('h5', null, '실수 장부'));
+        body.appendChild(el('p', 'adm-at', '사용자가 답 바로 다음에 바로잡았거나 👎 한 답이에요. 처음엔 그 사람 답에만 지난 실수로 붙고, 「모두에게 적용」을 눌러야 다른 사람 답에도 붙어요. ' + ledgerCounts(led.counts)));
+        var list = led.ledger || [];
+        if (!list.length) { body.appendChild(el('p', 'adm-at', '아직 적힌 실수가 없어요.')); return; }
+        list.forEach(function (m) {
+          var card = el('div', 'adm-gap'), busy = false, note = el('div', 'adm-at'), row = el('div', 'adm-gap-row');
+          card.appendChild(el('div', 'adm-gap-q', m.question));
+          if (m.answer) card.appendChild(el('div', 'adm-at', '틀린 답: ' + m.answer));
+          if (m.correction) card.appendChild(el('div', 'adm-gap-st', '바로잡은 말: ' + m.correction));
+          card.appendChild(el('div', 'adm-at', ledgerMeta(m)));
+          function act(status) {
+            if (busy) return; busy = true; note.textContent = '저장 중…';
+            ledgerDecide(m.id, status).then(function (r) { busy = false; if (!r || r.error) { note.textContent = '저장하지 못했어요.'; return; } reloadLedger(); });
+          }
+          var btns = m.status === 'open' ? [['모두에게 적용', 'shared'], ['오지적', 'dismissed']] : m.status === 'shared' ? [['본인에게만', 'open'], ['오지적', 'dismissed']] : [['오지적 취소', 'open']];
+          btns.forEach(function (b) { var x = el('button', 'btn', b[0]); x.type = 'button'; x.onclick = function () { act(b[1]); }; row.appendChild(x); });
+          var del = el('button', 'btn', '지우기'), armed = 0; del.type = 'button';
+          del.onclick = function () { if (!armed) { armed = setTimeout(function () { armed = 0; del.textContent = '지우기'; }, 3000); del.textContent = '정말 지울까요?'; return; } clearTimeout(armed); armed = 0; act('delete'); };
+          row.appendChild(del); card.appendChild(row); card.appendChild(note); body.appendChild(card);
         });
       }
       function reloadInsights() { insights().then(function (j) { ins = j; insMsg = j ? '' : '평가 대시보드를 불러오지 못했어요.'; if (lastD) draw(lastD); }); }
@@ -349,11 +409,13 @@
           body.appendChild(dl);
         });
         drawInsights();
+        drawLedger();
         drawTrain();
         drawCompare();
       }
       function load() {
-        var my = ++seq; ins = null; insMsg = ''; draw(null); reloadTrain();
+        var my = ++seq; ins = null; insMsg = ''; led = null; ledMsg = ''; draw(null); reloadTrain();
+        ledgerCall().then(function (j) { if (my !== seq) return; led = j; ledMsg = j ? '' : '실수 장부를 불러오지 못했어요.'; if (lastD) draw(lastD); });
         insights().then(function (j) { if (my !== seq) return; ins = j; insMsg = j ? '' : '평가 대시보드를 불러오지 못했어요.'; if (lastD) draw(lastD); });
         overview().then(function (d) { if (my !== seq) return; if (!d) { draw(null, '불러오지 못했어요. 로그인과 서버 설정을 확인해 주세요.'); return; } draw(d); });
       }
@@ -384,7 +446,7 @@
     A.onChange(check); check();
   }
 
-  var api = { mount: mount, sections: sections, reasonChips: reasonChips, weakTopicRows: weakTopicRows, gapMeta: gapMeta, gapStatusLabel: gapStatusLabel, runLine: runLine, compareSummary: compareSummary, compareText: compareText, judgePrompt: judgePrompt, parseJudge: parseJudge, judgeRows: judgeRows, nf: nf, when: when, usd: usd, LEVEL: LEVEL, PREF: PREF };
+  var api = { mount: mount, sections: sections, calibRows: calibRows, calibSummary: calibSummary, ledgerMeta: ledgerMeta, ledgerCounts: ledgerCounts, reasonChips: reasonChips, weakTopicRows: weakTopicRows, gapMeta: gapMeta, gapStatusLabel: gapStatusLabel, runLine: runLine, compareSummary: compareSummary, compareText: compareText, judgePrompt: judgePrompt, parseJudge: parseJudge, judgeRows: judgeRows, nf: nf, when: when, usd: usd, LEVEL: LEVEL, PREF: PREF };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TaloricAdmin = api; if (root.document) root.document.addEventListener('DOMContentLoaded', mount); }
 })(typeof window !== 'undefined' ? window : globalThis);

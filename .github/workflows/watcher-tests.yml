@@ -153,6 +153,10 @@ jobs:
           node worker/knowledge/admin.test.mjs
           node worker/knowledge/gaps.test.mjs
           node worker/knowledge/feedback.test.mjs
+      - name: 실수 장부와 확신 성적표 시험 (바로잡는 말 알아보기, 장부·확신 보내기, 지난 실수 붙이기, 공유 끄기·하루 한도, 운영자만 보기)
+        run: |
+          node test/ledger.test.js
+          node worker/knowledge/ledger.test.mjs
       - name: 칩튠 사운드 스튜디오 시험 (데이터 검사, 합성이 늘 같은 소리인지, 숫자 점검, WAV, 빠른 고치기, 소리 부탁 판별; 화면 시험은 Playwright 가 있을 때만)
         run: |
           node test/chiptune.test.js

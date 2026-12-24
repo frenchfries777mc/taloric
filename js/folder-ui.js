@@ -197,6 +197,7 @@
     var ac = new AbortController(), skillPlan = null, node = null, text = '', found = null, evFound = null, status = null, cat = 'wiki', mem = false, searchDone = false, act = false, calcCard = null, coachInfo = null, ghInfo = null, ffInfo = null, waInfo = null, dgInfo = null, quizInfo = null, bsInfo = null, crInfo = null, pdInfo = null, personaId = "", personaJoke = null;
     running = { abort: ac, c: c };
     App.setBusy(true);
+    if (window.TaloricFeedback && TaloricFeedback.noteCorrection && !c.meeting) TaloricFeedback.noteCorrection(c.messages);   // 방금 말이 앞 답을 바로잡는 말이면 실수 장부에 적는다(운영자만 본다)
     // AI 회의 대화: Taloric 이 일반 대화처럼 따로 답하지 않는다. 곧바로 AI들이 회의하고 결과만 일반 답변 모양으로 보인다(js/panel.js). 회의용 질문은 Haiku 가 알아서 만든다.
     var lq = lastQuestion(c);
     if (c.meeting && window.TaloricPanel && TaloricPanel.enabled() && !(window.TaloricCoach && TaloricCoach.wants(lq)) && !(window.TaloricGitHub && TaloricGitHub.wants(lq)) && !(window.TaloricFF777 && TaloricFF777.wants(lq)) && !(window.TaloricDelegate && TaloricDelegate.wants(lq))) {   // 내 기록 코치, GitHub, FF777, 프롬프트 대행 질문은 회의가 아니라 원래대로 답한다
@@ -333,6 +334,7 @@
             });
             if (ev && App.addEvidence) App.addEvidence(node, ev);
             if (saved && saved.fb && App.addFeedback) App.addFeedback(node, saved);
+            if (saved && saved.fb && !saved.co && !c.meeting && window.TaloricFeedback && TaloricFeedback.rate) TaloricFeedback.rate(saved, lastQuestion(c), text);   // 확신 성적표: 서버가 이 답의 확신을 매긴다(사용자에게 숫자는 안 보인다)
             if (skillSum && window.TaloricSkillsUI) TaloricSkillsUI.attach(node, skillSum);
           }
         }

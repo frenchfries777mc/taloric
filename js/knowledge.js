@@ -106,16 +106,18 @@
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
     // 기억을 켠 로그인 사용자면 로그인 토큰을 같이 보낸다(서버가 사용자를 확인하고, 기억이 꺼져 있으면 아무것도 붙이지 않는다)
     var M = root.TaloricMemory, A = root.TaloricAuth, body = { q: String(q).trim().slice(0, 300), k: 5 }, withMem = !!(M && M.want && M.want()) && !(o && o.memory === false);
+    var Fb = root.TaloricFeedback, withLes = !!(Fb && Fb.enabled && Fb.enabled()) && !(o && o.lessons === false);   // 지난 실수(실수 장부): 로그인하고 평가를 켠 사용자면 같이 묻는다
     if (withMem) body.memory = true;
+    if (withLes) body.lessons = true;
     if (o && o.scope === 'code') body.scope = 'code';   // 코드 리뷰: 코딩 문서 묶음에서만 찾는다(Worker 가 SEARCH_SCOPE 를 켰을 때 좁혀지고, 아니면 전체 검색)
     var go = function (tok) {
       var h = { 'content-type': 'application/json' };
-      if (tok) h.authorization = 'Bearer ' + tok; else delete body.memory;
+      if (tok) h.authorization = 'Bearer ' + tok; else { delete body.memory; delete body.lessons; }
       return fetch(base + '/search', { method: 'POST', headers: h, signal: ctl.signal, body: JSON.stringify(body) });
     };
-    return (withMem && A && A.token ? A.token().then(go) : Promise.resolve(go('')))
+    return ((withMem || withLes) && A && A.token ? A.token().then(go) : Promise.resolve(go('')))
       .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
-      .then(function (j) { return { results: Array.isArray(j.results) ? j.results : [], memories: Array.isArray(j.memories) ? j.memories : [], top: num01(j.top), min: num01(j.min), failed: false }; })
+      .then(function (j) { return { results: Array.isArray(j.results) ? j.results : [], memories: Array.isArray(j.memories) ? j.memories : [], lessons: Array.isArray(j.lessons) ? j.lessons : [], top: num01(j.top), min: num01(j.min), failed: false }; })
       .catch(function () { return { results: [], failed: true }; })
       .then(function (r) { clearTimeout(timer); return r; });
   }
@@ -191,9 +193,10 @@
       var r = both[0], a = both[1], ab = a ? '\n\n' + a.block : '', ac = a ? a.count : 0;
       if (r.failed) return { block: P('docs.failed') + ab, sources: [], results: [], memories: 0, failed: true, sent: 0, top: null, min: null, activity: ac };
       var M = root.TaloricMemory, mem = M && M.block && M.want() && !(o && o.memory === false) ? M.block(r.memories) : '', pk = pack(r.results, max);
+      var Fb = root.TaloricFeedback, les = Fb && Fb.lessonBlock && !(o && o.lessons === false) ? Fb.lessonBlock(r.lessons) : '';   // 지난 실수: 하이쿠 길은 block 에, 라마 길은 agent.js 가 lessons 를 자료 칸에 넣는다
       // results 와 memories 는 상태줄 문구를 고르는 데, results 와 top, min, sent 는 근거 보기(js/evidence.js)가 쓴다
       var J = root.TaloricJokes;
-      return (J && J.note ? J.note(q) : Promise.resolve('')).then(function (jn) { return { block: pk.text + (mem ? '\n\n' + mem : '') + ab + (jn ? '\n\n' + jn : ''), sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0, failed: false, sent: pk.n, top: r.top, min: r.min, activity: ac, won: !!(a && a.won), skipped: !!r.skipped, follow: !!r.follow }; });
+      return (J && J.note ? J.note(q) : Promise.resolve('')).then(function (jn) { return { block: pk.text + (mem ? '\n\n' + mem : '') + (les ? '\n\n' + les : '') + ab + (jn ? '\n\n' + jn : ''), lessons: les, sources: sources(r.results), results: r.results, memories: mem ? (r.memories || []).length : 0, failed: false, sent: pk.n, top: r.top, min: r.min, activity: ac, won: !!(a && a.won), skipped: !!r.skipped, follow: !!r.follow }; });
     });
   }
 
