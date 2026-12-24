@@ -22,7 +22,7 @@ begin
   assert (select min(rev) from public.taloric_project_state_hist where project_id = pid) = 4, 'oldest kept is rev 4';
   begin update public.taloric_project_state set user_id = '00000000-0000-0000-0000-00000000000b' where project_id = pid; assert (select user_id from public.taloric_project_state where project_id = pid) = auth.uid(), 'owner stays'; exception when others then null; end;
   -- 이전 판 표는 읽기만
-  begin insert into public.taloric_project_state_hist (project_id, user_id, rev, state) values (pid, auth.uid(), 99, '{}'); assert false, 'hist insert must fail'; exception when insufficient_privilege then null; end;
+  begin insert into public.taloric_project_state_hist (project_id, slot, user_id, rev, state) values (pid, 0, auth.uid(), 99, '{}'); assert false, 'hist insert must fail'; exception when insufficient_privilege then null; end;
 
   -- 남은 못 본다, 남의 프로젝트에 못 쓴다
   perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
