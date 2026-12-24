@@ -4,16 +4,23 @@
    2) 자료가 셋 이상이면 고른 모델이 질문에 직접 답이 되는 자료만 번호로 고르고, 그것만(최대 3개) 답 쓰는 모델에게 보낸다. */
 (function (root) {
   'use strict';
-  var WEAK_TOP = 0.86, MAX_ALTS = 3, KEEP = 3, MAX_RESULTS = 8;
+  var WEAK_TOP = 0.86, GOOD_TOP = 0.84, GOOD_N = 3, MAX_ALTS = 3, KEEP = 3, MAX_RESULTS = 8;
 
   function one(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
 
-  // 찾은 결과가 약한가: 하나도 없거나, 1등 점수가 낮다. 점수를 모르는 옛 서버는 결과가 있으면 약하지 않다고 본다.
+  // 처음 찾은 결과로 충분한가: 자료가 셋 이상이고 1등 점수가 높다(0.84 이상). 충분하면 다른 표기로 다시 찾기와 자료 고르기(AI 호출 둘)를 건너뛰고 점수 높은 앞 3개를 그대로 쓴다.
+  // 점수가 높은 결과에서는 고르기가 1등(질문에 바로 답하는 글)을 빼고 덜 맞는 글을 고르는 일이 더 잦았다(실서비스 99질문 측정, tools/stress/refine-eval.js).
+  function good(found) {
+    if (!found || found.failed || found.skipped) return false;
+    var n = Array.isArray(found.results) ? found.results.length : 0;
+    return n >= GOOD_N && typeof found.top === 'number' && found.top >= GOOD_TOP;
+  }
+  // 찾은 결과가 약한가: 하나도 없거나, 1등 점수가 낮다(충분한 결과는 약하지 않다). 점수를 모르는 옛 서버는 결과가 있으면 약하지 않다고 본다.
   function weak(found) {
     if (!found || found.failed || found.skipped) return false;
     var n = Array.isArray(found.results) ? found.results.length : 0;
     if (!n) return true;
-    return typeof found.top === 'number' && found.top < WEAK_TOP;
+    return typeof found.top === 'number' && found.top < WEAK_TOP && !good(found);
   }
 
   function altPrompt(q, prevQ) {
@@ -99,6 +106,6 @@
     return picked.map(function (i) { return list[i - 1]; }).filter(Boolean);
   }
 
-  var api = { freshPrompt: freshPrompt, parseFresh: parseFresh, freshBlock: freshBlock, weak: weak, altPrompt: altPrompt, parseAlts: parseAlts, merge: merge, choosePrompt: choosePrompt, parseChoice: parseChoice, apply: apply, KEEP: KEEP };
+  var api = { good: good, GOOD_TOP: GOOD_TOP, freshPrompt: freshPrompt, parseFresh: parseFresh, freshBlock: freshBlock, weak: weak, altPrompt: altPrompt, parseAlts: parseAlts, merge: merge, choosePrompt: choosePrompt, parseChoice: parseChoice, apply: apply, KEEP: KEEP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricRefine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
