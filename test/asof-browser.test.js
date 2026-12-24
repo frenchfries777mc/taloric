@@ -14,7 +14,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await new Promise((r) => srv.listen(0, r));
   const browser = await chromium.launch(), page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('http://localhost:' + srv.address().port + '/');
+  await page.addInitScript(() => { window.__TALORIC_OWN_LEGACY = true; }); await page.goto('http://localhost:' + srv.address().port + '/');
   const out = await page.evaluate(async () => {
     const calls = []; let ans = [], abodies = [], script = [], bodies = [], searchQ = [];
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';

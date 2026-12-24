@@ -27,28 +27,29 @@ ok(R.parse('', C) === null && R.parse('음악이요', C) === null && R.parse('{"
 
 (async () => {
   // Metis 가 답하면 하이쿠는 안 부른다
-  let pickN = 0, compN = 0, pickOut = '{"route":"calc"}', pickErr = false, pickSlow = false, pickSeen = '';
+  let pickN = 0, compN = 0, ownN = 0, pickOut = '{"route":"calc"}', pickErr = false, pickSlow = false, pickSeen = '';
   globalThis.TaloricAgent = {
     pick: (p, sig) => { pickN++; pickSeen = p; if (pickErr) return Promise.reject(new Error('x')); if (pickSlow) return new Promise((res, rej) => sig && sig.addEventListener('abort', () => rej(new Error('abort')))); return Promise.resolve(pickOut); },
-    complete: () => { compN++; return Promise.resolve('{"route":"image"}'); }
+    complete: () => { compN++; return Promise.resolve('{"route":"image"}'); },
+    completeOwn: () => { ownN++; return Promise.resolve('{"route":"calc"}'); }
   };
   let r = await R.ask('1234 곱하기 5678은?', C, '', null);
   ok(r === 'calc' && pickN === 1 && compN === 0, 'Metis 만 부름: ' + r + ' ' + pickN + compN);
   ok(/사용자 말: 1234 곱하기/.test(pickSeen), 'prompt 끝에 사용자 말');
   pickN = compN = 0; pickOut = '';
-  r = await R.ask('x', C, '', null); ok(r === 'image' && pickN === 1 && compN === 1, 'Metis 빈 글 → 하이쿠: ' + r);
+  r = await R.ask('x', C, '', null); ok(r === 'chat' && pickN === 1 && compN === 0, 'Metis 빈 글 → chat(Haiku 안 부름): ' + r);
   pickN = compN = 0; pickOut = '음악이요';
-  r = await R.ask('x', C, '', null); ok(r === 'image' && compN === 1, 'Metis 읽을 수 없음 → 하이쿠');
+  r = await R.ask('x', C, '', null); ok(r === 'chat' && compN === 0, 'Metis 읽을 수 없음 → chat(Haiku 안 부름)');
   pickN = compN = 0; pickOut = '{"route":"nuke"}';
   r = await R.ask('x', C, '', null); ok(r === 'chat' && compN === 0, 'Metis 가 후보 밖 이름 → chat(하이쿠 안 부름)');
   pickN = compN = 0; pickErr = true;
-  r = await R.ask('x', C, '', null); ok(r === 'image' && compN === 1, 'Metis 오류 → 하이쿠');
+  r = await R.ask('x', C, '', null); ok(r === 'chat' && compN === 0, 'Metis 오류 → chat(Haiku 안 부름)');
   pickErr = false; pickN = compN = 0; pickOut = '{"route":"calc"}';
-  r = await R.ask('x', Object.keys(R.INFO), '', null); ok(r === 'image' && pickN === 0 && compN === 1, '너무 긴 prompt 는 Metis 건너뜀');
-  // 9초 넘으면 하이쿠(시간을 줄여 시험하지 못하니 타이머를 바로 돌린다)
+  r = await R.ask('x', Object.keys(R.INFO), '', null); ok(r === 'calc' && pickN === 0 && ownN === 1 && compN === 0, '너무 긴 prompt 는 긴 글용(completeOwn)으로 보냄: ' + r);
+  // 9초 넘으면 chat(시간을 줄여 시험하지 못하니 타이머를 바로 돌린다)
   const st = global.setTimeout; global.setTimeout = (f, ms) => st(f, ms === 9000 ? 20 : ms);
   pickN = compN = 0; pickSlow = true;
-  r = await R.ask('x', C, '', null); ok(r === 'image' && pickN === 1 && compN === 1, 'Metis 느림 → 하이쿠: ' + r);
+  r = await R.ask('x', C, '', null); ok(r === 'chat' && pickN === 1 && compN === 0, 'Metis 느림 → chat(Haiku 안 부름): ' + r);
   global.setTimeout = st;
   // 둘 다 없으면 chat
   globalThis.TaloricAgent = undefined;

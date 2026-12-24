@@ -8,7 +8,7 @@ globalThis.TaloricBrowse = {
   warm: () => new Promise((res) => setTimeout(() => { loaded = true; res(); }, 30)),   // 서버에서 목록을 받는 데 걸리는 시간
   acctNames: (t) => (loaded && /frenchfries777\.com/.test(t) ? ['FF777'] : [])
 };
-globalThis.TaloricAgent = { complete: async (p) => { prompts.push(p); return '{"route":"webact"}'; } };
+globalThis.TaloricAgent = { pick: async (p) => { prompts.push(p); return '{"route":"webact"}'; } };   // 기능 고르기는 고른 모델(Metis, pick)이 한다
 const R = require('../js/router.js');
 (async () => {
   const r = await R.route('frenchfries777.com 읽어줘', [{ role: 'user', text: 'frenchfries777.com 읽어줘' }], null, { mode: 'new' });

@@ -25,6 +25,20 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', (route) => {
     const req = route.request(); if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     if (/\/answer$/.test(req.url())) return route.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
+    if (/\/pick$/.test(req.url()) && String(req.postData() || '').indexOf('사용자 말이 아래 기능') >= 0) {   // 기능 고르기는 고른 모델(Metis)이 한다(Haiku 로 넘기지 않는다)
+      routerAsks.push(req.postData());
+      const J = (t) => route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ text: t }) });
+      if (routerMode === 'refuse') return J('죄송합니다. 이 요청은 도와드릴 수 없습니다.');
+      if (routerMode === 'stop') return route.fulfill({ status: 502, headers: H, contentType: 'application/json', body: '{"error":"fail"}' });
+      if (routerMode === 'bad') return J('음악이요');
+      if (routerMode === 'unknown') return J('{"route":"nuke"}');
+      if (routerMode === 'empty') return J('');
+      return J('{"route":"' + routerMode + '"}');
+    }
+    if (/\/pick$/.test(req.url()) && String(req.postData() || '').indexOf('무료 배경 음악을 찾아요') >= 0) {   // 곡 조건 읽기도 고른 모델이 한다
+      musicAsks.push(req.postData());
+      return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ text: musicMode === 'refuse' ? '죄송합니다. 도와드릴 수 없습니다.' : '{"words":["epic"],"title":"Crusade","min":0,"max":0}' }) });
+    }
     return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ results: [], top: 0.3, min: 0.5 }) });
   });
   const sse = (t, stop) => 'data: ' + JSON.stringify({ t }) + '\n\ndata: ' + JSON.stringify({ done: true, stop: stop || 'end_turn' }) + '\n';
@@ -58,7 +72,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
   await say('Supabase로 SQL 읽는 법 알려 줘'); await idle(); chat.length = 0; routerAsks.length = 0;
   await say(CRU);
   await page.waitForSelector('.msg.bot .bubble pre', { timeout: 10000 });
-  ok(routerAsks.length === 1 && /- browser:/.test(routerAsks[0]) && /- music:/.test(routerAsks[0]) && routerAsks[0].indexOf('[변환 전용]') >= 0, '글자 규칙은 후보(browser, music)만 모아 하이쿠에게 고르게 한다');
+  ok(routerAsks.length === 1 && /- browser:/.test(routerAsks[0]) && /- music:/.test(routerAsks[0]), '글자 규칙은 후보(browser, music)만 모아 하이쿠에게 고르게 한다');
   ok(routerAsks[0].indexOf(CRU) >= 0 && /JSON 한 줄/.test(routerAsks[0]) && /판단하지 말고 고르기만/.test(routerAsks[0]), '사용자 말이 그대로 가고, 고르기만 시킨다');
   ok(/앞 대화/.test(routerAsks[0]) && routerAsks[0].indexOf('사용자: Supabase로 SQL 읽는 법 알려 줘') >= 0 && /\\nAI: /.test(routerAsks[0]) && routerAsks[0].indexOf('사용자: Supabase') < routerAsks[0].indexOf('사용자 말: '), '하이쿠에게 앞 대화(사용자 말과 AI 답)도 준다');
   const bub = page.locator('.msg.bot .bubble').last(), links = await bub.locator('a').evaluateAll((as) => as.map((x) => x.href));
