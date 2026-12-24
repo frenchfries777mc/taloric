@@ -117,6 +117,15 @@
       .then(function (res) { return res.ok ? res.json() : {}; })
       .then(function (j) { return j && typeof j.text === 'string' ? j.text : ''; }, function () { return ''; });
   }
+  // 보조 작업(대화에서 사실 뽑기, 별 주제 뽑기, 사진이 맞는지 보기, 말 읽기 …): 고른 모델(Metis·Fledge)이 글 하나 쓴다. 실패하거나 빈 글이면 ''(부르는 쪽이 평소 값으로 간다). Haiku 로 넘기지 않는다.
+  function completeOwn(text, signal) {
+    if (!llamaUrl()) return Promise.resolve('');
+    var MP = window.TaloricModelPick, body = { prompt: String(text == null ? '' : text).slice(0, 12000), long: true };
+    if (MP && MP.get() === 'fledge') body.model = 'fledge';
+    return fetch(llamaUrl() + '/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: signal, body: JSON.stringify(body) })
+      .then(function (res) { return res.ok ? res.json() : {}; })
+      .then(function (j) { return j && typeof j.text === 'string' ? j.text : ''; }, function (e) { if (e && e.name === 'AbortError') throw agentError('stop'); return ''; });
+  }
   function llamaWanted(o) {
     var c = cfg.chatLlama, K = window.TaloricKnowledge, last = o.last;
     if (!c || !c.enabled || !llamaUrl() || transport !== realTransport ) return false;
@@ -793,7 +802,7 @@
 
   window.TaloricAgent = {
     run: run, complete: complete, completeLong: completeLong, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
-    COST_CAP: COST_CAP, pick: pick,
+    COST_CAP: COST_CAP, pick: pick, completeOwn: completeOwn,
     _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
