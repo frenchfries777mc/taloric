@@ -12,8 +12,8 @@
   'use strict';
 
   var LIMITS = { files: 3, chars: 30000, name: 60, lines: 8, history: 12000 };
-  var EXT = 'md txt csv tsv json html css js ts py xml yaml yml sql log docx xlsx pptx'.split(' ');
-  var OFFICE = { docx: 1, xlsx: 1, pptx: 1 };   // 글로 적어 두고, 받을 때 진짜 파일로 만든다(js/office-make.js)
+  var EXT = 'md txt csv tsv json html css js ts py xml yaml yml sql log docx xlsx pptx pdf'.split(' ');
+  var OFFICE = { docx: 1, xlsx: 1, pptx: 1, pdf: 1 };   // 글로 적어 두고, 받을 때 진짜 파일로 만든다(js/office-make.js, pdf 는 js/pdfmake.js)
   var EXT_SET = {}; EXT.forEach(function (e) { EXT_SET[e] = 1; });
   var TAG = '<taloric-file', CLOSE = '</taloric-file>';
   var OPEN = /<taloric-file\s+name\s*=\s*"([^"\n<>]{1,120})"\s*>/;
@@ -111,8 +111,8 @@
     return '[파일 만들기 켜짐: 사용자가 문서, 코드, 표(CSV), JSON 처럼 따로 저장할 만한 결과물을 부탁하면 답 글 안에 아래 모양으로 파일을 넣으세요. 짧은 답이나 설명에는 쓰지 마세요. ' +
       '<taloric-file name="이름.확장자"> 줄바꿈 파일 내용 줄바꿈 </taloric-file> ' +
       '이름은 짧게, 확장자는 ' + EXT.join(', ') + /*i18n-skip*/ ' 중에서 고르세요. ' +
-      /*i18n-skip*/ '워드·엑셀·파워포인트 파일이 필요하면 docx, xlsx, pptx 로 이름을 짓고 내용은 글로 쓰세요(받을 때 진짜 파일이 돼요): ' +
-      /*i18n-skip*/ 'docx 는 마크다운(# 제목, - 목록, 1. 번호, | 표 |, **굵게**), ' +
+      /*i18n-skip*/ '워드·엑셀·파워포인트·PDF 파일이 필요하면 docx, xlsx, pptx, pdf 로 이름을 짓고 내용은 글로 쓰세요(받을 때 진짜 파일이 돼요): ' +
+      /*i18n-skip*/ 'docx 와 pdf 는 마크다운(# 제목, - 목록, 1. 번호, | 표 |, **굵게**), ' +
       /*i18n-skip*/ 'xlsx 는 CSV(첫 줄은 머리글, 쉼표가 든 칸은 큰따옴표로 감싸기, 시트를 나눌 땐 한 줄에 === 시트: 이름, 합계 같은 계산은 =SUM(B2:B9) 수식으로 쓰고 숫자에는 단위 글자를 붙이지 마세요), ' +
       /*i18n-skip*/ 'pptx 는 슬라이드마다 --- 줄로 나누고 첫 줄은 # 제목, 아래는 - 글머리(한 슬라이드에 6줄 안쪽, 첫 슬라이드는 # 제목과 한 줄 부제만). ' + '파일 안에는 이 태그를 다시 쓰지 마세요. 한 답에 파일은 ' + LIMITS.files + '개까지, 한 파일은 ' + LIMITS.chars + '자 안으로 쓰세요. ' +
       /*i18n-skip*/'html 파일은 카드를 펼치면 바로 실행돼 보이지만 인터넷에 접속하지 못하니(외부 스크립트, 글꼴, 이미지 주소 금지) 스타일과 스크립트를 한 파일 안에 모두 넣고, 그림은 SVG 나 data: 주소로 넣으세요. ' +
@@ -204,7 +204,7 @@
     dl.addEventListener('click', function () { try { Promise.resolve(download(st.f)).then(function () { say('내려받았어요'); }, function () { say('내려받지 못했어요'); }); } catch (e) { say('내려받지 못했어요'); } });
 
     function paint() {
-      var f = st.f, live = !f.done && !f.final, gone = !!f.gone, rendered = (f.ext === 'md' || f.ext === 'docx') && st.open && !st.raw && !live && !gone && !!root.TaloricMarkdown;
+      var f = st.f, live = !f.done && !f.final, gone = !!f.gone, rendered = (f.ext === 'md' || f.ext === 'docx' || f.ext === 'pdf') && st.open && !st.raw && !live && !gone && !!root.TaloricMarkdown;
       var running = f.ext === 'html' && st.open && !st.raw && !live && !gone && !!f.text && typeof root.addEventListener === 'function';
       card.dataset.state = gone ? 'gone' : live ? 'live' : 'done';
       card.classList.toggle('open', st.open);
@@ -215,7 +215,7 @@
         f.ext.toUpperCase() + ' · ' + (OFFICE[f.ext] && root.TaloricOfficeUI && root.TaloricOfficeUI.info(f.ext, f.text) || n + '줄') + (OFFICE[f.ext] ? '' : ' · ' + kb(bytes(f.text))) + (f.cut ? ' · 일부만 있을 수 있어요' : '');
       tog.textContent = st.open ? '접기' : '펼치기'; tog.setAttribute('aria-expanded', String(st.open));
       tog.hidden = gone;
-      mode.hidden = !((f.ext === 'md' || f.ext === 'docx' || f.ext === 'html') && st.open && !live && !gone); mode.textContent = st.raw ? (f.ext === 'html' ? '실행' : '미리보기') : '원문';
+      mode.hidden = !((f.ext === 'md' || f.ext === 'docx' || f.ext === 'pdf' || f.ext === 'html') && st.open && !live && !gone); mode.textContent = st.raw ? (f.ext === 'html' ? '실행' : '미리보기') : '원문';
       cp.disabled = dl.disabled = live || gone || !f.text;
       pre.hidden = rendered || running || gone; md.hidden = !rendered; run.hidden = !running;
       if (!running || ranText !== f.text) { if (stopRun) { stopRun(); stopRun = null; } ranText = null; }

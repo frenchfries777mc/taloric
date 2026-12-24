@@ -2610,5 +2610,9 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "「{0}」 페이지에 읽을 글이 없어요.": "La page « {0} » ne contient aucun texte à lire.",
   "Notion을 연결해 주세요.": "Veuillez connecter Notion.",
   "읽은 페이지": "Pages lues",
-  "길어서 앞부분만 읽었어요.": "Trop long : seul le début a été lu."
+  "길어서 앞부분만 읽었어요.": "Trop long : seul le début a été lu.",
+  "PDF로 만들 글이 이 대화에 아직 없어요. 만들 내용을 먼저 보내거나 물어봐 주세요.": "Il n'y a encore rien dans cette conversation à mettre en PDF. Envoyez ou demandez d'abord le contenu.",
+  "방금 읽은 노션 페이지를 PDF로 만들었어요. 「받기」를 누르면 내려받아요.": "J'ai mis en PDF la page Notion que je viens de lire. Appuyez sur Télécharger pour l'enregistrer.",
+  "앞에서 만든 문서를 PDF로 만들었어요. 「받기」를 누르면 내려받아요.": "J'ai mis en PDF le document de tout à l'heure. Appuyez sur Télécharger pour l'enregistrer.",
+  "바로 앞 답을 PDF로 만들었어요. 「받기」를 누르면 내려받아요.": "J'ai mis en PDF la réponse précédente. Appuyez sur Télécharger pour l'enregistrer."
 });
