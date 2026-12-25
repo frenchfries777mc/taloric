@@ -389,14 +389,15 @@ async function memEnabled(env, uid) {
 
 // 질문에 붙일 기억: 고정 항목 + 질문과 가까운 항목. 기억을 켜지 않았으면 빈 목록(DB 함수가 거른다).
 export async function recallMemories(env, uid, qVec, minScore) {
-  const rows = await rest(env, 'rpc/kb_mem_recall', { method: 'POST', body: { p_user: uid, query_embedding: vecText(qVec), p_match: 3, p_pinned: MEM_PINS } });
+  // 2026-12-25 사장님: 「6개 제한은 없애 줘」 → 고정 + 비슷한 것 3개(최대 6개)가 아니라, 점수 기준을 넘는 기억은 저장 상한(60개)까지 다 붙인다
+  const rows = await rest(env, 'rpc/kb_mem_recall', { method: 'POST', body: { p_user: uid, query_embedding: vecText(qVec), p_match: MEM_MAX, p_pinned: MEM_PINS } });
   const seen = new Set(), out = [];
   (Array.isArray(rows) ? rows : []).forEach((r) => {
     if (!r || seen.has(r.id) || !(r.pinned || (typeof r.score === 'number' && r.score >= minScore))) return;
     seen.add(r.id);
     out.push({ id: r.id, text: String(r.text || '').slice(0, MEM_TEXT), kind: KINDS.includes(r.kind) ? r.kind : 'fact', pinned: !!r.pinned });
   });
-  return out.slice(0, MEM_PINS + 3);
+  return out.slice(0, MEM_MAX);
 }
 
 // ---- 기억 정리 ----
