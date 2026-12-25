@@ -126,7 +126,7 @@
       if (!j.top || !j.top.length) return { lead: '플레이 기록이 있는 게임이 없어요.' };
       var card = { svc: 'steam', type: 'stlib', name: j.name, total: j.total, played: j.played, hours: j.hours, top: j.top.slice(0, 10), recent: j.recent.slice(0, 5) };
       if (c.kind === 'library') return { lead: 'Steam 게임 목록이에요.', card: card };
-      return Ops.ai(prompt(c.kind, q, j), signal).then(function (t) {
+      return Ops.analyzeThen(prompt(c.kind, q, j), q, signal).then(function (t) {
         t = String(t || '').trim();
         return t ? { lead: t, card: card } : { lead: Ops.LINE.fail };
       }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: Ops.LINE.fail, card: card }; });

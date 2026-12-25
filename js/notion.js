@@ -75,7 +75,7 @@
       }
       var card = { svc: 'notion', type: 'ntana', titles: pages.map(function (p) { return p.title; }), cut: cut };
       if (!pages.some(function (p) { return p.text.trim(); })) return { lead: '「' + pages.map(function (p) { return p.title; }).join(', ') + '」 페이지에 읽을 글이 없어요.', card: card };
-      return Ops.ai(anaPrompt(c.ask, pages), signal).then(function (t) {
+      return Ops.analyzeThen(anaPrompt(c.ask, pages), c.ask, signal).then(function (t) {
         t = String(t || '').trim();
         return t ? { lead: t, card: card } : { lead: Ops.LINE.fail, card: card };
       }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: Ops.LINE.fail, card: card }; });

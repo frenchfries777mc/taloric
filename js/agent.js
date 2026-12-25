@@ -829,8 +829,16 @@
   // 도구 없이 긴 글 하나를 묻는다(GitHub 고치기: 파일 목록, 파일 내용). 도구 호출이 와도 글만 돌려준다.
   function completeLong(text, signal) { return aux(text, signal, 60000); }
 
+  // 연결 서비스에서 읽어 온 글을 하이쿠가 분석한 메모를 받아, 그 메모로 생각하고 말투를 넣어 최종 답을 쓰는 것은 고른 모델(Metis·Fledge)이 한다. 하이쿠 글은 사용자에게 바로 보이지 않는다.
+  async function answerFrom(q, notes, signal) {
+    var PE = window.TaloricPersona; if (PE && PE.get() !== 'lunes') { try { await PE.ready(); } catch (e) { /* 말투 없이 */ } }
+    var doc = [{ title: '분석 메모', heading: '', url: '', category: '첨부', long: true, text: '아래는 사용자의 연결 서비스 자료를 분석한 메모예요. 이 메모를 바탕으로 질문에 답하세요. 메모에 없는 내용은 지어내지 마세요.\n' + String(notes || '').slice(0, 2300) }];
+    var out = await llamaPlain(String(q || '').slice(0, 600), doc, [], signal);
+    return out.text;
+  }
+
   window.TaloricAgent = {
-    run: run, complete: complete, completeLong: completeLong, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
+    run: run, complete: complete, completeLong: completeLong, answerFrom: answerFrom, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     COST_CAP: COST_CAP, pick: pick, completeOwn: completeOwn,
     _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },

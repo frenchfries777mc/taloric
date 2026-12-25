@@ -37,7 +37,7 @@
       if (j.status !== 'ok') return { lead: '이 영상에는 자막이 없어서 요약할 수 없어요.', card: info };
       info.lang = j.lang; info.auto = !!j.auto; info.cut = !!j.cut;
       var text = String(j.text || '').slice(0, 36000);
-      return Ops.ai(prompt(c, j, text), signal).then(function (t) {
+      return Ops.analyzeThen(prompt(c, j, text), q, signal).then(function (t) {
         t = String(t || '').trim();
         return t ? { lead: (j.cut || j.text.length > 36000 ? '(영상이 길어 앞쪽 자막만 읽었어요)\n' : '') + t, card: info } : { lead: Ops.LINE.fail, card: info };
       }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: Ops.LINE.fail, card: info }; });

@@ -32,7 +32,7 @@
           var card = { svc: id, type: 'sosts', site: site.name, name: j.name, handle: j.handle, followers: j.followers, following: j.following, postCount: j.postCount, posts: j.posts.slice(0, 8) };
           if (!j.posts.length) return { lead: '공개된 최근 글이 없어요.', card: card };
           if (o.intent === 'recent') return { lead: '최근 글이에요.', card: card };
-          return Ops.ai(reviewPrompt(q, j, site.name), signal).then(function (s) {
+          return Ops.analyzeThen(reviewPrompt(q, j, site.name), q, signal).then(function (s) {
             s = String(s || '').trim(); return s ? { lead: s, card: card } : { lead: Ops.LINE.fail, card: card };
           }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: Ops.LINE.fail, card: card }; });
         });
@@ -53,7 +53,7 @@
         if (j.error || !j.items) return { lead: Ops.lineFor(j.error) };
         var card = { svc: 'hackernews', type: 'hnfront', items: j.items.slice(0, 12) };
         if (o.intent === 'front') return { lead: 'Hacker News 첫 화면이에요.', card: card };
-        return Ops.ai(hnPrompt(q, j.items), signal).then(function (s) {
+        return Ops.analyzeThen(hnPrompt(q, j.items), q, signal).then(function (s) {
           s = String(s || '').trim(); return s ? { lead: s, card: card } : { lead: Ops.LINE.fail, card: card };
         }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: Ops.LINE.fail, card: card }; });
       });
