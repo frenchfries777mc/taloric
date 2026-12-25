@@ -1320,6 +1320,17 @@ export function finchDocs(docs, file, q) {
 }
 // 공용 지시문 첫 줄은 「Frenchfries777 사이트를 안내하는 AI」라고 해서 Finch 가 자기를 그 사이트 도우미라고 소개했다. Taloric 은 누구나 쓰는 독립 서비스라 Finch 에는 첫 줄을 바꿔 보낸다(학습에 쓴 글이라 Metis·Fledge 의 공용 지시문은 그대로).
 export const finchSystem = (file) => (file ? fileSystem(fledgeSystem()) : fledgeSystem()).split('\n').map((l) => (/^너는 Taloric이야/.test(l) ? '너는 Taloric이야. 게임, 교육, 도구, 위키 자료를 바탕으로 누구나 물어보는 것에 답해 주는 AI야. 이 답을 쓰는 모델의 이름은 Taloric Finch 1.0이야. 특정 사이트를 도와주는 AI라고 말하지 마.' : l)).join('\n');
+// 게임·캐릭터 이름을 말했는데 찾은 자료에 그 이름이 없을 때: 작은 모델이 이름만 보고 지어내니 모델에 맡기지 않고 한 줄로 답한다.
+// 질문 낱말 중 어떤 자료의 제목에 든 것(게임·사이트 이름)이 있고, 나머지 이름 낱말(서술어 끝말은 뺌)이 어떤 자료 글에도 없으면 못 찾은 것이다. 상식 질문은 제목에 든 낱말이 없어 모델이 그대로 답한다.
+export function finchNotFound(q, docs) {
+  const ws = [...new Set(String(q || '').split(/[\s,.?!'"()]+/).map((w) => (w.length > 2 ? w.replace(/(?:은|는|이|가|을|를|의|에|도|만|랑|과|와)$/, '') : w)).filter((w) => w.length >= 3 && !/[요다까줘야어해죠]$/.test(w)))];
+  const ds = Array.isArray(docs) ? docs : [];
+  if (ws.length < 2 || !ds.length) return false;
+  const inTitle = (w) => ds.some((d) => String(d.title || '').includes(w));
+  const inAny = (w) => ds.some((d) => (String(d.title || '') + ' ' + String(d.heading || '') + ' ' + String(d.text || '')).includes(w));
+  const names = ws.filter(inTitle), rest = ws.filter((w) => !inTitle(w));
+  return names.length > 0 && rest.length > 0 && rest.every((w) => !inAny(w));
+}
 export function finchInput(q, docs, prev, tone, file) {
   const tail = chatPrev(prev).slice(-2).map((m) => ({ role: m.role, content: m.text }));
   if (file) {
@@ -1420,6 +1431,7 @@ async function chatApi(req, env) {
   // 사용자가 Fledge 를 골랐으면 먼저 Fledge 가 답한다. 그 답이 비었거나 숫자가 자료에 없거나 오류면(한도 오류 포함) 아래 Metis(라마) 길로 그대로 이어진다. Fledge 를 안 골랐으면 Fledge 는 부르지 않는다.
   // 사용자가 Finch 를 골랐으면 Oracle 모델이 먼저 답한다(느릴 수 있어 스트림으로 바로 흘린다). 서버가 꺼져 있거나 오류면 다른 모델로 넘기지 않고 오류만 돌려준다.
   if (b.model === 'finch') {
+    if (!file && finchNotFound(q, built.docs)) return new Response(chatStream({ response: '자료에서 못 찾았어요.' }, FINCH_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
     try {
       const o = await finchStream(env, q, built, b.prev, file, ip);
       return new Response(chatStream(o, FINCH_NAME, { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
