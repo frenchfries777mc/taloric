@@ -31,6 +31,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
         if (answerMode === 'ok') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"입장권은 "}\n\ndata: {"t":"4,000원이에요."}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
         if (answerMode === 'stray') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"골렘이된 것으로 보여요."}\n\ndata: {"stray":["新增"]}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
         if (answerMode === 'limit') return Promise.resolve(new Response(JSON.stringify({ error: 'limit' }), { status: 502 }));
+        if (answerMode === 'aidaily') return Promise.resolve(new Response(JSON.stringify({ error: 'aidaily' }), { status: 502 }));
         if (answerMode === 'empty') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"err":"empty"}\n\n'));
         if (answerMode === 'cut') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"' + '가'.repeat(80) + '"}\n\ndata: {"err":"limit"}\n\n'));
         return Promise.reject(new TypeError('offline'));
@@ -72,6 +73,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     repMode = 'fail'; r.strayFail = await run('stray'); TaloricAgent._llamaReset();
     repMode = 'han'; r.strayHan = await run('stray'); TaloricAgent._llamaReset(); repMode = 'ok';
     r.limit = await run('limit');          // 한도 → Haiku, 그리고 잠시 라마를 건너뜀
+    r.daily = await run('aidaily'); TaloricAgent._llamaReset();   // 하루 한도 → 긴 안내 없이 한 줄
     r.paused = await run('ok');
     TaloricAgent._llamaReset();
     r.empty = await run('empty');
@@ -150,6 +152,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.ok.model === null && o.limit.model == null, '화면에 답한 AI 표시용 값을 남기지 않는다');
   ok(o.ok.body.q === '입장권 얼마예요?' && o.ok.body.results.length === 1 && o.ok.body.results[0].text.includes('4,000원'), '질문과 검색 자료를 보낸다');
   ok(o.limit.calls.join() === 'search,answer' && o.limit.err.includes('고른 모델'), '한도면 하이쿠로 넘기지 않고 안내만 한다: ' + JSON.stringify(o.limit));
+  ok(o.daily.calls.join() === 'search,answer' && o.daily.err === '오늘 AI 한도가 찼어요. 내일 오전 9시에 다시 열려요.', '하루 한도면 짧은 한 줄만 보인다: ' + JSON.stringify(o.daily));
   ok(o.paused.calls.join() === 'search,answer', '한도 뒤에도 다음 질문은 다시 라마에게 묻는다: ' + o.paused.calls);
   ok(o.pRows.length === 7 && String(o.pRows[0]).indexOf('Lunes') === 0 && String(o.pRows[6]).indexOf('Domingo') === 0 && o.pSaved === null, '말투 7개가 같은 팝업에 있고 아직 저장 안 됨: ' + o.pRows);
   ok(o.pDefault.body && o.pDefault.body.persona === undefined && !String(o.pDefault.hbody).includes('[말투'), '기본 말투는 서버 몸이 예전과 같다');
