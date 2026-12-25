@@ -20,4 +20,10 @@ ok(!T.toneMixed('코드는 `x = 1 한다.` 이에요. 주소는 https://a.com/�
 ok(!T.toneMixed('짧아요. 네. 좋다.'), '아주 짧은 조각은 안 셈');
 ok(!T.toneMixed('') && !T.toneMixed(null), '빈 글');
 ok(T.toneMinor(bad) === 2 && T.toneMinor('가나다라마바요. 사아자차카타요.') === 0, '덜 섞인 정도(많은 쪽을 뺀 문장 수)');
+// 답에 새는 내부 말 [자료] 점검
+const src = s, a2 = s.indexOf('var REF_LEAK'), b2 = s.indexOf('var LEAK_FIX');
+const R = new Function(s.slice(a2, b2) + '; return { refLeak: refLeak, refScrub: refScrub };')();
+ok(R.refLeak('[자료]에는 네팔의 인구 정보가 없습니다.') && R.refLeak('제공된 자료에서는 확인되지 않아요.') && R.refLeak('자료에는 그런 내용이 없어요.'), '자료를 언급하는 말을 잡음');
+ok(!R.refLeak('네팔은 남아시아의 나라예요. 수도는 카트만두예요.') && !R.refLeak('학습 자료를 만들 때는 출처를 써요.') && !R.refLeak('확인되는 내용이 없어요.'), '평범한 답은 통과');
+ok(R.refScrub('네팔은 나라예요. [자료]에는 인구가 없습니다. 수도는 카트만두예요.') === '네팔은 나라예요. 수도는 카트만두예요.', '새는 문장만 뺌');
 console.log('tone: ' + n + ' checks ok');

@@ -74,22 +74,13 @@ const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
   // ================= 켜기 =================
   // 설정 행이 한 번도 없는 사람은 켜진 채로 시작한다(메뉴가 바로 보인다)
   const pd = await open({ viewport: { width: 1100, height: 800 } });
-  await pd.waitForFunction(() => !!document.querySelector('#settingsPanes .pane[data-title="프로젝트"]'));
   await pd.waitForFunction(() => { const n = document.getElementById('projNav'); return n && !n.hidden && !n.classList.contains('locked'); });
   ok(await pd.locator('#projNav').isVisible(), '설정 행이 없으면 켜짐: 메뉴 항목이 보인다');
   await pd.close();
   const page = await open({ viewport: { width: 1100, height: 800 } }, { enabled: false });
-  await page.waitForFunction(() => !!document.querySelector('#settingsPanes .pane[data-title="프로젝트"]'));
-  ok(await page.locator('#projNav').isHidden(), '끄기로 고른 사람은 꺼짐: 메뉴 항목이 안 보인다');
-  ok(await page.evaluate(() => window.__fake.db.calls.filter((c) => /projects|items/.test(c)).length === 0), '켜기 전에는 프로젝트 표를 읽지 않는다');
-  await page.click('#settingsBtn'); await page.click('#tab-g-memory');
-  const pane = '.pane[data-title="프로젝트"]';
-  ok(await page.getAttribute(pane + ' .sw', 'aria-checked') === 'false' && /꺼져 있어요/.test(await page.textContent(pane + ' .row .t span')), '설정 탭: 꺼짐');
-  ok(!/AI에게 전달/.test(await page.textContent(pane)) && !/Haiku/.test(await page.textContent(pane)) && /0\.7원/.test(await page.textContent(pane)), '설정 탭: 비용과 개인정보 안내');
-  await page.click(pane + ' .sw');
-  await page.waitForFunction(() => document.getElementById('projNav') && (!document.getElementById('projNav').hidden && !document.getElementById('projNav').classList.contains('locked')) && !document.getElementById('projNav').classList.contains('locked'));
-  ok(await page.evaluate(() => window.__fake.db.settings.enabled === true), '켜면 서버에 저장');
-  await page.click('#settingsClose');
+  await page.waitForFunction(() => { const n = document.getElementById('projNav'); return n && !n.hidden && !n.classList.contains('locked'); });
+  ok(await page.locator('#projNav').isVisible(), '옛 설정 행이 꺼짐이어도 메뉴 항목이 보인다');
+  ok(await page.evaluate(() => !document.querySelector('#settingsPanes .pane[data-title="프로젝트"]')), '설정에 프로젝트 칸이 없다');
 
   // ================= 목록 =================
   await page.click('#projNav');
@@ -249,16 +240,6 @@ const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
   const sentPdf = await lastAI(page);
   ok(sentPdf.includes('<자료 이름="fruit.pdf" 종류="PDF">') && sentPdf.includes('Grapes are purple') && sentPdf.includes('<자료 이름="칠판.png" 종류="사진을 읽어 옮긴 글">') && sentPdf.includes('단원평가') && sentPdf.includes('(p.N) 처럼 쪽수를'), 'AI 에 PDF 글(쪽수)과 사진 글이 붙는다');
   await page.click('#projNav'); await page.waitForSelector('.pj-grid');
-  // 끄면 화면에서 사라지고 서버 데이터는 그대로
-  await page.click('#settingsBtn'); await page.click('#tab-g-memory');
-  await page.click(pane + ' .sw');
-  await page.waitForFunction(() => document.getElementById('projNav').hidden);
-  ok(await page.locator('#projView').isHidden() && await page.locator('#sideProjects').isHidden() && await page.evaluate(() => window.__fake.db.projects.length === 9), '끄면 메뉴와 화면이 사라지고 서버 데이터는 그대로');
-  await page.click(pane + ' .sw');
-  await page.waitForFunction(() => (!document.getElementById('projNav').hidden && !document.getElementById('projNav').classList.contains('locked')));
-  await page.click(pane + ' .g-wipe button'); await page.click(pane + ' .g-wipe button');
-  await page.waitForFunction(() => window.__fake.db.projects.length === 0);
-  ok(true, '전부 지우기(두 번 눌러야)');
   await page.close();
 
   // ================= 폰 화면 =================

@@ -12,7 +12,7 @@
   'use strict';
 
   var LIMITS = { files: 3, chars: 30000, name: 60, lines: 8, history: 12000 };
-  var EXT = 'md txt csv tsv json html css js ts py xml yaml yml sql log docx xlsx pptx'.split(' ');
+  var EXT = 'md txt csv tsv json html css js ts py xml yaml yml sql log bs docx xlsx pptx'.split(' ');
   var OFFICE = { docx: 1, xlsx: 1, pptx: 1 };   // 글로 적어 두고, 받을 때 진짜 파일로 만든다(js/office-make.js)
   var EXT_SET = {}; EXT.forEach(function (e) { EXT_SET[e] = 1; });
   var TAG = '<taloric-file', CLOSE = '</taloric-file>';
@@ -105,6 +105,28 @@
 
   // ---- 설정(기본은 켜짐). 끄면 AI 에게 파일 만드는 법을 알려 주지 않는다. 이미 만든 카드와 AI가 보낸 파일 글은 계속 카드로 보인다. ----
   function enabled() { return true; }   // 설정 스위치를 없앴다: 예전에 저장된 꺼짐 값은 무시한다
+
+  // 코딩·파일 부탁인지 글자 규칙으로 후보만 모은다(AI 를 더 부르지 않는다). 파일로 줄지 말지는 안내를 받은 모델이 정한다.
+  // 고른 모델(Metis·Fledge)은 폴더·Haiku 길과 달리 방금 보낸 말 앞에 붙는 안내를 못 받아서, 후보일 때만 안내를 자료 칸에 넣는다(js/agent.js).
+  // 돌려주는 값: 'code'(코드를 짜 달라는 말), 'file'(파일 이름·형식을 말했거나 앞서 만든 파일을 고치는 말), '' (해당 없음)
+  var CODE_NOUN = /(코드|코딩|프로그램|스크립트|함수|클래스|알고리즘|웹\s*페이지|홈페이지|웹\s*사이트|웹앱|앱|애플리케이션|게임|계산기|위젯|봇|html|css|javascript|python|typescript|react|sql|bash|파이썬|자바\s*스크립트|리액트|c\+\+|rust)/i;
+  var BEACON = /beacon\s?script|비콘\s?스크립트|\.bs\b|비콘\s?폴.*(?:모드|스크립트)/i;   // 비콘폴 모드 언어(BeaconScript)
+  var BUILD = /(짜\s*(?:줘|주|봐|달)|짜줘|만들|작성|써\s*(?:줘|주|봐)|구현|개발|생성|제작|코딩해)/;
+  var FILE_FMT = /(파일|\b(?:html|txt|csv|json|md|docx|xlsx|pptx)\b|워드|엑셀|파워\s*포인트|ppt|다운로드|내려\s*받)/i;
+  var ASK = /(줘|주세요|주라|달라|해\s*봐|해봐|부탁)/;
+  function wants(text, prevDocs) {
+    var t = String(text == null ? '' : text);
+    if (!t.trim()) return '';
+    if ((CODE_NOUN.test(t) || BEACON.test(t)) && BUILD.test(t)) return 'code';
+    if (FILE_FMT.test(t) && (BUILD.test(t) || ASK.test(t))) return 'file';
+    return prevDocs ? 'file' : '';
+  }
+  var CODE_RULE = /*i18n-skip*/ '코드를 짜 달라는 부탁이면 답 본문에는 코드를 쓰지 말고(길면 글자 수 제한에 잘려요) 반드시 위 모양의 파일 하나로 주세요. ' +
+    /*i18n-skip*/ '웹 화면이나 자바스크립트로 돌아가는 것은 html 한 파일에 모두 넣고, 다른 언어는 py, js, ts, sql 처럼 알맞은 확장자로, 잘 모르겠으면 txt 로 하세요. ' +
+    /*i18n-skip*/ 'BeaconScript(비콘폴 모드 언어) 코드는 이름.bs 파일로 주세요. ' +
+    /*i18n-skip*/ '파일 앞뒤에는 한두 문장으로 무엇인지만 쓰고, 파일 안의 코드를 설명 글에 또 쓰지 마세요.';
+  // kind 가 'code' 이면 「코드는 파일로」 줄을 더한다.
+  function instructionFor(kind) { return instruction() + (kind === 'code' ? '\n' + CODE_RULE : ''); }
 
   // 서버 AI 에게 보내는 안내(방금 보낸 말 앞에 붙는다).
   function instruction() {
@@ -251,7 +273,7 @@
 
   var api = {
     LIMITS: LIMITS, EXT: EXT, parse: parse, safeName: safeName, toDocs: toDocs, toBlocks: toBlocks, enabled: enabled,
-    instruction: instruction, sync: sync, _copy: copyText
+    instruction: instruction, instructionFor: instructionFor, wants: wants, sync: sync, _copy: copyText
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TaloricArtifact = api;

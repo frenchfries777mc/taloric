@@ -17,6 +17,7 @@
 
   var ERRORS = {
     day: '오늘 쓸 수 있는 양을 다 썼어요. 내일 다시 해 주세요.',
+    aidaily: '오늘 AI 한도가 찼어요. 내일 오전 9시에 다시 열려요.',
     budget: '지금은 서비스 전체 사용량이 가득 찼어요. 조금 뒤에 다시 해 주세요.',
     rate: '요청이 너무 많아요. 조금 뒤에 다시 해 주세요.',
     busy: 'AI가 지금 바빠요. 조금 뒤에 다시 해 주세요.',
@@ -135,18 +136,23 @@
     return true;
   }
   // 서버에 보낼 몸. 입력창에서 Fledge 를 골랐을 때만 model 을 붙인다(기본 Metis 는 예전과 똑같다).
+  var FILE_DOC = '파일 만들기 안내';
+  function hasFileDoc(list) { return (list || []).some(function (r) { return r && r.title === FILE_DOC; }); }
   function answerBody(q, slim, prev) {
     var b = { q: String(q).slice(0, 600), results: slim }, MP = window.TaloricModelPick;
+    if (hasFileDoc(slim)) b.file = 1;   // 파일을 만들어 줄 수 있는 말이면 서버가 답 길이 한도를 늘린다(코드가 중간에 잘리지 않게)
     if (prev && prev.length) b.prev = prev;
-    if (MP && MP.get() === 'fledge') b.model = 'fledge';
+    if (MP && (MP.get() === 'fledge' || MP.get() === 'finch')) b.model = MP.get();   // Finch 는 짧은 판정(pick)에는 쓰지 않는다: 느려서 답 쓰기에만 보낸다
     var PE = window.TaloricPersona;
     if (PE && PE.get() !== 'lunes') b.persona = PE.get();   // 기본(Lunes)이면 예전 몸과 똑같다. 말투 글은 서버가 id 로 만든다
     return b;
   }
   function llamaAnswer(q, results, onText, signal, prev) {
-    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 45000), partial = '';
+    var ctl = new AbortController(), timer = 0, partial = '';
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
     var slim = results.slice(0, 8).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text, long: r.long ? 1 : undefined }; });
+    var MPt = window.TaloricModelPick, slow = MPt && MPt.get() === 'finch';   // Finch(Oracle 모델)는 답이 몇 분 걸릴 수 있다
+    timer = setTimeout(function () { ctl.abort(); }, slow ? 280000 : hasFileDoc(slim) ? 150000 : 45000);   // 파일 하나는 길게 나오니 시간을 더 준다
     return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(answerBody(q, slim, prev)) })
       .then(function (res) { return readStream(res, function (t) { partial = t; onText(t); }); })
       .then(function (out) { if (!out.text.trim()) throw agentError('empty'); return out; }, function (e) {
@@ -206,6 +212,7 @@
   }
   function llamaFail(e, signal) {
     if ((signal && signal.aborted) || (e && e.code === 'stop')) return agentError('stop');
+    if (e && e.code === 'aidaily') return e;   // 하루 한도는 짧은 한 줄만
     var er = new Error('고른 모델이 지금 답하지 못해요(한도가 찼거나 바빠요). 잠시 뒤에 다시 해 보시거나 입력창에서 다른 모델을 골라 주세요.'); er.code = (e && e.code) || 'fail'; return er;
   }
   // 끝말잇기 한 수: 답을 다 받아 규칙(이을 글자, 이미 나온 낱말, 한 글자)을 코드로 보고, 어기면 한 번만 고쳐 쓰게 한다. 규칙 글은 자료 칸에 넣어 고른 모델이 쓴다.
@@ -273,6 +280,20 @@
   // 모델이 자기 지침·프롬프트를 두고 하는 혼잣말 문장("지켜야 할 지침이 없으니 …")은 화면에 내지 않는다
   var META = /[^.!?\n]*(지켜야 할|지침이 없|지침을 (?:따|지)|지시를 (?:따|무시)|시스템 프롬프트)[^.!?\n]*[.!?]?[ \t]*/g;
   function metaScrub(t) { return String(t == null ? '' : t).replace(META, '').replace(/^\s+/, ''); }
+  // 답에 내부 말 「[자료]」나 「자료에는 ~ 없습니다」 가 새면(사용자는 모르는 말) 고른 모델이 한 번 다시 쓴다. 다시 써도 새면 그 문장만 뺀다.
+  var REF_LEAK = /\[자료\]|(?:제공된|주어진|위의?|아래의?|참고한|찾은|검색된)\s*자료|자료(?:에는|에서는|에도|에만|에서|에|상|는|가)\s*[^.!?\n]{0,14}(?:없|않|나와 있|나오지|언급|명시|확인|적혀|제공)/;
+  function refLeak(t) { return REF_LEAK.test(String(t == null ? '' : t)); }
+  function refScrub(t) { return String(t == null ? '' : t).split(/(?<=[.!?。…])[ \t]+|\n/).filter(function (p) { return p && !REF_LEAK.test(p); }).join(' ').trim(); }
+  var LEAK_FIX = '\n[표현 점검] 앞서 쓴 답에 「[자료]」나 「자료에는 ~ 없습니다」처럼 자료를 언급하는 말이 들어갔어요. 사용자는 그 말을 몰라요. 같은 질문에 같은 내용을 자료를 언급하지 말고 다시 써 주세요. 근거가 없으면 「확인되는 내용이 없어요」처럼 자연스럽게 말해 주세요.';
+  function leakFixed(q, docs, prev, signal, out) {
+    if (!out.text || !refLeak(out.text)) return Promise.resolve(out);
+    var keep = function () { var c = refScrub(out.text); return c ? Object.assign({}, out, { text: c }) : out; };
+    return llamaPlain(q + LEAK_FIX, docs, prev, signal).then(function (r2) {
+      if (r2.text && !refLeak(r2.text)) return r2;
+      if (r2.text) { var c2 = refScrub(r2.text); if (c2) return Object.assign({}, r2, { text: c2 }); }
+      return keep();
+    }, function (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); return keep(); });
+  }
   // 말투 섞임 점검(순수): 한 답 안에 해요체(…해요), 합쇼체(…합니다), 한다체(…한다)가 둘 이상 같이 나오는지 센다.
   // 자료 글이 한다체라 라마가 그 문장을 따라 쓰면 한 답 안에서 말투가 바뀐다. 따옴표 안, 코드, 주소, 「출처:」 줄은 세지 않는다.
   function toneCount(text) {
@@ -291,7 +312,7 @@
   var TONE_FIX = '\n[말투 점검] 앞서 쓴 답은 한 답 안에서 말투가 섞였어요(…해요, …합니다, …한다가 같이 나옴). 같은 질문에 같은 내용을 처음부터 끝까지 해요체(…해요, …예요)로만 다시 써 주세요. 자료의 문장을 그대로 베끼지 말고 풀어서 쓰세요.';
   // 말투가 섞인 답은 고른 모델이 한 번만 다시 쓴다. 다시 쓴 답도 섞이면 덜 섞인 쪽을 쓴다. 기본 말투(해요체)일 때만 한다: 고른 말투가 있으면 그 말투 규칙이 따로 있다.
   function toneFixed(q, docs, prev, signal, out) {
-    if (!out.text || foreignQ(q) || !toneMixed(out.text)) return Promise.resolve(out);
+    if (!out.text || foreignQ(q) || /<taloric-file\s/.test(out.text) || !toneMixed(out.text)) return Promise.resolve(out);   // 파일이 든 답은 다시 쓰지 않는다(파일 내용이 바뀐다)
     return llamaPlain(q + TONE_FIX, docs, prev, signal).then(function (r2) {
       return r2.text && toneMinor(r2.text) < toneMinor(out.text) ? r2 : out;
     }, function (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); return out; });
@@ -299,14 +320,25 @@
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
   function llamaFirst(q, results, prev, fixTone) {
     return function (messages, onText, signal) {
-      var shown = false, foreign = foreignQ(q);
-      return llamaAnswer(q, results, function (t) { if (t) shown = true; onText(metaScrub(t)); }, signal, prev).then(function (out) {
+      var shown = false, foreign = foreignQ(q), MPf = window.TaloricModelPick, finch = !!MPf && MPf.get() === 'finch';
+      // Finch(Oracle 모델)는 글자가 초당 몇 개씩만 오니, 글자마다 화면을 다시 그리지 않고 0.15초에 한 번만 그린다. 끝나면 남은 것을 바로 그린다.
+      var gap = 0, pend = null, tm = 0;
+      function flush() { if (tm) { clearTimeout(tm); tm = 0; } if (pend !== null) { var p = pend; pend = null; gap = Date.now(); onText(metaScrub(p)); } }
+      function emit(t) { if (!finch) { onText(metaScrub(t)); return; } pend = t; var d = Date.now() - gap; if (d >= 150) flush(); else if (!tm) tm = setTimeout(flush, 150 - d); }
+      return llamaAnswer(q, results, function (t) { if (t) shown = true; emit(t); }, signal, prev).then(function (out) {
+        flush();
         out.text = metaScrub(out.text); if (!out.text.trim()) throw agentError('empty');
-        if (!fixTone) return out;
-        return toneFixed(q, results, prev, signal, out).then(function (fx) { if (fx !== out) onText(fx.text); return fx; });
+        if (finch) return out;   // Finch 는 답을 한 번 더 쓰게(말투·새는 글 고치기) 하지 않는다: 한 번 쓰는 데 1~2분이라 화면이 그동안 멈춘 듯 보인다
+        return leakFixed(q, results, prev, signal, out).then(function (lo) {
+          if (lo !== out) onText(lo.text);
+          if (!fixTone) return lo;
+          return toneFixed(q, results, prev, signal, lo).then(function (fx) { if (fx !== lo) onText(fx.text); return fx; });
+        });
       }, function (e) {
+        if (tm) { clearTimeout(tm); tm = 0; } pend = null;
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
         if (shown) onText('');
+        if (e && e.code === 'aidaily') throw e;   // 하루 한도는 짧은 한 줄만
         var er = new Error('고른 모델이 지금 답하지 못해요(한도가 찼거나 바빠요). 잠시 뒤에 다시 해 보시거나 입력창에서 다른 모델을 골라 주세요.'); er.code = (e && e.code) || 'fail'; throw er;   // 몰래 하이쿠로 넘기지 않는다
       });
     };
@@ -762,6 +794,7 @@
         if (ctx.cancelled) throw agentError('stop');
         if (wres) wres = await webRelevant(String(last.text || ''), wres, opts.signal, trace);   // 찾아 온 글이 질문과 맞는지 고른 모델이 보고, 안 맞는 글은 카드로도 답에도 안 붙인다
       }
+      if (ui.webdone) ui.webdone();
       if (ctx.cancelled) throw agentError('stop');
       if (wres) { found = WB.merge(found, wres); trace('search', { n: ((found && found.results) || []).length, items: srcItems(found) }); }
     }
@@ -827,6 +860,12 @@
       var pm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, prevSnd = pm && pm.snd && pm.snd.length ? pm : null;
       if (CTs.wants(String(last.text || ''), !!prevSnd)) { addX('8비트 소리 만드는 법', CTs.instruction()); if (prevSnd) addX('앞서 만든 소리', CTs.toBlocks(prevSnd.snd, true)); }
     }
+    // 코딩·파일 부탁이면 파일 카드로 주는 법을 자료 칸에 넣는다(고른 모델은 context() 의 안내를 못 받는다). 코드를 짜 달라면 본문에 코드를 쓰지 않고 파일로 준다.
+    var AF = window.TaloricArtifact;
+    if (AF && !local && last && last.role !== 'bot' && AF.enabled()) {
+      var pbm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, fk = AF.wants(String(last.text || ''), !!(pbm && pbm.role === 'bot' && pbm.docs && pbm.docs.length));
+      if (fk) { addX(FILE_DOC, AF.instructionFor(fk)); if (pbm && pbm.docs && pbm.docs.length) addX('앞서 만든 파일', AF.toBlocks(pbm.docs)); }
+    }
     addX('사이트에서 고른 글', quoteBlock); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : ''); addX('최신 기준', found.fresh && window.TaloricRefine ? window.TaloricRefine.freshBlock(found.fresh) : '');
     if (last && last.att && last.att.length && window.TaloricAttach && TaloricAttach.blocks) TaloricAttach.blocks('', last.att).slice(0, -1).forEach(function (b) { if (b && b.type === 'text') addX('붙인 파일·사진', b.text); });
     var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [quoteBlock, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
@@ -885,7 +924,7 @@
   window.TaloricAgent = {
     run: run, complete: complete, completeLong: completeLong, answerFrom: answerFrom, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     COST_CAP: COST_CAP, pick: pick, completeOwn: completeOwn,
-    _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
+    _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _refLeak: refLeak, _refScrub: refScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
     // 사진 항목들(js/attach.js 모양)을 같은 사진 읽기(js/photoread.js)로 글로 옮긴다. 프로젝트 자료에 사진을 넣을 때 쓴다(js/projects-ui.js).

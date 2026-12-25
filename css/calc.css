@@ -132,3 +132,8 @@
 :root[data-theme="light"] { --ch0: #1d8f3d; --ch1: #6f8f00; --ch2: #1f6fb0; --ch3: #a86a00; --ch4: #8e44ad; --ch5: #c0391b; }
 .ch-c0 { fill: var(--ch0); background: var(--ch0); } .ch-c1 { fill: var(--ch1); background: var(--ch1); } .ch-c2 { fill: var(--ch2); background: var(--ch2); }
 .ch-c3 { fill: var(--ch3); background: var(--ch3); } .ch-c4 { fill: var(--ch4); background: var(--ch4); } .ch-c5 { fill: var(--ch5); background: var(--ch5); }
+
+/* 읽기 결과 카드의 상자를 벗긴다(단추가 있는 카드는 해당 없음) */
+.calc-card.flat-info, .gh-card.flat-info { width: auto; max-width: 100%; background: none; border: 0; border-radius: 0; overflow: visible; padding: 0; box-shadow: none; }
+.flat-info .cc-head { padding-left: 0; padding-right: 0; border: 0; background: none; }
+.flat-info .cc-chip { display: none; }

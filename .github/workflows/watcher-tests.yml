@@ -54,6 +54,7 @@ jobs:
           node test/art.test.js
           node test/tone.test.js
           node test/world-collect.test.js
+          node test/world-body.test.js
           node test/art-browser.test.js
       - name: 출석 보상 화면 시험 (한국 시간 날짜, 서버 값 해석, 받은 날 알림과 사이드바 표시, 같은 날 중복 호출 없음; 화면 시험은 Playwright 가 있을 때만)
         run: |
@@ -85,6 +86,10 @@ jobs:
         run: |
           (cd oracle/tools && npm ci --silent)
           node oracle/tools/tools.test.mjs
+          node oracle/tools/llm.test.mjs
+          bash oracle/llm/sync.test.sh
+          node test/finch.test.js
+          node test/model-versions.test.js
       - name: 전용 계정 시험 (금고 암호화·권한, 사이트 레시피 검사, acct 도구가 비밀번호를 돌려주지 않는지, 진짜 크롬으로 로그인 성공·틀린 비밀번호·캡차, ?site= 세션, 코드 실행 샌드박스가 금고·서버 환경변수를 못 보는지, 도구 서버 자동 배포의 교체·되돌림)
         run: |
           node oracle/tools/acct.test.mjs
@@ -337,6 +342,8 @@ jobs:
       - name: 화면 시험 2 - 채팅 흐름 (라마→Haiku 넘김, AI 막힘 넘김, 기능 고르기, 코드 실행 연결, 끝말잇기, 그때 기준으로, 서고 자동완성, 코드 리뷰, 복사 꼬리, 근거 카드)
         run: |
           node test/chat-llama.test.js
+          node test/ai-daily-cap.test.js
+          node test/ai-budget.test.js
           node test/calc-pure-browser.test.js
           node test/aiguard-browser.test.js
           node test/router-metis.test.js
