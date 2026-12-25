@@ -502,7 +502,7 @@
       var top3 = RF.apply(rs, null);
       found = Object.assign({}, found, { results: top3, sources: K.sources(top3), sent: top3.length });
       trace2('step', { text: '처음 찾은 자료로 충분해서 그대로 쓰기 · ' + top3.length + '/' + rs.length });
-    } else if (rs.length >= 3) {
+    } else if (rs.length >= 3 || (rs.length >= 1 && RF.weak(found))) {   // 자료가 한두 개뿐이어도 점수가 낮으면(약하면) 맞는지 본다: 하나도 안 맞으면 웹 검색으로 넘어간다(스틱세움 하랄드처럼 점수 0.83대 엉뚱한 글 하나로 답하던 길)
       var picked = RF.parseChoice(await pickLimited(RF.choosePrompt(cq, rs), 3000, signal), Math.min(rs.length, 8)), keep = RF.apply(rs, picked);
       found = Object.assign({}, found, { results: keep, sources: K.sources(keep), sent: keep.length, picked: true });
       trace2('step', { text: '질문에 맞는 자료만 고르기 · ' + keep.length + '/' + rs.length });
