@@ -593,7 +593,7 @@
     text = text.slice(0, MAX_TEXT);
     // "게임 곁에서 훈수해 줘" 같은 말은 AI 를 부르지 않고 게임 곁 판을 연다(js/gamebuddy.js)
     var GB = window.TaloricGameBuddy;
-    if (GB && GB.enabled() && !att.length && GB.intent(text)) { input.value = ''; autosize(); GB.open(GB.gameOf(text)); return; }
+    if (GB && GB.enabled() && !att.length && GB.intent(text)) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); autosize(); if (window.TaloricAsk) TaloricAsk.drop(); GB.open(GB.gameOf(text)); return; }
     var c = activeId && find(activeId);
     if (!c) {
       c = { id: uid(), title: '', updated: Date.now(), messages: [] };
@@ -622,6 +622,7 @@
     }
     // 사이트에서 고른 글이 카드로 붙어 있으면 이 말에 싣는다(이 탭의 메모리에만, 저장 안 함)
     var pickQ = window.TaloricAsk && !att.length ? (TaloricAsk.enabled() ? TaloricAsk.take() : (TaloricAsk.drop(), null)) : null;
+    if (window.TaloricAsk && att.length) TaloricAsk.drop();   // 파일을 붙여 보낸 말에는 고른 글 카드를 싣지 않으니, 남지 않게 지운다
     if (pickQ) Object.defineProperty(msg, 'quote', { value: pickQ, writable: true, enumerable: false });
     c.messages.push(msg);
     c.updated = Date.now();
@@ -629,6 +630,7 @@
     clearTimeout(memTimer);
     memTimer = setTimeout(function () { memExtract(find(c.id)); }, 30 * 60 * 1000);
     input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));   // 서고 자동완성 목록 등 입력창 곁에 떠 있던 것도 함께 닫힌다
     autosize();
     empty.hidden = true;
     thread.hidden = false;
