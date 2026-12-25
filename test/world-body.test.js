@@ -5,15 +5,16 @@ const B = require('../tools/art/world-body.js'), A = require('../js/art.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 // 글 모양 읽기
-const t1 = '앞 [[파일:Boudhanath.jpg|섬네일|300px|오른쪽|카트만두의 [[보드나트]] 사원]] 뒤 [[File:Nepal_flag.svg|thumb|국기]] <gallery>\n파일:Everest.jpg|[[에베레스트 산]]\n</gallery> [[파일:X.jpg|섬네일|{{틀|a}} [[파일:안쪽.jpg]] 설명]]';
+const t1 = '앞 [[파일:Boudhanath.jpg|섬네일|300px|오른쪽|[[보드나트]] 사원]] 뒤 [[File:Nepal_flag.svg|thumb|국기]] <gallery>\n파일:Everest.jpg|[[에베레스트 산]]\n</gallery> [[파일:X.jpg|섬네일|{{틀|a}} [[파일:안쪽.jpg]] 설명]]';
 const fl = B.fileLinks(t1);
-ok(fl.length === 4 && fl[0].file === 'Boudhanath.jpg' && fl[0].caption === '카트만두의 [[보드나트]] 사원', '파일 링크와 설명(옵션 건너뜀, 안쪽 링크 유지): ' + JSON.stringify(fl[0]));
+ok(fl.length === 4 && fl[0].file === 'Boudhanath.jpg' && fl[0].caption === '[[보드나트]] 사원', '파일 링크와 설명(옵션 건너뜀, 안쪽 링크 유지): ' + JSON.stringify(fl[0]));
 ok(fl.some((f) => f.file === 'Everest.jpg' && f.caption === '[[에베레스트 산]]'), 'gallery 줄');
-ok(B.subjectOf('카트만두의 [[보드나트|보드나트 사원]]') === '보드나트' && B.subjectOf('설명만 있음') === '' && B.subjectOf('[[분류:a]]') === '' && B.subjectOf('[[네팔#역사|역사]]') === '네팔', '대상 이름은 설명의 첫 위키 링크');
+ok(B.subjectOf("'''[[보드나트|보드나트 사원]]'''의 야경") === '보드나트' && B.subjectOf('[[에펠탑]]') === '에펠탑' && B.subjectOf('설명만 있음') === '' && B.subjectOf('[[분류:a]]') === '' && B.subjectOf('[[네팔#역사|역사]]') === '네팔', '대상 이름은 설명이 링크로 시작할 때의 그 글');
+ok(B.subjectOf('카트만두의 [[보드나트]]') === '' && B.subjectOf('[[1917년]]에 찍은 거리') === '' && B.subjectOf('[[3월 5일]]의 모습') === '', '설명 중간의 링크, 날짜·연도 링크는 대상이 아님');
 
 const meta = (lic, extra) => Object.assign({ LicenseShortName: { value: lic }, Artist: { value: 'Someone' } }, extra || {});
 const WIKI = {
-  '네팔': '[[파일:Boudhanath.jpg|섬네일|카트만두의 [[보드나트]]]]\n[[파일:Everest.jpg|thumb|[[에베레스트 산]]]]\n[[파일:Nepal_flag.svg|thumb|[[네팔의 국기]]]]\n[[파일:NC.jpg|thumb|[[비상업 사진]]]]\n[[파일:Person.jpg|thumb|[[아무개]]]]\n[[파일:Nolink.jpg|thumb|링크 없는 설명]]\n[[파일:Small.jpg|thumb|[[작은 사진]]]]',
+  '네팔': '[[파일:Boudhanath.jpg|섬네일|[[보드나트]] 사원]]\n[[파일:Everest.jpg|thumb|[[에베레스트 산]]]]\n[[파일:Nepal_flag.svg|thumb|[[네팔의 국기]]]]\n[[파일:NC.jpg|thumb|[[비상업 사진]]]]\n[[파일:Person.jpg|thumb|[[아무개]]]]\n[[파일:Nolink.jpg|thumb|링크 없는 설명]]\n[[파일:Small.jpg|thumb|[[작은 사진]]]]',
   '사진 없는 글': '본문만 있어요.',
   '성인 글': ''
 };
