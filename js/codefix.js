@@ -84,7 +84,7 @@
         var tr = ''; try { tr = await opts.ask(testPrompt(opts.q, { lang: blk.lang, code: cur })); } catch (e) { tr = ''; }
         var tc = parseCode(tr);
         if (tc && tc.length <= TEST_MAX && CR.pick('```' + (blk.lang === 'js' ? 'js' : 'python') + '\n' + tc + '\n```')) {
-          tests = tc; var r2 = await runIt();
+          tests = tc; on('tests', { code: tc }); var r2 = await runIt();
           if (!r2) tests = '';   // 확인 줄을 못 돌렸으면 확인 없이 지금 결과로 마친다
           else { r = r2; continue; }
         }
@@ -95,7 +95,7 @@
         res.final = plain; res.text = replace(blk, cur); return done('fixed');
       }
       if (res.fixes >= maxFix || left() < 10000) return done('unfixed');
-      res.fixes++; on('fix', { n: res.fixes });
+      res.fixes++; on('fix', { n: res.fixes, fail: fail.slice(-200), check: !!tests });
       var fr = ''; try { fr = await opts.ask(fixPrompt(opts.q, blk.lang, cur, fail, tests)); } catch (e) { fr = ''; }
       var nc = parseCode(fr);
       if (!nc || nc === cur || !CR.pick('```' + (blk.lang === 'js' ? 'js' : 'python') + '\n' + nc + '\n```')) return done('unfixed');

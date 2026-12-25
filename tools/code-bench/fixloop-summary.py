@@ -18,3 +18,10 @@ if ms: print('고치기 시간(코드 있는 답) 중앙값 ms', ms[len(ms) // 2
 for x in res:
     b = g[f"{x['id']}|{x['k']}|before"]['pass']; a = g[f"{x['id']}|{x['k']}|after"]['pass']
     if b != a: print('변화', x['id'], x['k'], x['status'], 'fixes', x['fixes'], 'tested', x['tested'], '맞음→틀림' if b else '틀림→맞음')
+
+print('--- 안 고쳐진 것(전→후, 이벤트) ---')
+for x in res:
+    if x['status'] == 'unfixed':
+        b = g[f"{x['id']}|{x['k']}|before"]['pass']
+        print(x['id'], x['k'], '전' + ('O' if b else 'x'), ' / '.join(x.get('ev') or [])[:520])
+print('--- 건너뜀 ---', [x['id'] + '.' + str(x['k']) for x in res if x['status'] == 'skip'])
