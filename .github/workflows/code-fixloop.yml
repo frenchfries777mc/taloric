@@ -1,10 +1,7 @@
 name: code-fixloop
 
-# 「짜고, 돌려 보고, 고치기」 전/후 정답률: 같은 답에서 시작해 고치기 전·후를 숨긴 시험 입력으로 채점한다. DB 를 바꾸지 않는다. 직접 실행만.
+# 「짜고, 돌려 보고, 고치기」 전/후 정답률: 같은 답에서 시작해 고치기 전·후를 숨긴 시험 입력으로 채점한다. DB 를 바꾸지 않는다. 직접 실행만. 주의: Workers AI 무료 하루 몫(뉴런)을 쓴다 — 30문제×3번이면 하루 몫이 다 차서 사이트 채팅도 멈춘다(2026-12-25 실제로 그랬다). only 로 줄여서 돌릴 것.
 on:
-  push:
-    branches: [frenchfries777/project-thread-svwcv9]
-    paths: ['.github/workflows/code-fixloop.yml']
   workflow_dispatch:
     inputs:
       repeat:
@@ -25,11 +22,6 @@ permissions:
 
 jobs:
   bench:
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        v: ['tests=on maxfix=2', 'tests=off maxfix=2', 'tests=on maxfix=4']
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -44,14 +36,8 @@ jobs:
           REPEAT: ${{ inputs.repeat || '3' }}
           TESTS: ${{ inputs.tests || 'on' }}
           ONLY: ${{ inputs.only }}
-          VARIANT: ${{ matrix.v }}
-        run: |
-          echo "변형: $VARIANT"
-          case "$VARIANT" in *tests=off*) export TESTS=off;; esac
-          case "$VARIANT" in *maxfix=4*) export MAXFIX=4;; esac
-          node tools/code-bench/fixloop.js
+        run: node tools/code-bench/fixloop.js
       - name: 채점
         run: python3 tools/code-bench/grade.py fixloop-items.json graded.json
       - name: 결과
         run: python3 tools/code-bench/fixloop-summary.py
-# 4차

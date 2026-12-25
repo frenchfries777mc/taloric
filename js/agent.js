@@ -220,13 +220,14 @@
     };
   }
   // 짜고, 돌려 보고, 고치기(js/codefix.js): 답의 첫 JS·파이썬 코드를 샌드박스에서 돌려 보고 오류나 틀린 확인 줄이 나오면 그 글을 고른 모델에 넣어 코드 블록만 고친다(말투 글은 그대로).
+  // 확인 줄 짜기(tests)는 끈다: 라마 11B 가 짠 확인 줄이 자주 틀려 전/후 시험에서 이득이 없었고(62→64%, 다른 실행 0~+1) 뉴런만 더 쓴다. 코딩 전용 모델이 들어오면 켜 본다.
   // 돌릴 수 없거나(서버 꺼짐·입력 기다리는 코드·다른 언어) 늦거나 끝내 안 되면 원래 답 그대로다. 실패는 답을 막지 않는다.
   async function codeChecked(q, res, signal, ui) {
     var CF = window.TaloricCodeFix, CR = window.TaloricCodeRun;
     try {
       if (!res.text || !CF.locate(res.text)) return res;
       trace('codefix', { phase: 'start' });
-      var cf = await CF.fix({ q: q, text: res.text, run: CR.exec, ask: function (p) { return completeOwn(p, signal); }, on: function (k, d) { trace('codefix', Object.assign({ phase: k }, d || {})); } });
+      var cf = await CF.fix({ q: q, text: res.text, run: CR.exec, tests: false, ask: function (p) { return completeOwn(p, signal); }, on: function (k, d) { trace('codefix', Object.assign({ phase: k }, d || {})); } });
       trace('codefix', { phase: 'end', status: cf.status, fixes: cf.fixes, runs: cf.runs, ms: cf.ms });
       if (cf.final) CR.remember(cf.text, cf.final, cf.status === 'fixed');
       if (cf.status === 'fixed' && cf.text !== res.text) { ui.stream(cf.text); return Object.assign({}, res, { text: cf.text }); }
