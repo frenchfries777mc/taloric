@@ -57,10 +57,10 @@ const FAKE_AUTH = FAKE_DB + `
 
   // 1) 읽기: 카드로 보여 준다. AI·AI 회의 없음
   await say('FF777 안 읽은 채팅 있어?');
-  await page.waitForSelector('.gh-card .gh-dl', { timeout: 8000 });
-  ok(/안 읽은 채팅이 1개/.test(await page.locator('.msg.bot .bubble').last().innerText()) && /다혜/.test(await page.locator('.gh-card').innerText()), '안 읽은 채팅 1개, 다혜');
+  await page.waitForFunction(() => /안 읽은 채팅이 1개/.test((document.querySelector('.msg.bot:last-of-type .bubble') || {}).innerText || ''), null, { timeout: 8000 });
+  ok(/다혜/.test(await page.locator('.msg.bot .bubble').last().innerText()) && await page.locator('.gh-card').count() === 0, '안 읽은 채팅 1개, 다혜: 상자 없이 답 글로');
   ok(agents.length === 0 && await page.locator('.panel-host').count() === 0, 'AI 도 AI 회의도 없다');
-  ok(await page.evaluate(() => (localStorage.getItem('taloric.v1.convos') || '').includes('"co":1')) && !(await page.evaluate(() => localStorage.getItem('taloric.v1.convos') || '')).includes('gh-card'), '답에 co 표시, 카드는 저장 안 함');
+  ok(await page.evaluate(() => (localStorage.getItem('taloric.v1.convos') || '').includes('"co":1')), '답에 co 표시');
   await shot('01-unread');
 
   // 2) 쓰기: 확인 카드 → 누르면 보낸다
@@ -104,7 +104,7 @@ const FAKE_AUTH = FAKE_DB + `
   // 5) 코인 계산(읽기)
   await fresh();
   await say('FF777 스틱세움 골드 5000이면 몇 코인이야?');
-  await page.waitForSelector('.gh-card .gh-dl');
+  await page.waitForFunction(() => /1000코인/.test((document.querySelector('.msg.bot:last-of-type .bubble') || {}).innerText || ''), null, { timeout: 8000 });
   ok(/1000코인/.test(await page.locator('.msg.bot .bubble').last().innerText()), '5000골드 → 1000코인');
 
   // 6) FF777 계정이 아니면 한 줄 + 단추 하나(AI 는 부르지 않는다)
