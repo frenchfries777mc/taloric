@@ -175,7 +175,7 @@ const text = (r) => J(r || {});
   // 서버 함수가 아직 없으면 정직하게 말한다
   const keep = RPC.taloric_seumarena_mastery; delete RPC.taloric_seumarena_mastery;
   r = await P.answer('세움아레나 마스터리 1등', null, asker({ kind: 'mastery', game: 'seumarena' }));
-  ok(r && /아직 준비되지 않았어요/.test(r.lead), 'SQL 이 없으면 준비 안 됐다고 말한다'); RPC.taloric_seumarena_mastery = keep;
+  ok(r && /아직 (못 읽었어요|준비되지 않았어요)/.test(r.lead), 'SQL 이 없으면 못 읽었다고 말한다: ' + text(r)); RPC.taloric_seumarena_mastery = keep;
   // 한 사람 카드에 세움아레나 숙련
   r = await P.answer('다혜 숙련도', null, asker({ kind: 'player', player: '다혜', topic: 'mastery' }));
   ok(/SeumArena 숙련/.test(text(r)) && /보안관/.test(text(r)), '한 사람 카드에 세움아레나 숙련');

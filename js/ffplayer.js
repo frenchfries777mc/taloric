@@ -20,8 +20,10 @@
   var TOPIC_NAME = { all: '정보', mastery: '숙련도', rank: '랭킹', ach: '도전과제', playtime: '플레이 시간', played: '플레이 기록', posts: '게시물' };
 
   // 후보를 모으는 글자 규칙(무엇을 읽는 말인지는 정하지 않는다. 그건 Metis 몫)
-  var WANT = /랭킹|순위|랭크|리더\s*보드|leaderboard|\d\s*위|숙련|마스터리|mastery|전적|승률|티어|레벨|경험치|게시물|게시글|새\s*글|최근\s*글|올라온\s*글|도전\s*과제|출석|플레이\s*시간|플레이\s*일|플레이한\s*날|챗\s*목록|채팅\s*(?:방\s*)?목록|대화\s*목록|챗방|채팅방|누가\s*(?:제일|가장)|제일\s*잘|가장\s*잘/i;
-  function wanted(t) { t = String(t == null ? '' : t); return t.length <= 300 && WANT.test(t); }
+  var WANT = /랭킹|순위|랭크|리더\s*보드|leaderboard|\d\s*위|숙련|마스[터타]|mastery|전적|승률|티어|레벨|경험치|게시물|게시글|새\s*글|최근\s*글|올라온\s*글|도전\s*과제|출석|플레이\s*시간|플레이\s*일|플레이한\s*날|챗\s*목록|채팅\s*(?:방\s*)?목록|대화\s*목록|챗방|채팅방|누가\s*(?:제일|가장)|제일\s*잘|가장\s*잘/i;
+  // 오타가 있어도 후보에서 빠지지 않게: 게임 이름이 말에 있으면 후보(읽어 달라는 말인지, 평소 질문인지는 오타가 있어도 Metis 가 뜻으로 정한다)
+  var GAMEWORD = /세움\s*아레나|스틱\s*세움|seum\s*arena|stick\s*seum|크라운\s*엔보이|비콘\s*폴|아일\s*포트|보우\s*킵|더미\s*파티|텀블\s*크라운|게이트\s*크래시|키친\s*디펜스/i;
+  function wanted(t) { t = String(t == null ? '' : t); return t.length <= 300 && (WANT.test(t) || GAMEWORD.test(t)); }
 
   // ---------- 질문 읽기(Metis) ----------
   function oneLine(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
@@ -37,7 +39,7 @@
       + /*i18n-skip*/'- attend: 출석일·플레이한 날 수·연속 출석(본인이면 self true, 다른 사람이면 player 이름, 이름이 없이 누가 제일 많냐는 말이면 둘 다 비움).\n'
       + /*i18n-skip*/'- admin: 다른 사람의 코인, 코인 내역, 챗방 목록(player 이름).\n'
       + /*i18n-skip*/'- none: 위에 해당하지 않는 말(방법·설명을 묻는 말, 캐릭터나 낱말 설명, 계산, 그냥 대화, 내 기록으로 등급까지 몇 판 남았는지 같은 코칭).\n'
-      + /*i18n-skip*/'game 은 ' + Object.keys(GAMES).join(', ') + /*i18n-skip*/' 중 하나 또는 빈 글. topic 은 ' + TOPICS.join(', ') + /*i18n-skip*/' 중 하나(player 일 때만, 모르면 all). n 은 몇 개를 보여 줄지(1~10, 모르면 0).\n'
+      + /*i18n-skip*/'game 은 ' + Object.keys(GAMES).join(', ') + /*i18n-skip*/' 중 하나 또는 빈 글. topic 은 ' + TOPICS.join(', ') + /*i18n-skip*/' 중 하나(player 일 때만, 모르면 all). n 은 몇 개를 보여 줄지(1~10, 모르면 0). 말에 게임 이름이 있으면 game 은 반드시 그 게임입니다(세움아레나=seumarena, 스틱세움=stickseum). 오타가 있어도 뜻으로 읽으세요.\n'
       + /*i18n-skip*/'예: 「세움아레나에서 마스터리가 가장 높은 플레이어는 누구야?」 → {"kind":"mastery","game":"seumarena","player":"","self":false,"topic":"mastery","char":"","n":1}\n'
       + /*i18n-skip*/'예: 「마스터리 제일 높은 사람」 → {"kind":"mastery","game":"","player":"","self":false,"topic":"mastery","char":"","n":1}\n'
       + /*i18n-skip*/'예: 「다혜 숙련도 어때」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"mastery","char":"","n":0}\n'
@@ -311,7 +313,8 @@
     });
   }
   function mastery(cl, p) {
-    var games = p.game === 'stickseum' || p.game === 'seumarena' ? [p.game] : (p.game ? [] : ['seumarena', 'stickseum']);
+    // 읽은 게임이 틀렸어도 답이 보이도록 두 게임을 다 보여 준다(말한 게임이 맨 위). 작은 모델이 비슷한 게임 이름을 바꿔 읽는 일이 있다.
+    var games = p.game === 'stickseum' ? ['stickseum', 'seumarena'] : p.game && p.game !== 'seumarena' ? [] : ['seumarena', 'stickseum'];
     if (!games.length) return Promise.resolve({ lead: gname(p.game) + /*i18n-skip*/' 마스터리 순위는 아직 읽을 수 없어요. 스틱세움과 세움아레나만 읽어요.' });
     return Promise.all(games.map(function (g) { return g === 'seumarena' ? arenaBoard(cl, p) : stickBoard(cl, p); })).then(function (R) {
       var n = p.n || 3, rows = [], lead = '', failed = [];
