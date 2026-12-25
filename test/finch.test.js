@@ -24,6 +24,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(W.finchDocs([...many, guide], true)[0].title === '파일 만들기 안내' && W.finchDocs([...many, guide], true).length <= 4, '파일 모드는 안내 자료를 맨 앞에, 4개까지');
   const long6 = W.finchInput('이어서', [], [{ role: 'user', text: 'a' }, { role: 'assistant', text: 'b' }, { role: 'user', text: 'c' }, { role: 'assistant', text: 'd' }], '', false);
   ok(long6.messages.length === 4, '앞 대화는 직전 한 번(두 말)만');
+  ok(!/Frenchfries777 사이트/.test(plain.messages[0].content) && /Taloric Finch 1\.0/.test(plain.messages[0].content) && !/Frenchfries777 사이트/.test(file.messages[0].content), 'Finch 는 특정 사이트 도우미라고 소개하지 않는다');
+  ok(W.fledgeSystem().includes('Frenchfries777 사이트'), 'Metis·Fledge 공용 지시문은 그대로');
   ok(W.FINCH_NAME === 'Taloric Finch 1.0', '이름');
   console.log('finch ok:', n);
 })().catch((e) => { console.error(e); process.exit(1); });
