@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => {
   const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
@@ -237,7 +237,8 @@ const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
   ok(/칠판\.png \(사진\)/.test(await page.textContent('.pj-mats')), '자료 목록에 (사진)');
   const pdfLines = ['Fruit guide for the class, first page of the book', 'Apples are red and they grow in the autumn season.', 'Bananas are yellow and they grow in hot places.', 'Grapes are purple and they grow in bunches on vines.'];
   await page.setInputFiles('#projView input[type=file]', { name: 'fruit.pdf', mimeType: 'application/pdf', buffer: makePdf(pdfLines) });
-  await page.waitForFunction(() => window.__fake.db.items.length === 2, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__fake.db.items.length === 2 || document.querySelector('.pj-msg.bad'), null, { timeout: 20000 });
+  ok(await page.evaluate(() => window.__fake.db.items.length) === 2, 'PDF 를 읽어 넣었다: ' + await page.textContent('.pj-msg'));
   const pdfItem = await page.evaluate(() => window.__fake.db.items[1]);
   ok(pdfItem.kind === 'pdf' && pdfItem.name === 'fruit.pdf' && /^\[p\.1\]\nFruit guide/.test(pdfItem.text) && /\[p\.4\]\nGrapes are purple/.test(pdfItem.text), 'PDF 는 쪽 표시를 붙인 글로 저장: ' + JSON.stringify(pdfItem.text.slice(0, 80)));
   ok(/fruit\.pdf \(PDF\)/.test(await page.textContent('.pj-mats')) && /PDF \d+자는 따로 저장되고/.test(await page.textContent('.pj-box:has(h3:text("자료"))')), 'PDF 자료와 안내');
