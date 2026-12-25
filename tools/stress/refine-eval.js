@@ -30,9 +30,10 @@ const brief = (rs) => rs.map((r) => (r.title || '').slice(0, 22) + (r.heading ? 
     }
     row.weak = R.weak({ results: f0.results, top: f0.top });
     const rs = found.results; row.nAfterAlt = rs.length;
-    if (rs.length >= 3) {
+    const wk = R.weak(found); row.nFinal = rs.length; row.weakFinal = wk;
+    if (rs.length >= 3 || (rs.length >= 1 && wk)) {   // agent.js 와 같은 조건(자료가 한두 개여도 약하면 맞는지 본다)
       const raw = await pick(R.choosePrompt(q, rs)); const ch = R.parseChoice(raw, Math.min(rs.length, 8)), keep = R.apply(rs, ch), top3 = rs.slice(0, 3);
-      const k = (r) => r.title + '|' + r.heading;
+      const k = (r) => r.title + '|' + r.heading; row.small = rs.length < 3;
       row.choose = raw.slice(0, 20); row.keep = keep.map((r) => r.title.slice(0, 20) + '#' + (r.heading || '').slice(0, 10)); row.sameAsTop3 = keep.length === top3.length && keep.every((r, i) => k(r) === k(top3[i]));
       row.sameSet = keep.length === top3.length && keep.every((r) => top3.some((t) => k(t) === k(r)));
       row.keepNone = keep.length === 0;
