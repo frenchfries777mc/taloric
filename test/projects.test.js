@@ -41,12 +41,9 @@ const P = require('../js/projects.js');
   ok(P.LIMITS.projects === 5 && P.LIMITS.items === 8 && P.LIMITS.chars === 12000 && P.LIMITS.instructions === 1500, '한도 값(SQL과 같아야 한다)');
 
   // ---- 서버 (가짜) ----
-  ok(P.on() === false && P.available() === false && P.enabled() === false, '처음에는 꺼짐');
+  ok(P.on() === false && P.available() === false, '처음에는 아무것도 안 나온다');
   ok(await P.probe() === true && P.available() === true && P.enabled() === true && P.on() === true, '표가 있고 설정 행이 없으면 켜짐');
-  await P.setEnabled(false);
-  ok(P.on() === false && fake.db.settings.enabled === false, '끄면 꺼진 채');
-  await P.setEnabled(true);
-  ok(P.on() === true && mem['taloric.v1.projects'] === '1' && fake.db.settings.enabled === true, '켜기');
+  ok(typeof P.setEnabled === 'undefined' && typeof P.removeAll === 'undefined', '끄기·전부 지우기는 없다');
   const id = await P.create({ name: '  영어  공부 ', instructions: '쉬운 한국어', color: '#22b14c' });
   ok(P.state().projects.length === 1 && P.find(id).name === '영어 공부' && P.find(id).color === '#22b14c' && P.find(id).use_wiki === true && P.find(id).use_memory === false, '만들기와 기본값');
   ok(fake.db.bodies[0].row.name === '영어 공부' && fake.db.bodies[0].row.color === '#22b14c', '서버로 간 값은 다듬어졌다');
@@ -83,14 +80,9 @@ const P = require('../js/projects.js');
   ok(P.forConv({ projectId: '00000000-0000-4000-9000-999999999999' }) === null, '지워진 프로젝트의 대화는 일반 대화로');
   ok(/^# 영어\n/.test(P.exportText(P.find(id))) && P.exportText(P.find(id)).includes('## 지침\n\n새 지침'), '내려받기 글');
 
-  // ---- 지우기와 끄기 ----
+  // ---- 지우기 ----
   await P.remove(id);
   ok(P.find(id) === null && fake.db.items.length === 0 && !fake.db.projects.some((p) => p.id === id), '프로젝트를 지우면 자료도 지워진다');
-  await P.removeAll();
-  ok(P.state().projects.length === 0 && fake.db.projects.length === 0, '전부 지우기');
-  await P.create({ name: 'k' });
-  await P.setEnabled(false);
-  ok(P.on() === false && P.state().projects.length === 0 && fake.db.projects.length === 1 && mem['taloric.v1.projects'] === '0', '끄면 화면에서만 사라지고 서버 데이터는 그대로(지우기는 전부 지우기)');
   // 표가 없으면(SQL 적용 전)
   fake = makeDb({ missing: true }); P.reset();
   ok(await P.probe() === false && P.available() === false && P.on() === false, 'SQL 적용 전: 아무것도 안 나온다');
