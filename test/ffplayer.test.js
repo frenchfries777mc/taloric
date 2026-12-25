@@ -96,8 +96,11 @@ const text = (r) => J(r || {});
 
   // ---- 질문이 Metis 로 가고, 못 읽으면 null ----
   ok(/사용자 말: 스틱세움 랭킹/.test(P.planPrompt('스틱세움 랭킹 1위')), '프롬프트에 질문');
-  eq(await P.answer('랭킹', null, () => Promise.resolve('')), null, 'Metis 가 빈 글이면 평소 대화');
-  eq(await P.answer('랭킹', null, () => Promise.reject(new Error('x'))), null, 'Metis 오류면 평소 대화');
+  eq(await P.answer('랭킹', null, () => Promise.resolve('')), null, 'Metis 가 빈 글(서비스가 답을 안 줌)이면 평소 대화');
+  let rr = await P.answer('랭킹', null, () => Promise.resolve('죄송하지만 무슨 말인지 모르겠어요')); ok(rr && !rr.card && /읽지 못했어요/.test(rr.lead), '답은 왔는데 읽을 수 없으면 서고 「자료 없음」으로 가지 않고 읽지 못했다고 말한다');
+  eq(await P.answer('랭킹', null, () => Promise.reject(new Error('x'))), null, 'Metis 오류는 평소 대화');
+  { let calls = 0; rr = await P.answer('랭킹', null, (pp) => { calls++; return Promise.resolve(calls === 1 ? '' : J({ kind: 'top', game: 'stickseum' })); }); ok(calls === 2 && rr && rr.card, '한 번 못 읽으면 짧은 글로 다시 읽는다'); }
+  { const notes = []; await P.answer('랭킹', null, asker({ kind: 'top', game: 'stickseum' }), (m) => notes.push(m)); ok(notes.length === 1 && /질문 읽기/.test(notes[0]), '읽은 결과를 알려 준다(실시간 보기 줄)'); }
   eq(await P.answer('랭킹', null, asker({ kind: 'none' })), null, 'none 이면 평소 대화');
   eq(await P.answer('랭킹', null, null), null, 'ask 없으면 null');
 

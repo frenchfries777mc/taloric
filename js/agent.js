@@ -642,8 +642,10 @@
     }
     // FF777 플레이어 조회: "OO 숙련도 어때", "스틱세움 랭킹 1위", "최근 게시물", "내 챗 목록"은 사이트의 지금 공개 값을 읽어 카드로 보여 준다(js/ffplayer.js). 무엇을 읽는 말인지는 Metis 가 읽고, 남이 쓴 글은 AI 에 넘기지 않는다. 읽을 수 없으면 평소 대화로 간다.
     var FPL = window.TaloricFFPlayer;
-    if (FPL && RT && route === 'ffplayer' && ui.ff777 && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && !local) {
-      var plres = await FPL.answer(String(last.text), opts.signal, function (p) { return pick(p, opts.signal); });
+    var fplGate = !!(ui.ff777 && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && !local);
+    if (FPL && RT && route === 'ffplayer' && !fplGate) trace('step', { text: '플레이어 조회 · 못 함(폴더 연결·프로젝트·스킬·로컬 모드 중 하나라 평소 대화로 감)' });
+    if (FPL && RT && route === 'ffplayer' && fplGate) {
+      var plres = await FPL.answer(String(last.text), opts.signal, function (p) { return pick(p, opts.signal); }, function (t) { trace('step', { text: '플레이어 조회 · ' + t }); });
       if (ctx.cancelled) throw agentError('stop');
       if (plres && plres.lead) { ui.stream(plres.lead); ui.ff777({ card: plres.card || null, action: plres.action || '', q: String(last.text) }); ui.endBubble(); return { text: plres.lead, steps: 1 }; }
     }
