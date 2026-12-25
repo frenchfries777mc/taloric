@@ -25,3 +25,4 @@ for x in res:
         b = g[f"{x['id']}|{x['k']}|before"]['pass']
         print(x['id'], x['k'], '전' + ('O' if b else 'x'), ' / '.join(x.get('ev') or [])[:520])
 print('--- 건너뜀 ---', [x['id'] + '.' + str(x['k']) for x in res if x['status'] == 'skip'])
+print('--- 건너뜀 까닭 --- 답 없음(모델 호출 실패):', sum(1 for x in res if x['status'] == 'skip' and not (x['before'] or '').strip()), ' 코드 블록 없음/못 돌림:', sum(1 for x in res if x['status'] == 'skip' and (x['before'] or '').strip()))

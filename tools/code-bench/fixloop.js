@@ -53,7 +53,7 @@ const ask = (p) => cf([{ role: 'user', content: p }], 1500);
       out.push({ id: j.id, k: j.k, status: r.status, fixes: r.fixes, runs: r.runs, tested: r.tested, ms: r.ms, before: text, after: r.text, ev: r.ev });
     }
   }
-  await Promise.all(Array.from({ length: 5 }, worker));
+  await Promise.all(Array.from({ length: 3 }, worker));
   out.sort((a, b) => (a.id + a.k < b.id + b.k ? -1 : 1));
   const items = [];
   for (const x of out) for (const w of ['before', 'after']) { const b = CF.locate(x[w]); items.push({ key: x.id + '|' + x.k + '|' + w, qid: x.id, code: b && b.lang === 'python' ? b.code : '' }); }

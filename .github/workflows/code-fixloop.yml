@@ -27,6 +27,7 @@ jobs:
   bench:
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         v: ['tests=on maxfix=2', 'tests=off maxfix=2', 'tests=on maxfix=4']
     runs-on: ubuntu-latest
@@ -53,4 +54,4 @@ jobs:
         run: python3 tools/code-bench/grade.py fixloop-items.json graded.json
       - name: 결과
         run: python3 tools/code-bench/fixloop-summary.py
-# 3차
+# 4차
