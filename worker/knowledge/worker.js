@@ -1058,6 +1058,8 @@ export function aiText(out) {
 async function askAi(env, seat, prompt, system) {
   const input = { messages: [{ role: 'system', content: system || PANEL_SYSTEM }, { role: 'user', content: prompt }], max_tokens: PANEL_TOKENS };
   if (seat.lora) input.lora = seat.lora;
+  // Gemma 4 와 GLM 은 생각하는 모델이라 600토큰을 생각에 다 써 버려 답 글이 빈 채로 끝난다(2026-12-25 실측: 600토큰 모두 생각, content ""). 생각을 끄면 6초에 답이 온다.
+  else if (/gemma-4|glm-4\.7/.test(seat.model)) input.chat_template_kwargs = { enable_thinking: false };
   return aiText(seat.model === CHAT_BASE ? await runLlama(env, seat.model, input, seat.ms) : await withTimeout(Promise.resolve(env.AI.run(seat.model, input)), seat.ms));
 }
 // 키는 헤더로만 보내고, 오류 본문은 읽지도 돌려주지도 않는다(키나 개인 정보가 새지 않게).
@@ -1080,7 +1082,7 @@ async function askGemini(env, seat, prompt, system) {
     if (!r) throw Object.assign(new Error('nokey'), { code: 'fail' });
     if (r.status === 429) throw Object.assign(new Error('limit'), { code: 'limit' });
     if (r.status === 404 || r.status === 410) throw Object.assign(new Error('gone'), { code: 'gone' });
-    if (!r.ok) throw Object.assign(new Error('http'), { code: 'fail' });
+    if (!r.ok) throw Object.assign(new Error('http ' + r.status + ' ' + await shortErr(r)), { code: 'fail' });
     const j = await r.json();
     const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
     return Array.isArray(parts) ? parts.filter((p) => p && typeof p.text === 'string' && !p.thought).map((p) => p.text).join('') : '';
@@ -1095,9 +1097,9 @@ async function askOpenAi(env, seat, prompt, system) {
   const headers = { 'content-type': 'application/json' }; if (ep.key) headers.authorization = 'Bearer ' + ep.key;
   try {
     const r = await fetch(ep.url, { method: 'POST', signal: ctl.signal, headers, body: JSON.stringify({ model: seat.model, max_tokens: PANEL_TOKENS, messages: [{ role: 'system', content: system || PANEL_SYSTEM }, { role: 'user', content: prompt }] }) });
-    if (r.status === 429 || r.status === 402) throw Object.assign(new Error('limit'), { code: 'limit' });
-    if ([401, 403, 404, 410].includes(r.status)) throw Object.assign(new Error('gone'), { code: 'gone' });
-    if (!r.ok) throw Object.assign(new Error('http'), { code: 'fail' });
+    if (r.status === 429 || r.status === 402) throw Object.assign(new Error('limit ' + r.status), { code: 'limit' });
+    if ([401, 403, 404, 410].includes(r.status)) throw Object.assign(new Error('gone ' + r.status), { code: 'gone' });
+    if (!r.ok) throw Object.assign(new Error('http ' + r.status + ' ' + await shortErr(r)), { code: 'fail' });
     const j = await r.json();
     const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
     return typeof c === 'string' ? c.replace(/<think>[\s\S]*?<\/think>/gi, '') : '';
@@ -1166,8 +1168,9 @@ async function panelApi(req, env, ctx) {
       if (s.external && priv) return line({ id: s.id, err: 'private' });
       try {
         const text = cleanAnswer(await (s.kind === 'gemini' ? askGemini(env, s, prompt, system) : s.kind === 'openai' ? askOpenAi(env, s, prompt, system) : askAi(env, s, prompt, system)));
-        return line(text ? { id: s.id, ok: true, text, ms: Date.now() - t0 } : { id: s.id, err: 'empty' });
-      } catch (e) { return line({ id: s.id, err: errCode(e) }); }
+        if (!text) console.log(JSON.stringify({ panel: 'seat', id: s.id, err: 'empty', ms: Date.now() - t0 }));
+        return text ? line({ id: s.id, ok: true, text, ms: Date.now() - t0 }) : line({ id: s.id, err: 'empty' });
+      } catch (e) { console.log(JSON.stringify({ panel: 'seat', id: s.id, err: errCode(e), msg: errMsg(e), ms: Date.now() - t0 })); return line({ id: s.id, err: errCode(e) }); }
     }));
     await line({ done: 1 });
     await w.close().catch(() => {});

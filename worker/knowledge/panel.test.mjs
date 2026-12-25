@@ -211,4 +211,11 @@ ok(aiText({ response: 'a' }) === 'a' && aiText({ choices: [{ message: { content:
   reset(); r = await call({ q: '입장권', seats: ['pollinations'] }); ok(aiCalls.length === 0 && gCalls.length === 0 && oCalls.length === 1, '고른 자리만 부른다');
   reset(); hitReply = { ok: false, reason: 'user' }; await call({ q: '입장권' }, { e: { ...env, LLM7_TOKEN: T } }); ok(oCalls.length === 0, '하루 한도에 걸리면 무료 서비스도 안 부른다');
 }
+{
+  // 2026-12-25: Gemma 4 는 생각하는 모델이라 600토큰을 생각에 다 써서 빈 답이 나왔다. 생각을 끄고 부르고, LoRA 자리에는 보내지 않는다.
+  reset(); await call({ q: '입장권', seats: ['gemma', 'taloric'] });
+  const gm = aiCalls.find((c) => /gemma-4/.test(c.model)), tl = aiCalls.find((c) => c.input.lora);
+  ok(gm && gm.input.chat_template_kwargs && gm.input.chat_template_kwargs.enable_thinking === false, 'Gemma 는 생각을 끄고 부른다');
+  ok(tl && !tl.input.chat_template_kwargs, 'LoRA 자리에는 생각 끄기 값을 보내지 않는다');
+}
 console.log('panel.test.mjs: ' + n + ' checks passed');
