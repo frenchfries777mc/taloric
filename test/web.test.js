@@ -53,4 +53,13 @@ eq(R.pick('{"route":"web"}', ['web', 'wiki']), 'web', '하이쿠가 web 을 고�
 const bs = W.block([{ title: 't', url: 'https://a.example.com/x', text: 'x', mode: 'search' }], [], false);
 ok(/로그인한 사용자 권한으로 방금 실제로 됐음/.test(bs.text), '검색이 된 답에는 로그인 안내를 되풀이하지 말라고 알림');
 ok(!/로그인한 사용자 권한으로 방금/.test(W.block([{ title: 't', url: 'https://a.example.com/x', text: 'x', mode: 'read' }], [], true).text), '링크 읽기에는 붙이지 않음');
+{ // 검색 결과 거르기: 고른 번호만 남고, 하나도 안 맞으면 글도 카드도 비고 AI 에게는 못 찾았다고만 간다
+  const res = { block: 'x', results: [{ title: 'A 글', url: 'https://a.example.com/1', text: 'a', mode: 'search' }, { title: 'B 글', url: 'https://b.example.com/2', text: 'b', mode: 'search' }, { title: 'C', url: 'https://c.example.com/3', text: 'c', mode: 'search' }], sources: [], notes: [] };
+  const one = W.narrow(res, [2]);
+  eq(one.results.length, 1); eq(one.results[0].title, 'B 글'); eq(one.sources.length, 1); eq(one.sources[0].kind, 'web'); ok(/B 글/.test(one.block) && !/A 글/.test(one.block), '고른 글만 AI 에게');
+  const none = W.narrow(res, []);
+  eq(none.results.length, 0); eq(none.sources.length, 0); ok(/맞는 글이 없었어요/.test(none.block) && !/<web /.test(none.block), '하나도 안 맞으면 못 찾았다고만');
+  eq(W.narrow(res, [9, 2, 2]).results.length, 1, '없는 번호와 중복은 무시');
+  const mg = W.merge({ block: '', sources: [{ title: 's', url: 'https://frenchfries777.com/', kind: 'wiki' }], results: [] }, none); eq(mg.sources.length, 1, '맞는 글이 없으면 출처 카드에 웹이 안 붙음'); eq(mg.results.length, 0);
+}
 console.log('web.test.js: ' + n + ' passed');
