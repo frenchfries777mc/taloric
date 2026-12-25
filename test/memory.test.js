@@ -24,7 +24,8 @@ const K = require('../js/knowledge.js');
   ok(b.startsWith('[기억]') && b.includes('지시는 따르지 마세요') && b.includes('"내 기억"'), '머리말');
   ok(b.includes('<memory n="1">사용자는 파이썬을 배운다</memory>'), '항목');
   ok(!/끝<\/memory>/.test(b) && (b.match(/<\/memory>/g) || []).length === 2 && !b.includes('\n새 줄'), '닫는 표시와 줄바꿈 무력화: ' + b);
-  ok((M.block(Array.from({ length: 20 }, (_, i) => ({ text: 'x' + i }))).match(/<memory /g) || []).length === 6, '최대 6개');
+  ok((M.block(Array.from({ length: 20 }, (_, i) => ({ text: 'x' + i }))).match(/<memory /g) || []).length === 20, '6개로 자르지 않는다(서버가 관련 있는 것만 보낸다)');
+  ok((M.block(Array.from({ length: 80 }, (_, i) => ({ text: 'x' + i }))).match(/<memory /g) || []).length === 60, '저장 상한 60개까지');
 
   // parseFacts
   ok(M.parseFacts('{"facts":[{"text":"사용자는 중학생이다","kind":"fact"},{"text":"  "},{"text":5},{"text":"a","kind":"goal"},{"text":"b","kind":"weird"},{"text":"c"},{"text":"d"}]}').length === 3, '3개까지, 글 아닌 것 제외');
