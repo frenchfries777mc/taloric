@@ -1,0 +1,43 @@
+name: code-fixloop
+
+# 「짜고, 돌려 보고, 고치기」 전/후 정답률: 같은 답에서 시작해 고치기 전·후를 숨긴 시험 입력으로 채점한다. DB 를 바꾸지 않는다. 직접 실행만. 주의: Workers AI 무료 하루 몫(뉴런)을 쓴다 — 30문제×3번이면 하루 몫이 다 차서 사이트 채팅도 멈춘다(2026-12-25 실제로 그랬다). only 로 줄여서 돌릴 것.
+on:
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: '질문마다 답을 몇 번 받을지'
+        required: false
+        default: '3'
+      tests:
+        description: '확인 줄 짜기(on/off)'
+        required: false
+        default: 'on'
+      only:
+        description: '질문 번호만(쉼표, 비우면 30개 전부). 예: Q01,Q02'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 답 받고 고치기
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          REPEAT: ${{ inputs.repeat || '3' }}
+          TESTS: ${{ inputs.tests || 'on' }}
+          ONLY: ${{ inputs.only }}
+        run: node tools/code-bench/fixloop.js
+      - name: 채점
+        run: python3 tools/code-bench/grade.py fixloop-items.json graded.json
+      - name: 결과
+        run: python3 tools/code-bench/fixloop-summary.py
