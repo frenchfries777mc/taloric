@@ -65,8 +65,8 @@
     t.addEventListener('click', function () { clearTimeout(gone); t.remove(); if (panel.hidden) openPanel('inbox'); else showTab('inbox'); });
     document.body.appendChild(t);
   }
-  function paintBadge(n) {
-    if (lastCount !== null && n > lastCount) ding(n);
+  function paintBadge(n, quiet) {
+    if (lastCount !== null && n > lastCount && !quiet) ding(n);
     lastCount = n;
     badge.hidden = !n;
     badge.textContent = n > 9 ? '9+' : String(n || '');
@@ -78,7 +78,14 @@
     if (!available || !signedIn()) return Promise.resolve();
     return db().then(function (c) {
       return c.from('taloric_notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
-    }).then(function (r) { if (!r.error) paintBadge(r.count || 0); }).catch(function () { /* 다음에 다시 */ });
+    }).then(function (r) {
+      if (r.error) return;
+      var n = r.count || 0, NF = window.TaloricNotify;
+      if (!NF || lastCount === null || n <= lastCount) { paintBadge(n, NF && !NF.dingAllowed([])); return; }
+      // 새로 온 알림의 종류를 보고, 설정에서 끈 종류뿐이면 「띵!」만 건너뛴다(숫자는 그대로)
+      return db().then(function (c) { return c.from('taloric_notifications').select('kind').is('read_at', null).order('created_at', { ascending: false }).limit(n - lastCount); })
+        .then(function (k) { paintBadge(n, !NF.dingAllowed(k && !k.error && k.data ? k.data.map(function (x) { return x.kind; }) : [])); });
+    }).catch(function () { /* 다음에 다시 */ });
   }
 
   // 서버에 감시 표가 있는지 확인한다. 없으면(아직 적용 전) 단추를 숨긴 채로 둔다.

@@ -127,6 +127,7 @@
     "js/follow.js",
     "js/research.js",
     "js/push.js",
+    "js/notify.js",
     "js/goals-ui.js",
     "js/projstate.js",
     "js/projects-ui.js",

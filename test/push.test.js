@@ -76,6 +76,19 @@ const mkClient = (state, url) => ({ visibilityState: state, url: url || 'https:/
   b = boot({ gesture: true }); b.store['taloric.v1.pushAsked'] = String(Date.now() - 86400000); b.win.TaloricPush.ensure(); await flush(); eq(b.asked(), 0, '묻고 닫은 지 7일 안이면 다시 묻지 않는다');
   b = boot({ gesture: true, answer: 'default' }); b.win.TaloricPush.ensure(); await flush(); ok(b.asked() === 1 && !b.posts.length, '창을 그냥 닫으면 등록하지 않는다');
   b = boot({ gesture: true, signedIn: false }); b.win.TaloricPush.ensure(); await flush(); eq(b.asked(), 0, '로그인 안 했으면 아무것도 안 한다');
+  // 설정 「알림」: 이 기기 켜기·끄기
+  b = boot({ perm: 'granted' }); eq(await b.win.TaloricPush.status(), 'off', '허용했어도 등록이 없으면 꺼짐');
+  b = boot({ perm: 'denied' }); eq(await b.win.TaloricPush.status(), 'blocked', '브라우저가 막았으면 blocked');
+  let un = 0; b = boot({ perm: 'granted', sub: { endpoint: 'https://fcm.googleapis.com/x', unsubscribe: () => { un++; return Promise.resolve(true); }, toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'P', auth: 'A' } }) } });
+  eq(await b.win.TaloricPush.status(), 'on', '등록돼 있으면 켜짐');
+  eq(await b.win.TaloricPush.disable(), 'off', '끄면 꺼짐'); eq(un, 1, '구독을 푼다'); eq(b.posts.map((x) => x[0]).slice(-1), ['pushoff'], '서버에서도 지운다'); const nPosts = b.posts.length; eq(b.store['taloric.v1.pushOff'], '1', '끈 것을 기억');
+  b.win.TaloricPush.ensure(); await b.win.TaloricPush.sync(); await flush(); ok(b.posts.length === nPosts && b.asked() === 0, '끈 기기는 다시 등록도 허용 창도 없다');
+  b = boot({ gesture: true }); b.store['taloric.v1.pushOff'] = '1'; eq(await b.win.TaloricPush.enable(), 'on', '다시 켜면 허용 창 뒤 등록'); eq([b.asked(), b.store['taloric.v1.pushOff']], [1, '0'], '끈 기억을 지운다');
+  const N = require('../js/notify.js');
+  ok(N.allMuted(['follow'], ['follow', 'follow']) && !N.allMuted(['follow'], ['follow', 'change']) && !N.allMuted([], ['follow']) && !N.allMuted(['watch'], []), '새 알림이 전부 끈 종류일 때만 띵 안 함');
+  ok(N.allMuted(['watch'], ['created', 'unreadable']) && N.allMuted(['sched'], ['schedule_fail']), '종류 이름은 묶음으로 본다');
+  eq(N.toggled(['site'], 'follow', false), ['site', 'follow'], '끄면 목록에 더한다'); eq(N.toggled(['site', 'follow'], 'follow', true), ['site'], '켜면 뺀다');
+  eq(N.GROUPS.map((g) => g[0]).sort(), ['follow', 'sched', 'site', 'watch'], '묶음 네 개');
   b = boot({ perm: 'granted' }); await flush(); eq(b.posts.map((x) => x[0]), ['pushkey', 'pushsub'], '이미 허용한 브라우저는 열 때 조용히 등록을 맞춘다'); eq(b.asked(), 0, '묻지 않는다');
   b = boot({ perm: 'granted', signedIn: false }); await flush(); eq(b.posts.length, 0, '로그인 전에는 등록하지 않는다'); b.win.TaloricAuth.state = () => ({ signedIn: true }); b.listeners.auth({ signedIn: true }); await flush(); eq(b.posts.length, 2, '로그인하면 등록');
 
