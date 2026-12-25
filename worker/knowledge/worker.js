@@ -1391,12 +1391,12 @@ async function chatApi(req, env) {
   if (lora !== 'base' && (loraDown.get(lora) || 0) > Date.now()) { used = lora = 'base'; }   // 얼마 전에 거절된 LoRA 는 건너뛴다
   const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: file ? FILE_TOKENS : CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
   // 사용자가 Fledge 를 골랐으면 먼저 Fledge 가 답한다. 그 답이 비었거나 숫자가 자료에 없거나 오류면(한도 오류 포함) 아래 Metis(라마) 길로 그대로 이어진다. Fledge 를 안 골랐으면 Fledge 는 부르지 않는다.
-  // 사용자가 Finch 를 골랐으면 Oracle 모델이 먼저 답한다(느릴 수 있어 스트림으로 바로 흘린다). 서버가 꺼져 있거나 오류면 아래 Metis 길로 이어지고, 화면 맨 앞 줄에 실제 답한 모델 이름이 나간다.
+  // 사용자가 Finch 를 골랐으면 Oracle 모델이 먼저 답한다(느릴 수 있어 스트림으로 바로 흘린다). 서버가 꺼져 있거나 오류면 다른 모델로 넘기지 않고 오류만 돌려준다.
   if (b.model === 'finch') {
     try {
       const o = await finchStream(env, q, built, b.prev, file, ip);
       return new Response(chatStream(o, FINCH_NAME, { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
-    } catch (e4) { console.log(JSON.stringify({ chat: 'fail', lora: FINCH_NAME, code: errCode(e4), msg: errMsg(e4), docs: built.n, ms: Date.now() - t0 })); }
+    } catch (e4) { console.log(JSON.stringify({ chat: 'fail', lora: FINCH_NAME, code: errCode(e4), msg: errMsg(e4), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: 'fail' }, 502); }   // 고른 모델이 못 답하면 다른 모델로 몰래 넘기지 않고 오류만 돌려준다(화면이 「고른 모델이 지금 답하지 못해요」를 보인다)
   }
   if (b.model === 'fledge' && !file) {   // 파일(코드)은 Fledge 의 짧은 답 한도로는 잘리니 Metis 가 쓴다
     try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
