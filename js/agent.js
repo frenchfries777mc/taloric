@@ -784,7 +784,7 @@
     }
     if (opts.skill && ui.skillUsed) ui.skillUsed(opts.skill);   // 스킬을 썼다는 걸 답 밑에 보여 주도록 알린다(js/skills.js plan)
     // 사이트에서 고른 글이 있으면 [자료]보다 앞에, 읽을 글로 붙인다
-    var pick = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
+    var quoteBlock = last && last.quote && window.TaloricAsk ? TaloricAsk.block(last.quote) : '';
     // 말투(인격): 고른 말투가 기본이 아니면 짧은 말투 블록을 붙인다(AI 를 더 부르지 않는다). 브라우저 안 모델과 같이 쓰기 방의 답에는 붙이지 않는다.
     var wordchain = route === 'wordchain' && !!window.TaloricWordChain;   // 끝말잇기 중이면 자료 검색도 라마도 거치지 않고, 규칙을 붙인 게임 한 수로 답한다(js/wordchain.js)
     var PE = window.TaloricPersona, tone = '';
@@ -799,9 +799,9 @@
       var pm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, prevSnd = pm && pm.snd && pm.snd.length ? pm : null;
       if (CTs.wants(String(last.text || ''), !!prevSnd)) { addX('8비트 소리 만드는 법', CTs.instruction()); if (prevSnd) addX('앞서 만든 소리', CTs.toBlocks(prevSnd.snd, true)); }
     }
-    addX('사이트에서 고른 글', pick); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : ''); addX('최신 기준', found.fresh && window.TaloricRefine ? window.TaloricRefine.freshBlock(found.fresh) : '');
+    addX('사이트에서 고른 글', quoteBlock); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : ''); addX('최신 기준', found.fresh && window.TaloricRefine ? window.TaloricRefine.freshBlock(found.fresh) : '');
     if (last && last.att && last.att.length && window.TaloricAttach && TaloricAttach.blocks) TaloricAttach.blocks('', last.att).slice(0, -1).forEach(function (b) { if (b && b.type === 'text') addX('붙인 파일·사진', b.text); });
-    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [pick, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
+    var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [quoteBlock, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
     for (var step = 0; step < L.steps; step++) {
       if (ctx.cancelled) throw agentError('stop');
       if (ui.wait) ui.wait();
