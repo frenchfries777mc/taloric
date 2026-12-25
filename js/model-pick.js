@@ -1,16 +1,17 @@
-/* 입력창의 모델 고르기. 채팅 답을 어느 Taloric 모델이 쓸지 사용자가 고른다(Taloric Metis 1.0 / Taloric Fledge 1.0). (TaloricModelPick)
+/* 입력창의 모델 고르기. 채팅 답을 어느 Taloric 모델이 쓸지 사용자가 고른다(Taloric Metis 1.0 / Fledge 1.0 / Finch 1.0). (TaloricModelPick)
    같은 팝업 아래쪽에 말투(인격) 7가지도 고른다(js/persona.js). 단추는 늘리지 않는다.
    고른 값은 이 브라우저에 저장하고(다른 환경설정과 같은 방식), 기본은 Metis 다. 글자는 전부 textContent 로만 넣는다. */
 (function (root) {
   'use strict';
   var KEY = 'taloric.chatModel';
-  var MODELS = [{ id: 'metis', name: 'Taloric Metis 1.0' }, { id: 'fledge', name: 'Taloric Fledge 1.0' }];
+  var MODELS = [{ id: 'metis', name: 'Taloric Metis 1.0' }, { id: 'fledge', name: 'Taloric Fledge 1.0' }, { id: 'finch', name: 'Taloric Finch 1.0' }];
   function read() { try { return root.localStorage.getItem(KEY); } catch (e) { return null; } }
-  var cur = read() === 'fledge' ? 'fledge' : 'metis';
+  function valid(id) { return id === 'fledge' || id === 'finch' ? id : 'metis'; }
+  var cur = valid(read());
   function get() { return cur; }
   function nameOf(id) { for (var i = 0; i < MODELS.length; i++) if (MODELS[i].id === id) return MODELS[i].name; return MODELS[0].name; }
   function set(id) {
-    cur = id === 'fledge' ? 'fledge' : 'metis';
+    cur = valid(id);
     try { root.localStorage.setItem(KEY, cur); } catch (e) { /* 저장이 막혀도 이 탭에서는 동작 */ }
     paint();
   }
@@ -22,6 +23,7 @@
   var btn = doc.getElementById('modelBtn'), panel = doc.getElementById('modelPanel');
   if (!btn || !panel) return;
   function paint() {
+    if (!btn || !panel) return;   // 화면이 없는 곳(시험)에서는 그릴 것이 없다
     var PE = root.TaloricPersona, label = nameOf(cur) + (PE && PE.get() !== 'lunes' ? ' · ' + PE.meta().day : '');
     btn.title = label;
     btn.setAttribute('aria-label', '모델과 말투 고르기: ' + label);

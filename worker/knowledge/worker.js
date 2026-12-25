@@ -24,6 +24,7 @@ import { webReadApi } from './webread.js';   // 웹 검색·링크 읽기(/webre
 import { imageApi } from './imagegen.js';   // 그림 만들기(/image): Workers AI flux-1-schnell 한 장
 import { webApi } from './webrun.js';   // 서버 브라우저(/web/*): 설치 없이 Taloric 이 사이트를 열고 누르고 입력한다
 import { pickApi } from './pick.js';   // 고르기 한 번(/pick): 사용자가 고른 모델이 짧은 판정에 답한다
+import { toolFetch, toolsOn } from './oracletool.js';   // Oracle 도구 서버 길(Taloric Finch 가 Oracle 모델로 답을 받는다)
 import { ownerQuota } from './svcquota.js';   // API 키로 부른 일을 키 주인의 오늘 몫(ff-ai)에서 깎는다
 import { suggestApi } from './suggest.js';
 import { customApi, recallCustom, asResults as customResults, hitCustom, CUSTOM_MIN } from './custom.js';   // 사용자 커스텀 자료(/custom): 자주 찾는 정보를 알아서 저장하고 검색 때 먼저 찾는다   // 서고 자동완성(입력창에서 제목 찾기)
@@ -1273,6 +1274,7 @@ export function chatPrompt(q, results, prev, persona, file) {
   return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs, prev: chatPrev(prev), persona: tone, file: !!file }), n: docs.length, docs, tone };
 }
 // ---- Fledge(가벼운 층, Granite 4.0 H Micro): 사용자가 입력창의 모델 고르기에서 Fledge 를 골랐을 때만 같은 자료와 같은 지시문으로 답한다. 안 고르면 부르지 않는다.
+export const FINCH_NAME = 'Taloric Finch 1.0';
 export const FLEDGE_NAME = 'Taloric Fledge 1.0', FLEDGE_MODEL = '@cf/ibm-granite/granite-4.0-h-micro';
 const FLEDGE_RULES = PROMPTS['llama.fledge'];
 export const fledgeModel = (env) => { const v = String((env && env.FLEDGE_MODEL) || '').trim(); return MODEL_OK.test(v) ? v : FLEDGE_MODEL; };
@@ -1295,6 +1297,19 @@ async function fledgeAnswer(env, q, built, prev) {
   const basis = built.docs.map((d) => d.title + ' ' + d.heading + ' ' + d.url + ' ' + d.text).join('\n') + '\n' + q + '\n' + chatPrev(prev).map((m) => m.text).join('\n');
   if (built.docs.length && !fledgeNumbersOk(text, basis)) throw Object.assign(new Error('number not in sources'), { code: 'fail' });
   return { response: text };
+}
+// Taloric Finch(Oracle 서버의 작은 코드 모델): 자료를 붙인 글을 도구 서버의 llm 도구로 보내고 스트림을 그대로 받는다. 서버가 꺼져 있거나 오류면 던진다(부르는 쪽이 Metis 로 이어간다).
+export function finchInput(q, docs, prev, tone, file) {
+  const f = fledgeInput(q, docs, prev, tone);
+  if (file) f.messages[0].content = fileSystem(fledgeSystem()) + (tone ? '\n' + noTok(tone, 1800) : '');   // 파일을 만들어 줄 때는 Metis 와 같은 파일 안내 규칙
+  else f.messages[0].content = fledgeSystem() + (tone ? '\n' + noTok(tone, 1800) : '');   // Fledge 전용 규칙(llama.fledge)은 Granite 에 맞춘 글이라 뺀다
+  return { messages: f.messages, max_tokens: file ? FILE_TOKENS : CHAT_TOKENS };
+}
+async function finchStream(env, q, built, prev, file, who) {
+  if (!toolsOn(env)) throw Object.assign(new Error('oracle tools off'), { code: 'fail' });
+  const x = await toolFetch(env, 'llm', '/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(finchInput(q, built.docs, prev, built.tone, file)) }, who);
+  if (!x.ok || !x.r.ok || !x.r.body) throw Object.assign(new Error('oracle llm ' + (x.ok ? x.r.status : x.err)), { code: 'fail' });
+  return x.r.body;
 }
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
 // 질문이 한국어일 때, 답에 나온 한자·일본어 글자 덩어리가 질문이나 자료에 그대로 없으면 라마가 섞은 것이다(예: 자료에 訓民正音 이 있어도 "자體" 는 지어낸 것). 자료에 있는 덩어리만 남긴다.
@@ -1376,6 +1391,13 @@ async function chatApi(req, env) {
   if (lora !== 'base' && (loraDown.get(lora) || 0) > Date.now()) { used = lora = 'base'; }   // 얼마 전에 거절된 LoRA 는 건너뛴다
   const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: file ? FILE_TOKENS : CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
   // 사용자가 Fledge 를 골랐으면 먼저 Fledge 가 답한다. 그 답이 비었거나 숫자가 자료에 없거나 오류면(한도 오류 포함) 아래 Metis(라마) 길로 그대로 이어진다. Fledge 를 안 골랐으면 Fledge 는 부르지 않는다.
+  // 사용자가 Finch 를 골랐으면 Oracle 모델이 먼저 답한다(느릴 수 있어 스트림으로 바로 흘린다). 서버가 꺼져 있거나 오류면 아래 Metis 길로 이어지고, 화면 맨 앞 줄에 실제 답한 모델 이름이 나간다.
+  if (b.model === 'finch') {
+    try {
+      const o = await finchStream(env, q, built, b.prev, file, ip);
+      return new Response(chatStream(o, FINCH_NAME, { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+    } catch (e4) { console.log(JSON.stringify({ chat: 'fail', lora: FINCH_NAME, code: errCode(e4), msg: errMsg(e4), docs: built.n, ms: Date.now() - t0 })); }
+  }
   if (b.model === 'fledge' && !file) {   // 파일(코드)은 Fledge 의 짧은 답 한도로는 잘리니 Metis 가 쓴다
     try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
     catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); if (isDailyCap(e3)) return reply(req, { error: 'aidaily' }, 502); }

@@ -142,7 +142,7 @@
     var b = { q: String(q).slice(0, 600), results: slim }, MP = window.TaloricModelPick;
     if (hasFileDoc(slim)) b.file = 1;   // 파일을 만들어 줄 수 있는 말이면 서버가 답 길이 한도를 늘린다(코드가 중간에 잘리지 않게)
     if (prev && prev.length) b.prev = prev;
-    if (MP && MP.get() === 'fledge') b.model = 'fledge';
+    if (MP && (MP.get() === 'fledge' || MP.get() === 'finch')) b.model = MP.get();   // Finch 는 짧은 판정(pick)에는 쓰지 않는다: 느려서 답 쓰기에만 보낸다
     var PE = window.TaloricPersona;
     if (PE && PE.get() !== 'lunes') b.persona = PE.get();   // 기본(Lunes)이면 예전 몸과 똑같다. 말투 글은 서버가 id 로 만든다
     return b;
@@ -151,7 +151,8 @@
     var ctl = new AbortController(), timer = 0, partial = '';
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
     var slim = results.slice(0, 8).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text, long: r.long ? 1 : undefined }; });
-    timer = setTimeout(function () { ctl.abort(); }, hasFileDoc(slim) ? 150000 : 45000);   // 파일 하나는 길게 나오니 시간을 더 준다
+    var MPt = window.TaloricModelPick, slow = MPt && MPt.get() === 'finch';   // Finch(Oracle 모델)는 답이 몇 분 걸릴 수 있다
+    timer = setTimeout(function () { ctl.abort(); }, slow ? 280000 : hasFileDoc(slim) ? 150000 : 45000);   // 파일 하나는 길게 나오니 시간을 더 준다
     return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(answerBody(q, slim, prev)) })
       .then(function (res) { return readStream(res, function (t) { partial = t; onText(t); }); })
       .then(function (out) { if (!out.text.trim()) throw agentError('empty'); return out; }, function (e) {
