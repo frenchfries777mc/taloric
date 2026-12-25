@@ -187,7 +187,13 @@
       if (r.s !== 200 || r.j.status !== 'pr') return lineFor(r.j.error, r.j, c.kind);
       var p = r.j;
       if (p.notOurs) return { lead: L.notours };
-      if (c.kind === 'check') return { lead: 'PR #' + p.number + ' 상태예요.', card: { type: 'info', pr: p, repo: p.repo } };
+      if (c.kind === 'check') {   // 상태는 상자 없이 답 글에 담는다
+        var st = p.state === 'merged' ? '합쳐졌어요' : p.state === 'open' ? (p.draft ? '초안' : '열려 있어요') : '닫혔어요';
+        var ln = ['PR #' + p.number + ' ' + p.title + ' · ' + st, '- 저장소: ' + p.repo, '- 가지: ' + p.branch, '- 검사: ' + checksText(p.checks), '- 바뀐 파일: ' + p.files + '개 · +' + p.additions + ' −' + p.deletions];
+        if (p.state === 'open') (p.reasons || []).forEach(function (t) { ln.push('- ' + t); });
+        if (p.url) ln.push('- ' + p.url);
+        return { lead: ln[0] + '\n\n' + ln.slice(1).join('\n'), card: null };
+      }
       if (c.kind === 'close') {
         if (p.state !== 'open') return { lead: 'PR #' + p.number + ' 은 이미 ' + (p.state === 'merged' ? '합쳐졌어요.' : '닫혀 있어요.') };
         return post('close', { repo: p.repo, number: p.number }, signal).then(function (x) { return x.j.ok ? { lead: 'PR #' + p.number + ' 을 닫았어요.' } : lineFor(x.j.error, x.j, 'close'); });
