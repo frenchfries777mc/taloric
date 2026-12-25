@@ -78,6 +78,15 @@
     });
   }
 
+  // 검색 결과 중 고른 번호(1부터)만 남긴다. 하나도 안 맞으면 글과 출처 카드를 비우고, AI 에게는 「찾아봤지만 맞는 글이 없었다」고만 알린다(웹에서 확인한 것처럼 말하지 않게).
+  function narrow(res, keep) {
+    var list = (res && res.results) || [], kept = [];
+    (keep || []).forEach(function (i) { var r = list[i - 1]; if (r && kept.indexOf(r) < 0) kept.push(r); });
+    var b = block(kept, res && res.notes, false), text = b.text;
+    if (!kept.length) text = text.replace(/\n\[웹\] 읽어 온 글이 없어요\.[^\n]*$/, /*i18n-skip*/'\n[웹] 인터넷을 찾아봤지만 질문과 맞는 글이 없었어요. 웹에서 확인한 것처럼 말하지 말고, 관련 글을 못 찾았다고만 알리세요.');
+    return { block: text, results: kept, sources: kept.slice(0, 5).map(function (r) { return { title: attr(r.title) || r.url, url: r.url, kind: 'web' }; }), sent: b.n, notes: (res && res.notes) || [], narrowed: true };
+  }
+
   // 서버에 묻는다. 돌려주는 값: { block, results, sources, sent, notes } (못 불렀으면 null)
   function lookup(text, signal, o) {
     var u = base(), us = urls(text);
@@ -103,6 +112,6 @@
   }
   function urlsRe() { return /https?:\/\/[^\s<>"'`)\]}「」]+/gi; }
 
-  var api = { enabled: enabled, wanted: wanted, urls: urls, safeUrl: safeUrl, lookup: lookup, block: block, merge: merge, noteLine: noteLine };
+  var api = { narrow: narrow, enabled: enabled, wanted: wanted, urls: urls, safeUrl: safeUrl, lookup: lookup, block: block, merge: merge, noteLine: noteLine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricWeb = api;
 })(typeof window !== 'undefined' ? window : globalThis);
