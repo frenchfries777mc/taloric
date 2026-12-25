@@ -162,6 +162,8 @@ function writeBody(dir, st) {
   const slot = (t) => sh[ART.shardOf(t)] || (sh[ART.shardOf(t)] = { e: [], s: new Set() });
   st.by.forEach((arr) => arr.forEach((e) => slot(e.t).e.push(e)));
   st.seen.forEach((t) => slot(t).s.add(t));
+  // 칸 256개를 모두 쓴다(빈 칸도): 화면이 없는 칸을 받으려다 404 를 내지 않게
+  for (let x = 0; x < 256; x++) { const k = ('0' + x.toString(16)).slice(-2); if (!sh[k]) sh[k] = { e: [], s: new Set() }; }
   Object.keys(sh).forEach((k) => fs.writeFileSync(path.join(dir, k + '.json'), JSON.stringify({ v: 1, e: sh[k].e.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : a.n < b.n ? -1 : 1)), s: Array.from(sh[k].s).sort() })));
   return Object.keys(sh).length;
 }

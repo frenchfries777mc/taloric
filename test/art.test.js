@@ -154,6 +154,30 @@ ok(!fs.readdirSync(root).some((f) => /[^a-z.-]/.test(f)), 'assets/art 아래 폴
   });
 }
 
+// 본문 사진 표(있으면): 글 안에 실린 사진. 글 하나에 여러 장, 같은 허용 라이선스 규칙
+{
+  const wb = path.join(root, 'wbody'), seen = {};
+  if (fs.existsSync(wb)) fs.readdirSync(wb).filter((f) => /\.json$/.test(f)).forEach((f) => {
+    const j = JSON.parse(fs.readFileSync(path.join(wb, f), 'utf8'));
+    ok(j.v === 1 && Array.isArray(j.e) && Array.isArray(j.s), f + ' 본문 사진 칸 모양');
+    j.e.forEach((e) => {
+      ok(A.shardOf(e.t) + '.json' === f, '본문 사진 칸이 맞음: ' + e.t);
+      ok(typeof e.t === 'string' && e.t && typeof e.n === 'string' && e.n.length >= 2 && A.worldSrc(e.u), '본문 사진 제목·이름·주소: ' + e.t);
+      const lic = String(e.c).split(', ').pop();
+      ok(/^(CC BY(-SA)? [0-9.]+( [A-Za-z-]{2,8})?|CC0|공개 도메인)$/.test(lic) && !/(^|[ -])N[CD]([ -]|$)/.test(lic), '본문 사진 라이선스(NC·ND 제외): ' + e.t + ' / ' + e.c);
+      ok(!seen[e.t + '|' + e.u], '같은 글에 같은 사진이 두 번 없음: ' + e.t); seen[e.t + '|' + e.u] = 1;
+    });
+  });
+  // 화면 쪽: 본문 사진은 읽은 글이 같을 때만, 사진 속 대상 이름이 답에 중심일 때만 붙는다
+  const BIDX = { v: 2, g: { world: [{ n: '에베레스트 산', f: 'wbody/네팔/a/a1/E.jpg', t: '네팔', u: 'a/a1/E.jpg', c: 'x, CC BY 4.0' }, { n: '보드나트', f: 'wbody/네팔/b/b2/B.jpg', t: '네팔', u: 'b/b2/B.jpg', c: 'y, CC0' }, { n: '에베레스트 산', f: 'wbody/인도/c/c3/E2.jpg', t: '인도', u: 'c/c3/E2.jpg', c: 'z, CC0' }] } };
+  const tb = A.termsFor(BIDX, ['world']);
+  const evN = { items: [{ title: '네팔', url: 'https://ko.wikipedia.org/wiki/%EB%84%A4%ED%8C%94', sent: true }] };
+  const hb = A.choose(['네팔에서 가장 높은 곳은 에베레스트 산이에요.'], tb, '네팔 최고봉', evN);
+  ok(hb && hb.e.u === 'a/a1/E.jpg', '네팔 글을 읽고 에베레스트 산을 말하면 네팔 글에 실린 사진');
+  ok(A.choose(['네팔의 수도는 카트만두예요.'], tb, '네팔 수도', evN) === null, '답이 사진 속 대상을 말하지 않으면 안 붙음');
+  ok(A.choose(['에베레스트 산은 높아요.'], tb, '에베레스트 산', { items: [{ title: '히말라야', url: 'https://ko.wikipedia.org/wiki/%ED%9E%88%EB%A7%90%EB%9D%BC%EC%95%BC' }] }) === null, '그 사진이 실린 글을 읽지 않았으면 안 붙음');
+}
+
 // 로고: 게임 로고와 도구·교육 프로그램 로고도 다른 그림과 같은 규칙(자료 일치, 중심 대상)으로 붙는다
 {
   const LG = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8')).g;
