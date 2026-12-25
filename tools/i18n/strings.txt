@@ -2673,3 +2673,6 @@ Dropbox 파일을 읽을 권한이 없어요. Dropbox 앱 설정에서 「files.
 Notion에서 최근에 고친 페이지예요.‖These are your recently edited Notion pages.‖Estas son tus páginas de Notion editadas recientemente.‖Notionで最近編集したページです。‖Voici vos pages Notion modifiées récemment.
 {0} 다른 AI 답을 읽고 의견 내는 중…‖{0} is reading the other AIs’ answers and replying…‖{0} está leyendo las respuestas de las otras IA y respondiendo…‖{0} が他のAIの答えを読んで意見を出しています…‖{0} lit les réponses des autres IA et répond…
 다른 AI 답을 읽고 의견 내는 중…‖Reading the other AIs’ answers and replying…‖Leyendo las respuestas de las otras IA y respondiendo…‖他のAIの答えを読んで意見を出しています…‖Lecture des réponses des autres IA et réponse…
+앱을 닫아도 받기‖Receive when the app is closed‖Recibir con la app cerrada‖アプリを閉じても受け取る‖Recevoir app fermée
+화면 안 띵!‖On-screen ding!‖¡Ding en pantalla!‖画面内のピコン!‖Ding à l’écran !
+브라우저에서 막혀 있어요‖Blocked in the browser‖Bloqueado en el navegador‖ブラウザでブロックされています‖Bloqué dans le navigateur
