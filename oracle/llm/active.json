@@ -1,0 +1,6 @@
+{
+  "base": { "repo": "bartowski/Qwen2.5-Coder-7B-Instruct-GGUF", "file": "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf" },
+  "lora": null,
+  "ctx": 4096,
+  "threads": 3
+}
