@@ -1,7 +1,7 @@
 #!/bin/bash
 # 실행: bash oracle/llm/sync.test.sh   — 가짜 GitHub·Hugging Face·systemctl 로 sync.sh 의 받기·적용·되돌리기·모델 두 개를 시험한다(진짜 서버는 안 건드림)
 set -u
-HERE="$(cd "$(dirname "$0")" && pwd)"; T=$(mktemp -d); trap 'kill $(jobs -p) 2>/dev/null; rm -r "$T"' EXIT
+HERE="$(cd "$(dirname "$0")" && pwd)"; T=$(mktemp -d); PIDS=""; trap 'kill $PIDS 2>/dev/null; rm -r "$T"' EXIT
 mkdir -p "$T/srv/h/health" "$T/bin" "$T/dir" "$T/units" "$T/srv/o/m" "$T/srv/o/n"
 echo ok > "$T/srv/h/health/index.html"; echo fake > "$T/srv/o/m/a.gguf"; echo fake2 > "$T/srv/o/n/b.gguf"
 cat > "$T/bin/systemctl" <<SC
@@ -12,8 +12,8 @@ exit 0
 SC
 chmod +x "$T/bin/systemctl"; export PATH="$T/bin:$PATH"
 printf '[Unit]\nDescription=x\n[Service]\nExecStart=/bin/bash -c "cat /opt/taloric-llm/run.args"\n' > "$T/units/taloric-llm.service"
-for p in 8793 8794; do (cd "$T/srv/h" && python3 -m http.server $p --bind 127.0.0.1 >/dev/null 2>&1 &) ; done
-(cd "$T/srv" && python3 -m http.server 8795 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 1
+for p in 8793 8794; do python3 -m http.server $p --bind 127.0.0.1 --directory "$T/srv/h" >/dev/null 2>&1 & PIDS="$PIDS $!"; done
+python3 -m http.server 8795 --bind 127.0.0.1 --directory "$T/srv" >/dev/null 2>&1 & PIDS="$PIDS $!"; sleep 1
 fail=0; ok() { if [ "$1" = 0 ]; then echo "ok  $2"; else echo "FAIL $2"; fail=1; fi; }
 run() { LLM_DIR="$T/dir" LLM_UNITDIR="$T/units" LLM_RAW=http://127.0.0.1:8795/o/active.json LLM_HF=http://127.0.0.1:8795 LLM_TRIES=2 bash "$HERE/sync.sh" 2>&1; }
 cat > "$T/srv/o/active.json" <<J
