@@ -3,8 +3,7 @@
 // Worker용(worker/knowledge/model-versions-data.js) 사본을 만든다. 실행: node tools/models/sync.js
 // 올리는 규칙(자동, tools/models/auto.js 와 .github/workflows/model-versions.yml):
 //   Finch  = oracle/llm/active.json 의 lora 가 바뀌어 main 에 합쳐질 때마다 소수 자리 +1 (1.0 → 1.1)
-//   Metis, Fledge = 자료(docs/facts, docs/code 의 ## 글)를 조금씩 모으다가 지난 적용 때보다 500개 넘게 쌓였을 때만 한꺼번에 적용하고 같이 +1.
-//   "since" 는 지난 적용 때의 글 수다(이 값은 이름에 안 쓰인다).
+//   Metis, Fledge = 자료는 계속 모으고, 적용할 때가 되면 오너가 정해서 model-versions 워크플로를 손으로 돌린다(Run workflow). 그때만 같이 +1.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const IDS = ['metis', 'fledge', 'finch'], LABEL = { metis: 'Metis', fledge: 'Fledge', finch: 'Finch' };
