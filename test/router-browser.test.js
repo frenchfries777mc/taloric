@@ -142,7 +142,7 @@ const MUSIC = { updated: '2026-12-01', tracks: [['Quiet Lake', 'Ambient', 'Calmi
 
   // 5) 사이트 이름: AI 에게 이름·도메인을 알려 주고, 777 이 빠진 답은 화면에 나가기 전에 바로잡는다
   await fresh(); chatText = 'frenchfries.com 에서 Frenchfries 사이트를 보세요.';
-  await say('오늘 날씨 어때?'); await idle();
+  await say('오늘 기분 어때?'); await idle();   // 날씨 말은 이제 채팅이 아니라 날씨 기능(ops)으로 바로 가서(js/router.js rules) 날씨가 아닌 말로 본다
   ok(/\[이름\]/.test(chat[0]) && /frenchfries777\.com/.test(chat[0]) && /taloric\.frenchfries777\.com/.test(chat[0]), '채팅 AI 에게 정확한 이름과 도메인이 간다');
   ok((await page.locator('.msg.bot .bubble').last().innerText()).startsWith('frenchfries777.com 에서 Frenchfries777 사이트를 보세요.'), '답에서 빠진 777 을 바로잡는다');
   chatText = '평소 채팅 답이에요.';
