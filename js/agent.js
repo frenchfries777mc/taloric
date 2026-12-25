@@ -860,6 +860,8 @@
     _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
+    // 사진 항목들(js/attach.js 모양)을 같은 사진 읽기(js/photoread.js)로 글로 옮긴다. 프로젝트 자료에 사진을 넣을 때 쓴다(js/projects-ui.js).
+    readPhotos: function (att, prompt, signal) { var PR = window.TaloricPhotoRead; return PR ? PR.ensure(att, prompt, photoAsk, signal) : Promise.resolve(0); },
     _calcReplyOk: calcReplyOk, _history: history, _prevTurns: prevTurns, _followQ: followQ
   };
 })();

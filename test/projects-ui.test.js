@@ -12,6 +12,26 @@ const srv = http.createServer((q, r) => {
 });
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8');
+// 글자가 든 작은 PDF(쪽마다 한 줄씩, Helvetica). pdf.js 가 읽을 수 있게 xref 위치를 맞춰 만든다.
+function makePdf(lines) {
+  const objs = [], kids = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+  lines.forEach((t, i) => {
+    const pg = 4 + i * 2, ct = pg + 1, body = 'BT /F1 14 Tf 40 700 Td (' + t.replace(/[()\\]/g, '') + ') Tj ET';
+    kids.push(pg + ' 0 R');
+    objs[pg] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + ct + ' 0 R >>';
+    objs[ct] = '<< /Length ' + body.length + ' >>\nstream\n' + body + '\nendstream';
+  });
+  objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + lines.length + ' >>';
+  let out = '%PDF-1.4\n'; const at = [];
+  for (let i = 1; i < objs.length; i++) { at[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+  const x = out.length;
+  out += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n' + at.slice(1).map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF\n';
+  return Buffer.from(out, 'latin1');
+}
+const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 (async () => {
   await new Promise((r) => srv.listen(0, r));
@@ -74,7 +94,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   // ================= 목록 =================
   await page.click('#projNav');
   ok(await page.locator('#projView').isVisible() && await page.locator('#stage').isHidden() && await page.locator('#composer').isHidden(), '목록: 대화 영역과 입력창은 숨고 목록이 보인다');
-  ok((await page.textContent('#projView h1')) === '프로젝트' && /0 \/ 5개/.test(await page.textContent('#projView .pj-foot')) && !/이 기기에만/.test(await page.textContent('#projView .pj-foot')), '목록 머리글과 안내(대화가 이 기기에만 있다는 말은 없다)');
+  ok((await page.textContent('#projView h1')) === '프로젝트' && /^0개 · 내용은 나만/.test(await page.textContent('#projView .pj-foot')) && !/이 기기에만/.test(await page.textContent('#projView .pj-foot')), '목록 머리글과 안내(대화가 이 기기에만 있다는 말은 없다)');
   ok(await page.locator('#projNav.active').count() === 1, '메뉴 항목이 눌린 모양');
   await shot(page, 'projects-list-empty');
   // ================= 만들기 =================
@@ -119,8 +139,11 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   await page.waitForFunction(() => /남은 글자는/.test(document.querySelector('.pj-msg').textContent));
   ok(await page.evaluate(() => window.__fake.db.items.length) === 2, '남은 글자보다 긴 파일은 서버에 안 간다: ' + await page.textContent('.pj-msg'));
   await page.setInputFiles('#projView input[type=file]', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
-  await page.waitForFunction(() => /글자 파일\(/.test(document.querySelector('.pj-msg').textContent));
-  ok(true, '사진은 거절');
+  await page.waitForFunction(() => /사진은 열 수 없어요/.test(document.querySelector('.pj-msg').textContent));
+  ok(await page.evaluate(() => window.__fake.db.items.length) === 2, '깨진 사진은 못 읽었다고 알리고 서버에 안 간다');
+  await page.setInputFiles('#projView input[type=file]', { name: 'a.zip', mimeType: 'application/zip', buffer: Buffer.from([80, 75, 3, 4]) });
+  await page.waitForFunction(() => /PDF, 사진만 넣을 수 있어요/.test(document.querySelector('.pj-msg').textContent));
+  ok(true, '압축 파일은 거절');
   ok(/\d+ \/ 12,000자 · 2 \/ 8개/.test(await page.textContent('.pj-box:has(h3:text("자료"))')), '글자와 개수 안내');
   // 설정 스위치
   const togs = page.locator('.pj-tog .sw');
@@ -192,16 +215,44 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-projects-db.js'), 'utf8'
   await page.waitForFunction(() => window.__fake.db.projects.length === 0);
   ok(await page.evaluate(() => window.__fake.db.projects.length === 0 && window.__fake.db.items.length === 0), '서버에서 프로젝트와 자료가 지워졌다');
   ok(await page.locator('#history .conv').count() === 2, '지워진 프로젝트의 대화는 일반 대화로 남는다');
-  // 5개 한도
-  for (let i = 1; i <= 5; i++) { await page.click('#projView .pj-head button:has-text("새 프로젝트")'); await page.fill('#pjName', 'p' + i); await page.click('.pj-dlg button:has-text("만들기")'); await page.waitForSelector('.pj-cols'); await page.click('#projNav'); }
-  ok(await page.locator('.pj-card').count() === 5 && await page.locator('.pj-card.new').count() === 0 && await page.locator('.pj-head button.pri').isDisabled(), '5개가 차면 새 프로젝트는 막힌다');
-  ok(/5 \/ 5개/.test(await page.textContent('.pj-foot')), '5 / 5개');
+  // 개수 제한 없음(예전 한도 5개를 넘어 9개). 사이드바에는 최근 8개와 「모두 보기」
+  for (let i = 1; i <= 9; i++) { await page.click('#projView .pj-head button:has-text("새 프로젝트")'); await page.fill('#pjName', 'p' + i); await page.click('.pj-dlg button:has-text("만들기")'); await page.waitForSelector('.pj-cols'); await page.click('#projNav'); await page.waitForSelector('.pj-grid'); }
+  ok(await page.evaluate(() => window.__fake.db.projects.length) === 9 && await page.locator('.pj-card:not(.new)').count() === 9 && await page.locator('.pj-card.new').count() === 1 && !(await page.locator('.pj-head button.pri').isDisabled()), '9개를 만들어도 새 프로젝트를 더 만들 수 있다');
+  ok(/^9개 · /.test(await page.textContent('.pj-foot')), '9개: ' + await page.textContent('.pj-foot'));
+  ok(await page.locator('#sideProjects .pj').count() === 8 && /모두 보기 \(9개\)/.test(await page.textContent('#sideProjects .pj-more')), '사이드바는 8개와 모두 보기');
   await shot(page, 'projects-list');
+
+  // ================= PDF 와 사진 자료 =================
+  await page.click('.pj-card:not(.new) >> nth=0');
+  await page.waitForSelector('.pj-cols');
+  ok(/아직 자료가 없어요.*PDF, 사진을 넣어 보세요/.test(await page.textContent('.pj-mats')) && /파일·PDF·사진/.test(await page.textContent('.pj-box:has(h3:text("자료"))')), '빈 자료 안내와 단추');
+  ok(await page.evaluate(() => { const a = document.querySelector('#projView input[type=file]').accept; return /image\/\*/.test(a) && /\.pdf/.test(a) && /\.txt/.test(a) && !/\.xlsx/.test(a); }), '파일 고르기 창은 글자 파일, PDF, 사진');
+  await page.evaluate(() => { window.__photo = []; TaloricAgent.setPhotoAsk(async (body) => { window.__photo.push(body); return { text: '칠판에 적힌 글: 3월 12일 단원평가 범위 1~3단원' }; }); });
+  await page.setInputFiles('#projView input[type=file]', { name: '칠판.png', mimeType: 'image/png', buffer: PNG1 });
+  await page.waitForFunction(() => window.__fake.db.items.length === 1);
+  const ph1 = await page.evaluate(() => ({ item: window.__fake.db.items[0], body: window.__photo[0] }));
+  ok(ph1.item.kind === 'photo' && /단원평가/.test(ph1.item.text) && ph1.body.task === 'photo.read' && ph1.body.images.length === 1 && /빠짐없이/.test(ph1.body.prompt), '사진은 사진 읽기로 글을 받아 그 글만 저장한다');
+  ok(!JSON.stringify(ph1.item).includes('base64') && !JSON.stringify(ph1.item).includes(ph1.body.images[0].data.slice(0, 40)), '사진 자체는 서버에 안 간다');
+  await page.waitForFunction(() => /사진 자체는 저장하지 않아요/.test(document.querySelector('.pj-msg').textContent));
+  ok(/칠판\.png \(사진\)/.test(await page.textContent('.pj-mats')), '자료 목록에 (사진)');
+  const pdfLines = ['Fruit guide for the class, first page of the book', 'Apples are red and they grow in the autumn season.', 'Bananas are yellow and they grow in hot places.', 'Grapes are purple and they grow in bunches on vines.'];
+  await page.setInputFiles('#projView input[type=file]', { name: 'fruit.pdf', mimeType: 'application/pdf', buffer: makePdf(pdfLines) });
+  await page.waitForFunction(() => window.__fake.db.items.length === 2, null, { timeout: 20000 });
+  const pdfItem = await page.evaluate(() => window.__fake.db.items[1]);
+  ok(pdfItem.kind === 'pdf' && pdfItem.name === 'fruit.pdf' && /^\[p\.1\]\nFruit guide/.test(pdfItem.text) && /\[p\.4\]\nGrapes are purple/.test(pdfItem.text), 'PDF 는 쪽 표시를 붙인 글로 저장: ' + JSON.stringify(pdfItem.text.slice(0, 80)));
+  ok(/fruit\.pdf \(PDF\)/.test(await page.textContent('.pj-mats')) && /PDF \d+자는 따로 저장되고/.test(await page.textContent('.pj-box:has(h3:text("자료"))')), 'PDF 자료와 안내');
+  await shot(page, 'projects-pdf-photo');
+  const before = await page.evaluate(() => window.__ai.length);
+  await say(page, 'What color are grapes?');
+  await page.waitForFunction((b) => window.__ai.length === b + 1, before);
+  const sentPdf = await lastAI(page);
+  ok(sentPdf.includes('<자료 이름="fruit.pdf" 종류="PDF">') && sentPdf.includes('Grapes are purple') && sentPdf.includes('<자료 이름="칠판.png" 종류="사진을 읽어 옮긴 글">') && sentPdf.includes('단원평가') && sentPdf.includes('(p.N) 처럼 쪽수를'), 'AI 에 PDF 글(쪽수)과 사진 글이 붙는다');
+  await page.click('#projNav'); await page.waitForSelector('.pj-grid');
   // 끄면 화면에서 사라지고 서버 데이터는 그대로
   await page.click('#settingsBtn'); await page.click('#tab-g-memory');
   await page.click(pane + ' .sw');
   await page.waitForFunction(() => document.getElementById('projNav').hidden);
-  ok(await page.locator('#projView').isHidden() && await page.locator('#sideProjects').isHidden() && await page.evaluate(() => window.__fake.db.projects.length === 5), '끄면 메뉴와 화면이 사라지고 서버 데이터는 그대로');
+  ok(await page.locator('#projView').isHidden() && await page.locator('#sideProjects').isHidden() && await page.evaluate(() => window.__fake.db.projects.length === 9), '끄면 메뉴와 화면이 사라지고 서버 데이터는 그대로');
   await page.click(pane + ' .sw');
   await page.waitForFunction(() => (!document.getElementById('projNav').hidden && !document.getElementById('projNav').classList.contains('locked')));
   await page.click(pane + ' .g-wipe button'); await page.click(pane + ' .g-wipe button');

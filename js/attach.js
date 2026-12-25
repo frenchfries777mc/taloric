@@ -285,7 +285,8 @@
     busy: function () { return pending > 0; },
     clear: function () { items = []; errors = []; changed(); },
     onChange: function (f) { listeners.push(f); },
-    blocks: blocks, photoNotes: photoNotes, photoDone: photoDone, wrapText: wrapText, LIMITS: LIMITS, ACCEPT: ACCEPT, classify: classify, cleanName: cleanName, decodeText: decodeText
+    blocks: blocks, photoNotes: photoNotes, photoDone: photoDone, wrapText: wrapText, LIMITS: LIMITS, ACCEPT: ACCEPT, classify: classify, cleanName: cleanName, decodeText: decodeText,
+    readImage: readImage   // 프로젝트 자료(js/projects-ui.js)도 같은 방법으로 사진을 줄인다
   };
   paint();
 })(typeof window !== 'undefined' ? window : globalThis);
