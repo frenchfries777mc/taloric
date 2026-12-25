@@ -1307,7 +1307,7 @@ export function finchInput(q, docs, prev, tone, file) {
 }
 async function finchStream(env, q, built, prev, file, who) {
   if (!toolsOn(env)) throw Object.assign(new Error('oracle tools off'), { code: 'fail' });
-  const x = await toolFetch(env, 'llm', '/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(finchInput(q, built.docs, prev, built.tone, file)) }, who);
+  const x = await toolFetch(env, 'llm', '/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...finchInput(q, built.docs, prev, built.tone, file), kind: file ? 'code' : 'chat' }) }, who);   // 코드·파일 요청이면 코드용 모델, 그 밖은 대화용 모델(둘 다 Finch)
   if (!x.ok || !x.r.ok || !x.r.body) throw Object.assign(new Error('oracle llm ' + (x.ok ? x.r.status : x.err)), { code: 'fail' });
   return x.r.body;
 }
