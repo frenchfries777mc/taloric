@@ -273,6 +273,20 @@
   // 모델이 자기 지침·프롬프트를 두고 하는 혼잣말 문장("지켜야 할 지침이 없으니 …")은 화면에 내지 않는다
   var META = /[^.!?\n]*(지켜야 할|지침이 없|지침을 (?:따|지)|지시를 (?:따|무시)|시스템 프롬프트)[^.!?\n]*[.!?]?[ \t]*/g;
   function metaScrub(t) { return String(t == null ? '' : t).replace(META, '').replace(/^\s+/, ''); }
+  // 답에 내부 말 「[자료]」나 「자료에는 ~ 없습니다」 가 새면(사용자는 모르는 말) 고른 모델이 한 번 다시 쓴다. 다시 써도 새면 그 문장만 뺀다.
+  var REF_LEAK = /\[자료\]|(?:제공된|주어진|위의?|아래의?|참고한|찾은|검색된)\s*자료|자료(?:에는|에서는|에도|에만|에서|에|상|는|가)\s*[^.!?\n]{0,14}(?:없|않|나와 있|나오지|언급|명시|확인|적혀|제공)/;
+  function refLeak(t) { return REF_LEAK.test(String(t == null ? '' : t)); }
+  function refScrub(t) { return String(t == null ? '' : t).split(/(?<=[.!?。…])[ \t]+|\n/).filter(function (p) { return p && !REF_LEAK.test(p); }).join(' ').trim(); }
+  var LEAK_FIX = '\n[표현 점검] 앞서 쓴 답에 「[자료]」나 「자료에는 ~ 없습니다」처럼 자료를 언급하는 말이 들어갔어요. 사용자는 그 말을 몰라요. 같은 질문에 같은 내용을 자료를 언급하지 말고 다시 써 주세요. 근거가 없으면 「확인되는 내용이 없어요」처럼 자연스럽게 말해 주세요.';
+  function leakFixed(q, docs, prev, signal, out) {
+    if (!out.text || !refLeak(out.text)) return Promise.resolve(out);
+    var keep = function () { var c = refScrub(out.text); return c ? Object.assign({}, out, { text: c }) : out; };
+    return llamaPlain(q + LEAK_FIX, docs, prev, signal).then(function (r2) {
+      if (r2.text && !refLeak(r2.text)) return r2;
+      if (r2.text) { var c2 = refScrub(r2.text); if (c2) return Object.assign({}, r2, { text: c2 }); }
+      return keep();
+    }, function (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); return keep(); });
+  }
   // 말투 섞임 점검(순수): 한 답 안에 해요체(…해요), 합쇼체(…합니다), 한다체(…한다)가 둘 이상 같이 나오는지 센다.
   // 자료 글이 한다체라 라마가 그 문장을 따라 쓰면 한 답 안에서 말투가 바뀐다. 따옴표 안, 코드, 주소, 「출처:」 줄은 세지 않는다.
   function toneCount(text) {
@@ -302,8 +316,11 @@
       var shown = false, foreign = foreignQ(q);
       return llamaAnswer(q, results, function (t) { if (t) shown = true; onText(metaScrub(t)); }, signal, prev).then(function (out) {
         out.text = metaScrub(out.text); if (!out.text.trim()) throw agentError('empty');
-        if (!fixTone) return out;
-        return toneFixed(q, results, prev, signal, out).then(function (fx) { if (fx !== out) onText(fx.text); return fx; });
+        return leakFixed(q, results, prev, signal, out).then(function (lo) {
+          if (lo !== out) onText(lo.text);
+          if (!fixTone) return lo;
+          return toneFixed(q, results, prev, signal, lo).then(function (fx) { if (fx !== lo) onText(fx.text); return fx; });
+        });
       }, function (e) {
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
         if (shown) onText('');
@@ -857,7 +874,7 @@
   window.TaloricAgent = {
     run: run, complete: complete, completeLong: completeLong, answerFrom: answerFrom, errorText: function (e) { return e && e.message ? e.message : ERRORS.net; },
     COST_CAP: COST_CAP, pick: pick, completeOwn: completeOwn,
-    _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _llamaReset: function () { llamaPause = 0; },
+    _llamaWanted: llamaWanted, _toneMixed: toneMixed, _toneCount: toneCount, _fitPrompt: fitPrompt, _metaScrub: metaScrub, _refLeak: refLeak, _refScrub: refScrub, _llamaReset: function () { llamaPause = 0; },
     setTransport: function (f) { transport = f || realTransport; },
     setPhotoAsk: function (f) { photoAsk = f || realPhotoAsk; },
     _calcReplyOk: calcReplyOk, _history: history, _prevTurns: prevTurns, _followQ: followQ
