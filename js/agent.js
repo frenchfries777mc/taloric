@@ -472,7 +472,7 @@
   async function refineFound(found, q, list, signal, trace2) {
     var RF = window.TaloricRefine, K = window.TaloricKnowledge;
     if (!RF || !K || !found || found.failed || found.skipped) return found;
-    var sflags = { memory: false, lessons: false };
+    var sflags = { memory: false, lessons: false }, enough = RF.good(found);   // enough: 처음 찾은 자료로 충분하면(점수 높고 셋 이상) 다시 찾기·자료 고르기를 하지 않는다
     var prevQ = ''; for (var i = list.length - 2; i >= 0; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) { prevQ = String(list[i].text); break; }
     var freshP = RF.freshPrompt ? pickLimited(RF.freshPrompt(q, prevQ), 3000, signal) : Promise.resolve('');   // 「새로 나온·최신」을 묻는 말인지: 고른 모델이 판단(다른 단계와 나란히 시작)
     if (RF.weak(found)) {
@@ -498,7 +498,11 @@
       trace2('step', { text: '최신 기준으로 다시 찾기 · ' + fr.q });
     }
     var rs = found.results || [];
-    if (rs.length >= 3) {
+    if (enough && rs.length >= 3) {   // 고르기 대신 점수 높은 앞 3개(고른 모델이 보내던 만큼)
+      var top3 = RF.apply(rs, null);
+      found = Object.assign({}, found, { results: top3, sources: K.sources(top3), sent: top3.length });
+      trace2('step', { text: '처음 찾은 자료로 충분해서 그대로 쓰기 · ' + top3.length + '/' + rs.length });
+    } else if (rs.length >= 3) {
       var picked = RF.parseChoice(await pickLimited(RF.choosePrompt(cq, rs), 3000, signal), Math.min(rs.length, 8)), keep = RF.apply(rs, picked);
       found = Object.assign({}, found, { results: keep, sources: K.sources(keep), sent: keep.length, picked: true });
       trace2('step', { text: '질문에 맞는 자료만 고르기 · ' + keep.length + '/' + rs.length });
