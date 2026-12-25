@@ -60,7 +60,7 @@ const ENGINES = {
 };
 export const engineOf = (env) => (env && env.ENGINE === 'gemma256' ? 'gemma256' : 'bge');
 const DEFAULT_ORIGINS = ['https://frenchfries777.com', 'https://www.frenchfries777.com', 'https://taloric.frenchfries777.com', 'https://tlrc.frenchfries777.com', 'https://frenchfries777mc.github.io'];
-const MAX_Q = 300, FETCH_ROWS = 40, PER_DOC = 2, TEXT_MAX = 700, LANG_TIE = 0.03;
+const MAX_Q = 300, FETCH_ROWS = 40, PER_DOC = 3, TEXT_MAX = 700, LANG_TIE = 0.03;
 
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : d; };
 const sugHits = new Map();   // 자동완성 전용 센 표
@@ -144,7 +144,7 @@ export function gameRerank(rows, q) {
 // 이런 질문은 낱말이 흔해서("기억", "프로젝트", "스킬") 위키백과·개발 문서 글에 점수가 밀린다. 사용 안내가 아닌 글의 기준선과 순서는 그대로다.
 const FEATURE_WORDS = /기억|스킬|프로젝트|감시|알림|공유|api\s?키|ai\s?회의|목표|내\s?활동|기록\s?코치|코치|설정|로그인|선택한\s?글|파일\s?카드|사진|폴더|소리|효과음|활동\s?기록|되돌리|근거|평가|오늘\s?남은|남은\s?양|계산\s?답변|동반/i;
 const HOWTO_WORDS = /어떻게|어디서|어디에|방법|쓰는|쓸\s?수|사용|켜|끄|연동|만들|할\s?수\s?있/i;
-const HELP_FLOOR_DROP = 0.06, HELP_BOOST = 0.03;
+const HELP_FLOOR_DROP = 0.06, HELP_BOOST = 0.03, SIBLING_DROP = 0.1;   // SIBLING_DROP: 이미 기준선을 넘은 글의 다른 조각은 이만큼 낮은 점수까지 받는다(이름 한 낱말 질문은 첫 조각만 기준선을 넘어 답이 한 문장이 됐다)
 export function helpIntent(q) {
   const s = String(q || '');
   return /taloric|탈로릭/i.test(s) || (FEATURE_WORDS.test(s) && HOWTO_WORDS.test(s));
@@ -155,10 +155,11 @@ const baseId = (id) => String(id).replace(/@[a-z]{2,3}$/, '');
 const idLang = (id) => { const m = /@([a-z]{2,3})$/.exec(id); return m ? m[1] : 'ko'; };
 
 // kb_match 가 돌려준 줄에서 쓸 것만 고른다.
-// 1) 기준선 아래 버리기(원래 점수)  2) 같은 글의 번역본은 하나만(질문 언어가 점수 차 0.03 안이면 그 언어)  3) 글당 2조각  4) 점수순 k개
+// 1) 기준선 아래 버리기(원래 점수, 단 기준선을 넘은 글의 다른 조각은 SIBLING_DROP 만큼 낮아도 받음)  2) 같은 글의 번역본은 하나만(질문 언어가 점수 차 0.03 안이면 그 언어)  3) 글당 3조각  4) 점수순 k개
 export function pick(rows, o) {
   const min = o.minScore, lang = o.lang, k = o.k, intent = o.intent || null, help = !!o.help;
-  const good = (rows || []).filter((r) => r && typeof r.score === 'number' && r.score >= (help && isHelp(r.doc_id) ? min - HELP_FLOOR_DROP : min));
+  const strong = new Set((rows || []).filter((r) => r && typeof r.score === 'number' && r.score >= min).map((r) => r.doc_id));
+  const good = (rows || []).filter((r) => r && typeof r.score === 'number' && (r.score >= (help && isHelp(r.doc_id) ? min - HELP_FLOOR_DROP : min) || (strong.has(r.doc_id) && r.score >= min - SIBLING_DROP)));
   const best = new Map();   // 번역 묶음 → 가장 높은 점수
   good.forEach((r) => { const b = baseId(r.doc_id); if (!best.has(b) || r.score > best.get(b)) best.set(b, r.score); });
   const chosen = new Map(); // 번역 묶음 → 고른 doc_id
