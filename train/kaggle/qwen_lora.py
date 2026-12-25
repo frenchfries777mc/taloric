@@ -1,4 +1,4 @@
-"""Qwen2.5-Coder-7B-Instruct 에 LoRA 를 붙여 학습하고, Oracle 서버(llama.cpp)가 바로 쓰는 GGUF 어댑터로 바꿔 Hugging Face 공개 저장소에 올린다.
+"""Qwen2.5-Coder-3B-Instruct 에 LoRA 를 붙여 학습하고, Oracle 서버(llama.cpp)가 바로 쓰는 GGUF 어댑터로 바꿔 Hugging Face 공개 저장소에 올린다.
 Kaggle 노트북(GPU, Internet On, Secrets 에 HF_TOKEN)에서:   python train/kaggle/qwen_lora.py job.json
 job.json: {"data_url": "https://.../train.jsonl(.gz)" 또는 "data_file": "/kaggle/input/.../train.jsonl",
            "hf_repo": "아이디/taloric-coder-lora", "epochs": 1, "max_lines": 0, "rank": 16, "max_len": 2048, "lr": 0.0002}
@@ -12,7 +12,7 @@ import subprocess
 import sys
 import urllib.request
 
-BASE = "Qwen/Qwen2.5-Coder-7B-Instruct"
+BASE = "Qwen/Qwen2.5-Coder-3B-Instruct"
 W = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 
 
