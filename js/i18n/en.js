@@ -2661,5 +2661,17 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "이번에는 정리하지 못했어요. 한 번 더 말해 주세요.": "I couldn’t summarize it this time. Please say it once more.",
   "새로 적을 게 없었어요. 상태판은 그대로예요.": "There was nothing new to add. The status board is unchanged.",
   "「{0}」 상태판에 적었어요.": "Added to the status board of “{0}”.",
-  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "Couldn’t save the status board. Please try again in a moment."
+  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "Couldn’t save the status board. Please try again in a moment.",
+  "혼자 만들고 돌려 보고 고쳐서 파일로 드려요. 탭을 닫아도 이어서 해요.": "I build it, run it, fix it and hand you the files. It keeps going if you close the tab.",
+  "지금 하는 작업이 있어요. 끝난 뒤에 맡겨 주세요.": "A job is already running. Please hand over the next one after it finishes.",
+  "오늘 맡길 수 있는 작업을 다 썼어요.": "You've used all the jobs you can hand over today.",
+  "지금 작업 자리가 꽉 찼어요. 잠시 뒤에 다시 맡겨 주세요.": "All job slots are full right now. Please try again in a moment.",
+  "작업을 지금은 쓸 수 없어요.": "Jobs aren't available right now.",
+  "로그인한 뒤에 맡길 수 있어요.": "Sign in first to hand over a job.",
+  "무엇을 만들지 조금 더 적어 주세요.": "Please write a bit more about what to make.",
+  "작업 끝: {0}": "Job done: {0}",
+  "작업 못 끝냄: {0}": "Job not finished: {0}",
+  "맡겼어요. 끝나면 알려 드릴게요.": "Handed over. I'll tell you when it's done.",
+  "작업을 맡기지 못했어요.": "Couldn't hand over the job.",
+  "작업 진행": "Job runner"
 });

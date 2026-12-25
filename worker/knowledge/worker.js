@@ -18,6 +18,7 @@ import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, c
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, cleanLive, liveBlock, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
 import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
+import { jobsApi } from './jobs.js';   // 작업 진행기(백그라운드 작업): Oracle 의 job 도구가 부르는 길(/jobs/think, /jobs/done)과 사람 쪽 길(/connections/job*)
 import { runApi } from './coderun.js';   // 코드 실행 확인(/run): 코딩 답의 짧은 코드를 Oracle 샌드박스에서 돌려 결과만 돌려준다
 import { webReadApi } from './webread.js';   // 웹 검색·링크 읽기(/webread): 하이쿠가 고른 말에서 주소를 읽고, 검색 키가 있으면 검색한다
 import { imageApi } from './imagegen.js';   // 그림 만들기(/image): Workers AI flux-1-schnell 한 장
@@ -1904,9 +1905,10 @@ export default {
     const isImage = parts.length === 1 && parts[0] === 'image';
     const isRun = parts.length === 1 && parts[0] === 'run';
     const isWebRead = parts.length === 1 && parts[0] === 'webread';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    const isJobs = parts.length === 2 && parts[0] === 'jobs';
+    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !isJobs && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
     if (!isMemory && !isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !isJobs && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     if (isPick) return pickApi(req, env, { reply, aiText, runLlama, CHAT_BASE, fledgeModel, withTimeout });
     if (isSuggest) {   // 자동완성은 치는 동안 자주 부르니 따로 센다(AI 를 안 쓰고 제목만 찾는다)
@@ -1914,6 +1916,9 @@ export default {
       if (seen.length >= num(env.SUGGEST_PER_MIN, 90)) return reply(req, { items: [] }, 429);
       seen.push(t); sugHits.set(sip, seen); if (sugHits.size > 2000) sugHits.clear();
       try { return await suggestApi(req, env, { reply, rest: (e, path, init) => rest(e, path, init) }); } catch (e) { return reply(req, { items: [] }); }
+    }
+    if (isJobs) {   // Oracle 에서만 온다: 열쇠와 작업표를 jobs.js 가 보고, 일반 분당 한도(IP 하나로 모이는 Oracle)는 거치지 않는다
+      try { return await jobsApi(req, env, parts, { reply, rest: (e, path, init) => rest(e, path, init), aiText, runLlama, CHAT_BASE, fledgeModel, withTimeout }); } catch (e) { console.log(JSON.stringify({ jobs: 'crash', msg: errMsg(e) })); return reply(req, { error: 'fail' }, 502); }
     }
     if (isRun) {   // 답을 먼저 보여 준 뒤 화면이 따로 부른다. 사람당 분당 한도는 coderun.js
       try { return await runApi(req, env, githubDeps); } catch (e) { console.log(JSON.stringify({ run: 'crash', msg: errMsg(e) })); return reply(req, { ok: false, err: 'fail' }, 502); }

@@ -89,6 +89,11 @@ jobs:
         run: |
           node oracle/tools/acct.test.mjs
           bash oracle/tools/deploy.test.sh
+      - name: 작업 진행기 시험 (Oracle job 도구: 단계 흐름·안전 검사·한도·사람별 분리·재시작 이어하기·진짜 샌드박스, Worker 길: 작업표 서명·열쇠·모델 호출 한도·알림 한 줄·사람 쪽 길)
+        run: |
+          (cd oracle/tools && npm ci --silent)
+          node oracle/tools/job.test.mjs
+          node worker/knowledge/jobs.test.mjs
       - name: 코드 실행 확인 시험 (/run 길의 로그인·한도·Oracle 결과 걸러 주기, 화면 쪽 코드 블록 고르기와 결과 붙이기)
         run: |
           node worker/knowledge/coderun.test.mjs
@@ -289,6 +294,7 @@ jobs:
           node test/wordchain.test.js
           node test/follow.test.js
           node test/projstate.test.js
+          node test/work.test.js
           node test/patchfx.test.js
           node test/recap.test.js
           node test/coach-extras.test.js

@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   var MAX_RUN = 3, MAX_KEEP = 6, KEEP_MS = 3600 * 1000, jobs = [], seq = 0, baseTitle = '';
-  var KIND = { web: '웹 작업', meeting: 'AI 회의', research: '깊은 조사' };
+  var KIND = { web: '웹 작업', meeting: 'AI 회의', research: '깊은 조사', work: '작업 진행' };
 
   function clean(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁩﻿]+/g, ' ').replace(/[<>]/g, "'").replace(/\s+/g, ' ').trim().slice(0, n); }
   function ago(t, now) {
@@ -47,7 +47,7 @@
   // o: {kind:'web'|'meeting'|'research', title, convId, prompt, stop()}. 동시에 3개까지, 넘으면 null(부른 쪽이 예전 방식으로 한다).
   function start(o) {
     if (!o || running().length >= MAX_RUN) return null;
-    var j = { id: 'j' + (++seq), kind: o.kind === 'meeting' || o.kind === 'research' ? o.kind : 'web', title: clean(o.title, 60) || '맡긴 일', prompt: clean(o.prompt || o.title, 400), convId: String(o.convId || ''), state: 'run', note: '', result: '', ts: Date.now(), ended: 0, stop: typeof o.stop === 'function' ? o.stop : null, move: false };
+    var j = { id: 'j' + (++seq), kind: o.kind === 'meeting' || o.kind === 'research' || o.kind === 'work' ? o.kind : 'web', title: clean(o.title, 60) || '맡긴 일', prompt: clean(o.prompt || o.title, 400), convId: String(o.convId || ''), state: 'run', note: '', result: '', ts: Date.now(), ended: 0, stop: typeof o.stop === 'function' ? o.stop : null, move: false };
     jobs.unshift(j); trim(); paint();
     return {
       job: j,

@@ -2661,5 +2661,17 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "이번에는 정리하지 못했어요. 한 번 더 말해 주세요.": "Esta vez no pude resumirlo. Dímelo una vez más.",
   "새로 적을 게 없었어요. 상태판은 그대로예요.": "No había nada nuevo que añadir. El panel de estado sigue igual.",
   "「{0}」 상태판에 적었어요.": "Anotado en el panel de estado de «{0}».",
-  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "No se pudo guardar el panel de estado. Inténtalo de nuevo en un momento."
+  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "No se pudo guardar el panel de estado. Inténtalo de nuevo en un momento.",
+  "혼자 만들고 돌려 보고 고쳐서 파일로 드려요. 탭을 닫아도 이어서 해요.": "Lo construyo, lo ejecuto, lo corrijo y te doy los archivos. Sigue aunque cierres la pestaña.",
+  "지금 하는 작업이 있어요. 끝난 뒤에 맡겨 주세요.": "Ya hay un trabajo en curso. Encárgame el siguiente cuando termine.",
+  "오늘 맡길 수 있는 작업을 다 썼어요.": "Ya usaste todos los trabajos de hoy.",
+  "지금 작업 자리가 꽉 찼어요. 잠시 뒤에 다시 맡겨 주세요.": "Todos los puestos de trabajo están ocupados. Inténtalo de nuevo en un rato.",
+  "작업을 지금은 쓸 수 없어요.": "Los trabajos no están disponibles ahora.",
+  "로그인한 뒤에 맡길 수 있어요.": "Inicia sesión para encargar un trabajo.",
+  "무엇을 만들지 조금 더 적어 주세요.": "Escribe un poco más sobre qué hacer.",
+  "작업 끝: {0}": "Trabajo terminado: {0}",
+  "작업 못 끝냄: {0}": "Trabajo sin terminar: {0}",
+  "맡겼어요. 끝나면 알려 드릴게요.": "Encargado. Te aviso cuando termine.",
+  "작업을 맡기지 못했어요.": "No pude encargar el trabajo.",
+  "작업 진행": "Ejecutor de trabajos"
 });
