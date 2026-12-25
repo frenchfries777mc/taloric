@@ -783,6 +783,7 @@
         if (ctx.cancelled) throw agentError('stop');
         if (wres) wres = await webRelevant(String(last.text || ''), wres, opts.signal, trace);   // 찾아 온 글이 질문과 맞는지 고른 모델이 보고, 안 맞는 글은 카드로도 답에도 안 붙인다
       }
+      if (ui.webdone) ui.webdone();
       if (ctx.cancelled) throw agentError('stop');
       if (wres) { found = WB.merge(found, wres); trace('search', { n: ((found && found.results) || []).length, items: srcItems(found) }); }
     }

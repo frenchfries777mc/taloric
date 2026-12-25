@@ -98,6 +98,14 @@
     } else if (A.moveConv(j.convId, v)) { j.move = false; paint(); }
   }
 
+  // 도는 일의 걸린 시간은 1초마다 올린다(카드를 다시 그리지 않고 글자만)
+  var clock = null;
+  function tickTimes() {
+    var SP = root.TaloricSprite, ns = tray && tray.querySelectorAll ? tray.querySelectorAll('.spr-sec[data-t0]') : [];
+    if (!SP || !ns.length) { clearInterval(clock); clock = null; return; }
+    for (var i = 0; i < ns.length; i++) ns[i].textContent = SP.fmtSec(Date.now() - Number(ns[i].getAttribute('data-t0')));
+  }
+
   function paint() {
     if (!doc) return;
     trim();
@@ -105,8 +113,19 @@
     if (!tray) return;
     tray.textContent = '';
     tray.hidden = !jobs.length;
+    if (!clock && root.setInterval && running().length) clock = root.setInterval(tickTimes, 1000);
     jobs.forEach(function (j) {
       var card = el('div', 'job-card ' + j.state), main = el('div', 'job-main'), bar = el('div', 'job-btns');
+      var SP = root.TaloricSprite;
+      if (SP && SP.mount) {   // 맡긴 일이 도는 동안은 폴더 속 캐릭터, 끝나면 웃는(실패면 머쓱한) 캐릭터와 총 걸린 시간
+        var side = el('div', 'job-side'), av = el('span', 'spr sm');
+        side.appendChild(av); card.classList.add('has-spr');
+        SP.mount(av, function () { return j.state === 'run' ? 'bg' : j.state === 'fail' ? 'shy' : 'happy'; }, 2.45);
+        var tm = el('span', 'spr-sec', SP.fmtSec((j.state === 'run' ? Date.now() : j.ended) - j.ts));
+        if (j.state === 'run') tm.setAttribute('data-t0', String(j.ts));
+        tm.setAttribute('aria-hidden', 'true');
+        side.appendChild(tm); card.appendChild(side);
+      }
       main.appendChild(el('span', 'job-title', (KIND[j.kind] || '맡긴 일') + ' · ' + j.title));
       main.appendChild(el('span', 'job-sub', j.state === 'run' ? (j.note || '시작하는 중…') : (j.state === 'fail' ? '못 끝냈어요. ' : '끝났어요. ') + j.result.slice(0, 110)));
       card.appendChild(main);
