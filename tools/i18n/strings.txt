@@ -838,6 +838,11 @@ AI가 보는 내용 미리보기‖Preview what the AI sees‖Vista previa de lo
 아직 보여 줄 기록이 없어요. 게임이나 교육 앱을 로그인한 채로 하면 쌓여요.‖No records to show yet. They build up when you play games or use the education apps while logged in.‖Aún no hay registros que mostrar. Se acumulan al jugar o usar las apps educativas con la sesión iniciada.‖まだ表示できる記録がありません。ログインしたままゲームや教育アプリを使うとたまります。‖Pas encore de données à afficher. Elles s’accumulent quand vous jouez ou utilisez les applis éducatives en étant connecté.
 바꾸지 못했어요. 조금 뒤에 다시 해 주세요.‖Couldn’t change it. Please try again in a moment.‖No se pudo cambiar. Inténtalo de nuevo en un momento.‖変更できませんでした。少し後でもう一度お試しください。‖Impossible de modifier. Réessayez dans un instant.
 서버에 아직 준비되지 않았을 수 있어요.‖The server may not be ready yet.‖Puede que el servidor aún no esté listo.‖サーバーの準備がまだできていない可能性があります。‖Le serveur n’est peut-être pas encore prêt.
+자주 찾는 자료‖Frequently looked-up info‖Información que consultas a menudo‖よく調べる情報‖Infos souvent consultées
+자주 찾는 자료 쓰기‖Use frequently looked-up info‖Usar la información que consultas a menudo‖よく調べる情報を使う‖Utiliser les infos souvent consultées
+켜져 있어요. 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.‖On. Taloric collects the info you often look up on its own and checks it first when you ask.‖Activado. Taloric guarda por su cuenta la información que consultas a menudo y la revisa primero cuando preguntas.‖オンです。よく調べる情報をTaloricが自動でまとめておき、質問するとまずそこから探します。‖Activé. Taloric rassemble de lui-même les infos que vous consultez souvent et les regarde en premier quand vous posez une question.
+꺼져 있어요. 켜면 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.‖Off. When on, Taloric collects the info you often look up on its own and checks it first when you ask.‖Desactivado. Si lo activas, Taloric guarda por su cuenta la información que consultas a menudo y la revisa primero cuando preguntas.‖オフです。オンにすると、よく調べる情報をTaloricが自動でまとめておき、質問するとまずそこから探します。‖Désactivé. Une fois activé, Taloric rassemble de lui-même les infos que vous consultez souvent et les regarde en premier quand vous posez une question.
+서버가 꺼져 있어요.‖The server is off.‖El servidor está apagado.‖サーバーが停止しています。‖Le serveur est arrêté.
 공유‖Share‖Compartir‖共有‖Partager
 대화 공유‖Share chat‖Compartir chat‖チャットを共有‖Partager la conversation
 공유 기간‖Share duration‖Duración del enlace‖共有期間‖Durée du partage

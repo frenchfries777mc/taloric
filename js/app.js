@@ -40,6 +40,7 @@
           projectId: typeof c.projectId === 'string' && GOAL_ID.test(c.projectId) ? c.projectId : undefined,   // 프로젝트 안의 대화(프로젝트 id 만 붙는다. 자료 글은 대화에 없다)
           updated: Number(c.updated) || 0,
           memN: Number(c.memN) || 0,   // 기억 추출을 마친 메시지 수
+          cuN: Number(c.cuN) || 0,   // 자주 찾는 자료 뽑기를 마친 메시지 수
           messages: c.messages.filter(function (m) {
             return m && (m.role === 'user' || m.role === 'bot') && typeof m.text === 'string';
           }).map(function (m) {
@@ -538,7 +539,18 @@
 
   // ---- 대화 기억 저장: 새 대화로 옮기거나 30분 쉬면, 아직 안 본 말이 사용자 말 2번 이상일 때 한 번 뽑는다(기억을 켠 로그인 사용자만) ----
   var memTimer = null;
+  // 자주 찾는 자료(js/custommat.js): 같은 때에, 아직 안 본 말에 사용자 질문과 AI 답이 있으면 한 번 뽑는다(켜 둔 로그인 사용자만, 기본 켜짐). 저장했다고 알리지 않는다.
+  function custExtract(c) {
+    var Cu = window.TaloricCustom;
+    if (!Cu || !c || !Cu.want() || busyNow) return;
+    var fresh = c.messages.slice(c.cuN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.co) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba || a[i + 1].co)); });
+    var from = c.cuN || 0;
+    if (!fresh.some(function (m) { return m.role === 'user'; }) || !fresh.some(function (m) { return m.role === 'bot'; })) return;
+    c.cuN = c.messages.length; save();
+    Cu.extract(fresh).then(function (r) { if (r === null) { c.cuN = from; save(); } }).catch(function () { c.cuN = from; save(); });
+  }
   function memExtract(c) {
+    custExtract(c);
     var M = window.TaloricMemory;
     if (!M || !c || !M.canSave() || busyNow) return;
     var pc = window.TaloricProjects && TaloricProjects.forConv(c);
@@ -940,8 +952,9 @@
       var cur = find(cc.id);
       if (cur && cur.id === activeId && busyNow) { skipped.push(cc.id); return; }
       cc.memN = cc.messages.length;   // 받은 대화는 이 기기에서 기억으로 다시 뽑지 않는다
+      cc.cuN = cc.messages.length;   // 자주 찾는 자료도 같은 이유로
       if (cur) {
-        cur.title = cc.title; cur.meeting = cc.meeting; cur.projectId = cc.projectId; cur.updated = cc.updated; cur.memN = cc.memN;
+        cur.title = cc.title; cur.meeting = cc.meeting; cur.projectId = cc.projectId; cur.updated = cc.updated; cur.memN = cc.memN; cur.cuN = cc.cuN;
         cur.messages = TaloricChatSync.mergeMessages(cur.messages, cc.messages);
         if (cur.id === activeId) reshow = true;
       } else convos.push(cc);
@@ -1069,7 +1082,7 @@
     importConv: function (o) {
       var c = cleanConvo({ id: uid(), title: String((o && o.title) || '공유된 대화').slice(0, 60), updated: Date.now(), messages: (o && o.messages) || [] });
       if (!c.messages.length) return false;
-      c.memN = c.messages.length;
+      c.memN = c.messages.length; c.cuN = c.messages.length;
       if (activeId) memExtract(find(activeId));
       convos.unshift(c);
       activeId = c.id;

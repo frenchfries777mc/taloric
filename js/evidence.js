@@ -154,9 +154,9 @@
   function build(found, opts) {
     opts = opts || {};
     if (!found || typeof found !== 'object' || !Array.isArray(found.results)) return null;
-    var kn = K(), top = num01(found.top), min = num01(found.min), sent = Math.max(0, parseInt(found.sent, 10) || 0);
+    var kn = K(), top = num01(found.top), min = num01(found.min), mineN = found.results.filter(function (r) { return r && r.mine; }).length, sent = Math.max(0, (parseInt(found.sent, 10) || 0) - mineN);   // 맨 앞의 자주 찾는 자료(mine)는 근거 목록에서 빠지니 넣은 수에서도 뺀다
     if (found.failed) return { v: 1, state: 'failed', top: null, min: null, sent: 0, items: [] };
-    var all = found.results.filter(function (r) { return r && typeof r === 'object'; }), webs = all.filter(function (r) { return r.web; }).slice(0, 3);   // 웹에서 읽은 글(js/web.js)은 서고 글 뒤에 따로 붙고, 서고 글이 많아도 밀려나지 않는다
+    var all = found.results.filter(function (r) { return r && typeof r === 'object' && !r.mine; }), webs = all.filter(function (r) { return r.web; }).slice(0, 3);   // 웹에서 읽은 글(js/web.js)은 서고 글 뒤에 따로 붙고, 서고 글이 많아도 밀려나지 않는다
     var list = all.filter(function (r) { return !r.web; }).slice(0, MAX_ITEMS - webs.length).concat(webs);
     var said = opts.answer ? link(opts.answer, list.map(function (r) { return String(r.text || ''); })) : [];
     var isSent = function (i) { return list[i].web || i < sent || !sent && !('sent' in found); };
