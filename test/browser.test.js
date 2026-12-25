@@ -445,8 +445,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
   const dl = bodies[bodies.length - 1].messages[bodies[bodies.length - 1].messages.length - 1].content;   // 앞의 개그 부탁도 AI 를 한 번 불렀으니 맨 뒤 요청이 이 말의 것
   ok(dl.includes('검색할 수 없어요') && await page.locator('.msg.bot .source-chip').count() === 0, '검색이 실패해도 답은 가고, 출처는 없다');
-  ok(/자료 없이 답함/.test(await page.locator('.msg.bot .ev-btn').innerText()) && await page.locator('.evidence.none').count() === 1, '검색이 실패하면 "자료 없이 답함"');
-  await page.click('.ev-btn'); ok(/검색|찾는 데 실패/.test(await page.locator('.ev-h').innerText()) && await page.locator('.ev-item').count() === 0, '실패 이유가 보임');
+  ok(await page.locator('.msg.bot .evidence').count() === 0 && (await page.locator('.msg.bot').first().getAttribute('data-face')) === 'happy', '검색이 실패하면 "자료 없이 답함" 띠 없이 자신 있는 표정');
   // 설정 스위치는 없앴다: 예전에 저장된 꺼짐 값이 있어도 새 답에 근거 보기가 그대로 붙는다
   await page.click('#settingsBtn'); await page.click('#tab-g-answer');
   ok(await page.evaluate(() => !document.getElementById('evSw')), '설정: 근거 보기 스위치는 없다');
