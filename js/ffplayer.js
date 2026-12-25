@@ -396,14 +396,15 @@
       return Promise.resolve().then(function () { return ask(prompt); }).then(function (out) {
         var plan = parsePlan(out), kind = (function () { try { var t = String(out), i = t.indexOf('{'); return i >= 0 ? JSON.parse(t.slice(i, t.lastIndexOf('}') + 1)).kind : ''; } catch (e) { return ''; } })();
         note(tag + ' · ' + oneLine(out, 160) + (plan ? '' : ' → 읽지 못함'));
-        return { plan: plan, none: String(kind).toLowerCase() === 'none' };
-      }, function () { note(tag + ' · 모델 호출 실패'); return { plan: null, none: false }; });
+        return { plan: plan, none: String(kind).toLowerCase() === 'none', empty: !String(out == null ? '' : out).trim() };
+      }, function () { note(tag + ' · 모델 호출 실패'); return { plan: null, none: false, empty: true }; });
     }
     return read(planPrompt(text), '질문 읽기').then(function (r) {
       // 비어 있거나 읽을 수 없는 답이면(none 이 아니면) 짧은 글로 한 번 더 읽는다
       return r.plan || r.none ? r : read(planPrompt(text, true), '질문 다시 읽기');
     }).then(function (r) {
       if (r.none) return null;   // 모델이 「조회 말이 아니다」라고 읽음 → 평소 대화
+      if (!r.plan && r.empty) return null;   // 질문 읽기 서비스가 답을 안 줌(꺼짐·시간 초과): 평소 대화로 간다(실시간 보기 줄에 이유가 남는다)
       if (!r.plan) return { lead: /*i18n-skip*/'조회할 내용을 읽지 못했어요. 한 번만 더 말해 주세요.' };   // 조회로 골라 놓고 서고 「자료 없음」으로 넘어가지 않는다
       var F = root.TaloricFF777;
       if (!F || !F.withMe) return null;
