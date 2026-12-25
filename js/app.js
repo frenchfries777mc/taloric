@@ -294,6 +294,7 @@
     var b = m.firstChild;
     var phase = m.getAttribute('data-phase');
     if (phase === 'code') return 'code';
+    if (phase === 'web' && m.classList.contains('typing')) return 'web';   // 웹에서 찾거나 링크를 읽는 동안 캐릭터 화면에 지구
     if (m.querySelector && m.querySelector('.snd-card.playing')) return 'sound';
     var typing = m.classList.contains('typing') && b && !b.textContent;
     if (typing && phase === 'search') return 'search';
@@ -308,13 +309,30 @@
     if (face && !(mc && mc.meeting) && window.TaloricSprite && TaloricSprite.STATES.indexOf(face) >= 0 && E && E.faceOn && E.faceOn()) return face;   // AI 회의에는 표정을 넣지 않는다(회의 답에는 AI마다 근거가 없다)
     return 'idle';
   }
+  // 일하는 모습(자료 검색·코드 실행·웹 검색·맡긴 일)이 나오는 동안 걸린 시간을 캐릭터 아래에 초 단위로 올리고, 끝나면 총 시간으로 멈춘다.
+  var WORKING = { search: 1, code: 1, web: 1, bg: 1 };
+  function trackTime(m, av, st) {
+    var run = m.classList.contains('typing') || m.classList.contains('live') || m.getAttribute('data-phase') === 'code', now = Date.now();
+    if (!m._t0) { if (!(run && WORKING[st])) return; m._t0 = now; m._t1 = 0; }
+    if (!m._t1 && !run) m._t1 = now;
+    var sec = m._sec;
+    if (!sec) {
+      sec = m._sec = document.createElement('span');
+      sec.className = 'spr-sec';
+      sec.setAttribute('aria-hidden', 'true');
+      m.classList.add('has-sec');
+      m.appendChild(sec);
+    }
+    var t = TaloricSprite.fmtSec((m._t1 || now) - m._t0);
+    if (sec.textContent !== t) sec.textContent = t;
+  }
   function addAvatar(m) {
     if (!window.TaloricSprite) return;
     var av = document.createElement('span');
     av.className = 'spr sm';
     m.classList.add('has-spr');
     m.appendChild(av);
-    TaloricSprite.mount(av, function () { return avatarState(m); }, 2.45);   // 1.4배(답을 읽기 전에 표정이 눈에 들어오게)
+    TaloricSprite.mount(av, function () { var st = avatarState(m); trackTime(m, av, st); return st; }, 2.45);   // 1.4배(답을 읽기 전에 표정이 눈에 들어오게)
   }
   // 근거를 못 찾아 "모르겠어요"라고 답한 짧은 답: 점선 말풍선과 ? 표정. 출처가 붙은 답이나 긴 답은 해당하지 않는다.
   function unknownLike(text, hasSources) {
