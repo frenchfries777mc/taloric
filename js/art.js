@@ -186,14 +186,18 @@
     return getJson(BASE + 'index-' + g + '.json').then(function (j) { return j && j.v === 1 && j.g === g && Array.isArray(j.e) ? j.e : null; });
   }
   // 세상 그림 표: 읽은 위키백과 글 제목이 든 칸만 받고, 제목이 같은 대상만 쓴다.
+  // 대표 사진 표(world/xx.json: 글마다 한 장, 이름은 글 이름)와 본문 사진 표(wbody/xx.json: 글 안에 실린 사진, 이름은 사진 속 대상, 글 하나에 여러 장)를 함께 읽는다.
+  // 본문 사진도 같은 규칙이다: 읽은 글이 그 사진이 실린 글이어야 하고, 답에 대상 이름이 낱말로 나와 중심이어야 붙는다.
   function loadWorld(titles) {
     var shards = {}, want = {};
     titles.forEach(function (t) { shards[shardOf(t)] = 1; want[t] = 1; });
-    return Promise.all(Object.keys(shards).map(function (s) { return getJson(BASE + 'world/' + s + '.json'); })).then(function (all) {
+    var ks = Object.keys(shards);
+    return Promise.all(ks.map(function (s) { return Promise.all([getJson(BASE + 'world/' + s + '.json'), getJson(BASE + 'wbody/' + s + '.json')]); })).then(function (all) {
       var out = [];
-      all.forEach(function (j) {
-        if (!j || j.v !== 1 || !Array.isArray(j.e)) return;
-        j.e.forEach(function (e) { if (e && typeof e.t === 'string' && want[e.t] && typeof e.n === 'string' && typeof e.u === 'string') out.push({ n: e.n, a: e.a, f: 'world/' + e.t, t: e.t, u: e.u, c: e.c, w: e.w }); });
+      all.forEach(function (pair) {
+        var j = pair[0], b = pair[1];
+        if (j && j.v === 1 && Array.isArray(j.e)) j.e.forEach(function (e) { if (e && typeof e.t === 'string' && want[e.t] && typeof e.n === 'string' && typeof e.u === 'string') out.push({ n: e.n, a: e.a, f: 'world/' + e.t, t: e.t, u: e.u, c: e.c, w: e.w }); });
+        if (b && b.v === 1 && Array.isArray(b.e)) b.e.forEach(function (e) { if (e && typeof e.t === 'string' && want[e.t] && typeof e.n === 'string' && typeof e.u === 'string') out.push({ n: e.n, f: 'wbody/' + e.t + '/' + e.u, t: e.t, u: e.u, c: e.c }); });
       });
       return out;
     });
