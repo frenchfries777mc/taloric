@@ -11,6 +11,7 @@ ok(fl.length === 4 && fl[0].file === 'Boudhanath.jpg' && fl[0].caption === '카�
 ok(fl.some((f) => f.file === 'Everest.jpg' && f.caption === '[[에베레스트 산]]'), 'gallery 줄');
 ok(B.subjectOf('카트만두의 [[보드나트|보드나트 사원]]') === '보드나트' && B.subjectOf('설명만 있음') === '' && B.subjectOf('[[분류:a]]') === '' && B.subjectOf('[[네팔#역사|역사]]') === '네팔', '대상 이름은 설명의 첫 위키 링크');
 
+ok(B.BODY.test('음순') && B.BODY.test('항문 성교') && !B.BODY.test('에펠탑') && !B.BODY.test('네팔'), '성·신체 부위 글은 거름');
 const meta = (lic, extra) => Object.assign({ LicenseShortName: { value: lic }, Artist: { value: 'Someone' } }, extra || {});
 const WIKI = {
   '네팔': '[[파일:Boudhanath.jpg|섬네일|카트만두의 [[보드나트]]]]\n[[파일:Everest.jpg|thumb|[[에베레스트 산]]]]\n[[파일:Nepal_flag.svg|thumb|[[네팔의 국기]]]]\n[[파일:NC.jpg|thumb|[[비상업 사진]]]]\n[[파일:Person.jpg|thumb|[[아무개]]]]\n[[파일:Nolink.jpg|thumb|링크 없는 설명]]\n[[파일:Small.jpg|thumb|[[작은 사진]]]]',

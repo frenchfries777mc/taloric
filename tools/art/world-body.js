@@ -15,6 +15,8 @@ const ART = require('../../js/art.js');
 const C = require('./world-collect.js');
 const { KO, WD, CM, BLOCK, norm, claimsOf, fileCheck, displayName } = C;
 
+// 성·신체 부위 글은 사진 대상에서 뺀다(L.isAdult 가 글 제목만으로 못 거른 「대음순」「음문」 같은 해부 글이 첫 수집에 들어왔다)
+const BODY = /음순|음문|음경|음낭|음핵|고환|성기|생식기|유방|유두|젖꼭지|자위|성교|성행위|항문|질염|월경|포경|누드|나체|섹스|성욕|오르가슴|정자|난자|임신 중절|낙태/;
 const FILE_NS = /^(?:파일|File|그림|Image|사진)\s*:/i;
 const OPT = /^(?:섬네일|썸네일|thumb|thumbnail|frame|framed|frameless|border|upright(?:=[\d.]+)?|right|left|center|centre|none|baseline|sub|super|top|text-top|middle|bottom|text-bottom|\d+(?:x\d+)?\s*px|x\d+px|(?:alt|link|lang|page|class|style|오른쪽|왼쪽|가운데|없음|위치|크기|설명|대체)\s*=.*)$/i;
 
@@ -97,12 +99,12 @@ async function run(opt, deps) {
         if (p.missing) return;
         have.seen.add(p.title); have.seen.add(part.find((x) => norm(x) === p.title) || p.title);
         const text = p.revisions && p.revisions[0] && ((p.revisions[0].slots && p.revisions[0].slots.main && (p.revisions[0].slots.main.content || p.revisions[0].slots.main['*'])) || p.revisions[0].content) || '';
-        if (L.isAdult(p.title, '')) { why.adult = (why.adult || 0) + 1; return; }
+        if (L.isAdult(p.title, '') || BODY.test(p.title)) { why.adult = (why.adult || 0) + 1; return; }
         const seenFile = new Set();
         fileLinks(text).forEach((f) => {
           const sub = subjectOf(f.caption);
           if (!sub) { why.nolink = (why.nolink || 0) + 1; return; }
-          if (L.isAdult(sub, '')) { why.adult = (why.adult || 0) + 1; return; }
+          if (L.isAdult(sub, '') || BODY.test(sub)) { why.adult = (why.adult || 0) + 1; return; }
           if (seenFile.has(f.file) || !/\.(?:jpe?g|png)$/i.test(f.file)) return;
           seenFile.add(f.file); cands.push({ t: p.title, file: f.file, sub });
         });
@@ -189,4 +191,4 @@ if (require.main === module) {
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
   }).catch((e) => { console.error(e); process.exit(1); });
 }
-module.exports = { run, fileLinks, subjectOf, splitTop, readBody, writeBody };
+module.exports = { BODY, run, fileLinks, subjectOf, splitTop, readBody, writeBody };
