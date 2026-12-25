@@ -462,7 +462,7 @@ jobs:
       - name: 프로젝트 SQL 시험 (내 것만, 기본 꺼짐, 한도 5·8·12,000자, 지우면 같이 지움, 로그인 없이는 못 씀)
         run: |
           createdb proj
-          psql -v ON_ERROR_STOP=1 -q -d proj -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129210000_taloric_projects.sql
+          psql -v ON_ERROR_STOP=1 -q -d proj -f supabase/tests/auth_stub.sql -f supabase/migrations/20261129210000_taloric_projects.sql -f supabase/migrations/20261225100000_taloric_project_files.sql
           psql -v ON_ERROR_STOP=1 -d proj -f supabase/tests/projects.test.sql
       - name: 프로젝트 상태판 SQL 시험 (내 것만, 24,000자 한도, 판 번호, 이전 판 10개, 남의 프로젝트에 못 씀, 지우면 같이 지움, 다시 실행)
         run: |
