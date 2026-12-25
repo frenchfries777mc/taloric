@@ -219,6 +219,20 @@
       }).then(function (res) { onText(res.text); return res; });
     };
   }
+  // 짜고, 돌려 보고, 고치기(js/codefix.js): 답의 첫 JS·파이썬 코드를 샌드박스에서 돌려 보고 오류나 틀린 확인 줄이 나오면 그 글을 고른 모델에 넣어 코드 블록만 고친다(말투 글은 그대로).
+  // 돌릴 수 없거나(서버 꺼짐·입력 기다리는 코드·다른 언어) 늦거나 끝내 안 되면 원래 답 그대로다. 실패는 답을 막지 않는다.
+  async function codeChecked(q, res, signal, ui) {
+    var CF = window.TaloricCodeFix, CR = window.TaloricCodeRun;
+    try {
+      if (!res.text || !CF.locate(res.text)) return res;
+      trace('codefix', { phase: 'start' });
+      var cf = await CF.fix({ q: q, text: res.text, run: CR.exec, ask: function (p) { return completeOwn(p, signal); }, on: function (k, d) { trace('codefix', Object.assign({ phase: k }, d || {})); } });
+      trace('codefix', { phase: 'end', status: cf.status, fixes: cf.fixes, runs: cf.runs, ms: cf.ms });
+      if (cf.final) CR.remember(cf.text, cf.final, cf.status === 'fixed');
+      if (cf.status === 'fixed' && cf.text !== res.text) { ui.stream(cf.text); return Object.assign({}, res, { text: cf.text }); }
+    } catch (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); }
+    return res;
+  }
   // 라마가 한국어 답에 한자를 섞으면 서버가 그 글자를 지우는데(예: "골렘이新增된" → "골렘이된"), 말이 깨지니 지운 글자를 알려 주고 Haiku 가 그 자리만 자연스러운 한국어로 채운다. 실패하면 서버가 지운 답을 그대로 쓴다.
   function repairPrompt(answer, stray) {
     return '[교정 전용] 아래 <answer> 는 한국어 답인데 어떤 낱말이 지워져 문장이 어색해요. 지워진 낱말: ' + stray.join(', ') + '\n' +
@@ -842,6 +856,7 @@
         if (!tone) lo = await toneFixed(sq || String(last.text), xdocs, sq ? [] : prevTurns(opts.messages), opts.signal, lo);
         res = { text: lo.text, tools: [], cost: res.cost || 0 }; ui.stream(res.text);
       }
+      if (!res.tools.length && !local && !opts.room && !ctx.cancelled && window.TaloricCodeFix && window.TaloricCodeRun && TaloricCodeRun.available()) res = await codeChecked(String(last.text), res, opts.signal, ui);
       if (ctx.cancelled) throw agentError('stop');
       ctx.cost += res.cost || 0;
       var blocks = [];

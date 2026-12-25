@@ -26,8 +26,8 @@ eq(cleanRun({ lang: 'js', code: 'a' }), { lang: 'js', code: 'a' }); ok(!cleanRun
   mode = 'busy'; const b = await post({ lang: 'js', code: 'x' }, ENV, deps('99999999-2222-4333-8444-555555555555')); eq([b.status, b.j.err], [429, 'busy'], '자리 없음');
   mode = 'down'; const d = await post({ lang: 'js', code: 'x' }, ENV, deps('88888888-2222-4333-8444-555555555555')); eq([d.status, d.j.err], [503, 'off'], 'Oracle 이 안 되면 짧게 실패(화면은 아무것도 안 붙인다)');
   mode = 'sandbox'; eq((await post({ lang: 'js', code: 'x' }, ENV, deps('77777777-2222-4333-8444-555555555555'))).j.err, 'off', '샌드박스를 못 만들면 실패');
-  mode = 'ok'; const u = '66666666-2222-4333-8444-555555555555'; let last; for (let i = 0; i < 7; i++) last = await post({ lang: 'js', code: 'x' }, ENV, deps(u));
-  eq([last.status, last.j.err], [429, 'rate'], '사람당 분당 6번');
+  mode = 'ok'; const u = '66666666-2222-4333-8444-555555555555'; let last; for (let i = 0; i < 13; i++) last = await post({ lang: 'js', code: 'x' }, ENV, deps(u));
+  eq([last.status, last.j.err], [429, 'rate'], '사람당 분당 12번');
   eq((await post({ lang: 'js', code: 'x' }, { ...ENV, RUN_PER_MIN: '1' }, deps(u))).status, 429, '변수로 바꾼다');
 }
 globalThis.fetch = realFetch;

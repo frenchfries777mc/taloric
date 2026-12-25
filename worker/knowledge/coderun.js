@@ -1,6 +1,6 @@
 // 코드 실행 확인 (/run): 코딩 답에 든 짧은 JS·파이썬 코드를 Oracle 도구 서버(oracle/tools 의 run 도구)의 샌드박스에서 실제로 돌려 결과만 돌려준다.
 // 답을 막지 않는다: 화면은 답을 먼저 보여 주고 이 길을 따로 부른다. 느리거나 안 되면(Oracle 꺼짐·자리 없음) 아무것도 안 붙이면 그만이라 오류를 숨기지 않고 짧게 돌려준다.
-// 로그인한 사람만, 사람당 분당 RUN_PER_MIN(6)번. 코드는 저장하지 않는다. CODERUN=off 로 끈다. 샌드박스 안전(네트워크 없음·시간·메모리·권한)은 oracle/tools/tools/run.js.
+// 로그인한 사람만, 사람당 분당 RUN_PER_MIN(12; 짜고·돌려 보고·고치기가 답 하나에 서너 번 돌린다)번. 코드는 저장하지 않는다. CODERUN=off 로 끈다. 샌드박스 안전(네트워크 없음·시간·메모리·권한)은 oracle/tools/tools/run.js.
 import { callTool, toolsOn } from './oracletool.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,7 +24,7 @@ export async function runApi(req, env, deps) {
   let uid; try { uid = await authUser(req, env); } catch (e) { return reply(req, { error: 'auth' }, 502); }
   if (!uid || !UUID.test(uid)) return reply(req, { error: 'login' }, 401);
   const now = Date.now(), recent = (hits.get(uid) || []).filter((t) => now - t < 60000);
-  if (recent.length >= (Number(env.RUN_PER_MIN) || 6)) return reply(req, { ok: false, err: 'rate' }, 429);
+  if (recent.length >= (Number(env.RUN_PER_MIN) || 12)) return reply(req, { ok: false, err: 'rate' }, 429);
   recent.push(now); hits.set(uid, recent); if (hits.size > 2000) hits.clear();
   const r = await callTool(env, 'run', c, uid);
   if (r.err) { console.log(JSON.stringify({ run: 'net', msg: r.msg || r.err })); return reply(req, { ok: false, err: 'off' }, 503); }

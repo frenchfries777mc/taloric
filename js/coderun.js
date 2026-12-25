@@ -60,14 +60,24 @@
         .then(function (r) { clearTimeout(timer); return r.json().then(function (j) { return { status: r.status, j: j }; }); }, function (e) { clearTimeout(timer); throw e; });
     });
   }
+  // 코드 한 덩어리를 서버 샌드박스에서 돌려 결과(run)만 돌려준다. 꺼져 있거나 자리가 없거나 늦으면 null(부르는 쪽이 그냥 지나간다).
+  function exec(c) {
+    if (!available()) return Promise.resolve(null);
+    return call(c).then(function (x) { return x && x.status === 200 && x.j && x.j.ok === true && x.j.run ? x.j.run : null; }, function () { return null; });
+  }
+  // 짜고 돌려 보고 고치기(codefix.js)가 이미 돌려 본 결과: 같은 글이면 attach 가 다시 돌리지 않고 이것을 쓴다(분당 한도 아낌).
+  var memo = null;
+  function remember(text, run, fixed) { memo = run ? { text: String(text), run: run, fixed: !!fixed } : null; }
   // 방금 받은 답(node = 말풍선 묶음, text = 답 글) 아래에 실행 결과를 붙인다. 아무것도 붙일 게 없으면 null.
   function attach(node, text) {
     if (!node || !available()) return Promise.resolve(null);
     var c = pick(text);
     if (!c) return Promise.resolve(null);
-    return call(c).then(function (x) {
+    var m = memo && memo.text === String(text) ? memo : null; memo = null;
+    return (m ? Promise.resolve({ status: 200, j: { ok: true, run: m.run } }) : call(c)).then(function (x) {
       if (!x || x.status !== 200 || !x.j || x.j.ok !== true) return null;
       var s = summarize(x.j.run);
+      if (s && m && m.fixed && !s.bad) s.head = '돌려 보고 고친 코드예요 · ' + s.head.replace(/^실행 결과 · |^오류 없이 끝났어요 · /, '');
       if (!s || !node.isConnected && node.isConnected !== undefined) return null;
       var box = el('div', 'coderun' + (s.bad ? ' bad' : ''));
       box.setAttribute('role', 'status');
@@ -79,6 +89,6 @@
     }).catch(function () { return null; });
   }
 
-  var api = { blocks: blocks, pick: pick, summarize: summarize, attach: attach };
+  var api = { blocks: blocks, pick: pick, summarize: summarize, attach: attach, exec: exec, available: available, remember: remember };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricCodeRun = api;
 })(typeof window !== 'undefined' ? window : globalThis);
