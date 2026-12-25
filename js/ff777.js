@@ -358,7 +358,11 @@
   }
 
   // ---- 읽기 ----
-  function info(title, rows, lead) { return { lead: lead, card: { type: 'info', title: title, rows: rows } }; }
+  // 읽은 값은 상자 없이 답 글에 담는다(별도 카드를 만들지 않는다).
+  function info(title, rows, lead) {
+    var lines = (rows || []).map(function (r) { return '- ' + r[0] + ': ' + r[1]; });
+    return { lead: String(lead || title) + (lines.length ? '\n\n' + lines.join('\n') : ''), card: null, title: title, rows: rows || [] };
+  }
   function readMe(cl, me) {
     return Promise.all([cl.from('profiles').select('username,display_name').eq('id', me).maybeSingle().then(ok), cl.from('ff_coins').select('coins,earned,streak,last_day').eq('user_id', me).maybeSingle().then(ok), isAdmin(cl, me)]).then(function (R) {
       var p = R[0] || {}, w = R[1] || { coins: 0, earned: 0, streak: 0 }, claimed = w.last_day === today();

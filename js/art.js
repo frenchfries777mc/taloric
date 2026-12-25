@@ -327,6 +327,22 @@
     });
   }
 
-  var api = { gamesOf: gamesOf, wpTitles: wpTitles, shardOf: shardOf, termsFor: termsFor, plan: plan, focus: focus, supports: supports, choose: choose, findName: findName, apply: apply, load: load, worldSrc: worldSrc, judgePrompt: judgePrompt, setJudge: function (f) { judgeFn = f || null; }, MAX: MAX, TAIL: TAIL };
+  // 플레이어 프로필 사진: 그림 답변과 같은 figure 로 말풍선 끝에 붙인다(공개 아바타 주소만).
+  function attachPhotos(node, list) {
+    var box = node && node.querySelector ? node.querySelector(':scope > .bubble') : null;
+    if (!box || !doc() || !Array.isArray(list)) return 0;
+    var n = 0;
+    list.slice(0, 3).forEach(function (x) {
+      var src = x && typeof x.src === 'string' ? x.src : '';
+      if (!/^https:\/\/[A-Za-z0-9.\-]+\/games\/avatars\/[A-Za-z0-9_]{1,40}\.(png|svg)$/.test(src)) return;
+      var fg = el('figure', 'art-fig char'), im = el('img'), cap = el('figcaption');
+      im.src = src; im.alt = String(x.name || ''); im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      cap.textContent = String(x.name || '').slice(0, 40);
+      fg.appendChild(im); fg.appendChild(cap); box.appendChild(fg); n++;
+    });
+    return n;
+  }
+
+  var api = { attachPhotos: attachPhotos, gamesOf: gamesOf, wpTitles: wpTitles, shardOf: shardOf, termsFor: termsFor, plan: plan, focus: focus, supports: supports, choose: choose, findName: findName, apply: apply, load: load, worldSrc: worldSrc, judgePrompt: judgePrompt, setJudge: function (f) { judgeFn = f || null; }, MAX: MAX, TAIL: TAIL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TaloricArt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

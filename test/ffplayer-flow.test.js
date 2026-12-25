@@ -28,14 +28,18 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     const res = { cards: [], text: '' };
     const ui = { wait() {}, stream(t) { res.text += t; }, endBubble() {}, sources() {}, evidence() {}, approve: async () => false, wrote() {}, persona() {}, ff777(c) { res.cards.push(c); } };
     try { await TaloricAgent.run({ messages: [{ role: 'user', text: '세움아레나에서 마스터리 제일 높은 사람' }], ui, signal: new AbortController().signal }); } catch (e) { res.err = String(e); }
-    return { res, log, traces, picks };
+    const host = document.createElement('div'); host.innerHTML = '<div class="msg bot"><div class="bubble">답</div></div>';
+    const n1 = TaloricArt.attachPhotos(host.firstChild, [{ src: 'https://frenchfries777.com/games/avatars/stk_pistol.png', name: '다혜' }, { src: 'https://evil.test/x.png', name: 'x' }]);
+    const fig = host.querySelector('figure.art-fig.char img');
+    return { res, log, traces, picks, photo: { n1, src: fig && fig.getAttribute('src') } };
   });
   const assert = require('assert');
-  assert.ok(!out.res.cards.length, '카드 없이 글로만: ' + JSON.stringify(out.res.cards));
+  assert.ok(out.res.cards.every((c) => !c.card && !c.action), '카드 없이 글로만: ' + JSON.stringify(out.res.cards));
   assert.ok(/22,901/.test(out.res.text) && !/스틱세움|Stickseum/i.test(out.res.text), '말한 세움아레나 하나만(모델이 스틱세움으로 읽어도): ' + out.res.text);
   assert.ok(/의문의기부천사/.test(out.res.text), '1위 이름이 말에 있어야 한다: ' + out.res.text);
   assert.ok(!out.log.length, '서고 검색·답으로 넘어가면 안 된다: ' + JSON.stringify(out.log));
   assert.ok(!out.traces.some((t) => /모델 호출 실패/.test(t)), JSON.stringify(out.traces));
+  assert.ok(out.photo.n1 === 1 && /stk_pistol/.test(out.photo.src), '프로필 사진은 공개 아바타 주소만, 그림 답변과 같은 figure 로: ' + JSON.stringify(out.photo));
   console.log('ffplayer-flow.test.js 통과(진짜 라우터·고르기 경로, 글 답까지)');
   await browser.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
