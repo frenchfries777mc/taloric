@@ -1,0 +1,10 @@
+{
+  "target": "code",
+  "data_url": "",
+  "hf_repo": "Frenchfries777/taloric-finch-lora",
+  "epochs": 1,
+  "max_lines": 0,
+  "rank": 16,
+  "max_len": 2048,
+  "lr": 0.0002
+}

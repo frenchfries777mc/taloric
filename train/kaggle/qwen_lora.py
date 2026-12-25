@@ -1,6 +1,7 @@
 """Qwen2.5-Coder-3B-Instruct 에 LoRA 를 붙여 학습하고, Oracle 서버(llama.cpp)가 바로 쓰는 GGUF 어댑터로 바꿔 Hugging Face 공개 저장소에 올린다.
 Kaggle 노트북(GPU, Internet On, Secrets 에 HF_TOKEN)에서:   python train/kaggle/qwen_lora.py job.json
-job.json: {"data_url": "https://.../train.jsonl(.gz)" 또는 "data_file": "/kaggle/input/.../train.jsonl",
+job.json: {"target": "code"(기본, Qwen2.5-Coder-3B) | "chat"(Qwen3-4B-Instruct-2507), "upload": false 이면 HF 에 올리지 않고 adapter.gguf 만 남긴다(GitHub Actions 흐름 finch-train.yml 이 받아 간다),
+           "data_url": "https://.../train.jsonl(.gz)" 또는 "data_file": "/kaggle/input/.../train.jsonl",
            "hf_repo": "아이디/taloric-coder-lora", "epochs": 1, "max_lines": 0, "rank": 16, "max_len": 2048, "lr": 0.0002}
 자료 한 줄 모양은 기존 학습과 같다: {"messages": [{"role": "system|user|assistant", "content": "..."}, ...]}
 끝나면 올라간 파일 이름이 마지막 줄에 나온다. 이 이름(저장소·파일)을 말해 주면 oracle/llm/active.json 에 적어 서버가 10분 안에 적용한다."""
@@ -12,7 +13,8 @@ import subprocess
 import sys
 import urllib.request
 
-BASE = "Qwen/Qwen2.5-Coder-3B-Instruct"
+BASES = {"code": "Qwen/Qwen2.5-Coder-3B-Instruct", "chat": "Qwen/Qwen3-4B-Instruct-2507"}
+BASE = BASES["code"]
 W = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
 
 
@@ -44,6 +46,8 @@ def load_rows(job):
 
 
 def main(job):
+    global BASE
+    BASE = BASES[job.get("target", "code")]
     run([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers", "peft", "bitsandbytes", "accelerate", "huggingface_hub", "gguf", "sentencepiece"])
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
@@ -96,6 +100,13 @@ def main(job):
     run([sys.executable, "-m", "pip", "install", "-q", "-r", os.path.join(lc, "requirements", "requirements-convert_lora_to_gguf.txt")])
     run([sys.executable, os.path.join(lc, "convert_lora_to_gguf.py"), "--base-model-id", BASE, "--outtype", "f16", "--outfile", os.path.join(out, "adapter.gguf"), adir])
 
+    if job.get("upload") is False:
+        import shutil
+        shutil.copy(os.path.join(out, "adapter.gguf"), os.path.join(W, "adapter.gguf"))   # 결과 내려받기에는 이 파일만 남긴다
+        shutil.rmtree(out, ignore_errors=True)
+        shutil.rmtree(lc, ignore_errors=True)
+        print("\n만들었어요: %s (올리기는 건너뜀)" % os.path.join(W, "adapter.gguf"), flush=True)
+        return
     from huggingface_hub import HfApi
     api = HfApi(token=hf_token())
     repo = job["hf_repo"]
