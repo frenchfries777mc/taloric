@@ -684,11 +684,12 @@
       if (dres && dres.lead) { ui.stream(dres.lead); ui.delegate({ card: dres.card || null, action: dres.action || '', q: String(last.text) }); ui.endBubble(); return { text: dres.lead, steps: 1 }; }
     }
     // Supabase SQL · Cloudflare: "어제 가입한 사람 몇 명이야 (Supabase)", "이 코드를 my-worker 에 올려 줘", "blog.example.com 을 연결해 줘"는 Worker 의 /connections/* 로 한다(js/ops.js). 읽기는 바로, 쓰는 일은 확인 카드를 눌러야만 한다. 카드는 프롬프트 대행과 같은 길(ui.delegate)로 붙이고 같이 AI 회의·기억·공유·서버 동기화에서 뺀다.
-    var OP = window.TaloricOps;
+    var OP = window.TaloricOps, opsFell = false;
     if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('ops') && OP.wants(String(last.text || ''))) {
       var ores = await OP.answer(String(last.text), opts.signal, opts.messages);
       if (ctx.cancelled) throw agentError('stop');
       if (ores && ores.lead) { ui.stream(ores.lead); ui.delegate({ card: ores.card || null, action: ores.action || '', q: String(last.text) }); ui.endBubble(); return { text: ores.lead, steps: 1 }; }
+      opsFell = true;   // 서비스가 시키는 일이 아니라고 봤다(예: 「비트코인 전망 뉴스」): 평소 답으로 가고, 최신을 묻는 말이면 아래에서 웹 검색도 한다
     }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
     var CA = window.TaloricCalc, calcP = CA && CA.enabled() && K && K.enabled() && !local && !opts.skill && !pj && !F.connected() && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && R('calc') && CA.wanted(String(last.text || '')) ? CA.ask(String(last.text), opts.signal) : null;
@@ -749,7 +750,7 @@
     // 웹 검색·링크 읽기: 하이쿠가 'web' 으로 고른 말(최신 소식이나 말 속의 주소)만. 서고 검색은 그대로 하고, 웹 글은 [웹] 블록으로 따로 붙는다(js/web.js). 같이 쓰기 방·내 폴더·프로젝트·스킬·고른 글·파일이 낀 말은 건너뛴다.
     var WB = window.TaloricWeb;
     var noHit = !!(found && Array.isArray(found.results) && !found.failed && !found.skipped && !((found.results || []).length) && last && String(last.text || '').trim().length >= 4 && (!RT || !route || route === 'chat' || route === 'wiki'));   // 서고에서 못 찾았으면 「자료 없음」으로 끝내지 않고 웹에서 찾아 본다(웹이 꺼져 있거나 못 찾으면 아는 범위를 추측이라고 구분해 답한다: data/prompts.md docs.none)
-    if (WB && (RT ? (route === 'web' || noHit) : noHit) && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
+    if (WB && (RT ? (route === 'web' || noHit || (opsFell && WB.wanted(String(last.text || '')))) : noHit) && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
       if (ui.wait) ui.wait();
       if (ui.webwait) ui.webwait();   // 상태줄: 웹 검색 중
       var wq = WB.urls(String(last.text || '')).length ? '' : await webQuery(String(last.text || ''), opts.messages, opts.signal);   // 주소를 읽는 말이 아니면 검색어를 앞 대화까지 보고 풀어 쓴다(「다시 검색해 봐」를 그대로 검색하면 엉뚱한 글이 온다)

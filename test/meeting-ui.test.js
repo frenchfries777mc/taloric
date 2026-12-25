@@ -90,7 +90,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   await page.evaluate(() => { window.__holdHaiku = new Promise((r) => { window.__releaseHaiku = r; }); });
   await say(page, '블로그 첫 글 주제를 뭘로 하면 좋을까? 영어 공부 기록이 주제야');
   for (let i = 0; i < 50 && page.panelCalls.length < 1; i++) await page.waitForTimeout(100);
-  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q', '보내자마자(동의 단계 없이) 회의가 시작되고, 회의용 질문은 Taloric(Haiku)이 만든 것이다. 다른 AI에는 질문과 mode 만 간다');
+  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q,rounds' && page.panelCalls[0].rounds === 2, '보내자마자(동의 단계 없이) 회의가 시작되고, 회의용 질문은 Taloric(Haiku)이 만든 것이다. 다른 AI에는 질문과 mode, 2차 토론(rounds) 만 간다');
   ok(await page.locator('.panel .panel-btn:has-text("이해했어요")').count() === 0, '전달 동의 단추가 없다');
   ok(await page.locator('.panel-st .spr').count() >= 1 && /Claude 생각하는 중/.test(await page.textContent('.panel-sts')), '기다리는 동안 AI마다(Claude 포함) 캐릭터가 있는 한 줄');
   ok(await page.locator('.panel-tabs').isHidden() && await page.locator('.panel-btn').isHidden(), '기다리는 동안은 탭과 단추 없이 상태 줄만');

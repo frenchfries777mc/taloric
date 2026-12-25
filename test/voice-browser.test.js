@@ -58,10 +58,10 @@ const FAKE = () => {
   ok(await page.evaluate(() => window.__rec && window.__rec.started && window.__rec.lang === 'ko-KR'), '듣기 시작, 한국어');
   ok(/\bstop\b/.test(await cls()) && /\blistening\b/.test(await cls()), '듣는 중에는 멈춤 모양');
   ok((await page.getAttribute('#input', 'placeholder')) === '듣고 있어요…', '듣는 중 안내');
-  await page.evaluate(() => { const r = window.__rec; r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '오늘 날씨 어때' }], { isFinal: false })] }); });
-  ok((await page.inputValue('#input')) === '오늘 날씨 어때', '말하는 중 글이 차오름');
-  await page.evaluate(() => { const r = window.__rec; r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '오늘 날씨 어때' }], { isFinal: true })] }); r.onend(); });
-  await page.waitForFunction(() => document.querySelector('.msg.user .bubble') && document.querySelector('.msg.user .bubble').textContent === '오늘 날씨 어때');
+  await page.evaluate(() => { const r = window.__rec; r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '오늘 기분 어때' }], { isFinal: false })] }); });
+  ok((await page.inputValue('#input')) === '오늘 기분 어때', '말하는 중 글이 차오름');
+  await page.evaluate(() => { const r = window.__rec; r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '오늘 기분 어때' }], { isFinal: true })] }); r.onend(); });
+  await page.waitForFunction(() => document.querySelector('.msg.user .bubble') && document.querySelector('.msg.user .bubble').textContent === '오늘 기분 어때');
   ok(true, '말이 끝나면 보내짐');
   ok((await page.getAttribute('#input', 'placeholder')) !== '듣고 있어요…', '안내 원래대로');
   // 답이 달리면 읽어 준다(네트워크를 막아 둬서 앱이 만드는 '연결이 끊겼어요' 답이 실제 답 자리에 달린다)

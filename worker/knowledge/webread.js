@@ -155,14 +155,21 @@ export function parseBrave(j) {
   }
   return out;
 }
+// 지금 일어나는 일을 묻는 검색어(최근 글만 찾을지 정한다)
+export const freshQuery = (q) => /오늘|지금|현재|방금|최신|최근|요즘|이번\s*(?:주|달|시즌)|어제|뉴스|속보|실시간|시세|가격|환율|today|latest|news|current|now\b|price/i.test(String(q || ''));
 export function searchProvider(env) { return env.TAVILY_API_KEY ? 'tavily' : env.BRAVE_API_KEY ? 'brave' : ''; }
 async function searchWeb(q, env, deps) {
   const f = deps.fetch || fetch, p = searchProvider(env);
   try {
     if (p === 'tavily') {
-      const res = await f('https://api.tavily.com/search', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.TAVILY_API_KEY }, body: JSON.stringify({ query: q, max_results: 5, search_depth: 'basic', include_answer: false }), signal: AbortSignal.timeout(9000) });
-      if (!res.ok) return { err: res.status === 429 || res.status === 432 || res.status === 433 ? 'quota' : 'api' };
-      return { results: parseTavily(await res.json()) };
+      // 「오늘·지금·최신·뉴스」를 묻는 말은 최근 한 달 글만 찾는다(2026-12-25: 「오늘 서울 날씨」에 2018년 기사가 나왔다). 그렇게 찾은 게 없으면 기간 없이 한 번 더 찾는다.
+      const ask = async (range) => {
+        const res = await f('https://api.tavily.com/search', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.TAVILY_API_KEY }, body: JSON.stringify({ query: q, max_results: 5, search_depth: 'basic', include_answer: false, ...(range ? { time_range: range } : {}) }), signal: AbortSignal.timeout(9000) });
+        if (!res.ok) return { err: res.status === 429 || res.status === 432 || res.status === 433 ? 'quota' : 'api' };
+        return { results: parseTavily(await res.json()) };
+      };
+      if (freshQuery(q)) { const r = await ask('month'); if (r.err || r.results.length) return r; }
+      return await ask('');
     }
     const res = await f('https://api.search.brave.com/res/v1/web/search?count=5&q=' + encodeURIComponent(q), { headers: { accept: 'application/json', 'x-subscription-token': env.BRAVE_API_KEY }, signal: AbortSignal.timeout(9000) });
     if (!res.ok) return { err: res.status === 429 ? 'quota' : 'api' };
