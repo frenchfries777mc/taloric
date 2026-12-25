@@ -339,6 +339,7 @@ jobs:
         run: |
           node test/chat-llama.test.js
           node test/ai-daily-cap.test.js
+          node test/ai-budget.test.js
           node test/calc-pure-browser.test.js
           node test/aiguard-browser.test.js
           node test/router-metis.test.js

@@ -1937,6 +1937,8 @@ export default {
     const isWiki = parts.length === 1 && parts[0] === 'wiki';
     const isSuggest = parts.length === 1 && parts[0] === 'suggest';
     const isPick = parts.length === 1 && parts[0] === 'pick';
+    // 시험용 브라우저(localhost)가 실서비스 AI 를 부르면 하루 뉴런을 먹는다(2026-12-25). localhost 에서 오는 AI 요청은 막는다. 개발 때만 ALLOW_LOCAL_AI=on.
+    if ((isChat || isPick || isPanel || parts[0] === 'image') && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) && String(env.ALLOW_LOCAL_AI || '') !== 'on') return reply(req, { error: 'off' }, 403);
     const isWeb = parts[0] === 'web';
     const isImage = parts.length === 1 && parts[0] === 'image';
     const isRun = parts.length === 1 && parts[0] === 'run';
