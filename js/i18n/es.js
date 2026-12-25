@@ -2666,5 +2666,9 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "이번에는 정리하지 못했어요. 한 번 더 말해 주세요.": "Esta vez no pude resumirlo. Dímelo una vez más.",
   "새로 적을 게 없었어요. 상태판은 그대로예요.": "No había nada nuevo que añadir. El panel de estado sigue igual.",
   "「{0}」 상태판에 적었어요.": "Anotado en el panel de estado de «{0}».",
-  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "No se pudo guardar el panel de estado. Inténtalo de nuevo en un momento."
+  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "No se pudo guardar el panel de estado. Inténtalo de nuevo en un momento.",
+  "보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.": "No se ve ninguna página. Solo se ven las páginas compartidas con la integración.",
+  "Notion에서 최근에 고친 페이지예요.": "Estas son tus páginas de Notion editadas recientemente.",
+  "{0} 다른 AI 답을 읽고 의견 내는 중…": "{0} está leyendo las respuestas de las otras IA y respondiendo…",
+  "다른 AI 답을 읽고 의견 내는 중…": "Leyendo las respuestas de las otras IA y respondiendo…"
 });

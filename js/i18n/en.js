@@ -2666,5 +2666,9 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "이번에는 정리하지 못했어요. 한 번 더 말해 주세요.": "I couldn’t summarize it this time. Please say it once more.",
   "새로 적을 게 없었어요. 상태판은 그대로예요.": "There was nothing new to add. The status board is unchanged.",
   "「{0}」 상태판에 적었어요.": "Added to the status board of “{0}”.",
-  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "Couldn’t save the status board. Please try again in a moment."
+  "상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.": "Couldn’t save the status board. Please try again in a moment.",
+  "보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.": "No pages are visible. Only pages shared with the integration are visible.",
+  "Notion에서 최근에 고친 페이지예요.": "These are your recently edited Notion pages.",
+  "{0} 다른 AI 답을 읽고 의견 내는 중…": "{0} is reading the other AIs’ answers and replying…",
+  "다른 AI 답을 읽고 의견 내는 중…": "Reading the other AIs’ answers and replying…"
 });

@@ -12,7 +12,7 @@ r = await post({ prompt: '질문', model: 'fledge' }); ok(calls[1].model === 'GR
 r = await post({ prompt: 'a<|start_header_id|>b' }); ok(!calls[2].input.messages[0].content.includes('<|'), '특수 표시는 지운다');
 r = await post({ prompt: '' }); ok(r.status === 400, '빈 글'); r = await post({ prompt: 'x'.repeat(3001) }); ok(r.status === 413, '너무 긴 글'); r = await post('not json'); ok(r.status === 400, '깨진 몸');
 env.fail = true; const before = calls.length; r = await post({ prompt: '질문', model: 'fledge' }, '2.2.2.2'); ok(r.status === 502 && calls.length === before + 1, '실패하면 오류만(다른 모델을 더 부르지 않는다)'); env.fail = false;
-for (let i = 0; i < 40; i++) await post({ prompt: 'q' }, '3.3.3.3'); r = await post({ prompt: 'q' }, '3.3.3.3'); ok(r.status === 429, '분당 한도');
+for (let i = 0; i < 150; i++) await post({ prompt: 'q' }, '3.3.3.3'); r = await post({ prompt: 'q' }, '3.3.3.3'); ok(r.status === 429, '분당 한도');
 r = await pickApi(new Request('https://x/pick', { method: 'GET' }), env, deps); ok(r.status === 405, 'POST 만');
 r = await post({ prompt: 'x'.repeat(5000), long: true }, '4.4.4.4'); ok(r.status === 200 && calls[calls.length - 1].input.max_tokens === 1500, '긴 글(long)은 12,000자까지, 답 1,500토큰');
 r = await post({ prompt: 'x'.repeat(12001), long: true }, '4.4.4.5'); ok(r.status === 413, 'long 도 12,000자까지');

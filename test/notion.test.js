@@ -30,6 +30,15 @@ eq(N.fromAi({ intent: 'read', page: 'x' }, 'https://notion.so/Page-0123456789abc
   Ops.post = realPost; Ops.ai = realAi;
   ok(r && r.lead === '분석 결과' && r.card.type === 'ntana' && r.card.titles.join() === 'a,b', '페이지 말이 없으면 최근 페이지를 읽어 AI 가 분석한다');
   ok(calls.filter((x) => x[0] === 'notionread').length === 2 && calls[1][1].max === 16000, '읽기 상한을 늘려 요청한다');
+  // 「최근 페이지 보여 줘」: 낱말을 묻지 않고 최근에 고친 페이지를 보여 준다(2026-12-25)
+  for (const [q, page] of [['노션에서 최근 페이지 몇 개 보여줘', ''], ['노션 최근 페이지', '최근 페이지'], ['노션 페이지 목록', '노션 페이지 목록']]) {
+    const c2 = []; Ops.ai = async () => JSON.stringify({ intent: 'search', page }); Ops.post = async (path, b) => { c2.push([path, b]); return { s: 200, j: { items: [{ id: 'a', title: 'A', url: 'https://notion.so/a' }] } }; };
+    const r2 = await N.flow(q, { kind: 'ask' }, { service: 'notion' });
+    ok(r2 && r2.card && r2.card.type === 'ntsearch' && c2.length === 1 && c2[0][1].q === '', '최근 페이지: ' + q);
+  }
+  { const c3 = []; Ops.ai = async () => '{"intent":"search","page":"레시피"}'; Ops.post = async (path, b) => { c3.push([path, b]); return { s: 200, j: { items: [] } }; };
+    await N.flow('노션에서 레시피 찾아줘', { kind: 'ask' }, { service: 'notion' }); ok(c3.length === 1 && c3[0][1].q === '레시피', '낱말이 있으면 그 낱말로 찾는다'); }
+  Ops.post = realPost; Ops.ai = realAi;
   console.log('notion.test: ' + n + ' ok');
 })();
 console.log('notion.test: ' + n + ' ok');
