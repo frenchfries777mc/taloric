@@ -16,6 +16,16 @@ const b = R.rules('비콘폴 숲섬 그림 보여줘', C);
 ok(!b.route && b.cands.join() === 'smalltalk,calc', '다른 후보는 남는다: ' + b.cands);
 ['비콘폴 숲섬 그려 줘', '고양이 그림 그려 줘', '로고 그림 하나 만들어 줘', '비콘폴 숲섬 그림 보여 주고 그려 줘'].forEach((t) => ok(R.rules(t, C).cands.indexOf('image') >= 0, '그리라는 말은 image 유지: ' + t));
 ok(R.rules('1234 곱하기 5678은?', C).cands.join() === C.join(), '계산 말은 그대로');
+// 규칙 3(2026-12-25): 날씨·시세는 웹 검색·위키로 새지 않고 바로 ops, 이름을 말한 연결 서비스는 웹·서버 브라우저 후보를 뺀다
+globalThis.TaloricOps = { classify: (t) => (/날씨/.test(t) ? { svc: 'weather', kind: 'weather' } : /비트코인|환율/.test(t) ? { svc: 'market', kind: 'market' } : /노션/.test(t) ? { svc: 'notion', kind: 'ask' } : null) };
+ok(R.rules('오늘 서울 날씨 어때?', ['ops', 'web', 'wiki']).route === 'ops', '날씨는 바로 ops');
+ok(R.rules('지금 비트코인 시세랑 달러 환율', ['ops', 'web', 'asof']).route === 'ops', '시세는 바로 ops');
+ok(R.rules('노션에서 레시피 페이지 찾아줘', ['ops', 'webact', 'web']).route === 'ops', '연결 서비스만 남으면 바로 ops');
+{ const x = R.rules('노션 페이지 스팀 세일 뜨면 알려 줘', ['follow', 'ops', 'webact', 'web']); ok(!x.route && x.cands.join() === 'follow,ops', '다른 기능 후보가 있으면 웹만 빼고 AI 가 고른다'); }
+{ const x = R.rules('비트코인 그림 그려 줘', ['image', 'ops', 'web']); ok(!x.route && x.cands.join() === 'image,ops', '시세 말이라도 다른 기능 후보가 있으면 고르기'); }
+ok(R.rules('그냥 궁금한 말', ['web', 'wiki']).cands.join() === 'web,wiki', 'ops 후보가 없으면 그대로');
+ok(R.rules('오늘 뉴스', ['ops', 'web']).cands.join() === 'ops,web', 'ops 분류가 없으면(서비스 이름 없음) 그대로');
+delete globalThis.TaloricOps;
 
 // parse: 읽을 수 없으면 null(하이쿠로 넘어감), 후보에 없는 이름은 chat
 ok(R.parse('{"route":"calc"}', C) === 'calc', 'parse 정상');
