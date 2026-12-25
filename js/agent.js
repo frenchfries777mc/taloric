@@ -799,7 +799,7 @@
       var pm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, prevSnd = pm && pm.snd && pm.snd.length ? pm : null;
       if (CTs.wants(String(last.text || ''), !!prevSnd)) { addX('8비트 소리 만드는 법', CTs.instruction()); if (prevSnd) addX('앞서 만든 소리', CTs.toBlocks(prevSnd.snd, true)); }
     }
-    addX('사이트에서 고른 글', pick); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : ''); addX('최신 기준', found.fresh && window.TaloricRefine ? window.TaloricRefine.freshBlock(found.fresh) : '');
+    addX('사이트에서 고른 글', quoteBlock); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : ''); addX('최신 기준', found.fresh && window.TaloricRefine ? window.TaloricRefine.freshBlock(found.fresh) : '');
     if (last && last.att && last.att.length && window.TaloricAttach && TaloricAttach.blocks) TaloricAttach.blocks('', last.att).slice(0, -1).forEach(function (b) { if (b && b.type === 'text') addX('붙인 파일·사진', b.text); });
     var msgs = history(opts.messages, context(local, opts.messages, !!opts.room), [quoteBlock, found.block, pj && pj.block, opts.skill && opts.skill.block, wordchain ? window.TaloricWordChain.block(opts.messages) : '', asof ? AO.block(asof) : ''].filter(Boolean).join('\n\n'), tone), final = '';
     for (var step = 0; step < L.steps; step++) {
