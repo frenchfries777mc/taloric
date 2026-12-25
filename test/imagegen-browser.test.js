@@ -63,7 +63,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     // 라우터: 후보가 되고 하이쿠 고르기가 image 면 image
     TaloricRouter._set((cands) => (cands.indexOf('image') >= 0 ? 'image' : 'chat'));
     r.route = await TaloricRouter.route('고양이 그림 그려 줘', [{ role: 'user', text: '고양이 그림 그려 줘' }], null, { mode: 'new', conv: { messages: [] } });
-    r.noroute = await TaloricRouter.route('오늘 날씨 어때', [{ role: 'user', text: '오늘 날씨 어때' }], null, { mode: 'new', conv: { messages: [] } });
+    r.noroute = await TaloricRouter.route('오늘 기분 어때', [{ role: 'user', text: '오늘 기분 어때' }], null, { mode: 'new', conv: { messages: [] } });
     return r;
   }, PIXEL);
   ok(out.res.im && out.res.im.p.indexOf('A cat in a space suit') === 0 && out.res.im.cap === '우주복 고양이' && out.res.text === '그림을 그렸어요.', '그림 결과와 번호: ' + JSON.stringify(out.res));

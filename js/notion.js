@@ -89,11 +89,19 @@
       return act(q, cc, signal);
     });
   }
+  var RECENT_WORDS = /노션(?:에서|의)?|notion|최근(?:에)?|요즘|새로\s*(?:고친|만든|바뀐)|recent|latest|페이지|문서|노트|목록|몇\s*개|몇|개|좀|들|보여\s*줘|보여|알려\s*줘|알려|찾아\s*줘|찾아|[\s,.?!]/gi;
   function act(q, c, signal) {
     var P = Ops.post;
     if (c.kind === 'analyze') return analyze(c, signal);
     if (c.kind === 'search') {
-      if (!c.q) return Promise.resolve({ lead: '어떤 페이지를 찾을지 제목이나 낱말을 말해 주세요.' });
+      // 「최근 페이지 보여 줘」처럼 낱말이 없으면 묻지 않고 최근에 고친 페이지를 보여 준다(Notion 검색은 빈 낱말이면 최근 순으로 준다).
+      var rq = String(c.q || '').replace(RECENT_WORDS, ' ').trim() ? c.q : '';
+      if (!rq) return P('notionsearch', { q: '' }, signal).then(function (r) {
+        if (r.s === 429) return { lead: Ops.LINE.limit };
+        if (r.s !== 200 || r.j.error) return { lead: Ops.lineFor(r.j.error === 'unlinked' ? 'fail' : r.j.error) };
+        if (!r.j.items.length) return { lead: '보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.' };
+        return { lead: 'Notion에서 최근에 고친 페이지예요.', card: { svc: 'notion', type: 'ntsearch', q: '최근', items: r.j.items } };
+      });
       return P('notionsearch', { q: c.q }, signal).then(function (r) {
         if (r.s === 429) return { lead: Ops.LINE.limit };
         if (r.s !== 200 || r.j.error) return { lead: Ops.lineFor(r.j.error === 'unlinked' ? 'fail' : r.j.error) };
