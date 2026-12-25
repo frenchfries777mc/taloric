@@ -3,7 +3,7 @@
 const assert = require('assert');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 (async () => {
-  const root = {}; require('vm').runInNewContext(require('fs').readFileSync(__dirname + '/../js/model-pick.js', 'utf8'), root);
+  const root = {}; for (const f of ['model-versions', 'model-pick']) require('vm').runInNewContext(require('fs').readFileSync(__dirname + '/../js/' + f + '.js', 'utf8'), root);
   const MP = root.TaloricModelPick;
   ok(MP.get() === 'metis' && MP.models.map((m) => m.id).join() === 'metis,fledge,finch', '기본은 Metis, 선택지는 세 개');
   MP.set('finch'); ok(MP.get() === 'finch' && MP.name() === 'Taloric Finch 1.0', 'Finch 를 고를 수 있다');

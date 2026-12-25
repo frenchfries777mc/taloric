@@ -14,6 +14,7 @@
 // 위키백과 실시간 검색(/wiki): 「위키백과에서 찾아 줘」 한 번에 한국어 위키백과 요약을 돌려준다(글 저장 없음, 변수 WIKI_MODE=off 로 끈다). 코드는 wiki.js.
 // 이 파일은 calc.js, github.js, wiki.js 와 함께 올라간다(Workers Builds 가 묶는다. 대시보드에 붙여 넣을 때는 파일을 함께).
 import { liveNotes } from './live.js';
+import { MODEL_VERSIONS } from './model-versions-data.js';
 import { PROMPTS } from './prompts-data.js';   // data/prompts.md 의 사본(node tools/prompts/sync.js): 라마 지시문과 Fledge 규칙
 import { numericIntent, calcLang, scoreTable, readPlan, cleanPlan, planPrompt, compute, pureExprFromQ, pureCompute } from './calc.js';
 import { GB_GAMES, gameName, gameKey, cleanFrame, cleanRecent, cleanLive, liveBlock, ID_PROMPT, parseId, TIP_SYSTEM, tipUser, parseTip, decide, libraryText, allowedNums, FRAME_MAX } from './gamebuddy.js';
@@ -983,8 +984,8 @@ export const LLM7_NOTICE = '이 질문과 자료는 LLM7(무료 서비스)에도
 const PANEL_SEATS = [
   { id: 'gemma', label: 'Gemma 4', vendor: 'cloudflare', kind: 'ai', model: '@cf/google/gemma-4-26b-a4b-it', ms: 25000 },
   // 2026-12-25: LoRA 를 받는 모델이 없어 taloric(LoRA) 자리는 늘 실패했다. 대신 채팅에서 쓰는 두 Taloric 모델(LoRA 없이)이 앉는다.
-  { id: 'metis', label: 'Taloric Metis 1.0', vendor: 'cloudflare', kind: 'ai', model: '@cf/meta/llama-3.2-11b-vision-instruct', ms: 25000 },
-  { id: 'fledge', label: 'Taloric Fledge 1.0', vendor: 'cloudflare', kind: 'ai', model: '@cf/ibm-granite/granite-4.0-h-micro', ms: 25000 },
+  { id: 'metis', label: MODEL_VERSIONS.names.metis, vendor: 'cloudflare', kind: 'ai', model: '@cf/meta/llama-3.2-11b-vision-instruct', ms: 25000 },
+  { id: 'fledge', label: MODEL_VERSIONS.names.fledge, vendor: 'cloudflare', kind: 'ai', model: '@cf/ibm-granite/granite-4.0-h-micro', ms: 25000 },
   { id: 'glm', label: 'GLM-4.7 Flash', vendor: 'cloudflare', kind: 'ai', model: '@cf/zai-org/glm-4.7-flash', ms: 25000, optional: true },
   { id: 'gemini', label: 'Gemini', vendor: 'google', kind: 'gemini', model: 'gemini-3.1-flash-lite', ms: 20000, notice: GEMINI_NOTICE, external: true },
   // 무료 제3자 서비스 두 자리(OpenAI 호환). 질문과 자료 조각만 가고, 실패해도 그 자리만 빠진다.
@@ -1274,8 +1275,8 @@ export function chatPrompt(q, results, prev, persona, file) {
   return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs, prev: chatPrev(prev), persona: tone, file: !!file }), n: docs.length, docs, tone };
 }
 // ---- Fledge(가벼운 층, Granite 4.0 H Micro): 사용자가 입력창의 모델 고르기에서 Fledge 를 골랐을 때만 같은 자료와 같은 지시문으로 답한다. 안 고르면 부르지 않는다.
-export const FINCH_NAME = 'Taloric Finch 1.0';
-export const FLEDGE_NAME = 'Taloric Fledge 1.0', FLEDGE_MODEL = '@cf/ibm-granite/granite-4.0-h-micro';
+export const FINCH_NAME = MODEL_VERSIONS.names.finch;
+export const FLEDGE_NAME = MODEL_VERSIONS.names.fledge, FLEDGE_MODEL = '@cf/ibm-granite/granite-4.0-h-micro';
 const FLEDGE_RULES = PROMPTS['llama.fledge'];
 export const fledgeModel = (env) => { const v = String((env && env.FLEDGE_MODEL) || '').trim(); return MODEL_OK.test(v) ? v : FLEDGE_MODEL; };
 // 라마 지시문에서 「출처: 줄을 적어」 줄만 「쓰지 마」 줄로 바꾼다(줄 글이 조금 달라져도 「'출처:' 줄」이 든 줄이면 바꾼다)

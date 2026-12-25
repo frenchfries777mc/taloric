@@ -126,7 +126,8 @@
     return ag.disagreements ? ag.answered + '개 AI의 답이 서로 달라요 (' + ag.disagreements + '곳)' : ag.answered + '개 AI가 같은 내용으로 답했어요';
   }
 
-  var SEAT_NAMES = { haiku: 'Claude', gemma: 'Gemma 4', metis: 'Taloric Metis 1.0', fledge: 'Taloric Fledge 1.0', gemini: 'Gemini', pollinations: 'Pollinations', llm7: 'LLM7', glm: 'GLM', qwen: 'Qwen (내 기기)', gptoss: 'GPT-OSS 120B (OpenAI)', llama70: 'Llama 3.3 70B (Meta)', mistral: 'Mistral Small 3.1', qwen3: 'Qwen 3.8 (Alibaba)' };
+  var MV = root.TaloricModelVersions || require('./model-versions.js');
+  var SEAT_NAMES = { haiku: 'Claude', gemma: 'Gemma 4', metis: MV.name('metis'), fledge: MV.name('fledge'), gemini: 'Gemini', pollinations: 'Pollinations', llm7: 'LLM7', glm: 'GLM', qwen: 'Qwen (내 기기)', gptoss: 'GPT-OSS 120B (OpenAI)', llama70: 'Llama 3.3 70B (Meta)', mistral: 'Mistral Small 3.1', qwen3: 'Qwen 3.8 (Alibaba)' };
   var SEAT_ART = ['haiku', 'gemini', 'gemma', 'metis', 'fledge'];   // metis·fledge 는 taloric 그림을 같이 쓴다
   function artOf(id) { return id === 'metis' || id === 'fledge' ? 'taloric' : id; }   // 그림이 있는 자리(js/sprite-frames.js)
   var ERR_TEXT = { timeout: '시간 초과', limit: '한도 도달', gone: '쉬는 중', private: '개인정보처럼 보여 보내지 않았어요', fail: '못 답했어요', empty: '빈 답' };
