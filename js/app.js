@@ -640,6 +640,7 @@
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       if (!att.length && window.TaloricImage && (r === 'image' || ((r === 'chat' || r === 'wiki' || r === 'web' || r === 'smalltalk') && TaloricImage.insist && TaloricImage.insist(text, c.messages)))) { runImage(c, text); return; }   // 분명한 그림 부탁("그리라고", 그림 이야기 중 "픽셀아트로")은 라우터가 잘못 골라도 그림으로
       if (r === 'research' && !att.length && window.TaloricResearch) { runResearch(c, text); return; }
+      if (r === 'work' && !att.length && window.TaloricWork) { confirmPlan(c, msg, text, TaloricWork.plan(text), function () { runWork(c, text); }); return; }
       if (r === 'projstate' && !att.length && window.TaloricProjState) { runProjState(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
@@ -683,6 +684,16 @@
   function runFollow(c, text) {
     busyNow = true; autosize();
     TaloricFollow.run(c, text).then(function (reply) {
+      busyNow = false; autosize();
+      var m = persist(c, 'bot', reply);
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    });
+  }
+  // ---- 작업 진행기(js/work.js): 이해한 대로 맞다고 하면 서버에 맡기고 한 줄로 알린다. 결과는 끝나면 이 대화로 온다 ----
+  function runWork(c, text) {
+    busyNow = true; autosize();
+    TaloricWork.start(c, text).then(function (reply) {
       busyNow = false; autosize();
       var m = persist(c, 'bot', reply);
       if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }

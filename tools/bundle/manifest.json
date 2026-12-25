@@ -126,6 +126,7 @@
     "js/push.js",
     "js/goals-ui.js",
     "js/projstate.js",
+    "js/work.js",
     "js/projects-ui.js",
     "js/skills-ui.js",
     "js/meeting-ui.js",

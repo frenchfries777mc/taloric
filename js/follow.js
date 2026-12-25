@@ -179,7 +179,7 @@
       c = cl;
       return c.from('taloric_notifications').select('id,follow_id,title,body,url,created_at').eq('kind', 'follow').is('read_at', null).order('created_at', { ascending: true }).limit(20);
     }).then(function (r) {
-      var rows = !r.error && r.data ? r.data : [], done = seen();
+      var rows = (!r.error && r.data ? r.data : []).filter(function (x) { return String(x.title || '').indexOf(/*i18n-skip*/'작업 ') !== 0; }), done = seen();   // 「작업 …」 알림은 js/work.js 가 대화로 받는다
       if (!rows.length) return 0;
       var ids = rows.map(function (x) { return x.follow_id; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
       return c.from('taloric_follows').select('id,note,project_id,conv_id').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']).then(function (fr) {

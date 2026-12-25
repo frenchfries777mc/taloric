@@ -8,7 +8,8 @@ export const TOOLS = {
   ping: { label: '연결 확인', timeoutMs: 4000 },
   browser: { label: '서버 브라우저', timeoutMs: 10000 },
   run: { label: '코드 실행 확인', timeoutMs: 6500 },
-  acct: { label: '전용 계정', timeoutMs: 8000 }
+  acct: { label: '전용 계정', timeoutMs: 8000 },
+  job: { label: '작업 진행기', timeoutMs: 8000 }
 };
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
