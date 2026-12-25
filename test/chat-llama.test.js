@@ -180,7 +180,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.fresh.sbody.q === '주차장은 어디예요?' && o.first.sbody.q === '입장권 얼마예요?', '새 질문의 검색은 그대로');
   ok(o.follow.body.q === '그거 학생은요?' && JSON.stringify(o.follow.body.prev) === JSON.stringify([{ role: 'user', text: '입장권 얼마예요?' }, { role: 'assistant', text: '입장권은 4,000원이에요.' }]), '라마 길에 앞 두 턴을 같이 보낸다: ' + JSON.stringify(o.follow.body));
   ok(!('prev' in o.first.body), '첫 질문에는 prev 가 없다');
-  ok(o.pickDefault.get === 'metis' && o.pickDefault.name === 'Taloric Metis 1.0' && o.pickDefault.saved === null && o.pickDefault.title === 'Taloric Metis 1.0' && o.pickDefault.opts.join() === 'Taloric Metis 1.0,Taloric Fledge 1.0' && !('model' in o.first.body), '기본은 Metis, 몸에 model 없음: ' + JSON.stringify(o.pickDefault));
+  ok(o.pickDefault.get === 'metis' && o.pickDefault.name === 'Taloric Metis 1.0' && o.pickDefault.saved === null && o.pickDefault.title === 'Taloric Metis 1.0' && o.pickDefault.opts.join() === 'Taloric Metis 1.0,Taloric Fledge 1.0,Taloric Finch 1.0' && !('model' in o.first.body), '기본은 Metis, 몸에 model 없음: ' + JSON.stringify(o.pickDefault));
   ok(o.pickOpen && o.pickClosed && o.pickFledge.body.model === 'fledge' && o.pickSaved === 'fledge' && o.pickTitle === 'Taloric Fledge 1.0', 'Fledge 를 고르면 model:fledge 를 보내고 저장: ' + JSON.stringify(o.pickFledge.body));
   ok(!('model' in o.pickMetis.body), 'Metis 로 되돌리면 model 없음');
   ok(o.hist.calls.join() === 'search,answer' && o.hist.body.prev.length === 2 && o.hist.err.includes('고른 모델'), '라마 실패해도 하이쿠로 넘기지 않고 앞 대화는 라마에게 간다');
