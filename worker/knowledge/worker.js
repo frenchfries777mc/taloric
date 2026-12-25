@@ -977,7 +977,9 @@ export const POLLINATIONS_NOTICE = '이 질문과 자료는 Pollinations(무료 
 export const LLM7_NOTICE = '이 질문과 자료는 LLM7(무료 서비스)에도 전달돼요. 운영 방침은 그쪽을 따라요.';
 const PANEL_SEATS = [
   { id: 'gemma', label: 'Gemma 4', vendor: 'cloudflare', kind: 'ai', model: '@cf/google/gemma-4-26b-a4b-it', ms: 25000 },
-  { id: 'taloric', label: 'taloric', vendor: 'cloudflare', kind: 'ai', model: '@cf/meta/llama-3.2-11b-vision-instruct', lora: TALORIC_LORA_DEFAULT, ms: 25000, experimental: true },
+  // 2026-12-25: LoRA 를 받는 모델이 없어 taloric(LoRA) 자리는 늘 실패했다. 대신 채팅에서 쓰는 두 Taloric 모델(LoRA 없이)이 앉는다.
+  { id: 'metis', label: 'Taloric Metis 1.0', vendor: 'cloudflare', kind: 'ai', model: '@cf/meta/llama-3.2-11b-vision-instruct', ms: 25000 },
+  { id: 'fledge', label: 'Taloric Fledge 1.0', vendor: 'cloudflare', kind: 'ai', model: '@cf/ibm-granite/granite-4.0-h-micro', ms: 25000 },
   { id: 'glm', label: 'GLM-4.7 Flash', vendor: 'cloudflare', kind: 'ai', model: '@cf/zai-org/glm-4.7-flash', ms: 25000, optional: true },
   { id: 'gemini', label: 'Gemini', vendor: 'google', kind: 'gemini', model: 'gemini-3.1-flash-lite', ms: 20000, notice: GEMINI_NOTICE, external: true },
   // 무료 제3자 서비스 두 자리(OpenAI 호환). 질문과 자료 조각만 가고, 실패해도 그 자리만 빠진다.
@@ -1016,7 +1018,7 @@ export function panelSeats(env) {
   let models = {}; try { models = env && env.PANEL_MODELS ? JSON.parse(env.PANEL_MODELS) : {}; } catch (e) { models = {}; }
   const off = String((env && env.PANEL_OFF) || '').split(',').map((s) => s.trim());
   return PANEL_SEATS.filter((s) => !off.includes(s.id) && (s.kind !== 'gemini' || geminiKeys(env).length))
-    .map((s) => ({ ...s, model: models && typeof models[s.id] === 'string' && MODEL_OK.test(models[s.id]) ? models[s.id] : s.id === 'pollinations' && secret(env && env.POLLINATIONS_KEY) ? 'openai/gpt-oss-20b' : s.model, ...(s.id === 'taloric' ? { lora: taloricLora(env) } : {}) }));
+    .map((s) => ({ ...s, model: models && typeof models[s.id] === 'string' && MODEL_OK.test(models[s.id]) ? models[s.id] : s.id === 'pollinations' && secret(env && env.POLLINATIONS_KEY) ? 'openai/gpt-oss-20b' : s.model}));
 }
 
 // 다른 사람의 정보처럼 보이는 질문(이메일, 긴 번호, 비밀 값 모양)은 바깥 서비스 자리(Gemini, Pollinations, LLM7)에 보내지 않는다.
