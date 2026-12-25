@@ -81,7 +81,7 @@
     var list = (res && res.results) || [], kept = [];
     (keep || []).forEach(function (i) { var r = list[i - 1]; if (r && kept.indexOf(r) < 0) kept.push(r); });
     var b = block(kept, res && res.notes, false), text = b.text;
-    if (!kept.length) text = text.replace(/\n\[웹\] 읽어 온 글이 없어요\.[^\n]*$/, '\n[웹] 인터넷을 찾아봤지만 질문과 맞는 글이 없었어요. 웹에서 확인한 것처럼 말하지 말고, 관련 글을 못 찾았다고만 알리세요.');
+    if (!kept.length) text = text.replace(/\n\[웹\] 읽어 온 글이 없어요\.[^\n]*$/, /*i18n-skip*/'\n[웹] 인터넷을 찾아봤지만 질문과 맞는 글이 없었어요. 웹에서 확인한 것처럼 말하지 말고, 관련 글을 못 찾았다고만 알리세요.');
     return { block: text, results: kept, sources: kept.slice(0, 5).map(function (r) { return { title: attr(r.title) || r.url, url: r.url, kind: 'web' }; }), sent: b.n, notes: (res && res.notes) || [], narrowed: true };
   }
 
