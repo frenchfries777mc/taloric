@@ -48,6 +48,15 @@
     if (!Ag || !Ag.completeLong) return Promise.reject(new Error('noai'));
     return Ag.completeLong(prompt, signal);
   }
+  // 서비스 글 분석: 하이쿠(ai)가 분석 메모를 쓰고, 그 메모로 생각하고 말투를 넣은 최종 답은 고른 모델(Metis)이 쓴다. 돌려주는 값: 답 글('' 이면 실패). 하이쿠 쪽 실패는 그대로 던진다.
+  function analyzeThen(promptText, ask, signal) {
+    return api.ai(promptText, signal).then(function (notes) {
+      notes = String(notes || '').trim(); if (!notes) return '';
+      var Ag = root.TaloricAgent;
+      if (!Ag || !Ag.answerFrom) return notes;
+      return Ag.answerFrom(ask, notes, signal).then(function (t) { return String(t || '').trim(); }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop' || e.code === 'stop')) throw e; return ''; });
+    });
+  }
   function jsonOf(t) {
     t = String(t || ''); var i = t.indexOf('{'), j = t.lastIndexOf('}');
     if (i < 0 || j <= i) return null;
@@ -72,7 +81,7 @@
   }
   // 돌려주는 값: { lead, card? }. AI 가 실패하면 자료 카드만이라도 보여 준다(card 가 있으면).
   function askAbout(label, material, ask, signal, card) {
-    return api.ai(askPrompt(label, material, ask), signal).then(function (t) {   // 서비스 파일이 Ops.ai 로 부르는 것과 같은 길(시험이 바꿔 끼울 수 있다)
+    return analyzeThen(askPrompt(label, material, ask), ask, signal).then(function (t) {   // 서비스 파일이 Ops.ai 로 부르는 것과 같은 길(시험이 바꿔 끼울 수 있다)
       t = String(t || '').trim();
       return t ? { lead: t, card: card } : { lead: LINE.fail, card: card };
     }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: LINE.fail, card: card }; });
@@ -372,7 +381,7 @@
     if (!mod || !/^[a-z]+$/.test(String(mod.id || '')) || typeof mod.classify !== 'function' || typeof mod.flow !== 'function') return;
     extras = extras.filter(function (x) { return x.id !== mod.id; }); extras.push(mod); NAMES[mod.id] = String(mod.name || mod.id);
   }
-  var api = { register: register, post: post, ai: ai, el: el, mkBtn: mkBtn, dl: dl, head: head, table: table, record: record, copy: copy, errText: errText, lineFor: lineFor, askAbout: askAbout, askPrompt: askPrompt, eul: eul, LINE: LINE, diffBox: diffBox, classify: classify, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
+  var api = { register: register, post: post, ai: ai, el: el, mkBtn: mkBtn, dl: dl, head: head, table: table, record: record, copy: copy, errText: errText, lineFor: lineFor, askAbout: askAbout, analyzeThen: analyzeThen, askPrompt: askPrompt, eul: eul, LINE: LINE, diffBox: diffBox, classify: classify, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
   root.TaloricOps = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

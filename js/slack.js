@@ -29,7 +29,7 @@
         if (j.status === 'nochan') return { lead: j.channels.length ? '어느 채널인지 말해 주세요. (' + j.channels.join(', ') + ')' : '들어가 있는 채널이 없어요.' };
         if (!j.items.length) return { lead: '#' + j.channel + ' 에 최근 ' + j.hours + '시간 동안 새 대화가 없어요.' };
         var card = { svc: 'slack', type: 'slsum', channel: j.channel, hours: j.hours, count: j.items.length };
-        return Ops.ai(sumPrompt(q, j), signal).then(function (s) {
+        return Ops.analyzeThen(sumPrompt(q, j), q, signal).then(function (s) {
           s = String(s || '').trim();
           return s ? { lead: s, card: card } : { lead: Ops.LINE.fail, card: card };
         }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return { lead: Ops.LINE.fail, card: card }; });
