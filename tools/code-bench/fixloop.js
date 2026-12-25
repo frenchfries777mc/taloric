@@ -49,7 +49,7 @@ const ask = (p) => cf([{ role: 'user', content: p }], 1500);
       const text = await cf([{ role: 'system', content: plan.sys }, { role: 'user', content: j.user }], 500);
       const q = (/\[질문\]\s*([\s\S]*)$/.exec(j.user) || [0, j.user])[1].trim();
       let r = { text, status: 'skip', fixes: 0, runs: 0, tested: false, ms: 0 };
-      if (text) { try { const ev = []; r = await CF.fix({ q, text, run, ask, tests: TESTS, on: (k, d) => ev.push(k + (d && d.fail ? ':' + d.fail.replace(/\s+/g, ' ').slice(-120) : '') + (d && d.code ? ':' + d.code.replace(/\s+/g, ' ').slice(0, 160) : '')) }); r.ev = ev; } catch (e) { r.err = String(e).slice(0, 100); } }
+      if (text) { try { const ev = []; r = await CF.fix({ q, text, run, ask, tests: TESTS, maxFix: Number(process.env.MAXFIX || 2), budgetMs: Number(process.env.BUDGET || 35000), on: (k, d) => ev.push(k + (d && d.fail ? ':' + d.fail.replace(/\s+/g, ' ').slice(-120) : '') + (d && d.code ? ':' + d.code.replace(/\s+/g, ' ').slice(0, 160) : '')) }); r.ev = ev; } catch (e) { r.err = String(e).slice(0, 100); } }
       out.push({ id: j.id, k: j.k, status: r.status, fixes: r.fixes, runs: r.runs, tested: r.tested, ms: r.ms, before: text, after: r.text, ev: r.ev });
     }
   }

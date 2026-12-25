@@ -25,6 +25,10 @@ permissions:
 
 jobs:
   bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ['tests=on maxfix=2', 'tests=off maxfix=2', 'tests=on maxfix=4']
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -39,9 +43,14 @@ jobs:
           REPEAT: ${{ inputs.repeat || '3' }}
           TESTS: ${{ inputs.tests || 'on' }}
           ONLY: ${{ inputs.only }}
-        run: node tools/code-bench/fixloop.js
+          VARIANT: ${{ matrix.v }}
+        run: |
+          echo "변형: $VARIANT"
+          case "$VARIANT" in *tests=off*) export TESTS=off;; esac
+          case "$VARIANT" in *maxfix=4*) export MAXFIX=4;; esac
+          node tools/code-bench/fixloop.js
       - name: 채점
         run: python3 tools/code-bench/grade.py fixloop-items.json graded.json
       - name: 결과
         run: python3 tools/code-bench/fixloop-summary.py
-# 2차
+# 3차
