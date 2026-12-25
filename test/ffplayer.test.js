@@ -8,6 +8,7 @@ const mem = {};
 global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
 const ME = 'me-1', DA = 'da-2', MIN = 'mi-3', OTHER = 'ot-4';
 const SECRET = '비밀-쪽지-내용', SECRET2 = '남의-챗방-글', SECRET3 = '남의-코인-기록';
+const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const stats = { lv: 7, xp: 1234, matches: 40, wins: 24, kills: 100, assists: 30, damage: 54321, tp: [['pistol', '제임스', '입문', '#8890a4', 3, '', 19, 0, 90, '브론즈', '#c47a3d']], cp: { pistol: 19, sword: 8 } };
 const T = {
   profiles: [{ id: ME, username: 'fry', display_name: '감자', created_at: '2026-01-02T00:00:00Z', stats: null }, { id: DA, username: 'dahye', display_name: '다혜', created_at: '2026-02-03T00:00:00Z', stats }, { id: MIN, username: 'minsu', display_name: '민수', created_at: '2026-03-04T00:00:00Z', stats: null }, { id: OTHER, username: 'dahyun', display_name: '다현', created_at: '2026-03-05T00:00:00Z', stats: null }],
@@ -19,14 +20,19 @@ const T = {
   ff_custom_title: [{ user_id: DA, title: '고수' }],
   ff_posts: [{ id: 1, user_id: DA, game: 'stickseum', title: '첫 글', body: '안녕\n하세요', created_at: '2026-12-10T01:00:00Z' }, { id: 2, user_id: MIN, game: 'free', title: '둘째', body: '', created_at: '2026-12-11T01:00:00Z' }],
   ff_chat: [{ id: 1, user_id: DA, body: '공개 채팅 하나', created_at: '2026-12-12T01:00:00Z' }, { id: 2, user_id: MIN, body: '공개 채팅 둘', created_at: '2026-12-13T01:00:00Z' }],
-  ff_coins: [{ user_id: ME, coins: 120, streak: 3, last_day: '2026-12-24' }, { user_id: DA, coins: 5, streak: 9, last_day: '2026-12-23' }],
+  ff_coins: [{ user_id: ME, coins: 120, streak: 3, last_day: TODAY }, { user_id: DA, coins: 5, streak: 9, last_day: '2026-12-23' }],
   ff_coin_log: [{ user_id: ME, reason: 'daily', created_at: '2026-12-24T01:00:00Z' }, { user_id: ME, reason: 'daily', created_at: '2026-12-23T01:00:00Z' }, { user_id: DA, reason: 'daily', created_at: '2026-12-22T01:00:00Z', note: SECRET3 }],
   ffc_members: [{ room_id: 'r1', user_id: ME, last_read_at: '2026-12-01T01:00:00Z', muted: false }, { room_id: 'r9', user_id: DA, last_read_at: null, muted: false }],
   ffc_rooms: [{ id: 'r1', kind: 'dm', name: null, dm_key: [ME, DA].sort().join('_'), last_at: '2026-12-02T05:00:00Z', last_text: '점심 먹자' }, { id: 'r9', kind: 'group', name: '다혜의 비밀방', dm_key: null, last_at: '2026-12-03T05:00:00Z', last_text: SECRET2 }],
   friend_messages: [{ from_id: DA, to_id: MIN, body: SECRET }]
 };
 const PRIVATE = ['friend_messages', 'ffc_msgs', 'ff_game_saves', 'ff_play_days', 'friendships', 'taloric_chats', 'taloric_attendance'];
-const called = [];
+const called = [], rpcCalled = [];
+const RPC = {
+  taloric_seumarena_mastery: () => ({ data: [{ uid: DA, name: '다혜', best: 22901, total: 25000, mp: { shotgun: 22901, chef: 100, tionis: 900 } }, { uid: MIN, name: '민수', best: 16359, total: 17000, mp: { magiccard: 16359, shotgun: 280 } }, { uid: ME, name: '감자', best: 700, total: 700, mp: { pistol: 700 } }], error: null }),
+  taloric_player_public: (a) => (a.p_user ? { data: { streak: 5, lastDay: '2026-12-22', attend: { days: 12, streak: 3, last: '2026-12-23' }, daysTotal: 41, days: [{ game: 'stickseum', day: '2026-12-22' }, { game: 'stickseum', day: '2026-12-21' }, { game: 'beaconfall', day: '2026-12-20' }] }, error: null } : { data: { summary: [{ uid: DA, name: '다혜', days: 41, last: '2026-12-22', streak: 5 }, { uid: MIN, name: '민수', days: 3, last: '2026-12-01', streak: 0 }] }, error: null }),
+  taloric_admin_player: () => (auth.admin ? { data: { coins: { coins: 5, earned: 50, streak: 9, last_day: '2026-12-23' }, log: [{ delta: 10, reason: 'daily', game: null, at: '2026-12-22T01:00:00Z' }], rooms: [{ kind: 'group', name: '다혜의 비밀방', last_at: '2026-12-03T05:00:00Z', last: '안녕', with: ['민수'] }] }, error: null } : { data: null, error: { message: 'admin only' } })
+};
 function client() {
   return {
     from(table) {
@@ -55,7 +61,7 @@ function client() {
       return q;
     },
     auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: ME } } } }) },
-    rpc: () => Promise.resolve({ data: false, error: null })
+    rpc: (name, args) => { rpcCalled.push(name); const f = RPC[name]; return Promise.resolve(f ? f(args || {}) : { data: null, error: { message: 'no function' } }); }
   };
 }
 const cl = client();
@@ -120,7 +126,7 @@ const text = (r) => J(r || {});
   ok(rows.some((x) => x[0] === 'Stickseum 순위' && /2위 \/ 2명/.test(x[1])) && rows.some((x) => x[0] === 'Crown Envoy 순위' && /2위 \/ 2명/.test(x[1])), '순위 위치 ' + text(r));
   ok(rows.some((x) => x[0] === '도전과제' && /Stickseum 12\/40/.test(x[1])) && rows.some((x) => x[0] === '플레이 시간' && /2시간 2분/.test(x[1])) && rows.some((x) => x[0] === '칭호' && x[1] === '고수'), '도전과제·시간·칭호');
   ok(rows.some((x) => x[0] === '최근 게시물' && /첫 글/.test(x[1])), '게시물');
-  r = await P.answer('민수 숙련도', null, asker({ kind: 'player', player: '민수', topic: 'mastery' }));
+  r = await P.answer('다현 숙련도', null, asker({ kind: 'player', player: '다현', topic: 'mastery' }));
   ok(r.card.rows.some((x) => x[0] === '숙련도' && /아직 올라온 기록이 없어요/.test(x[1])), '기록 없는 사람');
   r = await P.answer('내 숙련도', null, asker({ kind: 'player', self: true, topic: 'rank' }));
   ok(/^내 /.test(r.card.title) && /내 랭킹/.test(r.lead), '내 것');
@@ -149,8 +155,42 @@ const text = (r) => J(r || {});
   ok(r.card.rows.some((x) => x[0] === '연속 출석' && /3일 \(오늘 받음\)/.test(x[1])) && r.card.rows.some((x) => x[0] === '최근 출석일' && /12-24, 12-23/.test(x[1])), '내 출석일 ' + text(r));
   called.length = 0;
   r = await P.answer('다혜 출석일', null, asker({ kind: 'attend', player: '다혜' }));
-  ok(/본인만 볼 수 있게 잠겨 있어서/.test(r.lead) && /마지막으로 논 날/.test(r.card.title), '남의 출석은 못 읽는다고 말한다');
-  ok(!called.includes('ff_coins') && !called.includes('ff_coin_log') && !text(r).includes(SECRET3) && !/12-22/.test(text(r)), '남의 출석·코인 표는 부르지 않는다');
+  ok(/41일/.test(text(r)), '남의 출석은 공개 함수로 읽는다');
+  ok(!called.includes('ff_coins') && !called.includes('ff_coin_log') && !text(r).includes(SECRET3), '남의 코인 표는 직접 부르지 않는다');
+
+
+  // ---- 마스터리 순위 (세움아레나는 서버 함수, 스틱세움은 profiles.stats.cp) ----
+  eq(P.parsePlan(plan({ kind: 'mastery', game: 'seumarena', char: '탐정' })).char, '탐정', '캐릭터 이름');
+  r = await P.answer('세움아레나에서 마스터리가 가장 높은 캐릭터 보유 플레이어는 누구야?', null, asker({ kind: 'mastery', game: 'seumarena', n: 1 }));
+  ok(r && /다혜/.test(r.lead) && /마스터리 1위/.test(r.lead) && /보안관 22,901점/.test(text(r)) && /아메시스트|챔피언|그랜드마스터|마스터/.test(text(r)), '세움아레나 마스터리 1위: ' + text(r));
+  eq(P.arenaTier(0), '브론즈 I', '단계 0'); eq(P.arenaTier(800 * 3), '실버 I', '단계 3'); eq(P.arenaTier(800 * 18), '마스터 I', '단계 18'); eq(P.arenaTier(800 * 28), '챔피언', '챔피언'); eq(P.arenaTier(22901), P.arenaTier(22901), '같은 값');
+  r = await P.answer('마스터리 제일 높은 사람', null, asker({ kind: 'mastery', game: '', n: 2 }));
+  ok(r && r.card && r.card.rows.some((x) => /SeumArena/.test(x[0])) && r.card.rows.some((x) => /Stickseum/.test(x[0])), '게임을 안 말하면 둘 다');
+  r = await P.answer('마술사 마스터리 1등', null, asker({ kind: 'mastery', game: 'seumarena', char: '마술사', n: 1 }));
+  ok(r && /민수/.test(r.lead) && /마술사/.test(r.lead), '캐릭터 이름(한글)으로 거른다: ' + text(r));
+  r = await P.answer('탐정 마스터리 1등', null, asker({ kind: 'mastery', game: 'seumarena', char: '탐정', n: 1 }));
+  ok(r && !r.card && /찾지 못했어요/.test(r.lead), '모르는 캐릭터는 지어내지 않고 못 찾았다고 한다');
+  r = await P.answer('핀 마스터리', null, asker({ kind: 'mastery', game: 'stickseum', n: 1 }));
+  ok(r && /다혜/.test(r.lead) && /제임스/.test(text(r)), '스틱세움 마스터리(cp)');
+  // 서버 함수가 아직 없으면 정직하게 말한다
+  const keep = RPC.taloric_seumarena_mastery; delete RPC.taloric_seumarena_mastery;
+  r = await P.answer('세움아레나 마스터리 1등', null, asker({ kind: 'mastery', game: 'seumarena' }));
+  ok(r && /아직 준비되지 않았어요/.test(r.lead), 'SQL 이 없으면 준비 안 됐다고 말한다'); RPC.taloric_seumarena_mastery = keep;
+  // 한 사람 카드에 세움아레나 숙련
+  r = await P.answer('다혜 숙련도', null, asker({ kind: 'player', player: '다혜', topic: 'mastery' }));
+  ok(/SeumArena 숙련/.test(text(r)) && /보안관/.test(text(r)), '한 사람 카드에 세움아레나 숙련');
+  // ---- 다른 사람 출석·플레이 일수 (공개 함수) ----
+  r = await P.answer('다혜 출석일', null, asker({ kind: 'attend', player: '다혜' }));
+  ok(/41일/.test(text(r)) && /12일/.test(text(r)) && !/ff_coins/.test(text(r)), '남의 출석: ' + text(r));
+  r = await P.answer('누가 제일 많이 놀았어', null, asker({ kind: 'attend' }));
+  ok(r && /다혜/.test(r.lead) && /41일/.test(text(r)), '플레이한 날 순위');
+  // ---- 관리자만 읽는 코인·챗방 목록 ----
+  r = await P.answer('다혜 코인', null, asker({ kind: 'admin', player: '다혜' }));
+  ok(r && !r.card && /관리자 계정에서만/.test(r.lead), '일반 사용자는 못 읽는다');
+  auth.admin = true;
+  r = await P.answer('다혜 코인', null, asker({ kind: 'admin', player: '다혜' }));
+  ok(r && r.card && /다혜의 비밀방/.test(text(r)) && /안녕/.test(text(r)), '관리자는 읽는다'); auth.admin = false;
+  ok(rpcCalled.every((n) => P.RPCS.includes(n)), '허용 목록 밖의 함수를 불렀다: ' + rpcCalled.join(','));
 
   // ---- 로그인 안 했을 때 ----
   auth.signedIn = false;
