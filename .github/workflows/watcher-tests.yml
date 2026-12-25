@@ -275,6 +275,7 @@ jobs:
           node test/markdown.test.js
           node test/attach.test.js
           node test/artifact.test.js
+          node test/chat-file.test.js
           node test/brand.test.js
           node test/hostmap.test.js
           node test/spinner.test.js
