@@ -16,7 +16,9 @@ const fake = http.createServer((req, res) => {
   });
 });
 await new Promise((r) => fake.listen(0, '127.0.0.1', r));
-process.env.LLM_PORT = String(fake.address().port);
+const chatSeen = []; const fakeChat = http.createServer((req, res) => { let d = ''; req.on('data', (c) => d += c); req.on('end', () => { chatSeen.push(JSON.parse(d)); res.writeHead(200, { 'content-type': 'text/event-stream' }); res.end('data: {"choices":[{"delta":{"content":"대화"}}]}\n\ndata: [DONE]\n\n'); }); });
+await new Promise((r) => fakeChat.listen(0, '127.0.0.1', r));
+process.env.LLM_PORT = String(fake.address().port); process.env.LLM_CHAT_PORT = String(fakeChat.address().port);
 const { default: mk } = await import('./tools/llm.js?x=' + Date.now());
 const { cleanBody } = await import('./tools/llm.js');
 const hub = createHub({ token: TOKEN, tools: [mk()] });
@@ -37,6 +39,9 @@ eq(cleanBody({}), null, '메시지 없음');
   eq(seen.stream, true, '모델에는 스트림으로 부른다'); eq(seen.max_tokens, 100); }
 eq((await post({ messages: [] })).status, 400, '빈 요청은 400');
 { await post({ messages: [{ role: 'user', content: 'hang' }] }, true); await sleep(300); ok(aborted, '손님이 끊으면 모델 쪽 요청도 끊는다'); }
+{ const r = await post({ messages: [{ role: 'user', content: '안녕' }], kind: 'chat' }); ok(r.body.includes('"대화"') && chatSeen.length === 1 && !('kind' in chatSeen[0]), '대화 요청은 대화용 모델로 가고 kind 는 모델에 안 보낸다'); }
+fakeChat.close(); fakeChat.closeAllConnections();
+{ const r = await post({ messages: [{ role: 'user', content: '안녕' }], kind: 'chat' }); ok(r.status === 200 && r.body.includes('"안"'), '대화용 모델이 꺼져 있으면 코드용 모델이 대신 답한다'); }
 fake.close(); fake.closeAllConnections();
 eq((await post({ messages: [{ role: 'user', content: 'x' }] })).status, 503, '모델 서버가 꺼져 있으면 503');
 hub.server.close(); hub.server.closeAllConnections();
