@@ -320,15 +320,22 @@
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
   function llamaFirst(q, results, prev, fixTone) {
     return function (messages, onText, signal) {
-      var shown = false, foreign = foreignQ(q);
-      return llamaAnswer(q, results, function (t) { if (t) shown = true; onText(metaScrub(t)); }, signal, prev).then(function (out) {
+      var shown = false, foreign = foreignQ(q), MPf = window.TaloricModelPick, finch = !!MPf && MPf.get() === 'finch';
+      // Finch(Oracle 모델)는 글자가 초당 몇 개씩만 오니, 글자마다 화면을 다시 그리지 않고 0.15초에 한 번만 그린다. 끝나면 남은 것을 바로 그린다.
+      var gap = 0, pend = null, tm = 0;
+      function flush() { if (tm) { clearTimeout(tm); tm = 0; } if (pend !== null) { var p = pend; pend = null; gap = Date.now(); onText(metaScrub(p)); } }
+      function emit(t) { if (!finch) { onText(metaScrub(t)); return; } pend = t; var d = Date.now() - gap; if (d >= 150) flush(); else if (!tm) tm = setTimeout(flush, 150 - d); }
+      return llamaAnswer(q, results, function (t) { if (t) shown = true; emit(t); }, signal, prev).then(function (out) {
+        flush();
         out.text = metaScrub(out.text); if (!out.text.trim()) throw agentError('empty');
+        if (finch) return out;   // Finch 는 답을 한 번 더 쓰게(말투·새는 글 고치기) 하지 않는다: 한 번 쓰는 데 1~2분이라 화면이 그동안 멈춘 듯 보인다
         return leakFixed(q, results, prev, signal, out).then(function (lo) {
           if (lo !== out) onText(lo.text);
           if (!fixTone) return lo;
           return toneFixed(q, results, prev, signal, lo).then(function (fx) { if (fx !== lo) onText(fx.text); return fx; });
         });
       }, function (e) {
+        if (tm) { clearTimeout(tm); tm = 0; } pend = null;
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
         if (shown) onText('');
         if (e && e.code === 'aidaily') throw e;   // 하루 한도는 짧은 한 줄만
