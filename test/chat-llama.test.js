@@ -65,6 +65,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     };
     const r = {};
     r.ok = await run('ok');
+    // 코드를 짜 달라는 말: 고른 모델 길에도 파일 카드 안내가 자료로 가고, 서버에 file 이 붙는다(답 길이 한도를 늘리려고). 그냥 질문에는 안 붙는다.
+    TaloricAgent._llamaReset(); TaloricRouter._set(function () { return 'chat'; });   // 기능 고르기가 평소 대화로 골랐을 때
+    r.fileAsk = await run('ok', { role: 'user', text: '버블 정렬 함수 코드 짜줘' }); r.fileAskOff = await run('ok', { role: 'user', text: '입장권 얼마예요?' }); TaloricRouter._legacy();
     r.stray = await run('stray'); r.strayBody = rbody; TaloricAgent._llamaReset();
     repMode = 'fail'; r.strayFail = await run('stray'); TaloricAgent._llamaReset();
     repMode = 'han'; r.strayHan = await run('stray'); TaloricAgent._llamaReset(); repMode = 'ok';
@@ -185,5 +188,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.meta[0] === '뭐라 묻고 있어?' && o.meta[1] === '프롬프트 작성법을 알려 줄게요.', '지침 혼잣말 문장은 지우고 보통 말은 그대로: ' + JSON.stringify(o.meta));
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
   await browser.close(); srv.close();
+  ok(out.fileAsk.body && out.fileAsk.body.file === 1 && out.fileAsk.body.results.some((x) => x.title === '파일 만들기 안내' && /코드를 쓰지 말고/.test(x.text) && /taloric-file/.test(x.text)), '코드 부탁이면 파일 안내가 자료로 가고 file 이 붙는다: ' + JSON.stringify([out.fileAsk.calls, out.fileAsk.err, out.fileAsk.text]).slice(0, 300));
+  ok(out.fileAskOff.body && !out.fileAskOff.body.file && !out.fileAskOff.body.results.some((x) => x.title === '파일 만들기 안내'), '그냥 질문에는 안 붙는다');
   console.log('chat-llama: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

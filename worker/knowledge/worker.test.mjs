@@ -28,11 +28,14 @@ ok(originOk('http://localhost:8000', {}), 'localhost');
 ok(!originOk('https://evil.example', {}) && !originOk('', {}), '나쁜 출처');
 ok(detectLang('스틱세움 어떻게 해?') === 'ko' && detectLang('how to play') === 'en' && detectLang('これは') === 'ja' && detectLang('123') === null, '언어 감지');
 
-// pick: 기준선, 번역본 하나만, 글당 2조각, 점수순
+// pick: 기준선, 번역본 하나만, 글당 3조각, 점수순
 {
   const rows = [row('wiki/a@en', 0.80), row('wiki/a', 0.79), row('wiki/a@de', 0.70), row('wiki/b', 0.60), row('wiki/b', 0.59), row('wiki/b', 0.58), row('wiki/c', 0.40)];
   const ko = pick(rows, { minScore: 0.45, lang: 'ko', k: 8 });
-  ok(ko.map((r) => r.id).join() === 'wiki/a,wiki/b,wiki/b', '한국어 질문: 번역 묶음 a 는 ko 를 고르고(점수 차 0.01), b 는 2조각까지, c 는 기준선 아래: ' + ko.map((r) => r.id));
+  ok(ko.map((r) => r.id).join() === 'wiki/a,wiki/b,wiki/b,wiki/b', '한국어 질문: 번역 묶음 a 는 ko 를 고르고(점수 차 0.01), b 는 3조각까지, c 는 기준선 아래: ' + ko.map((r) => r.id));
+  // 기준선을 넘은 글의 다른 조각은 0.1 낮은 점수까지 받고, 기준선을 못 넘은 글의 조각은 그대로 버린다(낱말 하나 질문의 한 문장 답 고침)
+  const sib = pick([row('wiki/n', 0.82), row('wiki/n', 0.75), row('wiki/n', 0.60), row('wiki/z', 0.75)], { minScore: 0.8, lang: 'ko', k: 8 });
+  ok(sib.map((r) => r.id).join() === 'wiki/n,wiki/n', '기준선을 넘은 글의 다른 조각은 받고 넘지 못한 글은 버림: ' + sib.map((r) => r.id));
   const en = pick(rows, { minScore: 0.45, lang: 'en', k: 8 });
   ok(en[0].id === 'wiki/a@en', '영어 질문은 en 번역');
   const far = pick([row('wiki/a@en', 0.80), row('wiki/a', 0.60)], { minScore: 0.45, lang: 'ko', k: 8 });

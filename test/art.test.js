@@ -81,7 +81,7 @@ Object.keys(idx.g).forEach((g) => idx.g[g].forEach((e) => {
   (e.a || []).forEach((a) => ok(typeof a === 'string' && a.length >= 2, '별칭 모양'));
 }));
 ok(files >= 500 && bytes < 5 * 1024 * 1024, '그림 ' + files + '장, ' + Math.round(bytes / 1024) + 'KB: 저장소가 부풀지 않게 5MB 아래');
-ok(idx.g.seumarena.length === 21 && idx.g.stickseum.length === 40 && idx.g.tumblecrown.length === 19, '캐릭터·직업 수');
+ok(idx.g.seumarena.length === 22 && idx.g.stickseum.length === 41 && idx.g.tumblecrown.length === 20, '캐릭터·직업 수(로고 한 장 포함)');
 ok(idx.g.stickseum.some((e) => e.f === 'stickseum/characters/khan.webp' && e.n === '칸') && idx.g.seumarena.some((e) => e.f === 'seumarena/characters/samurai.webp'), '필요 목록의 id 로 맞춤');
 ok(idx.g.boxtown.length === 9 && idx.g.boxtown.every((e) => e.s && /^boxtown\/scenes\//.test(e.f)), '박스타운 장소 9장(장면)');
 const bfs = idx.g.beaconfall.filter((e) => e.s && /photos\//.test(e.f + (e.p || '')));
@@ -152,5 +152,53 @@ ok(!fs.readdirSync(root).some((f) => /[^a-z.-]/.test(f)), 'assets/art 아래 폴
       ok(!seen[e.t], '같은 글 제목이 두 번 없음: ' + e.t); seen[e.t] = 1;
     });
   });
+}
+
+// 본문 사진 표(있으면): 글 안에 실린 사진. 글 하나에 여러 장, 같은 허용 라이선스 규칙
+{
+  const wb = path.join(root, 'wbody'), seen = {};
+  if (fs.existsSync(wb)) fs.readdirSync(wb).filter((f) => /\.json$/.test(f)).forEach((f) => {
+    const j = JSON.parse(fs.readFileSync(path.join(wb, f), 'utf8'));
+    ok(j.v === 1 && Array.isArray(j.e) && Array.isArray(j.s), f + ' 본문 사진 칸 모양');
+    j.e.forEach((e) => {
+      ok(A.shardOf(e.t) + '.json' === f, '본문 사진 칸이 맞음: ' + e.t);
+      ok(typeof e.t === 'string' && e.t && typeof e.n === 'string' && e.n.length >= 2 && A.worldSrc(e.u), '본문 사진 제목·이름·주소: ' + e.t);
+      const lic = String(e.c).split(', ').pop();
+      ok(/^(CC BY(-SA)? [0-9.]+( [A-Za-z-]{2,8})?|CC0|공개 도메인)$/.test(lic) && !/(^|[ -])N[CD]([ -]|$)/.test(lic), '본문 사진 라이선스(NC·ND 제외): ' + e.t + ' / ' + e.c);
+      ok(!seen[e.t + '|' + e.u], '같은 글에 같은 사진이 두 번 없음: ' + e.t); seen[e.t + '|' + e.u] = 1;
+    });
+  });
+  // 화면 쪽: 본문 사진은 읽은 글이 같을 때만, 사진 속 대상 이름이 답에 중심일 때만 붙는다
+  const BIDX = { v: 2, g: { world: [{ n: '에베레스트 산', f: 'wbody/네팔/a/a1/E.jpg', t: '네팔', u: 'a/a1/E.jpg', c: 'x, CC BY 4.0' }, { n: '보드나트', f: 'wbody/네팔/b/b2/B.jpg', t: '네팔', u: 'b/b2/B.jpg', c: 'y, CC0' }, { n: '에베레스트 산', f: 'wbody/인도/c/c3/E2.jpg', t: '인도', u: 'c/c3/E2.jpg', c: 'z, CC0' }] } };
+  const tb = A.termsFor(BIDX, ['world']);
+  const evN = { items: [{ title: '네팔', url: 'https://ko.wikipedia.org/wiki/%EB%84%A4%ED%8C%94', sent: true }] };
+  const hb = A.choose(['네팔에서 가장 높은 곳은 에베레스트 산이에요.'], tb, '네팔 최고봉', evN);
+  ok(hb && hb.e.u === 'a/a1/E.jpg', '네팔 글을 읽고 에베레스트 산을 말하면 네팔 글에 실린 사진');
+  ok(A.choose(['네팔의 수도는 카트만두예요.'], tb, '네팔 수도', evN) === null, '답이 사진 속 대상을 말하지 않으면 안 붙음');
+  ok(A.choose(['에베레스트 산은 높아요.'], tb, '에베레스트 산', { items: [{ title: '히말라야', url: 'https://ko.wikipedia.org/wiki/%ED%9E%88%EB%A7%90%EB%9D%BC%EC%95%BC' }] }) === null, '그 사진이 실린 글을 읽지 않았으면 안 붙음');
+}
+
+// 로고: 게임 로고와 도구·교육 프로그램 로고도 다른 그림과 같은 규칙(자료 일치, 중심 대상)으로 붙는다
+{
+  const LG = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8')).g;
+  ['beaconfall', 'seumarena', 'stickseum', 'tumblecrown', 'isleport', 'crownenvoy', 'dummyparty', 'gatecrash', 'vowkeep'].forEach((g) => ok((LG[g] || []).some((e) => e.f === g + '/logo/logo.webp'), g + ' 로고 항목'));
+  ok((LG.programs || []).length === 16 && LG.programs.every((e) => /^programs\/logo\/[a-z-]+\.webp$/.test(e.f)), '프로그램 로고 16개');
+  ok(A.gamesOf(ev(['facts/programs/fry-docs']))[0] === 'programs', '프로그램 소개 자료는 programs 표');
+  const T = A.termsFor({ g: LG }, ['crownenvoy']);
+  const e1 = { state: 'ok', items: [{ id: 'gamesrc/crownenvoy/guide', title: '크라운 엔보이 공략', snippet: '크라운 엔보이는 왕관을 지키는 게임이에요.' }] };
+  const h = A.choose(['크라운 엔보이는 왕관을 지키는 게임이에요.'], T, '크라운 엔보이가 뭐야?', e1);
+  ok(h && h.e.f === 'crownenvoy/logo/logo.webp', '게임을 설명하는 답에 로고');
+  ok(A.choose(['보우킵은 다른 게임이에요.'], T, '크라운 엔보이가 뭐야?', e1) === null, '답이 그 게임을 안 말하면 없음');
+  ok(A.choose(['크라운 엔보이는 왕관을 지키는 게임이에요.'], T, '크라운 엔보이가 뭐야?', { state: 'ok', items: [{ id: 'gamesrc/vowkeep/x', title: '보우킵 역할' }] }) === null, '다른 게임 자료만 읽었으면 없음');
+  const BT = A.termsFor({ g: LG }, ['beaconfall']);
+  ok(A.choose(['비콘폴에서 가죽 각반을 만들어요. 가죽 각반은 튼튼해요.'], BT, '비콘폴 가죽 각반 뭐야?', { state: 'ok', items: [{ id: 'gamesrc/beaconfall/x', title: '비콘폴 가죽 각반' }] }).e.f === 'beaconfall/items/gajug-gagban.webp', '로고가 아닌 대상을 말하면 그쪽이 우선(로고는 뒤)');
+  ok(A.choose(['비콘폴은 생존 게임이에요. 비콘폴에는 섬이 많아요.'], BT, '비콘폴이 뭐야?', { state: 'ok', items: [{ id: 'gamesrc/beaconfall/x', title: '비콘폴 소개' }] }).e.l === 1, '게임 이름만 말하면 로고');
+  const PT = A.termsFor({ g: LG }, ['programs']);
+  const e2 = { state: 'ok', items: [{ id: 'facts/programs/fry-docs', title: '자료: Fry Docs', snippet: 'Fry Docs는 문서 도구예요.' }] };
+  const h2 = A.choose(['Fry Docs는 글 문서를 쓰는 도구예요.'], PT, 'Fry Docs가 뭐야?', e2);
+  ok(h2 && h2.e.f === 'programs/logo/fry-docs.webp' && h2.g === 'programs', '도구 설명에 로고');
+  ok(A.choose(['Fry Sheet는 스프레드시트예요.'], PT, 'Fry Sheet가 뭐야?', e2) === null, '읽은 자료가 그 도구를 안 다루면 없음');
+  const docs = fs.readFileSync(path.join(__dirname, '..', 'docs', 'facts', 'programs.md'), 'utf8');
+  LG.programs.forEach((e) => ok(new RegExp('^## ' + e.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'm').test(docs), '소개 자료에 있음: ' + e.n));
 }
 console.log('art: ' + n + ' checks ok (' + files + ' files, ' + Math.round(bytes / 1024) + 'KB)');
