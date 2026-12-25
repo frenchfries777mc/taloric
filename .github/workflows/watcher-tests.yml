@@ -89,7 +89,7 @@ jobs:
         run: |
           node oracle/tools/acct.test.mjs
           bash oracle/tools/deploy.test.sh
-      - name: 작업 진행기 시험 (Oracle job 도구: 단계 흐름·안전 검사·한도·사람별 분리·재시작 이어하기·진짜 샌드박스, Worker 길: 작업표 서명·열쇠·모델 호출 한도·알림 한 줄·사람 쪽 길)
+      - name: 작업 진행기 시험 (Oracle job 도구의 단계 흐름·안전 검사·한도·사람별 분리·재시작 이어하기·진짜 샌드박스, Worker 길의 작업표 서명·열쇠·모델 호출 한도·알림 한 줄·사람 쪽 길)
         run: |
           (cd oracle/tools && npm ci --silent)
           node oracle/tools/job.test.mjs
