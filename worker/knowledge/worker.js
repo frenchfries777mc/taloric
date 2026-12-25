@@ -6,6 +6,7 @@
 // 공개 글(visibility = public)만 돌려주고, 서비스 키는 이 Worker 안에만 있다.
 // 기억(/memory, 선택 변수 MEM_MIN_SCORE 기본 0.55, SUPABASE_PUBLISHABLE_KEY): 로그인 토큰을 Supabase 에 물어 확인한 사용자 번호로만 읽고 쓴다(요청 본문의 사용자 번호는 쓰지 않는다).
 // 기억 정리(/memory/compact/*): 60개가 가득 차면 브라우저가 AI(Haiku)를 1번 불러 오래된 기억을 합칠 묶음을 받아 오고, 이 Worker 가 다시 거른 뒤 DB 함수(kb_mem_compact)로 한 번에 적용한다. 원본은 30일 보관(되돌리기). 고정·직접 고친 기억은 건드리지 않는다.
+// 커스텀 자료(/custom, 선택 변수 CUSTOM_MIN_SCORE 기본 0.6): 사용자가 자주 찾는 정보를 Taloric 이 알아서 저장하고 검색 때 서고보다 먼저 붙인다(기본 켜짐, 기억과 따로, 사용자에게 목록을 보이지 않는다). 코드는 custom.js, 표는 supabase/migrations/20261225080000_kb_custom_material.sql.
 // 답변 평가(/feedback): 로그인 사용자의 👍/👎 한 표(답 하나에 한 표)와 이유, 질문 한 줄(300자, 연락처·번호·비밀 값이 보이면 질문은 저장하지 않음), 읽은 자료 번호와 점수를 저장한다. 대화 전체와 답 내용은 받지 않는다. 사용자가 공유를 끄면(kb_feedback_settings.share) 받지 않고, 하루 200표까지만 받는다.
 // 관리자 대시보드(/admin/overview, 읽기 전용, 관리자는 표 taloric_admins(0020 SQL) 또는 선택 변수 ADMIN_USER_IDS = 관리자 사용자 번호를 쉼표로, DB_LIMIT_MB 기본 500, WIKI_TARGET_DOCS 선택): 로그인 토큰으로 확인한 사용자 번호가 그 표나 변수에 있을 때만 숫자 요약을 돌려준다. 변수가 비어 있으면 아무에게도 열리지 않는다(404). 개수와 크기만 돌려주고 다른 사람의 기억·감시 내용은 읽지 않는다.
 // API 키(/apikeys 관리, /v1/ask·/v1/usage 키로 부르기): 아래 「API 키」 부분과 0027 SQL. 키에는 한도가 없고 키 주인의 오늘 몫에서 깎인다.
@@ -24,7 +25,8 @@ import { imageApi } from './imagegen.js';   // 그림 만들기(/image): Workers
 import { webApi } from './webrun.js';   // 서버 브라우저(/web/*): 설치 없이 Taloric 이 사이트를 열고 누르고 입력한다
 import { pickApi } from './pick.js';   // 고르기 한 번(/pick): 사용자가 고른 모델이 짧은 판정에 답한다
 import { ownerQuota } from './svcquota.js';   // API 키로 부른 일을 키 주인의 오늘 몫(ff-ai)에서 깎는다
-import { suggestApi } from './suggest.js';   // 서고 자동완성(입력창에서 제목 찾기)
+import { suggestApi } from './suggest.js';
+import { customApi, recallCustom, asResults as customResults, hitCustom, CUSTOM_MIN } from './custom.js';   // 사용자 커스텀 자료(/custom): 자주 찾는 정보를 알아서 저장하고 검색 때 먼저 찾는다   // 서고 자동완성(입력창에서 제목 찾기)
 import { personaBlock, personaId } from './persona.js';   // 채팅 말투(인격) 블록: 화면이 id 만 보내고 글은 여기서 만든다
 import { connectionsApi } from './connections.js';
 import './sqlconn.js';   // Supabase SQL 연결(서비스와 길을 connections.js 에 등록한다)
@@ -1843,6 +1845,7 @@ const mcpDeps = {
   calc: async (env, q) => { if (String(env.CALC_MODE || '').toLowerCase() === 'off') return { status: 'none' }; return calcAnswer(env, q); },
   date: (iso) => kstDate(iso) || ''
 };
+const customDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), reply: (req, body, status) => reply(req, body, status), embed256: (env, t, q) => embed256(env, t, q), vecText: (v) => vecText(v) };
 const githubDeps = { rest: (env, path, init) => rest(env, path, init), authUser: (req, env) => authUser(req, env), isAdmin: (env, uid) => isAdmin(env, uid), reply: (req, body, status) => reply(req, body, status), originOk: (o, env) => originOk(o, env) };
 
 export default {
@@ -1877,6 +1880,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: originOk(origin, env) ? 204 : 403, headers: cors(req) });
     if (!originOk(origin, env)) return new Response(JSON.stringify({ error: 'origin' }), { status: 403, headers: { 'content-type': 'application/json' } });
     const isMemory = parts[0] === 'memory';
+    const isCustom = parts[0] === 'custom';
     const isAdmin = parts[0] === 'admin';
     const isPanel = parts.length === 1 && parts[0] === 'panel';
     const isFeedback = parts[0] === 'feedback';
@@ -1895,9 +1899,9 @@ export default {
     const isImage = parts.length === 1 && parts[0] === 'image';
     const isRun = parts.length === 1 && parts[0] === 'run';
     const isWebRead = parts.length === 1 && parts[0] === 'webread';
-    if (!isMemory && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
-    if (!isMemory && !isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
-    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
+    if (!isMemory && !isCustom && !isAdmin && !isPanel && !isChat && !isCalc && !isFeedback && !isStars && !isKeys && !isCoach && !isGb && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !(parts.length === 1 && parts[0] === 'search')) return reply(req, { error: 'not found' }, 404);
+    if (!isMemory && !isCustom && !isAdmin && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && req.method !== 'POST') return reply(req, { error: 'method' }, 405);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || (!isAdmin && !isCustom && !isFeedback && !isStars && !isKeys && !isCoach && !isGithub && !isConn && !isWiki && !isSuggest && !isPick && !isWeb && !isImage && !isRun && !isWebRead && !env.AI)) return reply(req, { error: 'off' }, isAdmin ? 404 : 503);
 
     if (isPick) return pickApi(req, env, { reply, aiText, runLlama, CHAT_BASE, fledgeModel, withTimeout });
     if (isSuggest) {   // 자동완성은 치는 동안 자주 부르니 따로 센다(AI 를 안 쓰고 제목만 찾는다)
@@ -1957,6 +1961,9 @@ export default {
     if (isMemory) {
       try { return await memoryApi(req, env, parts); } catch (e) { return reply(req, { error: 'memory' }, 502); }
     }
+    if (isCustom) {   // 켜고 끄기와 자동 저장만(목록·고치기·지우기 길은 없다). 저장은 AI(임베딩)가 있어야 해서 custom.js 가 따로 확인한다
+      try { return await customApi(req, env, parts, customDeps); } catch (e) { return reply(req, { error: 'custom' }, 502); }
+    }
     if (isFeedback) {
       try { return await feedbackApi(req, env, parts); } catch (e) { return reply(req, { error: 'feedback' }, 502); }
     }
@@ -1985,6 +1992,17 @@ export default {
             return uid ? await recallMemories(env, uid, await vec256(), num(env.MEM_MIN_SCORE, 0.55)) : null;
           } catch (e) { return null; /* 기억 없이 답한다 */ }
         })() : Promise.resolve(null);
+      // 사용자 커스텀 자료(자주 찾는 자료): 켜 둔(기본 켜짐) 로그인 사용자의 자료를 서고보다 먼저 붙인다. 자료가 필요 없는 말이면 찾지 않는다. 실패하면 없이 답한다.
+      const customP = b.custom === true && scope !== 'none' && req.headers.get('authorization')
+        ? (async () => {
+          try {
+            const uid = await authUser(req, env);
+            if (!uid) return null;
+            const list = await recallCustom(env, uid, await vec256(), num(env.CUSTOM_MIN_SCORE, CUSTOM_MIN), customDeps);
+            if (list.length && ctx && ctx.waitUntil) ctx.waitUntil(hitCustom(env, uid, list, customDeps));
+            return list;
+          } catch (e) { return null; }
+        })() : Promise.resolve(null);
       const lessonP = b.lessons === true && req.headers.get('authorization')
         ? (async () => {   // 지난 실수(실수 장부): 로그인한 사용자 본인의 실수와 운영자가 모두에게 적용한 실수. 실패하면 없이 답한다.
           try {
@@ -1996,8 +2014,8 @@ export default {
       const rows = scope === 'none' ? [] : await match(env, vec, FETCH_ROWS, scope, tm);   // 자료가 필요 없는 말이면 찾지 않는다
       tm.match = Date.now() - T0;
       const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
-      const [live, revd, memories, lessons] = await Promise.all([live0, addRevs(env, picked), memP, lessonP]);
-      const results = live.concat(revd);
+      const [live, revd, memories, lessons, mine] = await Promise.all([live0, addRevs(env, picked), memP, lessonP, customP]);
+      const results = customResults(mine).concat(live, revd);   // 커스텀 자료가 가장 앞(가장 먼저 읽는다)
       tm.total = Date.now() - T0;
       // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
       // ms: 단계별 걸린 시간(ms). scope: 고른 범위. 질문 글은 남기지 않는다.
