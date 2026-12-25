@@ -71,6 +71,7 @@
     "js/market.js",
     "js/translate.js",
     "js/google.js",
+    "js/model-versions.js",
     "js/panel.js",
     "js/stars.js",
     "js/coderun.js",
