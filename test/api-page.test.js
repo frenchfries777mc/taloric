@@ -35,7 +35,7 @@ const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
       st.calls.push({ m, path: u.pathname, body: q.postData() ? JSON.parse(q.postData()) : null, auth: q.headers().authorization });
       if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       const json = (o, s) => r.fulfill({ status: s || 200, headers: cors, contentType: 'application/json', body: JSON.stringify(o) });
-      if (u.pathname === '/apikeys' && m === 'GET') return json({ keys: st.keys, max: 3, usage: { today: 18, limit: 45, per_minute: 12 } });
+      if (u.pathname === '/apikeys' && m === 'GET') return json({ keys: st.keys, max: 3, usage: { left: 0.7 } });
       if (u.pathname === '/apikeys' && m === 'POST') {
         const b = JSON.parse(q.postData()); st.seq++;
         const row = { id: '00000000-0000-0000-0000-00000000000' + st.seq, name: b.name, prefix: 'tlrc_NEW' + st.seq, created_at: new Date().toISOString(), expires_at: b.days ? new Date(Date.now() + b.days * 86400000).toISOString() : null, last_used_at: null };
@@ -69,7 +69,7 @@ const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
     await page.waitForSelector('#keysBody tr');
     const rows = await rowsOf(page);
     ok(rows.length === 2 && rows[0][0] === '내 스크립트' && rows[0][1] === 'tlrc_AB1x…' && /^\d{4}-\d\d-\d\d$/.test(rows[0][2]) && rows[0][3] === '2분 전' && rows[1][2] === '없음', '키 표: 이름, 앞자리, 만료, 마지막 사용: ' + JSON.stringify(rows));
-    ok((await page.textContent('#sumLine')) === '키 2/3 · 오늘 18/45 · 분당 12', '요약 줄: ' + (await page.textContent('#sumLine')));
+    ok((await page.textContent('#sumLine')) === '키 2/3 · 오늘 70% 남음', '요약 줄: ' + (await page.textContent('#sumLine')));
     ok(!(await page.evaluate(() => window.__xss)) && (await page.locator('#keysBody img').count()) === 0, '키 이름은 글자로만 들어간다');
     ok(st.calls.some((c) => c.m === 'GET' && c.auth === 'Bearer tok'), '로그인 토큰을 붙여 부른다');
     ok(!(await page.isVisible('#loginBtn')) && await page.isEnabled('#newKey'), '로그인 후: 새 키 버튼');

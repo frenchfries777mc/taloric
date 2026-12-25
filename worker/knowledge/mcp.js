@@ -209,15 +209,18 @@ async function hit(env, deps, uid, count, n, admin) {
 }
 const perMinute = (n, free) => n.minMin + Math.floor(Math.max(n.minMax - n.minMin, 0) * Math.min(Math.max(Number(free) || 0, 0), 1));
 
-async function callTool(env, deps, uid, name, args) {
+async function callTool(env, deps, uid, name, args, byKey) {
   const n = mcpNums(env), admin = await deps.isAdmin(env, uid);
   const key = name === 'search_library' ? 'query' : name === 'calculate' ? 'question' : null;
   if (!key) return null;
   const q = clean(args && typeof args[key] === 'string' ? args[key] : '').replace(/\s+/g, ' ').trim();
   if (!q || q.length > Q_MAX) return textResult('The ' + key + ' must be 1-' + Q_MAX + ' characters.', null, true);
-  const use = await hit(env, deps, uid, false, n, admin);
+  // 키로 온 일: 키에는 한도가 없다. 키 주인의 오늘 몫(채팅과 같은 몫)이 남았는지만 보고, 답한 뒤 한 번 깎는다. 관리자는 몫을 안 쓴다.
+  const share = byKey && !admin ? await deps.ownerQuota(env, uid, 'check') : null;
+  if (share && !share.ok) return textResult(share.reason === 'budget' ? 'The Taloric library is busy right now. Try again later.' : 'Daily limit reached for this Taloric account. It resets at midnight UTC.', null, true);
+  const use = byKey ? { ok: true } : await hit(env, deps, uid, false, n, admin);
   if (use.reason === 'total') return textResult('The Taloric library is busy right now. Try again later.', null, true);
-  if (!admin) {
+  if (!admin && !byKey) {
     const wait = burst(uid, perMinute(n, use.free), Date.now());
     if (wait) return textResult('Rate limit reached. Try again in ' + wait + ' seconds.', null, true);
     if (use.ok === false) return textResult('Daily limit reached for this Taloric account (' + (use.limit || 0) + ' calls). It resets at midnight KST.', null, true);
@@ -233,13 +236,13 @@ async function callTool(env, deps, uid, name, args) {
       ? textResult(formatCalc(r, deps.date ? deps.date(r.updated) : ''), { status: r.status, lead: clean(r.lead), card: r.card, source: 'Taloric' })
       : textResult('No data table in the Taloric library fits this question.', { status: 'none', source: 'Taloric' });
   }
-  try { await hit(env, deps, uid, true, n, admin); } catch (e) { /* 세지 못해도 답은 돌려준다 */ }
+  try { if (share) await deps.ownerQuota(env, uid, 'charge'); else if (!byKey) await hit(env, deps, uid, true, n, admin); } catch (e) { /* 세지 못해도 답은 돌려준다 */ }
   return out;
 }
 
 // ---- JSON-RPC ----
 const rpcErr = (id, code, message) => ({ jsonrpc: '2.0', id: id == null ? null : id, error: { code, message } });
-async function handleOne(env, deps, uid, m) {
+async function handleOne(env, deps, uid, m, byKey) {
   if (!m || typeof m !== 'object' || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return rpcErr(m && m.id, -32600, 'Invalid Request');
   const isNote = m.id === undefined;
   if (isNote) return null;   // notifications/initialized 등: 답 없음
@@ -254,7 +257,7 @@ async function handleOne(env, deps, uid, m) {
     case 'tools/call': {
       const p = m.params || {};
       if (typeof p.name !== 'string' || !TOOLS.some((t) => t.name === p.name)) return rpcErr(m.id, -32602, 'Unknown tool');
-      try { return ok(await callTool(env, deps, uid, p.name, p.arguments && typeof p.arguments === 'object' ? p.arguments : {})); }
+      try { return ok(await callTool(env, deps, uid, p.name, p.arguments && typeof p.arguments === 'object' ? p.arguments : {}, byKey)); }
       catch (e) { return ok(textResult('The Taloric library could not answer right now. Try again later.', null, true)); }
     }
     default: return rpcErr(m.id, -32601, 'Method not found');
@@ -264,9 +267,9 @@ const unauthorized = (req, err) => json({ error: err || 'invalid_token' }, 401, 
 async function who(req, env, deps, ctx) {
   const m = /^Bearer\s+(\S{1,4400})$/.exec(req.headers.get('authorization') || '');
   if (!m) return null;
-  if (m[1].startsWith('tlrc_')) { const k = await deps.apiKeyAuth(req, env, ctx); return k ? k.user_id : null; }
+  if (m[1].startsWith('tlrc_')) { const k = await deps.apiKeyAuth(req, env, ctx); return k ? { uid: k.user_id, byKey: true } : null; }   // API 키로 온 일은 한도 없이 키 주인의 오늘 몫에서 깎는다(deps.ownerQuota)
   const t = await readBlob(env, 'ta', m[1]);
-  return t && typeof t.u === 'string' ? t.u : null;
+  return t && typeof t.u === 'string' ? { uid: t.u, byKey: false } : null;
 }
 const ipHits = new Map();
 async function mcpEndpoint(req, env, deps, ctx) {
@@ -275,8 +278,8 @@ async function mcpEndpoint(req, env, deps, ctx) {
   const now = Date.now(), ip = req.headers.get('cf-connecting-ip') || 'x', seen = (ipHits.get(ip) || []).filter((t) => now - t < 60000);
   if (seen.length >= 240) return json({ error: 'rate_limited' }, 429, { 'retry-after': '30' });
   seen.push(now); ipHits.set(ip, seen); if (ipHits.size > 2000) ipHits.clear();
-  let uid;
-  try { uid = await who(req, env, deps, ctx); } catch (e) { return json({ error: 'busy' }, 503); }
+  let uid, byKey = false;
+  try { const w = await who(req, env, deps, ctx); if (w) { uid = w.uid; byKey = w.byKey; } } catch (e) { return json({ error: 'busy' }, 503); }
   if (!uid) return unauthorized(req, req.headers.get('authorization') ? 'invalid_token' : '');
   let text;
   try { text = await req.text(); } catch (e) { return json(rpcErr(null, -32700, 'Parse error'), 400); }
@@ -284,10 +287,10 @@ async function mcpEndpoint(req, env, deps, ctx) {
   let body; try { body = JSON.parse(text); } catch (e) { return json(rpcErr(null, -32700, 'Parse error'), 400); }
   if (Array.isArray(body)) {
     if (!body.length || body.length > 10) return json(rpcErr(null, -32600, 'Invalid Request'), 400);
-    const outs = (await Promise.all(body.map((m) => handleOne(env, deps, uid, m)))).filter(Boolean);
+    const outs = (await Promise.all(body.map((m) => handleOne(env, deps, uid, m, byKey)))).filter(Boolean);
     return outs.length ? json(outs) : new Response(null, { status: 202, headers: cors() });
   }
-  const out = await handleOne(env, deps, uid, body);
+  const out = await handleOne(env, deps, uid, body, byKey);
   return out ? json(out) : new Response(null, { status: 202, headers: cors() });
 }
 
@@ -302,7 +305,7 @@ function discovery(req, parts) {
 export function isMcpPath(parts) {
   return parts[0] === 'mcp' || (parts[0] === '.well-known' && ['oauth-protected-resource', 'oauth-authorization-server', 'openid-configuration'].includes(parts[1]));
 }
-// deps: apiKeyAuth, authUser, isAdmin, rest, search(env,q,limit), calc(env,q), reply(req,body,status)(사이트 출처용), originOk, date
+// deps: apiKeyAuth, ownerQuota(env, uid, 'check'|'charge'), authUser, isAdmin, rest, search(env,q,limit), calc(env,q), reply(req,body,status)(사이트 출처용), originOk, date
 export async function mcpApi(req, env, ctx, parts, deps) {
   if (String(env.MCP || '').toLowerCase() === 'off' || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return json({ error: 'off' }, 503);
   if (parts[0] === '.well-known') return req.method === 'GET' ? discovery(req, parts) : req.method === 'OPTIONS' ? new Response(null, { status: 204, headers: cors() }) : json({ error: 'method_not_allowed' }, 405);
