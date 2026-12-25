@@ -1133,6 +1133,9 @@ async function askOpenAi(env, seat, prompt, system) {
   } finally { clearTimeout(timer); }
 }
 const errCode = (e) => (e && ['timeout', 'limit', 'gone'].includes(e.code) ? e.code : /\b410\b|deprecated|5028/i.test(String(e && e.message)) ? 'gone' : /\b429\b|\b3040\b|\b4006\b|capacity|rate|allocation|neurons|quota/i.test(String(e && e.message)) ? 'limit' : 'fail');
+// 하루 무료 뉴런 한도(오류 4006)가 찬 것. 이때는 Fledge 든 Metis 든 같은 한도라 다시 시도하지 않고, 화면에는 짧은 한 줄만 보이게 'aidaily' 로 돌려보낸다.
+export const isDailyCap = (e) => /\b4006\b|daily free allocation/i.test(String((e && e.message) || e || ''));
+const ansCode = (e) => (isDailyCap(e) ? 'aidaily' : errCode(e));
 // 오류 문구를 짧게(관리자 비교 결과와 로그에 보여 주려고). 키처럼 보이는 긴 글자는 가린다.
 export const errMsg = (e) => String((e && e.message) || e || '').replace(/\s+/g, ' ').replace(/[A-Za-z0-9_\-]{32,}/g, '…').slice(0, 160);
 // 라마 3.2 비전은 처음 한 번 라이선스에 동의(프롬프트 "agree")해야 쓸 수 있다. 그 오류(5016)가 오면 동의를 보내고 한 번만 다시 부른다.
@@ -1375,18 +1378,18 @@ async function chatApi(req, env) {
   // 사용자가 Fledge 를 골랐으면 먼저 Fledge 가 답한다. 그 답이 비었거나 숫자가 자료에 없거나 오류면(한도 오류 포함) 아래 Metis(라마) 길로 그대로 이어진다. Fledge 를 안 골랐으면 Fledge 는 부르지 않는다.
   if (b.model === 'fledge' && !file) {   // 파일(코드)은 Fledge 의 짧은 답 한도로는 잘리니 Metis 가 쓴다
     try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
-    catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); }
+    catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); if (isDailyCap(e3)) return reply(req, { error: 'aidaily' }, 502); }
   }
   try { out = await runLlama(env, CHAT_BASE, input(lora), lora === 'base' ? 25000 : LORA_TRY_MS); }
   catch (e) {
     console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 }));
     // LoRA 어댑터만 오류(3043 같은 내부 오류)이거나 LoRA 시도가 짧은 시간 안에 안 끝나면 LoRA 없이 베이스 라마로 한 번 더 시도한다. 한도·폐기 오류는 베이스도 같아서 바로 돌려 보낸다. 로그에는 lora 가 'base' 로 남는다.
     const lc = errCode(e);
-    if (lora === 'base' || (lc !== 'fail' && lc !== 'timeout')) return reply(req, { error: lc }, 502);
+    if (lora === 'base' || (lc !== 'fail' && lc !== 'timeout')) return reply(req, { error: ansCode(e) }, 502);
     loraDown.set(lora, Date.now() + LORA_DOWN_MS); if (loraDown.size > 50) loraDown.clear();
     used = 'base';
     try { out = await runLlama(env, CHAT_BASE, input('base'), 25000); }
-    catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e2) }, 502); }
+    catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: ansCode(e2) }, 502); }
   }
   return new Response(chatStream(out, used, { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
@@ -1934,6 +1937,8 @@ export default {
     const isWiki = parts.length === 1 && parts[0] === 'wiki';
     const isSuggest = parts.length === 1 && parts[0] === 'suggest';
     const isPick = parts.length === 1 && parts[0] === 'pick';
+    // 시험용 브라우저(localhost)가 실서비스 AI 를 부르면 하루 뉴런을 먹는다(2026-12-25). localhost 에서 오는 AI 요청은 막는다. 개발 때만 ALLOW_LOCAL_AI=on.
+    if ((isChat || isPick || isPanel || parts[0] === 'image') && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) && String(env.ALLOW_LOCAL_AI || '') !== 'on') return reply(req, { error: 'off' }, 403);
     const isWeb = parts[0] === 'web';
     const isImage = parts.length === 1 && parts[0] === 'image';
     const isRun = parts.length === 1 && parts[0] === 'run';

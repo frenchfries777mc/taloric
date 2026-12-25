@@ -17,6 +17,7 @@
 
   var ERRORS = {
     day: '오늘 쓸 수 있는 양을 다 썼어요. 내일 다시 해 주세요.',
+    aidaily: '오늘 AI 한도가 찼어요. 내일 오전 9시에 다시 열려요.',
     budget: '지금은 서비스 전체 사용량이 가득 찼어요. 조금 뒤에 다시 해 주세요.',
     rate: '요청이 너무 많아요. 조금 뒤에 다시 해 주세요.',
     busy: 'AI가 지금 바빠요. 조금 뒤에 다시 해 주세요.',
@@ -210,6 +211,7 @@
   }
   function llamaFail(e, signal) {
     if ((signal && signal.aborted) || (e && e.code === 'stop')) return agentError('stop');
+    if (e && e.code === 'aidaily') return e;   // 하루 한도는 짧은 한 줄만
     var er = new Error('고른 모델이 지금 답하지 못해요(한도가 찼거나 바빠요). 잠시 뒤에 다시 해 보시거나 입력창에서 다른 모델을 골라 주세요.'); er.code = (e && e.code) || 'fail'; return er;
   }
   // 끝말잇기 한 수: 답을 다 받아 규칙(이을 글자, 이미 나온 낱말, 한 글자)을 코드로 보고, 어기면 한 번만 고쳐 쓰게 한다. 규칙 글은 자료 칸에 넣어 고른 모델이 쓴다.
@@ -328,6 +330,7 @@
       }, function (e) {
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
         if (shown) onText('');
+        if (e && e.code === 'aidaily') throw e;   // 하루 한도는 짧은 한 줄만
         var er = new Error('고른 모델이 지금 답하지 못해요(한도가 찼거나 바빠요). 잠시 뒤에 다시 해 보시거나 입력창에서 다른 모델을 골라 주세요.'); er.code = (e && e.code) || 'fail'; throw er;   // 몰래 하이쿠로 넘기지 않는다
       });
     };
