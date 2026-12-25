@@ -1,0 +1,40 @@
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
+const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r));
+  const browser = await chromium.launch(), page = await browser.newPage();
+  page.on('pageerror', (e) => console.log('PAGEERR', e));
+  await page.goto('http://localhost:' + srv.address().port + '/');
+  const out = await page.evaluate(async () => {
+    window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
+    try { TaloricModelPick.set && TaloricModelPick.set('fledge'); } catch (e) {}
+    const log = [], traces = [], picks = [];
+    document.addEventListener('taloric:trace', (e) => traces.push(e.detail.text || e.detail.kind));
+    const realFetch = window.fetch;
+    window.fetch = (url, o) => {
+      url = String(url);
+      if (url === 'https://k.test/pick') { const b = JSON.parse(o.body); picks.push(b.model + ' ' + b.prompt.slice(0, 20)); const t = /어떤 정보를 읽어 달라는/.test(b.prompt) ? '{"kind":"mastery","game":"seumarena","player":"","self":false,"topic":"mastery","char":"","n":1}' : '{"route":"ffplayer"}'; return Promise.resolve(new Response(JSON.stringify({ text: t }))); }
+      if (url === 'https://k.test/search') { log.push('search'); return Promise.resolve(new Response(JSON.stringify({ results: [], top: 0.2, min: 0.45 }))); }
+      if (url === 'https://k.test/answer') { log.push('answer'); return Promise.resolve(new Response('data: {"t":"자료에 없어요."}\n\ndata: {"done":true}\n\n')); }
+      return realFetch(url, o);
+    };
+    const F7 = window.TaloricFF777;
+    const rows = { rpc: null };
+    const cl = { rpc: (n) => Promise.resolve({ data: n === 'taloric_seumarena_mastery' ? [{ uid: 'u1', name: '의문의기부천사', best: 22901, total: 30000, mp: { shotgun: 22901 } }] : null, error: null }), from: () => ({ select: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }) };
+    F7.withMe = (fn) => Promise.resolve(fn(cl, 'me'));
+    const res = { cards: [], text: '' };
+    const ui = { wait() {}, stream(t) { res.text += t; }, endBubble() {}, sources() {}, evidence() {}, approve: async () => false, wrote() {}, persona() {}, ff777(c) { res.cards.push(c); } };
+    try { await TaloricAgent.run({ messages: [{ role: 'user', text: '세움아레나에서 마스터리 제일 높은 사람' }], ui, signal: new AbortController().signal }); } catch (e) { res.err = String(e); }
+    return { res, log, traces, picks };
+  });
+  const assert = require('assert');
+  assert.ok(out.res.cards.length === 1 && out.res.cards[0].card, '조회 카드가 나와야 한다: ' + JSON.stringify(out));
+  assert.ok(/의문의기부천사/.test(out.res.text), '1위 이름이 말에 있어야 한다: ' + out.res.text);
+  assert.ok(!out.log.length, '서고 검색·답으로 넘어가면 안 된다: ' + JSON.stringify(out.log));
+  assert.ok(!out.traces.some((t) => /모델 호출 실패/.test(t)), JSON.stringify(out.traces));
+  console.log('ffplayer-flow.test.js 통과(진짜 라우터·고르기 경로, 카드까지)');
+  await browser.close(); srv.close();
+})().catch((e) => { console.error(e); process.exit(1); });
