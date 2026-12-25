@@ -135,8 +135,11 @@
     return true;
   }
   // 서버에 보낼 몸. 입력창에서 Fledge 를 골랐을 때만 model 을 붙인다(기본 Metis 는 예전과 똑같다).
+  var FILE_DOC = '파일 만들기 안내';
+  function hasFileDoc(list) { return (list || []).some(function (r) { return r && r.title === FILE_DOC; }); }
   function answerBody(q, slim, prev) {
     var b = { q: String(q).slice(0, 600), results: slim }, MP = window.TaloricModelPick;
+    if (hasFileDoc(slim)) b.file = 1;   // 파일을 만들어 줄 수 있는 말이면 서버가 답 길이 한도를 늘린다(코드가 중간에 잘리지 않게)
     if (prev && prev.length) b.prev = prev;
     if (MP && MP.get() === 'fledge') b.model = 'fledge';
     var PE = window.TaloricPersona;
@@ -144,9 +147,10 @@
     return b;
   }
   function llamaAnswer(q, results, onText, signal, prev) {
-    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 45000), partial = '';
+    var ctl = new AbortController(), timer = 0, partial = '';
     if (signal) signal.addEventListener('abort', function () { ctl.abort(); });
     var slim = results.slice(0, 8).map(function (r) { return { title: r.title, heading: r.heading, url: r.url, category: r.category, text: r.text, long: r.long ? 1 : undefined }; });
+    timer = setTimeout(function () { ctl.abort(); }, hasFileDoc(slim) ? 150000 : 45000);   // 파일 하나는 길게 나오니 시간을 더 준다
     return fetch(llamaUrl() + '/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(answerBody(q, slim, prev)) })
       .then(function (res) { return readStream(res, function (t) { partial = t; onText(t); }); })
       .then(function (out) { if (!out.text.trim()) throw agentError('empty'); return out; }, function (e) {
@@ -291,7 +295,7 @@
   var TONE_FIX = '\n[말투 점검] 앞서 쓴 답은 한 답 안에서 말투가 섞였어요(…해요, …합니다, …한다가 같이 나옴). 같은 질문에 같은 내용을 처음부터 끝까지 해요체(…해요, …예요)로만 다시 써 주세요. 자료의 문장을 그대로 베끼지 말고 풀어서 쓰세요.';
   // 말투가 섞인 답은 고른 모델이 한 번만 다시 쓴다. 다시 쓴 답도 섞이면 덜 섞인 쪽을 쓴다. 기본 말투(해요체)일 때만 한다: 고른 말투가 있으면 그 말투 규칙이 따로 있다.
   function toneFixed(q, docs, prev, signal, out) {
-    if (!out.text || foreignQ(q) || !toneMixed(out.text)) return Promise.resolve(out);
+    if (!out.text || foreignQ(q) || /<taloric-file\s/.test(out.text) || !toneMixed(out.text)) return Promise.resolve(out);   // 파일이 든 답은 다시 쓰지 않는다(파일 내용이 바뀐다)
     return llamaPlain(q + TONE_FIX, docs, prev, signal).then(function (r2) {
       return r2.text && toneMinor(r2.text) < toneMinor(out.text) ? r2 : out;
     }, function (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); return out; });
@@ -826,6 +830,12 @@
     if (CTs && !local && !opts.room && last && last.role !== 'bot') {
       var pm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, prevSnd = pm && pm.snd && pm.snd.length ? pm : null;
       if (CTs.wants(String(last.text || ''), !!prevSnd)) { addX('8비트 소리 만드는 법', CTs.instruction()); if (prevSnd) addX('앞서 만든 소리', CTs.toBlocks(prevSnd.snd, true)); }
+    }
+    // 코딩·파일 부탁이면 파일 카드로 주는 법을 자료 칸에 넣는다(고른 모델은 context() 의 안내를 못 받는다). 코드를 짜 달라면 본문에 코드를 쓰지 않고 파일로 준다.
+    var AF = window.TaloricArtifact;
+    if (AF && !local && last && last.role !== 'bot' && AF.enabled()) {
+      var pbm = opts.messages.length > 1 ? opts.messages[opts.messages.length - 2] : null, fk = AF.wants(String(last.text || ''), !!(pbm && pbm.role === 'bot' && pbm.docs && pbm.docs.length));
+      if (fk) { addX(FILE_DOC, AF.instructionFor(fk)); if (pbm && pbm.docs && pbm.docs.length) addX('앞서 만든 파일', AF.toBlocks(pbm.docs)); }
     }
     addX('사이트에서 고른 글', quoteBlock); addX('지난 실수', found.lessons); addX('프로젝트 자료', pj && pj.block); addX('스킬 지침', opts.skill && opts.skill.block); addX('웹에서 읽은 글', found.web ? found.block : ''); addX('최신 기준', found.fresh && window.TaloricRefine ? window.TaloricRefine.freshBlock(found.fresh) : '');
     if (last && last.att && last.att.length && window.TaloricAttach && TaloricAttach.blocks) TaloricAttach.blocks('', last.att).slice(0, -1).forEach(function (b) { if (b && b.type === 'text') addX('붙인 파일·사진', b.text); });

@@ -1224,6 +1224,7 @@ async function panelApi(req, env, ctx) {
 // ---------------------------------------------------------------------------------------------
 export const CHAT_BASE = '@cf/meta/llama-3.2-11b-vision-instruct', CHAT_LORA_DEFAULT = 'taloric-v2';
 const CHAT_PREV_N = 12, CHAT_PREV_USER = 200, CHAT_PREV_BOT = 400;   // 앞 대화: 최근 12개 말까지(화면이 여섯 턴을 보낸다), 사용자 말 200자·AI 답 400자
+const FILE_TOKENS = 4000, FILE_OUT_MAX = 32000;   // 파일을 만들어 줄 수 있는 말(화면이 file 을 붙여 보낸다)에는 답 길이 한도를 늘린다: 코드는 보통 답 한도(500토큰·2,400자)에 걸려 중간에 잘린다
 const CHAT_TOKENS = 500, CHAT_Q_MAX = 600, CHAT_DOCS = 8, CHAT_PROMPT_MAX = 7000, CHAT_OUT_MAX = 2400, CHAT_BODY_MAX = 40000;
 export const chatLora = (env) => {
   const v = String((env && env.CHAT_MODEL) || '').trim();
@@ -1263,9 +1264,9 @@ function chatDocs(results) {
   }
   return docs;
 }
-export function chatPrompt(q, results, prev, persona) {
+export function chatPrompt(q, results, prev, persona, file) {
   const docs = chatDocs(results), tone = personaBlock(personaId(persona), q);   // 말투 블록은 기본(lunes)이면 ''라 예전과 글자 하나 다르지 않다
-  return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs, prev: chatPrev(prev), persona: tone }), n: docs.length, docs, tone };
+  return { prompt: trainRawPrompt({ q: noTok(q, CHAT_Q_MAX), docs, prev: chatPrev(prev), persona: tone, file: !!file }), n: docs.length, docs, tone };
 }
 // ---- Fledge(가벼운 층, Granite 4.0 H Micro): 사용자가 입력창의 모델 고르기에서 Fledge 를 골랐을 때만 같은 자료와 같은 지시문으로 답한다. 안 고르면 부르지 않는다.
 export const FLEDGE_NAME = 'Taloric Fledge 1.0', FLEDGE_MODEL = '@cf/ibm-granite/granite-4.0-h-micro';
@@ -1316,7 +1317,8 @@ function chatStream(out, lora, info) {
       const push = (t) => {
         t = String(t || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/<\|[^|>]{0,40}\|>/g, '');
         if (info && info.q) { const bad = strayCjk(t, info.q, info.basis); if (bad.length) { bad.forEach((b) => { if (stray.length < 5) stray.push(b.slice(0, 20)); }); t = stripStrayCjk(t, info.q, info.basis); } }
-        if (sent + t.length > CHAT_OUT_MAX) t = t.slice(0, CHAT_OUT_MAX - sent);
+        const cap = (info && info.max) || CHAT_OUT_MAX;
+        if (sent + t.length > cap) t = t.slice(0, cap - sent);
         if (!t) return; sent += t.length; ctl.enqueue(frame({ t }));
       };
       const line = (l) => { l = l.trim(); if (l.indexOf('data:') !== 0) return; const p = l.slice(5).trim(); if (!p || p === '[DONE]') return; try { const j = JSON.parse(p); think(j); push(piece(j)); } catch (e) { /* 깨진 줄은 건너뛴다 */ } };
@@ -1365,12 +1367,12 @@ async function chatApi(req, env) {
   let b; try { b = await req.json(); } catch (e) { return reply(req, { error: 'bad' }, 400); }
   const q = b && typeof b.q === 'string' ? b.q.replace(/[\u0000-\u001f]+/g, ' ').trim() : '';
   if (!q || q.length > CHAT_Q_MAX) return reply(req, { error: q ? 'big' : 'bad' }, q ? 413 : 400);
-  const built = chatPrompt(q, b.results, b.prev, b.persona);
+  const file = b.file === 1 || b.file === true, built = chatPrompt(q, b.results, b.prev, b.persona, file);
   let out, used = lora;
   if (lora !== 'base' && (loraDown.get(lora) || 0) > Date.now()) { used = lora = 'base'; }   // 얼마 전에 거절된 LoRA 는 건너뛴다
-  const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
+  const t0 = Date.now(), input = (l) => ({ raw: true, prompt: built.prompt, max_tokens: file ? FILE_TOKENS : CHAT_TOKENS, stream: true, ...(l === 'base' ? {} : { lora: l }) });
   // 사용자가 Fledge 를 골랐으면 먼저 Fledge 가 답한다. 그 답이 비었거나 숫자가 자료에 없거나 오류면(한도 오류 포함) 아래 Metis(라마) 길로 그대로 이어진다. Fledge 를 안 골랐으면 Fledge 는 부르지 않는다.
-  if (b.model === 'fledge') {
+  if (b.model === 'fledge' && !file) {   // 파일(코드)은 Fledge 의 짧은 답 한도로는 잘리니 Metis 가 쓴다
     try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
     catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); }
   }
@@ -1385,7 +1387,7 @@ async function chatApi(req, env) {
     try { out = await runLlama(env, CHAT_BASE, input('base'), 25000); }
     catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: errCode(e2) }, 502); }
   }
-  return new Response(chatStream(out, used, { docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+  return new Response(chatStream(out, used, { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
 // ---------------------------------------------------------------------------------------------
 // 모델 비교(관리자 전용, /admin/lora-compare): 같은 질문 세트를 LoRA 여러 개에게 물어 자동 채점한다. 사용자 질문이나 기억은 쓰지 않는다.
@@ -1446,11 +1448,13 @@ export function scoreCompare(item, out, opt) {
 }
 // 학습 때와 같은 대화 틀(Llama 3.2). 서비스에서도 이 문자열을 raw 로 보내야 같은 틀이다.
 const trainUser = (item) => '[자료]\n' + (item.docs.length ? item.docs.map((d, i) => '(' + (i + 1) + ') ' + d.g + ' 위키 › ' + d.title + ' › ' + d.heading + ' — ' + d.url + '\n' + d.text).join('\n\n') : '(찾은 자료가 없어요)') + '\n\n[질문]\n' + item.q;
+// 파일 만들기 모드: 「HTML 태그·마크업을 쓰지 마」와 「자료에 없는 숫자를 쓰지 마」 줄은 파일 안의 코드에는 맞지 않아 파일 안내 줄로 바꾼다(그 밖의 줄은 그대로).
+export const fileSystem = (sys) => String(sys).split('\n').map((l) => (/HTML 태그나 마크업/.test(l) ? '- 파일을 만들어 달라는 말이면 [자료]의 「파일 만들기 안내」대로 파일 태그를 쓰고, 파일 안에서는 코드와 마크업을 써도 돼. 파일 밖의 설명은 일반 글로만 써.' : /없는 숫자는 만들거나/.test(l) ? '- 파일 밖의 숫자와 이름은 [자료]에 적힌 그대로만 써. 파일 안의 코드와 내용에는 필요한 숫자를 써도 돼.' : l)).join('\n');
 export function trainRawPrompt(item) {
   const user = trainUser(item);
   // 앞 대화가 있으면(item.prev) 마지막 질문 앞에 사용자·assistant 차례로 끼워 넣는다. 없으면 학습 때와 글자 하나 다르지 않다.
   const before = (item.prev || []).map((m) => '<|start_header_id|>' + m.role + '<|end_header_id|>\n\n' + m.text + '<|eot_id|>').join('');
-  return '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\n' + TRAIN_SYSTEM + (item.persona ? '\n' + noTok(item.persona, 1800) : '') + '<|eot_id|>' + before + '<|start_header_id|>user<|end_header_id|>\n\n' + user + '<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n';
+  return '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\n' + (item.file ? fileSystem(TRAIN_SYSTEM) : TRAIN_SYSTEM) + (item.persona ? '\n' + noTok(item.persona, 1800) : '') + '<|eot_id|>' + before + '<|start_header_id|>user<|end_header_id|>\n\n' + user + '<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n';
 }
 export function compareInput(item, lora, mode) {
   if (mode === 'panel') {
