@@ -44,3 +44,4 @@ jobs:
         run: python3 tools/code-bench/grade.py fixloop-items.json graded.json
       - name: 결과
         run: python3 tools/code-bench/fixloop-summary.py
+# 2차
