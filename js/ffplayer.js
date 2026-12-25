@@ -74,7 +74,11 @@
   function kstDay(ts) { var ms = typeof ts === 'number' ? ts : Date.parse(ts); return isFinite(ms) ? new Date(ms + 9 * 3600e3).toISOString().slice(0, 10) : ''; }
   function md(ts) { return kstDay(ts).slice(5); }
   function gname(g) { return GAMES[g] || BOARDS[g] || g; }
-  function info(title, rows, lead) { return { lead: lead, card: { type: 'info', title: title, rows: rows } }; }
+  // 카드 없이 글로만 답한다: 읽은 값은 답 글에 모두 담는다.
+  function info(title, rows, lead) {
+    var lines = (rows || []).map(function (r) { return '- ' + r[0] + ': ' + r[1]; });
+    return { lead: String(lead || title) + (lines.length ? '\n\n' + lines.join('\n') : ''), card: null, title: title, rows: rows || [] };
+  }
   function names(cl, ids) {
     ids = Array.from(new Set(ids.filter(Boolean)));
     if (!ids.length) return Promise.resolve({});
@@ -315,7 +319,7 @@
   }
   function mastery(cl, p) {
     // 읽은 게임이 틀렸어도 답이 보이도록 두 게임을 다 보여 준다(말한 게임이 맨 위). 작은 모델이 비슷한 게임 이름을 바꿔 읽는 일이 있다.
-    var games = p.game === 'stickseum' ? ['stickseum', 'seumarena'] : p.game && p.game !== 'seumarena' ? [] : ['seumarena', 'stickseum'];
+    var games = p.game === 'stickseum' ? ['stickseum'] : p.game === 'seumarena' ? ['seumarena'] : p.game ? [] : ['seumarena', 'stickseum'];
     if (!games.length) return Promise.resolve({ lead: gname(p.game) + /*i18n-skip*/' 마스터리 순위는 아직 읽을 수 없어요. 스틱세움과 세움아레나만 읽어요.' });
     return Promise.all(games.map(function (g) { return g === 'seumarena' ? arenaBoard(cl, p) : stickBoard(cl, p); })).then(function (R) {
       var n = p.n || 3, rows = [], lead = '', failed = [];
@@ -384,10 +388,16 @@
     if (p.kind === 'posts') return posts(cl, me, p);
     if (p.kind === 'chat') return chat(cl, me, p);
     if (p.kind === 'attend') return attend(cl, me, p);
-    if (p.kind === 'rooms') { var F = root.TaloricFF777; return F && F.readRooms ? F.readRooms(cl, me) : Promise.resolve(null); }
+    if (p.kind === 'rooms') { var F = root.TaloricFF777; return F && F.readRooms ? F.readRooms(cl, me).then(function (x) { return x && x.card && x.card.rows ? info(x.card.title, x.card.rows, x.lead) : x; }) : Promise.resolve(null); }
     return Promise.resolve(null);
   }
 
+  // 말에 게임 이름이 글자 그대로 있으면 모델이 다른 게임으로 읽었어도 그 게임으로 고친다(작은 모델이 비슷한 이름을 바꿔 읽음).
+  function fixGame(text, plan) {
+    var t = String(text || ''), a = /세움\s*아레나|seum\s*arena/i.test(t), k = /스틱\s*세움|stick\s*seum/i.test(t);
+    if (plan && a !== k) plan.game = a ? 'seumarena' : 'stickseum';
+    return plan;
+  }
   // ask: (글) → Promise<글>. 사용자가 고른 모델(Metis)로 질문을 읽는다. 실패하거나 읽을 수 없으면 null(부르는 쪽이 평소 대화로 간다).
   function answer(text, signal, ask, note) {
     if (typeof ask !== 'function') return Promise.resolve(null);
@@ -406,6 +416,7 @@
       if (r.none) return null;   // 모델이 「조회 말이 아니다」라고 읽음 → 평소 대화
       if (!r.plan && r.empty) return null;   // 질문 읽기 서비스가 답을 안 줌(꺼짐·시간 초과): 평소 대화로 간다(실시간 보기 줄에 이유가 남는다)
       if (!r.plan) return { lead: /*i18n-skip*/'조회할 내용을 읽지 못했어요. 한 번만 더 말해 주세요.' };   // 조회로 골라 놓고 서고 「자료 없음」으로 넘어가지 않는다
+      r.plan = fixGame(text, r.plan);
       var F = root.TaloricFF777;
       if (!F || !F.withMe) return null;
       return F.withMe(function (cl, me) { return run(cl, me, r.plan); }, signal);

@@ -647,7 +647,7 @@
     if (FPL && RT && route === 'ffplayer' && fplGate) {
       var plres = await FPL.answer(String(last.text), opts.signal, function (p) { return pick(p, opts.signal); }, function (t) { trace('step', { text: '플레이어 조회 · ' + t }); });
       if (ctx.cancelled) throw agentError('stop');
-      if (plres && plres.lead) { ui.stream(plres.lead); ui.ff777({ card: plres.card || null, action: plres.action || '', q: String(last.text) }); ui.endBubble(); return { text: plres.lead, steps: 1 }; }
+      if (plres && plres.lead) { ui.stream(plres.lead); if (plres.card || plres.action) ui.ff777({ card: plres.card || null, action: plres.action || '', q: String(last.text) }); ui.endBubble(); return { text: plres.lead, steps: 1 }; }
     }
     // FF777: "FF777 안 읽은 채팅 있어?", "다혜한테 보내줘", "코인 계산"은 로그인한 사용자 토큰으로 FF777 에 직접 한다(js/ff777.js). 쓰는 일은 확인 카드를 눌러야 한다. AI 도 지식 검색도 거치지 않고, 코치처럼 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var FX = window.TaloricFF777;

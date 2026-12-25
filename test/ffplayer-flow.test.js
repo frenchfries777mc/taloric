@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
       url = String(url);
-      if (url === 'https://k.test/pick') { const b = JSON.parse(o.body); picks.push(b.model + ' ' + b.prompt.slice(0, 20)); const t = /어떤 정보를 읽어 달라는/.test(b.prompt) ? '{"kind":"mastery","game":"seumarena","player":"","self":false,"topic":"mastery","char":"","n":1}' : '{"route":"ffplayer"}'; return Promise.resolve(new Response(JSON.stringify({ text: t }))); }
+      if (url === 'https://k.test/pick') { const b = JSON.parse(o.body); picks.push(b.model + ' ' + b.prompt.slice(0, 20)); const t = /어떤 정보를 읽어 달라는/.test(b.prompt) ? '{"kind":"mastery","game":"stickseum","player":"","self":false,"topic":"mastery","char":"","n":1}' : '{"route":"ffplayer"}'; return Promise.resolve(new Response(JSON.stringify({ text: t }))); }
       if (url === 'https://k.test/search') { log.push('search'); return Promise.resolve(new Response(JSON.stringify({ results: [], top: 0.2, min: 0.45 }))); }
       if (url === 'https://k.test/answer') { log.push('answer'); return Promise.resolve(new Response('data: {"t":"자료에 없어요."}\n\ndata: {"done":true}\n\n')); }
       return realFetch(url, o);
@@ -31,10 +31,11 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     return { res, log, traces, picks };
   });
   const assert = require('assert');
-  assert.ok(out.res.cards.length === 1 && out.res.cards[0].card, '조회 카드가 나와야 한다: ' + JSON.stringify(out));
+  assert.ok(!out.res.cards.length, '카드 없이 글로만: ' + JSON.stringify(out.res.cards));
+  assert.ok(/22,901/.test(out.res.text) && !/스틱세움|Stickseum/i.test(out.res.text), '말한 세움아레나 하나만(모델이 스틱세움으로 읽어도): ' + out.res.text);
   assert.ok(/의문의기부천사/.test(out.res.text), '1위 이름이 말에 있어야 한다: ' + out.res.text);
   assert.ok(!out.log.length, '서고 검색·답으로 넘어가면 안 된다: ' + JSON.stringify(out.log));
   assert.ok(!out.traces.some((t) => /모델 호출 실패/.test(t)), JSON.stringify(out.traces));
-  console.log('ffplayer-flow.test.js 통과(진짜 라우터·고르기 경로, 카드까지)');
+  console.log('ffplayer-flow.test.js 통과(진짜 라우터·고르기 경로, 글 답까지)');
   await browser.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

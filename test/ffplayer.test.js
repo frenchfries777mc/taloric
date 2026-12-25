@@ -99,7 +99,7 @@ const text = (r) => J(r || {});
   eq(await P.answer('랭킹', null, () => Promise.resolve('')), null, 'Metis 가 빈 글(서비스가 답을 안 줌)이면 평소 대화');
   let rr = await P.answer('랭킹', null, () => Promise.resolve('죄송하지만 무슨 말인지 모르겠어요')); ok(rr && !rr.card && /읽지 못했어요/.test(rr.lead), '답은 왔는데 읽을 수 없으면 서고 「자료 없음」으로 가지 않고 읽지 못했다고 말한다');
   eq(await P.answer('랭킹', null, () => Promise.reject(new Error('x'))), null, 'Metis 오류는 평소 대화');
-  { let calls = 0; rr = await P.answer('랭킹', null, (pp) => { calls++; return Promise.resolve(calls === 1 ? '' : J({ kind: 'top', game: 'stickseum' })); }); ok(calls === 2 && rr && rr.card, '한 번 못 읽으면 짧은 글로 다시 읽는다'); }
+  { let calls = 0; rr = await P.answer('랭킹', null, (pp) => { calls++; return Promise.resolve(calls === 1 ? '' : J({ kind: 'top', game: 'stickseum' })); }); ok(calls === 2 && rr && rr.rows, '한 번 못 읽으면 짧은 글로 다시 읽는다'); }
   { const notes = []; await P.answer('랭킹', null, asker({ kind: 'top', game: 'stickseum' }), (m) => notes.push(m)); ok(notes.length === 1 && /질문 읽기/.test(notes[0]), '읽은 결과를 알려 준다(실시간 보기 줄)'); }
   eq(await P.answer('랭킹', null, asker({ kind: 'none' })), null, 'none 이면 평소 대화');
   eq(await P.answer('랭킹', null, null), null, 'ask 없으면 null');
@@ -112,27 +112,27 @@ const text = (r) => J(r || {});
   r = await P.answer('랭킹', null, asker({ kind: 'top', game: 'seumarena', n: 5 }));
   ok(/다혜/.test(text(r)) && !/999/.test(text(r)), '세움아레나는 최근 시즌만 ' + text(r));
   r = await P.answer('랭킹', null, asker({ kind: 'top' }));
-  ok(r.card.rows.some((x) => /Crown Envoy 1위/.test(x[0]) && /민수/.test(x[1])), '게임 안 정하면 게임별 상위');
+  ok(r.rows.some((x) => /Crown Envoy 1위/.test(x[0]) && /민수/.test(x[1])), '게임 안 정하면 게임별 상위');
   r = await P.answer('랭킹', null, asker({ kind: 'top', game: 'vowkeep' }));
   ok(/아직 없어요/.test(r.lead), '기록 없는 게임');
 
   // ---- 한 사람(숙련도 등) ----
   r = await P.answer('다혜 숙련도', null, asker({ kind: 'player', player: '다혜', topic: 'mastery' }));
-  let rows = r.card.rows; const flat = text(r);
+  let rows = r.rows; const flat = text(r);
   ok(/다혜 \(@dahye\)/.test(rows[0][1]), '이름'); ok(rows.some((x) => x[0] === '레벨' && /Lv 7/.test(x[1])), '레벨');
   ok(rows.some((x) => x[0] === '숙련 단계' && /입문 · 19점 \(브론즈까지 71점\)/.test(x[1])), '숙련 단계 ' + flat);
   ok(rows.some((x) => x[0] === '캐릭터별 숙련 점수' && /제임스 19/.test(x[1]) && /sword 8/.test(x[1])), '캐릭터별');
   ok(rows.some((x) => x[0] === '전적' && /40판 · 24승 · 승률 60%/.test(x[1])), '전적');
   ok(!rows.some((x) => x[0] === '랭킹' || /순위/.test(x[0])), 'topic 이 mastery 면 랭킹은 안 보임');
   r = await P.answer('다혜 전부', null, asker({ kind: 'player', player: '다혜' }));
-  rows = r.card.rows;
+  rows = r.rows;
   ok(rows.some((x) => x[0] === 'Stickseum 순위' && /2위 \/ 2명/.test(x[1])) && rows.some((x) => x[0] === 'Crown Envoy 순위' && /2위 \/ 2명/.test(x[1])), '순위 위치 ' + text(r));
   ok(rows.some((x) => x[0] === '도전과제' && /Stickseum 12\/40/.test(x[1])) && rows.some((x) => x[0] === '플레이 시간' && /2시간 2분/.test(x[1])) && rows.some((x) => x[0] === '칭호' && x[1] === '고수'), '도전과제·시간·칭호');
   ok(rows.some((x) => x[0] === '최근 게시물' && /첫 글/.test(x[1])), '게시물');
   r = await P.answer('다현 숙련도', null, asker({ kind: 'player', player: '다현', topic: 'mastery' }));
-  ok(r.card.rows.some((x) => x[0] === '숙련도' && /아직 올라온 기록이 없어요/.test(x[1])), '기록 없는 사람');
+  ok(r.rows.some((x) => x[0] === '숙련도' && /아직 올라온 기록이 없어요/.test(x[1])), '기록 없는 사람');
   r = await P.answer('내 숙련도', null, asker({ kind: 'player', self: true, topic: 'rank' }));
-  ok(/^내 /.test(r.card.title) && /내 랭킹/.test(r.lead), '내 것');
+  ok(/^내 /.test(r.title) && /내 랭킹/.test(r.lead), '내 것');
   r = await P.answer('다현?', null, asker({ kind: 'player', player: '다' }));
   ok(/어느 분인가요/.test(r.lead) && /dahye/.test(r.lead) && /dahyun/.test(r.lead) && !r.card, '이름이 겹치면 되묻는다(다혜·다현)');
   r = await P.answer('누구?', null, asker({ kind: 'player', player: '없는사람' }));
@@ -142,20 +142,20 @@ const text = (r) => J(r || {});
 
   // ---- 게시물·공개 채팅 ----
   r = await P.answer('최근 게시물', null, asker({ kind: 'posts', n: 5 }));
-  ok(r.card.rows.length === 2 && /둘째/.test(r.card.rows[0][1]) && /안녕 하세요/.test(r.card.rows[1][1]), '최근 순, 줄바꿈 한 줄로 ' + text(r));
+  ok(r.rows.length === 2 && /둘째/.test(r.rows[0][1]) && /안녕 하세요/.test(r.rows[1][1]), '최근 순, 줄바꿈 한 줄로 ' + text(r));
   r = await P.answer('다혜 게시물', null, asker({ kind: 'posts', player: '다혜' }));
-  ok(r.card.rows.length === 1 && /다혜/.test(r.card.rows[0][0]), '작성자 거르기');
+  ok(r.rows.length === 1 && /다혜/.test(r.rows[0][0]), '작성자 거르기');
   r = await P.answer('자유 게시판', null, asker({ kind: 'posts', game: 'free' }));
-  ok(r.card.rows.length === 1 && /둘째/.test(r.card.rows[0][1]), '게시판 거르기');
+  ok(r.rows.length === 1 && /둘째/.test(r.rows[0][1]), '게시판 거르기');
   r = await P.answer('공개 채팅', null, asker({ kind: 'chat' }));
-  ok(r.card.rows.length === 2 && /공개 채팅 하나/.test(r.card.rows[0][1]), '채팅은 오래된 것부터');
+  ok(r.rows.length === 2 && /공개 채팅 하나/.test(r.rows[0][1]), '채팅은 오래된 것부터');
 
   // ---- 내 챗 목록(읽기만) / 내 출석 / 남의 출석 ----
   r = await P.answer('내 챗 목록', null, asker({ kind: 'rooms' }));
-  ok(r.card.rows.length === 1 && r.card.rows[0][0] === '다혜' && /점심 먹자 · 안 읽음/.test(r.card.rows[0][1]), '내 방만, 내 방 이름 ' + text(r));
+  ok(r.rows.length === 1 && r.rows[0][0] === '다혜' && /점심 먹자 · 안 읽음/.test(r.rows[0][1]), '내 방만, 내 방 이름 ' + text(r));
   ok(!/비밀방/.test(text(r)) && !text(r).includes(SECRET2), '남의 챗방은 없다');
   r = await P.answer('내 출석', null, asker({ kind: 'attend', self: true }));
-  ok(r.card.rows.some((x) => x[0] === '연속 출석' && /3일 \(오늘 받음\)/.test(x[1])) && r.card.rows.some((x) => x[0] === '최근 출석일' && /12-24, 12-23/.test(x[1])), '내 출석일 ' + text(r));
+  ok(r.rows.some((x) => x[0] === '연속 출석' && /3일 \(오늘 받음\)/.test(x[1])) && r.rows.some((x) => x[0] === '최근 출석일' && /12-24, 12-23/.test(x[1])), '내 출석일 ' + text(r));
   called.length = 0;
   r = await P.answer('다혜 출석일', null, asker({ kind: 'attend', player: '다혜' }));
   ok(/41일/.test(text(r)), '남의 출석은 공개 함수로 읽는다');
@@ -168,7 +168,7 @@ const text = (r) => J(r || {});
   ok(r && /다혜/.test(r.lead) && /마스터리 1위/.test(r.lead) && /보안관 22,901점/.test(text(r)) && /아메시스트|챔피언|그랜드마스터|마스터/.test(text(r)), '세움아레나 마스터리 1위: ' + text(r));
   eq(P.arenaTier(0), '브론즈 I', '단계 0'); eq(P.arenaTier(800 * 3), '실버 I', '단계 3'); eq(P.arenaTier(800 * 18), '마스터 I', '단계 18'); eq(P.arenaTier(800 * 28), '챔피언', '챔피언'); eq(P.arenaTier(22901), P.arenaTier(22901), '같은 값');
   r = await P.answer('마스터리 제일 높은 사람', null, asker({ kind: 'mastery', game: '', n: 2 }));
-  ok(r && r.card && r.card.rows.some((x) => /SeumArena/.test(x[0])) && r.card.rows.some((x) => /Stickseum/.test(x[0])), '게임을 안 말하면 둘 다');
+  ok(r && r.rows && r.rows.some((x) => /SeumArena/.test(x[0])) && r.rows.some((x) => /Stickseum/.test(x[0])), '게임을 안 말하면 둘 다');
   r = await P.answer('마술사 마스터리 1등', null, asker({ kind: 'mastery', game: 'seumarena', char: '마술사', n: 1 }));
   ok(r && /민수/.test(r.lead) && /마술사/.test(r.lead), '캐릭터 이름(한글)으로 거른다: ' + text(r));
   r = await P.answer('탐정 마스터리 1등', null, asker({ kind: 'mastery', game: 'seumarena', char: '탐정', n: 1 }));
@@ -192,7 +192,7 @@ const text = (r) => J(r || {});
   ok(r && !r.card && /관리자 계정에서만/.test(r.lead), '일반 사용자는 못 읽는다');
   auth.admin = true;
   r = await P.answer('다혜 코인', null, asker({ kind: 'admin', player: '다혜' }));
-  ok(r && r.card && /다혜의 비밀방/.test(text(r)) && /안녕/.test(text(r)), '관리자는 읽는다'); auth.admin = false;
+  ok(r && r.rows && /다혜의 비밀방/.test(text(r)) && /안녕/.test(text(r)), '관리자는 읽는다'); auth.admin = false;
   ok(rpcCalled.every((n) => P.RPCS.includes(n)), '허용 목록 밖의 함수를 불렀다: ' + rpcCalled.join(','));
 
   // ---- 로그인 안 했을 때 ----
