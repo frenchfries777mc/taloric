@@ -170,6 +170,16 @@ async function searchWeb(q, env, deps) {
   } catch (e) { return { err: 'api' }; }
 }
 
+// 같은 검색어를 되풀이해 묻는 일이 잦아(다시 묻기, 같은 질문) 검색 결과를 몇 시간 동안 Cloudflare 캐시에 둔다. 한도 횟수와 검색 서비스 몫은 캐시에 없을 때만 쓴다. 캐시에는 공개 웹 검색 결과만 들어간다(사용자 정보 없음).
+const SEARCH_CACHE_S = 6 * 3600;
+function cacheKey(q) { return new Request('https://websearch-cache.taloric.internal/s?q=' + encodeURIComponent(String(q).toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 200))); }
+async function cacheGet(q) {
+  try { if (typeof caches === 'undefined' || !caches.default) return null; const r = await caches.default.match(cacheKey(q)); const j = r ? await r.json() : null; return Array.isArray(j) && j.length ? j : null; } catch (e) { return null; }
+}
+async function cachePut(q, results) {
+  try { if (typeof caches === 'undefined' || !caches.default || !results.length) return; await caches.default.put(cacheKey(q), new Response(JSON.stringify(results), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + SEARCH_CACHE_S } })); } catch (e) { /* 캐시는 덤 */ }
+}
+
 // POST /webread  { q?: 검색어, urls?: [주소…] }  →  { status:'ok', results:[{title,url,text,mode}], notes:[…] }
 // notes: nosearch(검색 키 없음), login(검색은 로그인 필요), limit(오늘 검색 한도), setup(한도 표 없음), quota(검색 서비스 한도), api(검색 서비스 실패), 그리고 읽지 못한 주소마다 "read:<이유>:<주소>"
 export async function webReadApi(req, env, deps) {
@@ -197,8 +207,12 @@ export async function webReadApi(req, env, deps) {
     else {
       let uid = '';
       try { uid = (await authUser(req, env)) || ''; } catch (e) { uid = ''; }
+      const cached = UUID.test(uid) ? await cacheGet(q) : null;
       if (!UUID.test(uid)) notes.push('login');
-      else {
+      else if (cached) {
+        for (const r of cached) results.push({ title: r.title, url: r.url, text: r.text, mode: 'search' });
+        console.log(JSON.stringify({ webread: 'search', n: cached.length, err: '', cache: true }));
+      } else {
         let hit = null;
         try {
           const admin = await isAdmin(env, uid);
@@ -207,7 +221,7 @@ export async function webReadApi(req, env, deps) {
         if (hit && hit.ok === true) {
           const s = await searchWeb(q, env, deps);
           if (s.err) notes.push(s.err);
-          else for (const r of s.results) results.push({ title: r.title, url: r.url, text: r.text, mode: 'search' });
+          else { for (const r of s.results) results.push({ title: r.title, url: r.url, text: r.text, mode: 'search' }); await cachePut(q, s.results); }
           console.log(JSON.stringify({ webread: 'search', n: s.results ? s.results.length : 0, err: s.err || '' }));
         } else if (hit) notes.push('limit');
       }

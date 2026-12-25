@@ -125,8 +125,9 @@
     return ag.disagreements ? ag.answered + '개 AI의 답이 서로 달라요 (' + ag.disagreements + '곳)' : ag.answered + '개 AI가 같은 내용으로 답했어요';
   }
 
-  var SEAT_NAMES = { haiku: 'Claude', gemma: 'Gemma 4', taloric: 'taloric', gemini: 'Gemini', pollinations: 'Pollinations', llm7: 'LLM7', glm: 'GLM', qwen: 'Qwen (내 기기)' };
-  var SEAT_ART = ['haiku', 'gemini', 'gemma', 'taloric'];   // 그림이 있는 자리(js/sprite-frames.js)
+  var SEAT_NAMES = { haiku: 'Claude', gemma: 'Gemma 4', metis: 'Taloric Metis 1.0', fledge: 'Taloric Fledge 1.0', gemini: 'Gemini', pollinations: 'Pollinations', llm7: 'LLM7', glm: 'GLM', qwen: 'Qwen (내 기기)' };
+  var SEAT_ART = ['haiku', 'gemini', 'gemma', 'metis', 'fledge'];   // metis·fledge 는 taloric 그림을 같이 쓴다
+  function artOf(id) { return id === 'metis' || id === 'fledge' ? 'taloric' : id; }   // 그림이 있는 자리(js/sprite-frames.js)
   var ERR_TEXT = { timeout: '시간 초과', limit: '한도 도달', gone: '쉬는 중', private: '개인정보처럼 보여 보내지 않았어요', fail: '못 답했어요', empty: '빈 답' };
 
   // ---- 화면 ----
@@ -178,7 +179,7 @@
         r = rows[id] = { el: el('div', 'panel-st'), spin: el('span', 'panel-spin'), txt: el('span', 'panel-stt'), state: '' };
         var av = el('span', 'spr sm');
         r.el.appendChild(av); r.el.appendChild(r.spin); r.el.appendChild(r.txt);
-        if (typeof window !== 'undefined' && window.TaloricSprite) window.TaloricSprite.mount(av, function () { return SEAT_ART.indexOf(id) >= 0 ? 'm-' + id + (r.state === 'ok' ? '-t' : '') : 'think'; }, 1.75);
+        if (typeof window !== 'undefined' && window.TaloricSprite) window.TaloricSprite.mount(av, function () { return SEAT_ART.indexOf(id) >= 0 ? 'm-' + artOf(id) + (r.state === 'ok' ? '-t' : '') : 'think'; }, 1.75);
       }
       if (r.state !== state) { r.state = state; r.el.className = 'panel-st ' + state; r.spin.textContent = state === 'ok' ? '✓' : spinChar(); }
       var t = full || label + (state === 'ok' ? ' 답변 완료' : ' 생각하는 중…');
@@ -210,7 +211,7 @@
         // 회의 자리 캐릭터: 몸 색과 모자가 AI마다 다르고, 지금 보는 탭의 AI가 말하는 모습이다
         if (SEAT_ART.indexOf(t.id) >= 0 && typeof window !== 'undefined' && window.TaloricSprite) {
           var av = el('span', 'spr sm'); b.insertBefore(av, b.firstChild);
-          window.TaloricSprite.mount(av, function () { return 'm-' + t.id + (t.id === selected ? '-t' : ''); }, 1.25);
+          window.TaloricSprite.mount(av, function () { return 'm-' + artOf(t.id) + (t.id === selected ? '-t' : ''); }, 1.25);
         } b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(t.id === selected));
         b.addEventListener('click', function () { selected = t.id; paint(); });
         tabsEl.appendChild(b);
