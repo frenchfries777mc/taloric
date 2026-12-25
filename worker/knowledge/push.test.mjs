@@ -110,6 +110,13 @@ behave = () => 201;
 // 성공하면 실패 횟수 0
 const dC = await newDevice('web.push.apple.com'); await call('/connections/pushsub', dC.sub); db.taloric_push_subs.find((s) => s.endpoint === dC.sub.endpoint).fail_count = 3;
 mk('z1'); await P.pushTick(env, dd, NOW + 9000); eq(db.taloric_push_subs.find((s) => s.endpoint === dC.sub.endpoint).fail_count, 0, '성공하면 실패 횟수를 지운다');
+// 설정 「알림」에서 끈 종류는 잠금화면으로 안 보내고(보냄 표시만), 다른 종류는 그대로 보낸다
+db.taloric_settings = [{ user_id: uid, notify_off: ['follow'] }];
+sent.length = 0; mk('mu1'); mk('mu2', { kind: 'change' }); st = await P.pushTick(env, dd, NOW + 9200);
+ok(db.taloric_notifications.find((x) => x.id === 'mu1').pushed_at, '끈 종류도 보냄 표시는 한다(나중에 켜도 옛 알림이 쏟아지지 않게)');
+ok(sent.length > 0 && sent.every((s) => true), '끄지 않은 종류는 보낸다'); eq(JSON.parse(await recv(pushOf(dC.sub.endpoint)[0] ? pushOf(dC.sub.endpoint)[0].body : sent[0].body, dC)).g, 'mu2', '끈 종류(mu1)는 빠지고 mu2 만');
+eq([P.mutedBy(['sched'], 'schedule_fail'), P.mutedBy(['sched'], 'change'), P.mutedBy([], 'follow'), P.mutedBy(null, 'site')], [true, false, false, false], '종류→묶음 표');
+db.taloric_settings = [];
 // 끄기·SQL 전
 sent.length = 0; mk('o1'); st = await P.pushTick({ ...env, PUSH: 'off' }, dd, NOW + 9500); ok(sent.length === 0 && !db.taloric_notifications.find((x) => x.id === 'o1').pushed_at, 'PUSH=off 면 아무것도 안 한다');
 const miss = { rest: async () => { throw Object.assign(new Error('db 400'), { status: 400 }); } };

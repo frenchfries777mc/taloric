@@ -2689,5 +2689,8 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.": "Aucune page visible. Seules les pages partagées avec l’intégration sont visibles.",
   "Notion에서 최근에 고친 페이지예요.": "Voici vos pages Notion modifiées récemment.",
   "{0} 다른 AI 답을 읽고 의견 내는 중…": "{0} lit les réponses des autres IA et répond…",
-  "다른 AI 답을 읽고 의견 내는 중…": "Lecture des réponses des autres IA et réponse…"
+  "다른 AI 답을 읽고 의견 내는 중…": "Lecture des réponses des autres IA et réponse…",
+  "앱을 닫아도 받기": "Recevoir app fermée",
+  "화면 안 띵!": "Ding à l’écran !",
+  "브라우저에서 막혀 있어요": "Bloqué dans le navigateur"
 });

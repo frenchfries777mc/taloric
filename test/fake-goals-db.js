@@ -12,7 +12,7 @@
 
     function builder(table) {
       const q = { op: 'select', filters: [], row: null, all: false };
-      const rows = () => (table === 'taloric_goal_settings' ? (db.settings ? [db.settings] : []) : db[T[table]]);
+      const rows = () => (table === 'taloric_goal_settings' ? (db.settings ? [db.settings] : []) : (db[T[table]] || []));
       const run = () => new Promise((resolve) => setTimeout(() => {
         db.calls.push(q.op + ':' + table);
         if (db.missing && /goal/.test(table)) return resolve({ data: null, error: err('relation does not exist') });
