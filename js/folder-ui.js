@@ -294,6 +294,7 @@
             if (window.TaloricCodeRun && fbMeta && text) TaloricCodeRun.attach(node, text);   // 코딩 답이면 그 코드를 샌드박스에서 돌려 결과를 답 아래에 붙인다(답은 이미 보인다, 늦거나 안 되면 아무것도 안 붙임)
             if (calcCard && window.TaloricCalc) { TaloricCalc.attach(node, calcCard); if (saved && App.setCalc) App.setCalc(saved, calcCard); }   // 계산 카드: 말풍선 밑에 붙이고 대화에 같이 저장
             if (quizInfo && saved && App.setQuiz) App.setQuiz(saved, quizInfo);   // 복습 퀴즈: 정답표를 답 말풍선에 같이 저장한다(화면에는 안 보인다)
+            var boxed0 = node.querySelectorAll ? Array.prototype.slice.call(node.querySelectorAll(':scope > .calc-card, :scope > .gh-card')) : [];   // 계산 카드(ui.calc)는 그대로 두고, 이 아래에서 붙는 읽기 카드만 상자를 벗긴다
             if (coachInfo) {   // 내 기록 코치: 카드가 있으면 코치 답 표시(co)를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 연동·켜기 단추는 저장하지 않는다
               if (coachInfo.card && window.TaloricCalc) { TaloricCalc.attach(node, coachInfo.card); if (saved && App.setCalc) App.setCalc(saved, coachInfo.card); }
               if (saved && App.setCoach) App.setCoach(saved, !!(coachInfo.card || coachInfo.extra));   // 포스터·패치 카드도 코치 답과 같이 다룬다(카드는 저장하지 않는다)
@@ -309,6 +310,7 @@
               if (saved && App.setCoach) App.setCoach(saved, true);
               if (ffInfo.card && window.TaloricFF777) TaloricFF777.attach(node, ffInfo.card);
               if (ffInfo.action && window.TaloricFF777) TaloricFF777.attachAction(node, ffInfo.action, again(ffInfo.q));
+              if (ffInfo.pics && window.TaloricArt && TaloricArt.attachPhotos) TaloricArt.attachPhotos(node, ffInfo.pics);   // 프로필 사진: 그림 답변과 같은 모양으로 답 끝에
             }
             if (waInfo) {   // 내 크롬 탭 조작: 카드(진행 기록)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 카드가 붙으면 바로 시작한다(승인은 확장 화면에서)
               if (saved && App.setCoach) App.setCoach(saved, true);
@@ -322,6 +324,7 @@
             if (personaId && saved && App.setPersona) App.setPersona(saved, personaId);
             if (personaId && saved && window.TaloricPersona) TaloricPersona.attachChoices(node);   // 게임 NPC(Jueves): 답 밑에 "-> 수락한다" "-> 거절한다" 글자 두 줄(누를 수 없다)
             if (bsInfo && bsInfo.card && window.TaloricBeacon) TaloricBeacon.attach(node, bsInfo.card);   // BeaconScript 검수: 틀린 줄을 빨갛게 보여 주는 카드(고친 코드는 답 글에 들어 있어 카드는 저장하지 않는다)
+            if (node.querySelectorAll) Array.prototype.forEach.call(node.querySelectorAll(':scope > .calc-card, :scope > .gh-card'), function (cd) { if (boxed0.indexOf(cd) < 0 && !cd.querySelector('button, input, select, textarea, .gh-btns')) cd.classList.add('flat-info'); });   // 단추 없는 읽기 카드는 상자 없이 답 글처럼(쓰기 확인 카드·진행 단추가 있는 카드는 그대로)
             if (pdInfo) {   // PDF 읽기: 쪽수 인용을 눌러 볼 수 있게 하고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다(내 파일 내용이라 이 기기에만 둔다)
               if (saved && App.setCoach) App.setCoach(saved, true);
               if (window.TaloricPdf) { TaloricPdf.attach(node, pdInfo); if (saved && App.setPdf) App.setPdf(saved, pdInfo); }
