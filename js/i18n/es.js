@@ -838,6 +838,11 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "아직 보여 줄 기록이 없어요. 게임이나 교육 앱을 로그인한 채로 하면 쌓여요.": "Aún no hay registros que mostrar. Se acumulan al jugar o usar las apps educativas con la sesión iniciada.",
   "바꾸지 못했어요. 조금 뒤에 다시 해 주세요.": "No se pudo cambiar. Inténtalo de nuevo en un momento.",
   "서버에 아직 준비되지 않았을 수 있어요.": "Puede que el servidor aún no esté listo.",
+  "자주 찾는 자료": "Información que consultas a menudo",
+  "자주 찾는 자료 쓰기": "Usar la información que consultas a menudo",
+  "켜져 있어요. 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.": "Activado. Taloric guarda por su cuenta la información que consultas a menudo y la revisa primero cuando preguntas.",
+  "꺼져 있어요. 켜면 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.": "Desactivado. Si lo activas, Taloric guarda por su cuenta la información que consultas a menudo y la revisa primero cuando preguntas.",
+  "서버가 꺼져 있어요.": "El servidor está apagado.",
   "공유": "Compartir",
   "대화 공유": "Compartir chat",
   "공유 기간": "Duración del enlace",
@@ -2680,5 +2685,9 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "\"{0}\"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요.": "Se leyó «{0}» y se añadió como texto. La foto en sí no se guarda.",
   "\"{0}\"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요. 개인정보로 보이는 글이 있어요({1}).": "Se leyó «{0}» y se añadió como texto. La foto en sí no se guarda. Parece que hay datos personales ({1}).",
   "{#0}개 · 내용은 나만 볼 수 있어요": "{#0} · Solo tú puedes ver el contenido",
-  "지침과 자료(메모, 글자 파일, PDF, 사진)를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 개수 제한 없이 만들 수 있어요. 한 프로젝트에 자료 {#0}개, 메모·글자 파일·사진 글은 합쳐서 {#1}자, PDF는 하나에 {#2}자까지예요. 기본은 꺼짐이에요.": "Reúne instrucciones y materiales (notas, archivos de texto, PDF, fotos) en un solo lugar y las preguntas de ese proyecto se responderán siempre teniéndolos en cuenta. Puedes crear tantos proyectos como quieras. Cada proyecto admite hasta {#0} materiales: notas, archivos de texto y texto de fotos hasta {#1} caracteres en total, y hasta {#2} caracteres por PDF. Desactivado por defecto."
+  "지침과 자료(메모, 글자 파일, PDF, 사진)를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 개수 제한 없이 만들 수 있어요. 한 프로젝트에 자료 {#0}개, 메모·글자 파일·사진 글은 합쳐서 {#1}자, PDF는 하나에 {#2}자까지예요. 기본은 꺼짐이에요.": "Reúne instrucciones y materiales (notas, archivos de texto, PDF, fotos) en un solo lugar y las preguntas de ese proyecto se responderán siempre teniéndolos en cuenta. Puedes crear tantos proyectos como quieras. Cada proyecto admite hasta {#0} materiales: notas, archivos de texto y texto de fotos hasta {#1} caracteres en total, y hasta {#2} caracteres por PDF. Desactivado por defecto.",
+  "보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.": "No se ve ninguna página. Solo se ven las páginas compartidas con la integración.",
+  "Notion에서 최근에 고친 페이지예요.": "Estas son tus páginas de Notion editadas recientemente.",
+  "{0} 다른 AI 답을 읽고 의견 내는 중…": "{0} está leyendo las respuestas de las otras IA y respondiendo…",
+  "다른 AI 답을 읽고 의견 내는 중…": "Leyendo las respuestas de las otras IA y respondiendo…"
 });

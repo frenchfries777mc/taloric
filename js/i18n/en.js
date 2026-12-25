@@ -838,6 +838,11 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "아직 보여 줄 기록이 없어요. 게임이나 교육 앱을 로그인한 채로 하면 쌓여요.": "No records to show yet. They build up when you play games or use the education apps while logged in.",
   "바꾸지 못했어요. 조금 뒤에 다시 해 주세요.": "Couldn’t change it. Please try again in a moment.",
   "서버에 아직 준비되지 않았을 수 있어요.": "The server may not be ready yet.",
+  "자주 찾는 자료": "Frequently looked-up info",
+  "자주 찾는 자료 쓰기": "Use frequently looked-up info",
+  "켜져 있어요. 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.": "On. Taloric collects the info you often look up on its own and checks it first when you ask.",
+  "꺼져 있어요. 켜면 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.": "Off. When on, Taloric collects the info you often look up on its own and checks it first when you ask.",
+  "서버가 꺼져 있어요.": "The server is off.",
   "공유": "Share",
   "대화 공유": "Share chat",
   "공유 기간": "Share duration",
@@ -2680,5 +2685,9 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "\"{0}\"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요.": "Read “{0}” and added it as text. The photo itself isn’t saved.",
   "\"{0}\"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요. 개인정보로 보이는 글이 있어요({1}).": "Read “{0}” and added it as text. The photo itself isn’t saved. It looks like it contains personal information ({1}).",
   "{#0}개 · 내용은 나만 볼 수 있어요": "{#0} · Only you can see the contents",
-  "지침과 자료(메모, 글자 파일, PDF, 사진)를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 개수 제한 없이 만들 수 있어요. 한 프로젝트에 자료 {#0}개, 메모·글자 파일·사진 글은 합쳐서 {#1}자, PDF는 하나에 {#2}자까지예요. 기본은 꺼짐이에요.": "Keep instructions and materials (notes, text files, PDFs, photos) in one place and every question inside that project is answered with them in mind. You can create as many projects as you like. Each project holds up to {#0} materials: notes, text files and photo text up to {#1} characters in total, and up to {#2} characters per PDF. Off by default."
+  "지침과 자료(메모, 글자 파일, PDF, 사진)를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 개수 제한 없이 만들 수 있어요. 한 프로젝트에 자료 {#0}개, 메모·글자 파일·사진 글은 합쳐서 {#1}자, PDF는 하나에 {#2}자까지예요. 기본은 꺼짐이에요.": "Keep instructions and materials (notes, text files, PDFs, photos) in one place and every question inside that project is answered with them in mind. You can create as many projects as you like. Each project holds up to {#0} materials: notes, text files and photo text up to {#1} characters in total, and up to {#2} characters per PDF. Off by default.",
+  "보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.": "No pages are visible. Only pages shared with the integration are visible.",
+  "Notion에서 최근에 고친 페이지예요.": "These are your recently edited Notion pages.",
+  "{0} 다른 AI 답을 읽고 의견 내는 중…": "{0} is reading the other AIs’ answers and replying…",
+  "다른 AI 답을 읽고 의견 내는 중…": "Reading the other AIs’ answers and replying…"
 });

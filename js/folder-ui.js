@@ -309,6 +309,7 @@
               if (saved && App.setCoach) App.setCoach(saved, true);
               if (ffInfo.card && window.TaloricFF777) TaloricFF777.attach(node, ffInfo.card);
               if (ffInfo.action && window.TaloricFF777) TaloricFF777.attachAction(node, ffInfo.action, again(ffInfo.q));
+              if (ffInfo.pics && window.TaloricArt && TaloricArt.attachPhotos) TaloricArt.attachPhotos(node, ffInfo.pics);   // 프로필 사진: 그림 답변과 같은 모양으로 답 끝에
             }
             if (waInfo) {   // 내 크롬 탭 조작: 카드(진행 기록)는 저장하지 않고, 답에 co 표시를 붙여 AI 회의·기억·공유·서버 동기화에서 뺀다. 카드가 붙으면 바로 시작한다(승인은 확장 화면에서)
               if (saved && App.setCoach) App.setCoach(saved, true);

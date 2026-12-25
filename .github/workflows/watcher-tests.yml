@@ -307,6 +307,7 @@ jobs:
           node test/ask-selection.test.js
           node test/codereview.test.js
           node test/memory.test.js
+          node test/custommat.test.js
           node test/stars.test.js
       - name: 기능별 화면 쪽 계산 시험 (코드 실행기, 스킬, 스킬 사진, 프로젝트, 앱 닫아도 오는 푸시, FF777 연결, 프렌치프라이 계정 로그인, Kaggle 키 다듬기, 게임 곁 AI)
         run: |
@@ -327,6 +328,7 @@ jobs:
           node worker/knowledge/gamebuddy.test.mjs
           node worker/knowledge/loratrain.test.mjs
           node worker/knowledge/memory.test.mjs
+          node worker/knowledge/custom.test.mjs
           node worker/knowledge/push.test.mjs
           node worker/knowledge/siteask.test.mjs
           node worker/knowledge/stars.test.mjs

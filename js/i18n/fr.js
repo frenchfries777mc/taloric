@@ -838,6 +838,11 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "아직 보여 줄 기록이 없어요. 게임이나 교육 앱을 로그인한 채로 하면 쌓여요.": "Pas encore de données à afficher. Elles s’accumulent quand vous jouez ou utilisez les applis éducatives en étant connecté.",
   "바꾸지 못했어요. 조금 뒤에 다시 해 주세요.": "Impossible de modifier. Réessayez dans un instant.",
   "서버에 아직 준비되지 않았을 수 있어요.": "Le serveur n’est peut-être pas encore prêt.",
+  "자주 찾는 자료": "Infos souvent consultées",
+  "자주 찾는 자료 쓰기": "Utiliser les infos souvent consultées",
+  "켜져 있어요. 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.": "Activé. Taloric rassemble de lui-même les infos que vous consultez souvent et les regarde en premier quand vous posez une question.",
+  "꺼져 있어요. 켜면 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.": "Désactivé. Une fois activé, Taloric rassemble de lui-même les infos que vous consultez souvent et les regarde en premier quand vous posez une question.",
+  "서버가 꺼져 있어요.": "Le serveur est arrêté.",
   "공유": "Partager",
   "대화 공유": "Partager la conversation",
   "공유 기간": "Durée du partage",
@@ -2680,5 +2685,9 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "\"{0}\"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요.": "« {0} » a été lu et ajouté sous forme de texte. La photo elle-même n’est pas enregistrée.",
   "\"{0}\"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요. 개인정보로 보이는 글이 있어요({1}).": "« {0} » a été lu et ajouté sous forme de texte. La photo elle-même n’est pas enregistrée. Des informations personnelles semblent présentes ({1}).",
   "{#0}개 · 내용은 나만 볼 수 있어요": "{#0} · Vous seul voyez le contenu",
-  "지침과 자료(메모, 글자 파일, PDF, 사진)를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 개수 제한 없이 만들 수 있어요. 한 프로젝트에 자료 {#0}개, 메모·글자 파일·사진 글은 합쳐서 {#1}자, PDF는 하나에 {#2}자까지예요. 기본은 꺼짐이에요.": "Réunissez consignes et documents (notes, fichiers texte, PDF, photos) au même endroit : chaque question du projet sera traitée en les prenant en compte. Vous pouvez créer autant de projets que vous voulez. Chaque projet peut contenir jusqu’à {#0} documents : notes, fichiers texte et texte des photos jusqu’à {#1} caractères au total, et jusqu’à {#2} caractères par PDF. Désactivé par défaut."
+  "지침과 자료(메모, 글자 파일, PDF, 사진)를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 개수 제한 없이 만들 수 있어요. 한 프로젝트에 자료 {#0}개, 메모·글자 파일·사진 글은 합쳐서 {#1}자, PDF는 하나에 {#2}자까지예요. 기본은 꺼짐이에요.": "Réunissez consignes et documents (notes, fichiers texte, PDF, photos) au même endroit : chaque question du projet sera traitée en les prenant en compte. Vous pouvez créer autant de projets que vous voulez. Chaque projet peut contenir jusqu’à {#0} documents : notes, fichiers texte et texte des photos jusqu’à {#1} caractères au total, et jusqu’à {#2} caractères par PDF. Désactivé par défaut.",
+  "보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.": "Aucune page visible. Seules les pages partagées avec l’intégration sont visibles.",
+  "Notion에서 최근에 고친 페이지예요.": "Voici vos pages Notion modifiées récemment.",
+  "{0} 다른 AI 답을 읽고 의견 내는 중…": "{0} lit les réponses des autres IA et répond…",
+  "다른 AI 답을 읽고 의견 내는 중…": "Lecture des réponses des autres IA et réponse…"
 });

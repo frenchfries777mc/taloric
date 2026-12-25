@@ -73,7 +73,7 @@
         var k = keyOf(r); if (seen[k]) return; seen[k] = 1; all.push(r);
       });
     });
-    all.sort(function (a, b) { return (typeof b.score === 'number' ? b.score : -1) - (typeof a.score === 'number' ? a.score : -1); });
+    all.sort(function (a, b) { return (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (typeof b.score === 'number' ? b.score : -1) - (typeof a.score === 'number' ? a.score : -1); });   // 자주 찾는 자료(mine)는 늘 맨 앞
     return all.slice(0, MAX_RESULTS);
   }
 
