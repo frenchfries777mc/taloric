@@ -466,6 +466,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "실행 결과 · {0}": "Résultat d’exécution · {0}",
   "오류 없이 끝났어요 · {0}": "Terminé sans erreur · {0}",
   "실행하니 오류가 났어요 · {0}": "L’exécution a provoqué une erreur · {0}",
+  "돌려 보고 고친 코드예요 · {0}": "Code corrigé après exécution · {0}",
   "서고 글": "Articles de la bibliothèque",
   "웹 작업": "Tâche web",
   "깊은 조사": "Recherche approfondie",
