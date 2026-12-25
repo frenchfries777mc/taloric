@@ -155,8 +155,22 @@
       var left = cands.filter(function (c) { return c !== 'image' && c !== 'beacon' && c !== 'beaconcheck'; });
       if (left.length !== cands.length) return left.length ? { cands: left } : { route: 'chat' };
     }
+    // 연결 서비스·실시간 값(2026-12-25): 말에 서비스 이름(노션, 구글 드라이브 …)이나 날씨·시세가 있으면 웹 검색·서버 브라우저·위키로 새지 않게 그 후보를 뺀다.
+    // 작은 모델이 고르면 「서울 날씨」·「비트코인 시세」를 웹 검색으로, 「노션에서 찾아 줘」를 서버 브라우저로 보내 옛 기사·틀린 값이 나왔다. 날씨·시세는 고르기 없이 바로 ops(공개 API)로 간다.
+    // ops 가 시키는 일이 아니라고 보면(서비스 파일의 판정이 null) 평소 채팅으로 가고, 서고에 자료가 없으면 웹 검색도 그대로 한다(agent.js opsFell).
+    if (cands.indexOf('ops') >= 0) {
+      var OP = root.TaloricOps, oc = null;
+      try { oc = OP && OP.classify ? OP.classify(t) : null; } catch (e) { oc = null; }
+      if (oc && oc.svc) {
+        var left = cands.filter(function (c) { return !OPS_SHADOW[c]; });
+        if (LIVE_OPS[oc.svc] && left.every(function (c) { return c === 'ops' || c === 'smalltalk'; })) return { route: 'ops' };
+        if (left.length === 1) return { route: 'ops' };
+        return { cands: left };
+      }
+    }
     return { cands: cands };
   }
+  var LIVE_OPS = { weather: 1, market: 1 }, OPS_SHADOW = { web: 1, webact: 1, wiki: 1, namu: 1, asof: 1, smalltalk: 1 };
 
   // 채팅 AI(마지막에 답하는 모델)에게 붙이는 "이 사이트가 해 주는 일" 목록. AI 가 도구로 직접 쓰는 것이 아니라 사이트가 말을 알아보고 해 준다.
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
