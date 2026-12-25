@@ -4,7 +4,7 @@
    서버 표가 없거나(SQL 적용 전) 로그인하지 않았거나 꺼져 있으면 항목도 묶음도 나오지 않는다. 기본은 꺼짐이다. */
 (function () {
   'use strict';
-  var P = window.TaloricProjects, A = window.TaloricAuth, S = window.TaloricSettings;
+  var P = window.TaloricProjects, A = window.TaloricAuth;
   if (!P || !A) return;
   var $ = function (id) { return document.getElementById(id); };
   var nav = $('projNav'), sideBox = $('sideProjects'), view = $('projView'), main = document.querySelector('.main'), banner = $('projBanner'), chipBar = $('projChipBar');
@@ -26,7 +26,7 @@
   function ctxId() { var a = App(), c = a && a.activeConv && a.activeConv(); return mode === 'page' ? pageId : (c && c.projectId) || ''; }
 
   var mode = '', pageId = '';
-  var ui = { confirm: '', tm: null, note: false, edit: '', drafts: {}, open: {}, msg: '', bad: false, wipe: false };
+  var ui = { confirm: '', tm: null, note: false, edit: '', drafts: {}, open: {}, msg: '', bad: false };
 
   function on() { return P.on(); }
   function say(t, bad) { ui.msg = t || ''; ui.bad = !!bad; var m = view.querySelector('.pj-msg'); if (m) { m.textContent = ui.msg; m.classList.toggle('bad', ui.bad); } }
@@ -387,59 +387,25 @@
     (focus === 'ins' ? ins : name).focus();
   }
 
-  // =========================== 설정의 "프로젝트" 탭 ===========================
-  var box = null, sw, note, wipeBtn, smsg;
-  function drawSettings() {
-    if (!box) return;
-    var e = P.enabled();
-    sw.setAttribute('aria-checked', String(e));
-    note.textContent = e ? '켜져 있어요. 왼쪽 메뉴에 「프로젝트」가 보여요. 지침과 자료는 내 계정에만 저장돼요.' : '꺼져 있어요.';
-    wipeBtn.hidden = !e;
-    wipeBtn.textContent = ui.wipe ? '정말 모두 지울까요? 한 번 더 누르세요' : '내 프로젝트 모두 지우기';
-    wipeBtn.classList.toggle('confirm', ui.wipe);
-  }
-  function build() {
-    box = S.addSection('프로젝트');
-    box.appendChild(el('p', null, '지침과 글자 자료를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 ' + P.LIMITS.projects + '개까지, 한 프로젝트에 자료 ' + P.LIMITS.items + '개 · 합쳐서 ' + num(P.LIMITS.chars) + '자까지예요. 기본은 꺼짐이에요.'));
-    var row = el('div', 'row'), t = el('div', 't');
-    t.appendChild(el('b', null, '프로젝트 쓰기')); note = el('span'); t.appendChild(note);
-    sw = el('button', 'sw'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', '프로젝트 쓰기');
-    sw.addEventListener('click', function () {
-      var want = !P.enabled(); sw.disabled = true; smsg.textContent = '';
-      P.setEnabled(want).then(function () { return want ? P.load() : null; }).catch(function (e) { smsg.textContent = P.errText(e); smsg.classList.add('bad'); }).then(function () { sw.disabled = false; if (!want) leave(); drawSettings(); renderNav(); });
-    });
-    row.appendChild(t); row.appendChild(sw); box.appendChild(row);
-    box.appendChild(el('p', 'pj-sub', '질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요.'));
-    smsg = el('p', 'wp-msg'); smsg.setAttribute('role', 'status'); box.appendChild(smsg);
-    wipeBtn = btn('내 프로젝트 모두 지우기', 'btn danger small', function () {
-      if (!ui.wipe) { ui.wipe = true; clearTimeout(ui.tm); ui.tm = setTimeout(function () { ui.wipe = false; drawSettings(); }, 3000); drawSettings(); return; }
-      ui.wipe = false; P.removeAll().then(function () { smsg.textContent = '모두 지웠어요.'; smsg.classList.remove('bad'); leave(); }, function (e) { smsg.textContent = P.errText(e); smsg.classList.add('bad'); }).then(function () { drawSettings(); renderNav(); });
-    });
-    var w = el('div', 'g-wipe'); w.appendChild(wipeBtn); box.appendChild(w);
-    drawSettings();
-  }
-  function teardown() { if (box && S) S.removeSection(box); box = null; }
-
   // =========================== 로그인 상태 따라가기 ===========================
   var starting = false;
   function start() {
-    if (starting || box) return;
+    if (starting) return;
     starting = true;
     P.probe().then(function (ok) {
       starting = false;
-      if (!ok || box) return;
-      if (S) build();
-      if (P.enabled()) P.load().catch(function () {});
+      if (!ok) return;
+      P.load().catch(function () {});
       renderNav();
     });
   }
   P.onChange(function () {
-    drawSettings(); renderNav(); sync();
+    renderNav(); sync();
     if (mode === 'page' && !P.find(pageId)) { showList(); return; }
     if (mode && !on()) { leave(); return; }
     if (mode) { var y = view.scrollTop, a = document.activeElement, k = a && view.contains(a) && a.className ? a.className : ''; if (!modal && !(a && /pj-note-name|pj-ta/.test(k))) { renderView(); view.scrollTop = y; } }
   });
-  A.onChange(function (s) { if (s.signedIn) start(); else { leave(); teardown(); P.reset(); renderNav(); } });
+  A.onChange(function (s) { if (s.signedIn) start(); else { leave(); P.reset(); renderNav(); } });
   document.addEventListener('taloric:history', function () { renderSide(); if (mode === 'page') { /* 대화 수가 바뀌었을 수 있다 */ var y = view.scrollTop; if (!modal && !ui.note) { renderView(); view.scrollTop = y; } } });
   if (P.signedIn()) start();
   renderNav();
