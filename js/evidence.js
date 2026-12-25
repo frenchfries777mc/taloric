@@ -360,6 +360,8 @@
     ev = sanitize(ev);
     if (ev && root.TaloricArt) root.TaloricArt.apply(node, ev);   // 게임 자료로 답한 글에 이름 앞 그림(js/art.js). 근거 보기를 이미 붙인 답이어도 한 번만 붙는다
     if (!ev || !enabled() || !node || node.querySelector(':scope > .evidence')) return null;
+    // 서고에서 찾은 자료가 없으면(자료 없이 아는 대로 답한 글) 「자료 없이 답함 · 근거 보기」 띠와 「모름」 표시를 아예 붙이지 않고, 표정은 자신 있는 쪽으로 둔다(오너 Dec 25).
+    if (ev.state === 'none' || ev.state === 'failed') { node.setAttribute('data-face', FACE.high); return null; }
     var box = el('div', 'evidence'), id = 'ev' + Math.random().toString(36).slice(2, 8), none = ev.state === 'none' || ev.state === 'failed';
     var btn = el('button', 'ev-btn'), panel = el('div', 'ev-panel'), row = el('div', 'ev-row'), cf = confOn() ? confidence(ev) : null;
     btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', id);

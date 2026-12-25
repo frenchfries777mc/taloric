@@ -1287,7 +1287,7 @@ async function fledgeAnswer(env, q, built, prev) {
   const text = stripMarkup(aiText(out)).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   if (!text) throw Object.assign(new Error('empty'), { code: 'fail' });
   const basis = built.docs.map((d) => d.title + ' ' + d.heading + ' ' + d.url + ' ' + d.text).join('\n') + '\n' + q + '\n' + chatPrev(prev).map((m) => m.text).join('\n');
-  if (!fledgeNumbersOk(text, basis)) throw Object.assign(new Error('number not in sources'), { code: 'fail' });
+  if (built.docs.length && !fledgeNumbersOk(text, basis)) throw Object.assign(new Error('number not in sources'), { code: 'fail' });
   return { response: text };
 }
 // Workers AI 의 스트림(줄마다 data: {"response":"…"})을 ff-ai 와 같은 줄({t}…)로 바꾼다. 스트림이 아니라 글 하나가 오면 그것을 한 번에 보낸다.
