@@ -34,6 +34,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const sd = [{ title: '세움아레나(SeumArena) 자료: 게임의 모든 요소', heading: '', text: '캐릭터 목록 기사 마법사' }];
   ok(W.finchNotFound('세움아레나 바이킹', sd) === true, '게임 이름은 있는데 그 캐릭터 자료가 없으면 못 찾음');
   ok(W.finchNotFound('세움아레나 바이킹', [...sd, { title: '세움아레나 자료: 바이킹', heading: '', text: '바이킹 하랄드' }]) === false, '자료가 있으면 모델이 답');
+  ok(W.finchNotFound('세움아레나 마술사', [{ title: '세움아레나 자료: 게임의 모든 요소', heading: '', text: '기사, 마법사, 마술사, 궁수' }]) === true, '본문 목록에 이름만 스쳐도 그 자료가 아니면 못 찾음');
   ok(W.finchNotFound('서울 날씨가 좋으면 뭘 하면 좋을까', sd) === false && W.finchNotFound('세움아레나 알려줘', sd) === false, '상식·이름 하나뿐인 질문은 모델이 답');
   ok(W.FINCH_NAME === 'Taloric Finch 1.0', '이름');
   console.log('finch ok:', n);

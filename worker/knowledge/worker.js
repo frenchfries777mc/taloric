@@ -28,6 +28,7 @@ import { pickApi } from './pick.js';   // 고르기 한 번(/pick): 사용자가
 import { toolFetch, toolsOn } from './oracletool.js';   // Oracle 도구 서버 길(Taloric Finch 가 Oracle 모델로 답을 받는다)
 import { ownerQuota } from './svcquota.js';   // API 키로 부른 일을 키 주인의 오늘 몫(ff-ai)에서 깎는다
 import { suggestApi } from './suggest.js';
+import { titleSearch } from './titlesearch.js';
 import { customApi, recallCustom, asResults as customResults, hitCustom, CUSTOM_MIN } from './custom.js';   // 사용자 커스텀 자료(/custom): 자주 찾는 정보를 알아서 저장하고 검색 때 먼저 찾는다   // 서고 자동완성(입력창에서 제목 찾기)
 import { personaBlock, personaId } from './persona.js';   // 채팅 말투(인격) 블록: 화면이 id 만 보내고 글은 여기서 만든다
 import { connectionsApi } from './connections.js';
@@ -1321,13 +1322,13 @@ export function finchDocs(docs, file, q) {
 // 공용 지시문 첫 줄은 「Frenchfries777 사이트를 안내하는 AI」라고 해서 Finch 가 자기를 그 사이트 도우미라고 소개했다. Taloric 은 누구나 쓰는 독립 서비스라 Finch 에는 첫 줄을 바꿔 보낸다(학습에 쓴 글이라 Metis·Fledge 의 공용 지시문은 그대로).
 export const finchSystem = (file) => (file ? fileSystem(fledgeSystem()) : fledgeSystem()).split('\n').map((l) => (/^너는 Taloric이야/.test(l) ? '너는 Taloric이야. 게임, 교육, 도구, 위키 자료를 바탕으로 누구나 물어보는 것에 답해 주는 AI야. 이 답을 쓰는 모델의 이름은 Taloric Finch 1.0이야. 특정 사이트를 도와주는 AI라고 말하지 마.' : l)).join('\n');
 // 게임·캐릭터 이름을 말했는데 찾은 자료에 그 이름이 없을 때: 작은 모델이 이름만 보고 지어내니 모델에 맡기지 않고 한 줄로 답한다.
-// 질문 낱말 중 어떤 자료의 제목에 든 것(게임·사이트 이름)이 있고, 나머지 이름 낱말(서술어 끝말은 뺌)이 어떤 자료 글에도 없으면 못 찾은 것이다. 상식 질문은 제목에 든 낱말이 없어 모델이 그대로 답한다.
+// 질문 낱말 중 어떤 자료의 제목에 든 것(게임·사이트 이름)이 있고, 나머지 이름 낱말(서술어 끝말은 뺌)이 어떤 자료의 제목·소제목에도 없으면 못 찾은 것이다. 상식 질문은 제목에 든 낱말이 없어 모델이 그대로 답한다.
 export function finchNotFound(q, docs) {
   const ws = [...new Set(String(q || '').split(/[\s,.?!'"()]+/).map((w) => (w.length > 2 ? w.replace(/(?:은|는|이|가|을|를|의|에|도|만|랑|과|와)$/, '') : w)).filter((w) => w.length >= 3 && !/[요다까줘야어해죠]$/.test(w)))];
   const ds = Array.isArray(docs) ? docs : [];
   if (ws.length < 2 || !ds.length) return false;
   const inTitle = (w) => ds.some((d) => String(d.title || '').includes(w));
-  const inAny = (w) => ds.some((d) => (String(d.title || '') + ' ' + String(d.heading || '') + ' ' + String(d.text || '')).includes(w));
+  const inAny = (w) => ds.some((d) => (String(d.title || '') + ' ' + String(d.heading || '')).includes(w));   // 본문 목록에 이름만 스친 자료(캐릭터 나열 등)는 그 이름의 자료로 치지 않는다
   const names = ws.filter(inTitle), rest = ws.filter((w) => !inTitle(w));
   return names.length > 0 && rest.length > 0 && rest.every((w) => !inAny(w));
 }
@@ -2130,7 +2131,12 @@ export default {
       try { console.log(JSON.stringify({ search: 'ok', scope, ms: tm, rows: rows.length, hits: results.length })); } catch (e) { /* 로그 실패는 무시 */ }
       return reply(req, out);
     } catch (e) {
-      return reply(req, { error: 'search' }, 502);
+      // 질문을 숫자로 바꾸는 AI 가 안 될 때(하루 무료 한도 등): 제목 글자로 찾는 비상 길로 자료를 돌려준다. 이것도 안 되면 예전처럼 오류.
+      try {
+        console.log(JSON.stringify({ search: 'fallback', msg: errMsg(e) }));
+        const results = await titleSearch(env, q, rest, k);
+        return reply(req, { results, top: 0, min: 0, scope: 'title', ms: {}, fallback: 1 });
+      } catch (e2) { return reply(req, { error: 'search' }, 502); }
     }
   }
 };
