@@ -53,11 +53,17 @@ const A = async (...args) => { const r = await X.answer(...args); return r && !r
   eq(k('허브 코인 몇 개 모으면 돼?'), 'calc', '허브 코인은 FF777 말');
   eq(k('FF777 채팅 보내는 방법 알려줘'), null, '방법 질문은 평소 답으로');
   eq(k('FF777이 뭐야?'), null);
+  eq(k('내 챗에서 \'그룹채팅\'에 "명령어 다 짬"이라고 보내줘'), 'send', 'FF777 말이 없어도 「내 챗에서 … 보내줘」는 챗 보내기');
+  eq(k('내 채팅방 길드방에 "모이자" 전해줘'), 'send');
+  ok(k('내 챗 안 읽은 거 보여줘') !== 'send', '읽기 말은 보내기로 안 감');
+  eq(k('내 챗에 보내는 방법 알려줘'), null, '방법 질문은 평소 답으로');
+  eq(k('내 챗 요약해줘'), null);
 
   // ---- 슬롯 ----
   eq(X.sendSlots('FF777에서 다혜한테 내일 7시에 보자고 보내줘', []), { target: '다혜', body: '내일 7시에 보자' }, '따옴표 없이도 본문');
   eq(X.sendSlots('FF777 다혜한테 "점심 먹자" 보내줘', X.quotes('FF777 다혜한테 "점심 먹자" 보내줘')), { target: '다혜', body: '점심 먹자' }, '따옴표가 있으면 그 글');
   eq(X.sendSlots('FF777 길드방에 모이자고 보내줘', []).target, '길드방', '방 이름');
+  eq(X.sendSlots('내 챗에서 \'그룹채팅\'에 "명령어 다 짬"이라고 보내줘', null), { target: '그룹채팅', body: '명령어 다 짬' }, '따옴표 둘: 앞은 받는 곳, 뒤는 글');
   eq(X.postSlots('FF777 스틱세움 게시판에 "팁" "첫 판은 천천히" 올려줘').game, 'stickseum');
   const ps = X.postSlots('FF777 글 올려줘 "점심 뭐 먹지. 같이 먹어요"');
   ok(ps.game === 'free' && ps.title === '점심 뭐 먹지' && ps.body.startsWith('점심'), '게시판 기본 자유, 제목은 앞부분');
@@ -116,6 +122,9 @@ const A = async (...args) => { const r = await X.answer(...args); return r && !r
   T.friendships.pop();
   a = await A('FF777 길드방에 "모이자" 보내줘');
   ok(a.card && /단체방/.test(a.card.rows[0][1]), '단체방으로');
+  a = await A('내 챗에서 \'길드방\'에 "명령어 다 짬"이라고 보내줘');
+  ok(a.card && a.card.type === 'act' && /단체방/.test(a.card.rows[0][1]) && a.card.rows.some((x) => x[1] === '명령어 다 짬'), 'FF777 말 없이도 내 챗방으로 보내는 카드(글은 뒤 따옴표)');
+  eq(T.ffc_msgs.length, 4, '카드만 만들고 아직 안 보냄');
   a = await A('FF777 민수한테 친구 신청 보내줘');
   ok(a.card && a.card.title === '친구 신청' || /보낸 신청/.test(a.lead), '민수는 이미 신청을 보낸 상태');
   a = await A('FF777 친구 신청 수락해줘');
