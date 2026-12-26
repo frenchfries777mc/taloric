@@ -1,6 +1,6 @@
 /* 켜질 때 잠깐 덮는 화면(고리 열기). > 가 들어오고 초록 고리가 한 바퀴 그려진 뒤 슬래시가 튀어 오르고,
    고리 자리에서 구멍이 커지며 앱이 드러난다. js/boot.js 가 로딩이 끝나면 .open 을 달아 걷는다(빠르면 .skip 으로 바로 걷는다).
-   앱 시작과는 무관하게 위에 덮여 있을 뿐이라 앱을 늦추지 않는다. 테마는 html[data-theme] 를 따른다. */
+   앱 시작과는 무관하게 위에 덮여 있을 뿐이라 앱을 늦추지 않는다. 테마는 html[data-theme] 를 따른다. 기기의 움직임 줄이기 설정과 상관없이 항상 재생한다. */
 @property --boot-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .boot {
   --boot-bg: #000; --boot-green: #22b14c; --boot-lime: #b5e61d;
@@ -27,9 +27,3 @@ html[data-theme="light"] .boot { --boot-bg: #f6faf6; --boot-green: #1d8f3d; --bo
 @keyframes bootiris { to { --boot-r: 150vmax; } }
 @keyframes bootfade { to { opacity: 0; visibility: hidden; } }
 @keyframes bootsafe { to { opacity: 0; visibility: hidden; } }
-/* 움직임 줄이기: 그림은 처음부터 다 그려져 있고, 구멍 없이 짧게 사라진다 */
-@media (prefers-reduced-motion: reduce) {
-  .boot-chev, .boot-ring, .boot-sl { animation: none; }
-  .boot-chev { opacity: 1; } .boot-ring, .boot-sl { stroke-dashoffset: 0; }
-  .boot.open { -webkit-mask: none; mask: none; animation: bootfade .15s ease-out forwards; }
-}
