@@ -15,7 +15,7 @@ export function cleanBody(b) {
   }
   if (total > 30000) return null;
   const mt = Math.max(16, Math.min(4000, parseInt(b.max_tokens, 10) || 500));
-  return { messages, max_tokens: mt, stream: true, temperature: 0.3, kind: b.kind === 'chat' ? 'chat' : 'code' };
+  return { messages, max_tokens: mt, stream: true, cache_prompt: true, temperature: 0.3, kind: b.kind === 'chat' ? 'chat' : 'code' };
 }
 export default () => ({
   name: 'llm', maxMs: 600000, limits: { concurrent: 6, perUserConcurrent: 2, perUserDay: 100000 },
