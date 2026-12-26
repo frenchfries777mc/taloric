@@ -19,3 +19,14 @@ export async function titleSearch(env, q, rest, k) {
   }
   return out;
 }
+
+// 제목이 같은 글의 조각을 차례로 이어 붙여(표 모양·그림 줄은 줄임) 한 덩어리로 돌려준다. 조각 하나(예: 「일반 공격」)만 받으면 작은 모델이 나머지를 지어낸다.
+export async function wholeDoc(env, rest, title, max) {
+  const ds = await rest(env, 'kb_docs?select=id&visibility=eq.public&title=eq.' + encodeURIComponent(String(title || '')) + '&limit=1');
+  if (!ds || !ds[0]) return '';
+  const cs = await rest(env, 'kb_chunks?select=heading,text,idx&doc_id=eq.' + encodeURIComponent(ds[0].id) + '&order=idx&limit=14');
+  const clean = (t) => String(t || '').replace(/<img[^>]*>/g, '').replace(/<br>\s*<sub>.*?<\/sub>/g, '').replace(/<[^>]+>/g, '').split('\n').filter((l) => !/^\s*\|[-\s|]+\|\s*$/.test(l)).map((l) => l.replace(/\s*\|\s*/g, ' / ').replace(/^ \/ | \/ $/g, '')).join('\n').trim();
+  let last = ''; const out = [];
+  for (const c of cs || []) { const h = c.heading && c.heading !== last ? '[' + c.heading + '] ' : ''; last = c.heading || last; const t = clean(c.text); if (t) out.push(h + t); }
+  return out.join('\n').slice(0, max || 1100);
+}
