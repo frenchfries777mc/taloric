@@ -321,17 +321,21 @@
   function llamaFirst(q, results, prev, fixTone) {
     return function (messages, onText, signal) {
       var shown = false, foreign = foreignQ(q), MPf = window.TaloricModelPick, finch = !!MPf && MPf.get() === 'finch';
-      // Finch(Oracle 모델)는 글자가 초당 몇 개씩만 와서 조금씩 보이면 끊겨 보인다. 끝날 때까지 로딩 표시만 두고, 답이 다 오면 한 번에 보여 준다.
-      function emit(t) { if (finch) return; onText(metaScrub(t)); }
-      return llamaAnswer(q, results, function (t) { if (t && !finch) shown = true; emit(t); }, signal, prev).then(function (out) {
-        out.text = metaScrub(out.text); if (!out.text.trim()) throw agentError('empty');
-        if (finch) { onText(out.text); return out; }   // Finch 는 답을 한 번 더 쓰게(말투·새는 글 고치기) 하지 않는다: 한 번 쓰는 데 1~2분이라 화면이 그동안 멈춘 듯 보인다
+      // Finch(Oracle 모델)는 글자가 덩어리로 드문드문 와서 그대로 그리면 끊겨 보인다. 받은 글을 40ms 마다 남은 양에 맞춰 고르게 타이핑하듯 보여 준다.
+      var target = '', cur = 0, tmr = 0;
+      function tick() { if (cur > target.length) cur = target.length; if (cur < target.length) { cur += Math.max(1, Math.ceil((target.length - cur) / 8)); shown = true; onText(metaScrub(target.slice(0, cur))); } }
+      function emit(t) { if (!finch) { onText(metaScrub(t)); return; } target = t; if (!tmr) tmr = setInterval(tick, 40); }
+      function drain() { return new Promise(function (res) { var t0 = Date.now(); (function wait() { if (cur >= target.length || Date.now() - t0 > 4000) { clearInterval(tmr); tmr = 0; return res(); } setTimeout(wait, 40); })(); }); }
+      return llamaAnswer(q, results, function (t) { emit(t); if (t && !finch) shown = true; }, signal, prev).then(function (out) {
+        out.text = metaScrub(out.text); if (!out.text.trim()) { if (tmr) { clearInterval(tmr); tmr = 0; } throw agentError('empty'); }
+        if (finch) { target = out.text; return drain().then(function () { onText(out.text); return out; }); }   // Finch 는 답을 한 번 더 쓰게(말투·새는 글 고치기) 하지 않는다: 한 번 쓰는 데 1~2분이라 화면이 그동안 멈춘 듯 보인다
         return leakFixed(q, results, prev, signal, out).then(function (lo) {
           if (lo !== out) onText(lo.text);
           if (!fixTone) return lo;
           return toneFixed(q, results, prev, signal, lo).then(function (fx) { if (fx !== lo) onText(fx.text); return fx; });
         });
       }, function (e) {
+        if (tmr) { clearInterval(tmr); tmr = 0; }
         if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop');
         if (shown) onText('');
         if (e && e.code === 'aidaily') throw e;   // 하루 한도는 짧은 한 줄만
