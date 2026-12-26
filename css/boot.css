@@ -1,0 +1,29 @@
+/* 켜질 때 잠깐 덮는 화면(고리 열기). > 가 들어오고 초록 고리가 한 바퀴 그려진 뒤 슬래시가 튀어 오르고,
+   고리 자리에서 구멍이 커지며 앱이 드러난다. js/boot.js 가 로딩이 끝나면 .open 을 달아 걷는다(빠르면 .skip 으로 바로 걷는다).
+   앱 시작과는 무관하게 위에 덮여 있을 뿐이라 앱을 늦추지 않는다. 테마는 html[data-theme] 를 따른다. 기기의 움직임 줄이기 설정과 상관없이 항상 재생한다. */
+@property --boot-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.boot {
+  --boot-bg: #000; --boot-green: #22b14c; --boot-lime: #b5e61d;
+  --boot-w: min(56vw, 300px); --boot-h: calc(var(--boot-w) * 180 / 215);
+  --boot-cx: calc(50% + var(--boot-w) * .107); --boot-cy: calc(50% + var(--boot-h) * .075);
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--boot-bg);
+  -webkit-mask: radial-gradient(circle at var(--boot-cx) var(--boot-cy), transparent var(--boot-r), #000 calc(var(--boot-r) + 1px));
+  mask: radial-gradient(circle at var(--boot-cx) var(--boot-cy), transparent var(--boot-r), #000 calc(var(--boot-r) + 1px));
+  animation: bootsafe 0s linear 12s forwards;   /* 스크립트가 안 돌아도 12초 뒤엔 걷힌다 */
+}
+html[data-theme="light"] .boot { --boot-bg: #f6faf6; --boot-green: #1d8f3d; --boot-lime: #1f6f2f; }
+.boot-mk { width: var(--boot-w); aspect-ratio: 215 / 180; }
+.boot-mk svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.boot-chev { fill: var(--boot-lime); opacity: 0; animation: bootchev .28s steps(4, end) forwards; }
+.boot-ring { fill: none; stroke: var(--boot-green); stroke-width: 16; stroke-dasharray: 189; stroke-dashoffset: 189;
+  transform: rotate(-90deg); transform-origin: 136.5px 88.5px; animation: bootring .45s cubic-bezier(.5, 0, .2, 1) .15s forwards; }
+.boot-sl { stroke: var(--boot-lime); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 36; stroke-dashoffset: 36;
+  animation: bootsl .16s ease-out .56s forwards; }
+.boot.open { pointer-events: none; animation: bootiris .5s cubic-bezier(.65, 0, .9, .5) forwards, bootfade .25s ease-out .25s forwards; }
+.boot.skip { pointer-events: none; -webkit-mask: none; mask: none; animation: bootfade .15s ease-out forwards; }
+@keyframes bootchev { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes bootring { to { stroke-dashoffset: 0; } }
+@keyframes bootsl { to { stroke-dashoffset: 0; } }
+@keyframes bootiris { to { --boot-r: 150vmax; } }
+@keyframes bootfade { to { opacity: 0; visibility: hidden; } }
+@keyframes bootsafe { to { opacity: 0; visibility: hidden; } }
