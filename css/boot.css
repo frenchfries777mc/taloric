@@ -1,5 +1,5 @@
 /* 켜질 때 잠깐 덮는 화면(고리 열기). > 가 들어오고 초록 고리가 한 바퀴 그려진 뒤 슬래시가 튀어 오르고,
-   고리 자리에서 구멍이 커지며 앱이 드러난다. js/boot.js 가 로딩이 끝나면 .open 을 달아 걷는다(빠르면 .skip 으로 바로 걷는다).
+   고리 자리에서 구멍이 커지며 앱이 드러난다. js/boot.js 가 로딩이 끝나면 .open 을 달아 걷는다.
    앱 시작과는 무관하게 위에 덮여 있을 뿐이라 앱을 늦추지 않는다. 테마는 html[data-theme] 를 따른다. 기기의 움직임 줄이기 설정과 상관없이 항상 재생한다. */
 @property --boot-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .boot {
@@ -20,7 +20,6 @@ html[data-theme="light"] .boot { --boot-bg: #f6faf6; --boot-green: #1d8f3d; --bo
 .boot-sl { stroke: var(--boot-lime); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 36; stroke-dashoffset: 36;
   animation: bootsl .16s ease-out .56s forwards; }
 .boot.open { pointer-events: none; animation: bootiris .5s cubic-bezier(.65, 0, .9, .5) forwards, bootfade .25s ease-out .25s forwards; }
-.boot.skip { pointer-events: none; -webkit-mask: none; mask: none; animation: bootfade .15s ease-out forwards; }
 @keyframes bootchev { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @keyframes bootring { to { stroke-dashoffset: 0; } }
 @keyframes bootsl { to { stroke-dashoffset: 0; } }
