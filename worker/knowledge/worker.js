@@ -1420,11 +1420,12 @@ async function rawLlama(env, prompt) {
 // 찾은 자료에 질문의 이름 낱말이 제목에 든 글이 없으면, AI 없이 제목으로 한 번 더 찾아 자료에 보탠다(검색이 순위에서 놓친 글을 살린다). 그래도 없으면 null(못 찾음).
 async function finchDocsFor(env, q, built, file) {
   if (file) return built;
-  if (finchNotFound(q, built.docs)) {
+  const none = !(built.docs && built.docs.length);   // 화면이 검색을 기다리다 포기하면 자료 0개로 온다(검색이 8초 넘게 걸린 날): 그대로 두면 작은 모델이 이름만 보고 지어낸다
+  if (none || finchNotFound(q, built.docs)) {
     let more = []; try { more = await titleSearch(env, q, rest, 3); } catch (e) { more = []; }
-    const docs = more.map((d) => ({ g: d.category || '사이트', title: d.title, heading: d.heading, url: d.url, text: d.text })).concat(built.docs);
-    if (finchNotFound(q, docs)) return null;
-    built = { ...built, docs, n: docs.length };
+    const docs = more.map((d) => ({ g: d.category || '사이트', title: d.title, heading: d.heading, url: d.url, text: d.text })).concat(built.docs || []);
+    if (docs.length && finchNotFound(q, docs)) return null;
+    if (docs.length) built = { ...built, docs, n: docs.length };
   }
   return finchWhole(env, q, built);
 }
