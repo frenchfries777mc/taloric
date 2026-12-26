@@ -715,3 +715,9 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .live-trace[open] summary { margin-bottom: 4px; }
 .live-trace pre { margin: 0 0 6px; max-height: min(50vh, 26em); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 .live-trace p { margin: 0; color: var(--muted); font-size: .6875rem; overflow-wrap: anywhere; }
+
+/* 팝업 안 스크롤바는 숨긴다(스크롤은 그대로 됨) */
+.tabs, .panes, .modal, .dlg, .folder-panel, .model-panel, .act-card, .pj-dlg, .sc-dlg, .sh-back, .sh-sheet, .sh-prev, .lg-back, .ap-back, .cs-card, .sk-pick, .gb-panel, .gb-log, .watch-panel {
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.tabs::-webkit-scrollbar, .panes::-webkit-scrollbar, .modal::-webkit-scrollbar, .dlg::-webkit-scrollbar, .folder-panel::-webkit-scrollbar, .model-panel::-webkit-scrollbar, .act-card::-webkit-scrollbar, .pj-dlg::-webkit-scrollbar, .sc-dlg::-webkit-scrollbar, .sh-back::-webkit-scrollbar, .sh-sheet::-webkit-scrollbar, .sh-prev::-webkit-scrollbar, .lg-back::-webkit-scrollbar, .ap-back::-webkit-scrollbar, .cs-card::-webkit-scrollbar, .sk-pick::-webkit-scrollbar, .gb-panel::-webkit-scrollbar, .gb-log::-webkit-scrollbar, .watch-panel::-webkit-scrollbar { display: none; }
