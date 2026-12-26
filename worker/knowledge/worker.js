@@ -1414,6 +1414,15 @@ async function rawLlama(env, prompt) {
     return runLlama(env, CHAT_BASE, input('base'), 25000);
   }
 }
+// Cloudflare 하루 무료 뉴런(4006)이 차면 Metis·Fledge 는 둘 다 못 답한다. Finch 는 Oracle 서버에서 돌아 뉴런을 쓰지 않으니, 그때만 Finch 가 대신 답한다(답 이름표도 Finch 로 보인다). 서버가 꺼져 있거나 오류면 null.
+async function finchWhenCapped(req, env, q, built, prev, file, ip, t0) {
+  if (String(env.FINCH_ON_CAP || '').toLowerCase() === 'off') return null;
+  try {
+    if (!file && finchNotFound(q, built.docs)) return new Response(chatStream({ response: '자료에서 못 찾았어요.' }, FINCH_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+    const o = await finchStream(env, q, built, prev, file, ip);
+    return new Response(chatStream(o, FINCH_NAME, { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
+  } catch (e) { console.log(JSON.stringify({ chat: 'fail', lora: FINCH_NAME + '(한도 대신)', code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 })); return null; }
+}
 async function chatApi(req, env) {
   let lora = await chatLoraNow(env);
   if (!lora) return reply(req, { error: 'off' }, 404);
@@ -1440,18 +1449,18 @@ async function chatApi(req, env) {
   }
   if (b.model === 'fledge' && !file) {   // 파일(코드)은 Fledge 의 짧은 답 한도로는 잘리니 Metis 가 쓴다
     try { const o = await fledgeAnswer(env, q, built, b.prev); return new Response(chatStream(o, FLEDGE_NAME, { docs: built.n, t0 }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } }); }
-    catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); if (isDailyCap(e3)) return reply(req, { error: 'aidaily' }, 502); }
+    catch (e3) { console.log(JSON.stringify({ chat: 'fail', lora: FLEDGE_NAME, code: errCode(e3), msg: errMsg(e3), docs: built.n, ms: Date.now() - t0 })); if (isDailyCap(e3)) return (await finchWhenCapped(req, env, q, built, b.prev, file, ip, t0)) || reply(req, { error: 'aidaily' }, 502); }
   }
   try { out = await runLlama(env, CHAT_BASE, input(lora), lora === 'base' ? 25000 : LORA_TRY_MS); }
   catch (e) {
     console.log(JSON.stringify({ chat: 'fail', lora, code: errCode(e), msg: errMsg(e), docs: built.n, ms: Date.now() - t0 }));
     // LoRA 어댑터만 오류(3043 같은 내부 오류)이거나 LoRA 시도가 짧은 시간 안에 안 끝나면 LoRA 없이 베이스 라마로 한 번 더 시도한다. 한도·폐기 오류는 베이스도 같아서 바로 돌려 보낸다. 로그에는 lora 가 'base' 로 남는다.
     const lc = errCode(e);
-    if (lora === 'base' || (lc !== 'fail' && lc !== 'timeout')) return reply(req, { error: ansCode(e) }, 502);
+    if (lora === 'base' || (lc !== 'fail' && lc !== 'timeout')) return (isDailyCap(e) && (await finchWhenCapped(req, env, q, built, b.prev, file, ip, t0))) || reply(req, { error: ansCode(e) }, 502);
     loraDown.set(lora, Date.now() + LORA_DOWN_MS); if (loraDown.size > 50) loraDown.clear();
     used = 'base';
     try { out = await runLlama(env, CHAT_BASE, input('base'), 25000); }
-    catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return reply(req, { error: ansCode(e2) }, 502); }
+    catch (e2) { console.log(JSON.stringify({ chat: 'fail', lora: 'base', code: errCode(e2), msg: errMsg(e2), docs: built.n, ms: Date.now() - t0 })); return (isDailyCap(e2) && (await finchWhenCapped(req, env, q, built, b.prev, file, ip, t0))) || reply(req, { error: ansCode(e2) }, 502); }
   }
   return new Response(chatStream(out, used, { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
 }
