@@ -236,7 +236,7 @@
           // 기다리는 동안 보이는 상태줄 글: 자료를 찾는 중이면 재미있는 문구를 돌리고(js/status-phrases.js), 아니면 '생각하는 중…'
           if (window.TaloricStatus && window.TaloricKnowledge && TaloricKnowledge.enabled()) {
             if (!searchDone && window.TaloricMemory && TaloricMemory.want && TaloricMemory.want()) mem = true;   // 검색 전에는 기억을 읽는 중일 수 있다
-            status = TaloricStatus.attach(node.firstChild, { category: cat, memory: mem, reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) });
+            status = TaloricStatus.attach(node.firstChild, { category: cat, memory: mem });
           } else node.firstChild.setAttribute('data-label', window.TaloricKnowledge && TaloricKnowledge.enabled() ? '위키에서 찾는 중…' : '생각하는 중…');
           App.scrollDown();
         }

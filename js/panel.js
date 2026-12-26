@@ -168,7 +168,7 @@
     body.textContent = ''; body.appendChild(headEl); body.appendChild(statusEl); body.appendChild(tabsEl); body.appendChild(paneEl);
 
     // ---- 기다리는 동안: AI마다 한 줄(캐릭터 + 도는 글자 + 글). 답을 못 한 AI는 줄도 만들지 않는다. Haiku 는 대화창의 자기 줄이 있어서 여기엔 넣지 않는다. ----
-    var rows = {}, spinI = 0, spinTimer = null, still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var rows = {}, spinI = 0, spinTimer = null, still = false;
     function spinChar() { var T = root.TaloricSpinner; return still ? '-' : T && T.frame ? T.frame(spinI) : '-\\|/'.charAt(spinI % 4); }
     function spinTick() {
       if (!statusEl.isConnected || statusEl.hidden || !statusEl.querySelector('.panel-st.wait')) { clearInterval(spinTimer); spinTimer = null; return; }

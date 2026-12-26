@@ -7,4 +7,3 @@
 .gen-cap { padding: 8px 12px 4px; font-size: .875rem; overflow-wrap: anywhere; }
 .gen-btn { margin: 4px 12px 12px; }
 @keyframes gen-sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .gen-box.wait::after { animation: none; } }
