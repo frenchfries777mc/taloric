@@ -1313,7 +1313,7 @@ export function finchDocs(docs, file, q) {
   const guide = (d) => (/파일 만들기 안내/.test(d.title || '') ? 1 : 0);
   const patchAsk = /패치|업데이트|노트/.test(String(q || ''));
   const val = (d) => hit(d) - (!patchAsk && /패치노트/.test(d.title || '') ? 1.5 : 0);   // 패치노트는 패치를 묻는 말일 때만 앞에
-  const list = (Array.isArray(docs) ? docs : []).map((d, i) => ({ d, i })).sort((a, b) => (file ? guide(b.d) - guide(a.d) : val(b.d) - val(a.d) || String(a.d.title || '').length - String(b.d.title || '').length) || a.i - b.i).map((x) => x.d);
+  const list = (Array.isArray(docs) ? docs : []).filter((d) => file || patchAsk || !/패치노트/.test(String(d.title || ''))).map((d, i) => ({ d, i })).sort((a, b) => (file ? guide(b.d) - guide(a.d) : val(b.d) - val(a.d) || String(a.d.title || '').length - String(b.d.title || '').length) || a.i - b.i).map((x) => x.d);
   for (const d of list) {
     if (left < 150 || out.length >= (file ? 4 : 3)) break;
     const text = (file ? String(d.text || '') : tableProse(d.text)).slice(0, file ? left : Math.min(left, out.length ? 350 : FINCH_TOP_CHARS));   // 첫(가장 맞는) 자료는 길게, 나머지는 짧게
