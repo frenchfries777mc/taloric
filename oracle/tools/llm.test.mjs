@@ -36,7 +36,7 @@ eq(cleanBody({ messages: [{ role: 'user', content: 'x'.repeat(30001) }] }), null
 eq(cleanBody({}), null, '메시지 없음');
 { const r = await post({ messages: [{ role: 'system', content: 'S' }, { role: 'user', content: '안녕' }], max_tokens: 100 });
   eq(r.status, 200); ok(r.body.includes('"안"') && r.body.includes('"녕"') && r.body.includes('[DONE]'), '스트림을 그대로 흘린다');
-  eq(seen.stream, true, '모델에는 스트림으로 부른다'); eq(seen.max_tokens, 100); }
+  eq(seen.stream, true, '모델에는 스트림으로 부른다'); eq(seen.cache_prompt, true, '지시문 앞부분 캐시를 켠다'); eq(seen.max_tokens, 100); }
 eq((await post({ messages: [] })).status, 400, '빈 요청은 400');
 { await post({ messages: [{ role: 'user', content: 'hang' }] }, true); await sleep(300); ok(aborted, '손님이 끊으면 모델 쪽 요청도 끊는다'); }
 { const r = await post({ messages: [{ role: 'user', content: '안녕' }], kind: 'chat' }); ok(r.body.includes('"대화"') && chatSeen.length === 1 && !('kind' in chatSeen[0]), '대화 요청은 대화용 모델로 가고 kind 는 모델에 안 보낸다'); }
