@@ -69,3 +69,10 @@ export async function wholeDoc(env, rest, title, max) {
   for (const c of cs || []) { const h = c.heading && c.heading !== last ? '[' + c.heading + '] ' : ''; last = c.heading || last; const t = clean(c.text); if (t) out.push(h + t); }
   return out.join('\n').slice(0, max || 1100);
 }
+
+// 질문의 이름 낱말(둘 이상)이 모두 제목에 든 글 하나(예: 「세움아레나 마술사」 → 「세움아레나(SeumArena) 자료: 마술사」). 임베딩 검색이 그 글을 놓칠 때 맨 앞에 끼운다.
+export function exactTitle(q, found) {
+  const ws = titleWords(q);
+  if (ws.length < 2) return null;
+  return (found || []).find((d) => ws.every((w) => String(d.title || '').includes(w))) || null;
+}

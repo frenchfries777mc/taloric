@@ -28,7 +28,7 @@ import { pickApi } from './pick.js';   // 고르기 한 번(/pick): 사용자가
 import { toolFetch, toolsOn } from './oracletool.js';   // Oracle 도구 서버 길(Taloric Finch 가 Oracle 모델로 답을 받는다)
 import { ownerQuota } from './svcquota.js';   // API 키로 부른 일을 키 주인의 오늘 몫(ff-ai)에서 깎는다
 import { suggestApi } from './suggest.js';
-import { titleSearch, titleWords, wholeDoc, tableProse } from './titlesearch.js';
+import { titleSearch, titleWords, wholeDoc, tableProse, exactTitle } from './titlesearch.js';
 import { customApi, recallCustom, asResults as customResults, hitCustom, CUSTOM_MIN } from './custom.js';   // 사용자 커스텀 자료(/custom): 자주 찾는 정보를 알아서 저장하고 검색 때 먼저 찾는다   // 서고 자동완성(입력창에서 제목 찾기)
 import { personaBlock, personaId } from './persona.js';   // 채팅 말투(인격) 블록: 화면이 id 만 보내고 글은 여기서 만든다
 import { connectionsApi } from './connections.js';
@@ -1418,6 +1418,7 @@ async function rawLlama(env, prompt) {
 }
 // Cloudflare 하루 무료 뉴런(4006)이 차면 Metis·Fledge 는 둘 다 못 답한다. Finch 는 Oracle 서버에서 돌아 뉴런을 쓰지 않으니, 그때만 Finch 가 대신 답한다(답 이름표도 Finch 로 보인다). 서버가 꺼져 있거나 오류면 null.
 // 찾은 자료에 질문의 이름 낱말이 제목에 든 글이 없으면, AI 없이 제목으로 한 번 더 찾아 자료에 보탠다(검색이 순위에서 놓친 글을 살린다). 그래도 없으면 null(못 찾음).
+const scopeless = (q) => String(q || '').length < 4;   // 너무 짧은 말은 제목 찾기를 건너뛴다
 async function finchDocsFor(env, q, built, file) {
   if (file) return built;
   const none = !(built.docs && built.docs.length);   // 화면이 검색을 기다리다 포기하면 자료 0개로 온다(검색이 8초 넘게 걸린 날): 그대로 두면 작은 모델이 이름만 보고 지어낸다
@@ -2125,6 +2126,7 @@ export default {
     try {
       const T0 = Date.now(), tm = {};
       const lap = (k) => (v) => { tm[k] = Date.now() - T0; return v; };
+      const exactP = scopeless(q) ? Promise.resolve(null) : titleSearch(env, q, rest, 3).then((f) => exactTitle(q, f)).catch(() => null);   // 제목에 이름이 다 든 글(임베딩 검색이 놓칠 수 있다)
       const live0 = liveNotes(env, q).catch(() => []);   // 패치노트를 묻는 질문이면 사이트의 최신 패치노트를 지금 읽는다(검색과 나란히)
       // 임베딩과 범위 고르기는 나란히 한다. 기억을 쓰려면 질문 벡터가 필요하니 자료가 필요 없는 말이어도 임베딩은 버리지 않는다.
       const [vec, scope] = await Promise.all([embed(env, q).then(lap('embed')), (b.scope === 'code' ? Promise.resolve('code') : routeScope(env, q)).then(lap('route'))]);
@@ -2160,7 +2162,9 @@ export default {
       tm.match = Date.now() - T0;
       const picked = pick(rows, { minScore, lang: detectLang(q), k, intent: env.GAME_MODE === 'off' ? null : gameIntent(q), help: helpIntent(q) });
       const [live, revd, memories, lessons, mine] = await Promise.all([live0, addRevs(env, picked), memP, lessonP, customP]);
-      const results = customResults(mine).concat(live, revd);   // 커스텀 자료가 가장 앞(가장 먼저 읽는다)
+      const ex = await exactP;
+      const exact = ex && !revd.some((r) => r && (r.id === ex.id || r.title === ex.title)) ? [ex] : [];
+      const results = customResults(mine).concat(exact, live, revd);   // 커스텀 자료가 가장 앞(가장 먼저 읽는다), 그다음 제목에 이름이 다 든 글
       tm.total = Date.now() - T0;
       // min: 이 검색에 쓴 기준선(화면의 "근거 보기"가 점수와 나란히 보여 준다). 덧붙인 항목이라 옛 화면은 그냥 무시한다.
       // ms: 단계별 걸린 시간(ms). scope: 고른 범위. 질문 글은 남기지 않는다.
