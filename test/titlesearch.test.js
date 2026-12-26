@@ -16,5 +16,7 @@ const assert = require('assert');
   const pd = T.proseDoc('세움아레나(SeumArena) 자료: 마술사', [{ heading: '', text: '| 무기 | 타입 | 체력 | 공격 | 사거리 | 이동 속도 |\n|---|---|---|---|---|---|\n| 마술 카드 | 원거리 | 4,013 | 111.2 | 7.7타일 | 보통의 90% |' }, { heading: '스킬', text: '| 스킬 | 효과 | 쿨타임 | 각성하면 |\n|---|---|---|---|\n| 비둘기 변신<br><sub>이동</sub> | 비둘기로 변해 날아감 | 5.5초 / 11초 | x |' }, { heading: '궁극기 · 도끼 돌진', text: '돌진\n\n- 쿨타임 45초' }]);
   assert.ok(pd.includes('사거리는 7.7타일') && pd.includes('이동 속도는 보통의 90%') && pd.includes('「비둘기 변신」') && pd.includes('쿨타임 45초') && !pd.includes('|'), '캐릭터 표는 문장으로 풀린다(칸이 안 섞임)');
   assert.strictEqual(T.proseDoc('x', [{ heading: '', text: '표 없는 글' }]), '', '능력치 표가 없는 글은 풀지 않음');
-  console.log('titlesearch ok: 6');
+  const tp = T.tableProse('앞 글\n| 이름 | 체력 | 피해 |\n|---|---|---|\n| 슬라임 | 10 | 2 |\n| 늑대 | 20 | - |\n\n| 항목 | 값 |\n|---|---|\n| 최대 체력 | 16 |');
+  assert.ok(tp.includes('슬라임: 체력 10, 피해 2.') && tp.includes('늑대: 체력 20.') && tp.includes('최대 체력: 16.') && tp.startsWith('앞 글') && !tp.includes('|'), '아무 표나 한 줄 한 문장으로');
+  console.log('titlesearch ok: 7');
 })().catch((e) => { console.error(e); process.exit(1); });

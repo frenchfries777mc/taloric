@@ -25,6 +25,22 @@ export async function titleSearch(env, q, rest, k) {
 const strip = (t) => String(t || '').replace(/<img[^>]*>/g, '').replace(/<br>\s*<sub>.*?<\/sub>/g, '').replace(/<[^>]+>/g, '').replace(/\*/g, '').trim();
 const rows = (t) => String(t || '').split('\n').filter((l) => /^\s*\|/.test(l) && !/^\s*\|[-\s|]+\|\s*$/.test(l)).slice(1).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => strip(c)));
 const bullets = (t) => strip(t).split('\n').map((l) => l.replace(/^-\s*/, '').trim()).filter(Boolean);
+// 어떤 표든 한 줄이 한 문장이 되게 풀어 준다(「슬라임: 체력 10, 공격 피해 2.」). 칸 이름이 값 옆에 붙어서 작은 모델이 열을 잘못 읽지 않는다.
+export function tableProse(text) {
+  const L = String(text || '').split('\n'), out = []; let i = 0;
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => strip(c).replace(/`/g, '').trim());
+  while (i < L.length) {
+    if (/^\s*\|/.test(L[i]) && i + 1 < L.length && /^\s*\|[-\s:|]+\|\s*$/.test(L[i + 1])) {
+      const h = cells(L[i]); i += 2;
+      while (i < L.length && /^\s*\|/.test(L[i])) {
+        const r = cells(L[i++]); const parts = [];
+        for (let k = 1; k < r.length; k++) if (r[k] && r[k] !== '-') parts.push(h.length > 2 || !h[k] ? (h[k] ? h[k] + ' ' : '') + r[k] : r[k]);
+        out.push((r[0] || '') + (parts.length ? ': ' + parts.join(', ') : '') + '.');
+      }
+    } else out.push(L[i++]);
+  }
+  return out.join('\n');
+}
 export function proseDoc(name, cs) {
   const stat = rows((cs[0] || {}).text)[0];
   if (!stat || stat.length < 6) return '';
@@ -48,7 +64,7 @@ export async function wholeDoc(env, rest, title, max) {
   const cs = await rest(env, 'kb_chunks?select=heading,text,idx&doc_id=eq.' + encodeURIComponent(ds[0].id) + '&order=idx&limit=14');
   const pr = proseDoc(title, cs || []);
   if (pr) return pr.slice(0, max || 1100);
-  const clean = (t) => strip(t).split('\n').filter((l) => !/^\s*\|[-\s|]+\|\s*$/.test(l)).map((l) => l.replace(/\s*\|\s*/g, ' / ').replace(/^ \/ | \/ $/g, '')).join('\n').trim();
+  const clean = (t) => strip(tableProse(t)).trim();
   let last = ''; const out = [];
   for (const c of cs || []) { const h = c.heading && c.heading !== last ? '[' + c.heading + '] ' : ''; last = c.heading || last; const t = clean(c.text); if (t) out.push(h + t); }
   return out.join('\n').slice(0, max || 1100);
