@@ -6,7 +6,7 @@
   --boot-bg: #000; --boot-green: #22b14c; --boot-lime: #b5e61d;
   --boot-w: min(56vw, 300px); --boot-h: calc(var(--boot-w) * 180 / 215);
   --boot-cx: calc(50% + var(--boot-w) * .107); --boot-cy: calc(50% + var(--boot-h) * .075);
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--boot-bg);
+  position: fixed; inset: 0; z-index: 100; pointer-events: none; display: grid; place-items: center; background: var(--boot-bg);
   -webkit-mask: radial-gradient(circle at var(--boot-cx) var(--boot-cy), transparent var(--boot-r), #000 calc(var(--boot-r) + 1px));
   mask: radial-gradient(circle at var(--boot-cx) var(--boot-cy), transparent var(--boot-r), #000 calc(var(--boot-r) + 1px));
   animation: bootsafe 0s linear 12s forwards;   /* 스크립트가 안 돌아도 12초 뒤엔 걷힌다 */
