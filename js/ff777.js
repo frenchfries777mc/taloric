@@ -17,6 +17,8 @@
   var ASK = /줘|주세요|줄래|주라|해\s*봐|해봐|해라|부탁|해요|하자|please|보내|올려|바꿔|꺼|켜|수락|신청|지급|선물|읽어|보여|알려|확인|있어|몇|얼마|\?/i;
   var QUOTE = /[“"‘'「『`]([^”"’'」』`]{1,2000})[”"’'」』`]/g;
 
+  var MINECHAT = /(?:내|나의)\s*(?:챗|채팅)(?:방)?(?!봇|창|앱)/;
+  var SENDV = /(보내|전해|남겨|전달)/;
   var BESTW = /(이득|이익|최적|효율|가성비|본전|뭐\s*(?:사|살|쓸|써|하면|바꿀)|뭘\s*(?:사|살|쓸|써|바꿀)|어디에?\s*(?:쓰|써|쓸)|뭐에\s*(?:쓰|써|쓸)|(?:살|쓸)\s*만)/;
   var BESTNO = /(내역|기록|벌었|썼|어디서|흐름|선물|지급)/;
   function noName(q) { return String(q || '').replace(/ff\s?777\+?|에프\s?에프\s?777|프렌치\s?프라이즈?|frenchfries777?/ig, ' '); }
@@ -31,7 +33,10 @@
     if (!q || q.length > 700) return null;
     var has = FFW.test(q) || HUBCOIN.test(q);
     if (/코인/.test(q) && BESTW.test(q) && !BESTNO.test(q) && (has || /(내|나의)\s*코인/.test(q))) return { kind: 'best', q: q };   // "내 코인으로 뭐가 이득이야?": 이름 없이도 내 코인이면 알아본다
-    if (!has) return null;
+    if (!has) {   // FF777 이라는 말이 없어도 "내 챗에서 'OO방'에 "글"이라고 보내줘"는 FF777 챗 보내기다(챗·채팅은 사이트의 내 챗방을 뜻한다)
+      if (MINECHAT.test(q) && SENDV.test(q) && !/(읽|확인|있어|안\s*읽)/.test(q) && !(INFO.test(q) && !quotes(q).length)) return { kind: 'send', q: q, quotes: quotes(q) };
+      return null;
+    }
     if (INFO.test(q) && !quotes(q).length) return null;   // 방법·뜻을 묻는 말은 평소 답으로(따옴표로 내용을 준 시킴은 제외)
     var ask = ASK.test(q), b = noName(q);   // b: FF777 이라는 이름의 숫자(777)가 계산에 끼지 않게 뺀 글
     var qs = quotes(q), amt = (/(\d[\d,]*)\s*(?:코인|개)/.exec(b) || [])[1];
@@ -73,6 +78,11 @@
     var t = PART.exec(q), g = !t ? /([0-9A-Za-z가-힣_\-]{1,20}(?:방|단톡|그룹))\s*(?:에게|에|으로|로)?/.exec(q) : null, body = '';
     qs = qs || quotes(q);
     var m = t || g;
+    // 따옴표가 둘이고 앞의 것 뒤에 「에·에게·한테」가 붙으면 앞은 받는 곳, 뒤는 글: 내 챗에서 '그룹채팅'에 "명령어 다 짬"이라고 보내줘
+    if (qs.length >= 2) {
+      var ti = q.indexOf(qs[0]), after = q.slice(ti + qs[0].length + 1, ti + qs[0].length + 8);
+      if (/^\s*(?:에게|에|한테|께|으로|로)/.test(after)) return { target: cut(qs[0], 40), body: cut(qs[1], 2000) };
+    }
     if (qs.length) body = qs[0];
     else if (m) {
       body = q.slice(q.indexOf(m[0]) + m[0].length).replace(/^\s*(?:서|에서)?\s*/, '');
