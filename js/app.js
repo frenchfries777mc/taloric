@@ -310,8 +310,9 @@
   }
   // 일하는 모습(자료 검색·코드 실행·웹 검색·맡긴 일)이 나오는 동안 걸린 시간을 캐릭터 아래에 초 단위로 올리고, 끝나면 총 시간으로 멈춘다.
   var WORKING = { search: 1, code: 1, web: 1, bg: 1 };
+  function isRun(m) { return m.classList.contains('typing') || m.classList.contains('live') || m.getAttribute('data-phase') === 'code'; }
   function trackTime(m, av, st) {
-    var run = m.classList.contains('typing') || m.classList.contains('live') || m.getAttribute('data-phase') === 'code', now = Date.now();
+    var run = isRun(m), now = Date.now();
     if (!m._t0) { if (!(run && WORKING[st])) return; m._t0 = now; m._t1 = 0; }
     if (!m._t1 && !run) m._t1 = now;
     var sec = m._sec;
@@ -331,6 +332,8 @@
     av.className = 'spr sm';
     m.classList.add('has-spr');
     m.appendChild(av);
+    // 끝난 때를 캐릭터 그림 갱신에 맡기면 탭이 뒤에 가 있는 동안 멈춰서, 돌아온 때가 끝난 시각이 된다(1분 답이 5분 25초로 보였다). 클래스가 바뀌는 순간에 끝 시각을 적는다.
+    if (window.MutationObserver) new MutationObserver(function () { if (m._t0 && !m._t1 && !isRun(m)) m._t1 = Date.now(); }).observe(m, { attributes: true, attributeFilter: ['class', 'data-phase'] });
     TaloricSprite.mount(av, function () { var st = avatarState(m); trackTime(m, av, st); return st; }, 2.45);   // 1.4배(답을 읽기 전에 표정이 눈에 들어오게)
   }
   // 근거를 못 찾아 "모르겠어요"라고 답한 짧은 답: 점선 말풍선과 ? 표정. 출처가 붙은 답이나 긴 답은 해당하지 않는다.
