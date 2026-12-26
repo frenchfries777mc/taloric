@@ -1438,7 +1438,7 @@ async function finchWhole(env, q, built) {
     if (!ws.some((w) => String(top.title).includes(w))) return built;
     const text = await wholeDoc(env, rest, top.title, FINCH_TOP_CHARS);
     if (!text || text.length <= String(top.text || '').length) return built;
-    const docs = [{ ...top, heading: '', text }, ...built.docs.filter((d) => d !== top && !(d.title === top.title))];
+    const docs = [{ ...top, heading: '', text }];   // 글 전체를 줬으면 다른 자료(패치노트 등)는 빼서 읽을 양을 줄인다: 작은 모델은 읽기가 느리다(초당 40토큰쯤)
     return { ...built, docs, n: docs.length };
   } catch (e) { return built; }
 }
