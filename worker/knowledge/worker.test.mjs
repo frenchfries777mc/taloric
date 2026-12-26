@@ -11,6 +11,7 @@ const env = {
   SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', MIN_SCORE: '0.45', RATE_PER_MIN: '5'
 };
 globalThis.fetch = async (url, init) => {
+  if (/\/rest\/v1\/kb_docs\?select=id,category,title/.test(String(url))) return new Response('[]', { status: 200 });   // 제목 글자로 찾기(titlesearch.js)는 따로 시험한다
   dbCalls.push({ url: String(url), init });
   return dbStatus === 200 ? new Response(JSON.stringify(dbRows), { status: 200 }) : new Response('x', { status: dbStatus });
 };
@@ -342,7 +343,7 @@ console.log('worker/knowledge: ' + n + ' ok');
   ok(cr.j.scope === 'code' && !calls.some((m) => m.includes('granite')) && JSON.parse(dbCalls[0].init.body).p_categories[0] === 'code', '요청이 scope code 를 주면 AI 범위 고르기 없이 코딩 묶음');
   ok((await call({ q: 'fetch response ok status', scope: 'site' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.8' })).j.scope === 'site', 'code 아닌 값은 평소대로 AI 가 고른다');
   const real = globalThis.fetch;
-  globalThis.fetch = async (url, init) => { dbCalls.push({ url: String(url), init }); return String(url).includes('kb_match256s') ? new Response('nope', { status: 404 }) : new Response(JSON.stringify(dbRows), { status: 200 }); };
+  globalThis.fetch = async (url, init) => { if (/kb_docs\?select=id,category,title/.test(String(url))) return new Response('[]', { status: 200 }); dbCalls.push({ url: String(url), init }); return String(url).includes('kb_match256s') ? new Response('nope', { status: 404 }) : new Response(JSON.stringify(dbRows), { status: 200 }); };
   dbCalls = []; pick = 'code';
   const fb = await call({ q: 'useEffect cleanup 함수는 언제 돌아' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.7' });
   ok(fb.s === 200 && fb.j.results.length === 1 && dbCalls.map((c) => c.url.split('/rpc/')[1]).slice(0, 2).join() === 'kb_match256s,kb_match256', '함수가 없으면 전체 검색으로: ' + dbCalls.map((c) => c.url));

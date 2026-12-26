@@ -18,5 +18,7 @@ const assert = require('assert');
   assert.strictEqual(T.proseDoc('x', [{ heading: '', text: '표 없는 글' }]), '', '능력치 표가 없는 글은 풀지 않음');
   const tp = T.tableProse('앞 글\n| 이름 | 체력 | 피해 |\n|---|---|---|\n| 슬라임 | 10 | 2 |\n| 늑대 | 20 | - |\n\n| 항목 | 값 |\n|---|---|\n| 최대 체력 | 16 |');
   assert.ok(tp.includes('슬라임: 체력 10, 피해 2.') && tp.includes('늑대: 체력 20.') && tp.includes('최대 체력: 16.') && tp.startsWith('앞 글') && !tp.includes('|'), '아무 표나 한 줄 한 문장으로');
-  console.log('titlesearch ok: 7');
+  assert.strictEqual((T.exactTitle('세움아레나 마술사', [{ title: '세움아레나(SeumArena) 자료: 바이킹' }, { title: '세움아레나(SeumArena) 자료: 마술사' }]) || {}).title, '세움아레나(SeumArena) 자료: 마술사', '이름 낱말이 제목에 다 든 글');
+  assert.strictEqual(T.exactTitle('마술사', [{ title: '세움아레나 자료: 마술사' }]), null, '낱말 하나뿐이면 끼우지 않음');
+  console.log('titlesearch ok: 9');
 })().catch((e) => { console.error(e); process.exit(1); });
