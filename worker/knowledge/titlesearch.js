@@ -20,12 +20,35 @@ export async function titleSearch(env, q, rest, k) {
   return out;
 }
 
-// 제목이 같은 글의 조각을 차례로 이어 붙여(표 모양·그림 줄은 줄임) 한 덩어리로 돌려준다. 조각 하나(예: 「일반 공격」)만 받으면 작은 모델이 나머지를 지어낸다.
+// 제목이 같은 글의 조각을 차례로 이어 붙여 한 덩어리로 돌려준다. 조각 하나(예: 「일반 공격」)만 받으면 작은 모델이 나머지를 지어낸다.
+// 캐릭터 글(능력치 표가 있는 글)은 표를 문장으로 풀어 준다: 표를 받으면 작은 모델이 칸을 잘못 읽는다(사거리를 이동 속도로). AI 없이 틀로만 만들어 서고 글이 바뀌어도 늘 맞는다.
+const strip = (t) => String(t || '').replace(/<img[^>]*>/g, '').replace(/<br>\s*<sub>.*?<\/sub>/g, '').replace(/<[^>]+>/g, '').replace(/\*/g, '').trim();
+const rows = (t) => String(t || '').split('\n').filter((l) => /^\s*\|/.test(l) && !/^\s*\|[-\s|]+\|\s*$/.test(l)).slice(1).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => strip(c)));
+const bullets = (t) => strip(t).split('\n').map((l) => l.replace(/^-\s*/, '').trim()).filter(Boolean);
+export function proseDoc(name, cs) {
+  const stat = rows((cs[0] || {}).text)[0];
+  if (!stat || stat.length < 6) return '';
+  const nm = String(name || '').replace(/^.*자료:\s*/, '');
+  const out = [nm + ' 캐릭터 설명이에요. 무기는 ' + stat[0] + '(' + stat[1] + ')이고, 체력은 ' + stat[2] + ', 공격은 ' + stat[3] + ', 사거리는 ' + stat[4] + ', 이동 속도는 ' + stat[5] + '예요.'];
+  const skills = [];
+  for (const c of cs.slice(1)) {
+    const h = String(c.heading || '');
+    if (/^패시브/.test(h)) out.push('패시브는 「' + h.replace(/^패시브\s*·\s*/, '') + '」: ' + bullets(c.text).join(', ') + '.');
+    else if (/^일반 공격/.test(h)) out.push('일반 공격은 각성하면 ' + bullets(c.text).join(', ') + '.');
+    else if (/^스킬/.test(h)) { for (const r of rows(c.text)) if (r.length >= 3) skills.push({ n: r[0].replace(/\s*(공격|이동|강화|방어|보조)$/, ''), e: r[1].replace(/\s*쓰기 좋은 때:.*$/, ''), cd: r[2].replace(/\s*\/\s*(.*)$/, '(2번 칸은 $1)') }); }
+    else if (/^궁극기/.test(h)) out.push('궁극기는 「' + h.replace(/^궁극기\s*·\s*/, '') + '」: ' + bullets(c.text).join(', ') + '.');
+    else if (/^각성/.test(h)) out.push('각성: ' + bullets(c.text).join(', ') + '.');
+  }
+  if (skills.length) out.splice(2, 0, '스킬은 ' + skills.length + '개예요. ' + skills.map((k) => '「' + k.n + '」 ' + k.e + ', 쿨타임 ' + k.cd).join('. ') + '.');
+  return out.join('\n');
+}
 export async function wholeDoc(env, rest, title, max) {
   const ds = await rest(env, 'kb_docs?select=id&visibility=eq.public&title=eq.' + encodeURIComponent(String(title || '')) + '&limit=1');
   if (!ds || !ds[0]) return '';
   const cs = await rest(env, 'kb_chunks?select=heading,text,idx&doc_id=eq.' + encodeURIComponent(ds[0].id) + '&order=idx&limit=14');
-  const clean = (t) => String(t || '').replace(/<img[^>]*>/g, '').replace(/<br>\s*<sub>.*?<\/sub>/g, '').replace(/<[^>]+>/g, '').split('\n').filter((l) => !/^\s*\|[-\s|]+\|\s*$/.test(l)).map((l) => l.replace(/\s*\|\s*/g, ' / ').replace(/^ \/ | \/ $/g, '')).join('\n').trim();
+  const pr = proseDoc(title, cs || []);
+  if (pr) return pr.slice(0, max || 1100);
+  const clean = (t) => strip(t).split('\n').filter((l) => !/^\s*\|[-\s|]+\|\s*$/.test(l)).map((l) => l.replace(/\s*\|\s*/g, ' / ').replace(/^ \/ | \/ $/g, '')).join('\n').trim();
   let last = ''; const out = [];
   for (const c of cs || []) { const h = c.heading && c.heading !== last ? '[' + c.heading + '] ' : ''; last = c.heading || last; const t = clean(c.text); if (t) out.push(h + t); }
   return out.join('\n').slice(0, max || 1100);
