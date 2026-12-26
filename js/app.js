@@ -11,7 +11,6 @@
       burger = $('burger'), stage = $('stage'), empty = $('empty'), thread = $('thread'),
       composer = $('composer'), newBtn = $('newBtn'), input = $('input'), sendBtn = $('sendBtn');
 
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---- 저장소 (localStorage가 막혀 있어도 이 탭에서는 동작) ----
   var convos = [];
@@ -517,7 +516,6 @@
       renderHistory();
       scrollDown();
     };
-    if (reduceMotion) { finish(); return; }
     node.classList.add('live');   // 글을 쓰는 동안은 끝에 깜빡이는 블록 커서가 붙는다
     var shown = '', k = 0;
     (function next() {
@@ -692,7 +690,7 @@
       if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
       renderHistory();
     };
-    if (!wait || reduceMotion) { finish(); return; }
+    if (!wait) { finish(); return; }
     busyNow = true; autosize();
     wait.classList.add('typing');
     var K = window.TaloricKnowledge, kb = !!(K && K.enabled());
@@ -782,7 +780,7 @@
   }
   function runBrowser(c, p) {
     var B = window.TaloricBrowserActions, fired = false;
-    var host = { scroll: function (to) { stage.scrollTo ? stage.scrollTo({ top: to === 'top' ? 0 : stage.scrollHeight, behavior: reduceMotion ? 'auto' : 'smooth' }) : (stage.scrollTop = to === 'top' ? 0 : stage.scrollHeight); },
+    var host = { scroll: function (to) { stage.scrollTo ? stage.scrollTo({ top: to === 'top' ? 0 : stage.scrollHeight, behavior: 'smooth' }) : (stage.scrollTop = to === 'top' ? 0 : stage.scrollHeight); },
       newChat: function () { fired = true; newConvo(); }, panel: openPanel };
     if (p.info || p.immediate) {   // 카드 없이 바로 답한다(안내, 이미 그런 상태, 읽기 멈추기)
       (p.info ? Promise.resolve({ ok: true, text: p.info }) : B.exec(p.plan, {}, host)).then(function (r) {
@@ -1119,10 +1117,9 @@
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 
-  if (window.TaloricSpinner) TaloricSpinner.watch(thread, reduceMotion);
+  if (window.TaloricSpinner) TaloricSpinner.watch(thread, false);
   if (window.TaloricSprite) {
-    TaloricSprite.setReduce(reduceMotion);
-    var emptyChar = $('emptyChar');   // 빈 화면의 큰 캐릭터도 가끔 눈을 깜빡인다(모션 줄이기면 가만히)
+    var emptyChar = $('emptyChar');   // 빈 화면의 큰 캐릭터도 가끔 눈을 깜빡인다
     if (emptyChar) TaloricSprite.mount(emptyChar, function () { return TaloricSprite.greeting(); }, 16);   // 아침·밤에는 시간대 인사 모습
   }
 
