@@ -28,7 +28,7 @@ import { pickApi } from './pick.js';   // 고르기 한 번(/pick): 사용자가
 import { toolFetch, toolsOn } from './oracletool.js';   // Oracle 도구 서버 길(Taloric Finch 가 Oracle 모델로 답을 받는다)
 import { ownerQuota } from './svcquota.js';   // API 키로 부른 일을 키 주인의 오늘 몫(ff-ai)에서 깎는다
 import { suggestApi } from './suggest.js';
-import { titleSearch, titleWords, wholeDoc } from './titlesearch.js';
+import { titleSearch, titleWords, wholeDoc, tableProse } from './titlesearch.js';
 import { customApi, recallCustom, asResults as customResults, hitCustom, CUSTOM_MIN } from './custom.js';   // 사용자 커스텀 자료(/custom): 자주 찾는 정보를 알아서 저장하고 검색 때 먼저 찾는다   // 서고 자동완성(입력창에서 제목 찾기)
 import { personaBlock, personaId } from './persona.js';   // 채팅 말투(인격) 블록: 화면이 id 만 보내고 글은 여기서 만든다
 import { connectionsApi } from './connections.js';
@@ -1316,7 +1316,7 @@ export function finchDocs(docs, file, q) {
   const list = (Array.isArray(docs) ? docs : []).map((d, i) => ({ d, i })).sort((a, b) => (file ? guide(b.d) - guide(a.d) : val(b.d) - val(a.d) || String(a.d.title || '').length - String(b.d.title || '').length) || a.i - b.i).map((x) => x.d);
   for (const d of list) {
     if (left < 150 || out.length >= (file ? 4 : 3)) break;
-    const text = String(d.text || '').slice(0, file ? left : Math.min(left, out.length ? 350 : FINCH_TOP_CHARS));   // 첫(가장 맞는) 자료는 길게, 나머지는 짧게
+    const text = (file ? String(d.text || '') : tableProse(d.text)).slice(0, file ? left : Math.min(left, out.length ? 350 : FINCH_TOP_CHARS));   // 첫(가장 맞는) 자료는 길게, 나머지는 짧게
     out.push({ ...d, text }); left -= text.length + 80;
   }
   return out;
