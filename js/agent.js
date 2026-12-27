@@ -180,7 +180,7 @@
     for (var i = 0; i < 2; i++) {
       try {
         var out = await llamaPlain(i ? q + '\n[점검] 앞서 쓴 답에 계산 결과 숫자(' + need.join(', ') + ')가 그대로 없거나 없는 숫자나 안내문 말투가 있었어요. 결과를 그대로 넣어 두 문장 안으로 다시 쓰세요.' : q, doc, prev, signal);
-        if (calcReplyOk(out.text, need, q, plain + ' ' + steps)) return out.text;
+        if (!echoed(out.text) && calcReplyOk(out.text, need, q, plain + ' ' + steps)) return out.text;
       } catch (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); break; }
     }
     return cr.lead;
@@ -222,7 +222,7 @@
       return llamaPlain(q, docs, prev, signal).then(function (res) {
         var bad = res.text ? WC.verify(res.text, list) : '낱말을 **굵게** 한 개 쓰세요.';
         if (!bad) return res;
-        return llamaPlain(q + '\n[끝말잇기 점검] ' + bad, docs, prev, signal).then(function (r2) { return r2; });
+        return llamaPlain(q + '\n[끝말잇기 점검] ' + bad, docs, prev, signal).then(function (r2) { return echoed(r2.text) ? res : r2; });
       }).then(function (res) { onText(res.text); return res; });
     };
   }
@@ -252,6 +252,7 @@
         var bad = res.text ? AO.verify(res.text, a) : '';
         if (!bad) return res;
         return llamaPlain(q + '\n[시점 점검] ' + bad, docs, prev, signal).then(function (r2) {
+          if (echoed(r2.text)) r2 = res;
           if (AO.verify(r2.text, a)) r2.text = AO.strip(r2.text, a) || '그 시점까지 확인되는 내용은 찾지 못했어요.';
           return r2;
         });
@@ -284,11 +285,16 @@
   var REF_LEAK = /\[자료\]|(?:제공된|주어진|위의?|아래의?|참고한|찾은|검색된)\s*자료|자료(?:에는|에서는|에도|에만|에서|에|상|는|가)\s*[^.!?\n]{0,14}(?:없|않|나와 있|나오지|언급|명시|확인|적혀|제공)/;
   function refLeak(t) { return REF_LEAK.test(String(t == null ? '' : t)); }
   function refScrub(t) { return String(t == null ? '' : t).split(/(?<=[.!?。…])[ \t]+|\n/).filter(function (p) { return p && !REF_LEAK.test(p); }).join(' ').trim(); }
+  // 다시 쓰라는 안내문을 질문 뒤에 붙이면 작은 모델이 그 글을 질문으로 알고 따라 말한다(「노트피아 연결 [표현 점검]에 대해 자료를 언급하지 않고 답변을 드리겠습니다」).
+  // 그래서 안내문은 질문에 붙이지 않고 자료 칸의 「쓰는 법」으로 보내고, 그래도 답에 안내문 말이 보이면 다시 쓴 답은 버린다.
+  function fixDoc(rule) { return { title: '쓰는 법', heading: '', url: '', category: '첨부', long: true, text: String(rule).replace(/^\s*\[[^\]]*\]\s*/, '') + ' 이 안내문이나 「점검」이라는 말은 답에 쓰지 마세요.' }; }
+  function echoed(t) { return /\[[^\]\n]{0,8}점검\]|다시\s*써\s*(?:주세요|드리|보)|(?:언급하지|언급 없이)\s*(?:않고|답변)|답변을\s*드리겠/.test(String(t == null ? '' : t)); }
   var LEAK_FIX = '\n[표현 점검] 앞서 쓴 답에 「[자료]」나 「자료에는 ~ 없습니다」처럼 자료를 언급하는 말이 들어갔어요. 사용자는 그 말을 몰라요. 같은 질문에 같은 내용을 자료를 언급하지 말고 다시 써 주세요. 근거가 없으면 「확인되는 내용이 없어요」처럼 자연스럽게 말해 주세요.';
   function leakFixed(q, docs, prev, signal, out) {
     if (!out.text || !refLeak(out.text)) return Promise.resolve(out);
     var keep = function () { var c = refScrub(out.text); return c ? Object.assign({}, out, { text: c }) : out; };
-    return llamaPlain(q + LEAK_FIX, docs, prev, signal).then(function (r2) {
+    return llamaPlain(q, (docs || []).concat([fixDoc(LEAK_FIX)]), prev, signal).then(function (r2) {
+      if (r2.text && echoed(r2.text)) return keep();
       if (r2.text && !refLeak(r2.text)) return r2;
       if (r2.text) { var c2 = refScrub(r2.text); if (c2) return Object.assign({}, r2, { text: c2 }); }
       return keep();
@@ -313,8 +319,8 @@
   // 말투가 섞인 답은 고른 모델이 한 번만 다시 쓴다. 다시 쓴 답도 섞이면 덜 섞인 쪽을 쓴다. 기본 말투(해요체)일 때만 한다: 고른 말투가 있으면 그 말투 규칙이 따로 있다.
   function toneFixed(q, docs, prev, signal, out) {
     if (!out.text || foreignQ(q) || /<taloric-file\s/.test(out.text) || !toneMixed(out.text)) return Promise.resolve(out);   // 파일이 든 답은 다시 쓰지 않는다(파일 내용이 바뀐다)
-    return llamaPlain(q + TONE_FIX, docs, prev, signal).then(function (r2) {
-      return r2.text && toneMinor(r2.text) < toneMinor(out.text) ? r2 : out;
+    return llamaPlain(q, (docs || []).concat([fixDoc(TONE_FIX)]), prev, signal).then(function (r2) {
+      return r2.text && !echoed(r2.text) && toneMinor(r2.text) < toneMinor(out.text) ? r2 : out;
     }, function (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); return out; });
   }
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
