@@ -20,5 +20,9 @@ r = await go('/mcp', { method: 'POST', body: '{}' }); assert.equal(r.status, 401
 assert.equal((await root('/.well-known/oauth-protected-resource/notepia/mcp')).resource, 'https://w.test/notepia/mcp'); assert.equal((await root('/.well-known/oauth-authorization-server/notepia')).issuer, 'https://w.test/notepia');
 assert.equal((await root('/.well-known/oauth-protected-resource/mcp')).resource, 'https://w.test/mcp'); assert.equal((await root('/.well-known/oauth-authorization-server')).issuer, 'https://w.test');
 r = await go('/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + token }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_notes', arguments: {} } }) }); assert.match((await r.json()).result.content[0].text, /메모/);
+// 짧은 주소 https://notepia.frenchfries777.com/mcp: 자기 주소를 알리고, 로그인은 API 주소로 보낸다
+const site = (path, init) => worker.fetch(new Request('https://notepia.frenchfries777.com' + path, init), env, { waitUntil() {} });
+r = await site('/mcp', { method: 'POST', body: '{}' }); assert.equal(r.status, 401); assert.match(r.headers.get('www-authenticate'), /resource_metadata="https:\/\/notepia\.frenchfries777\.com\/\.well-known\/oauth-protected-resource\/mcp"/);
+for (const p of ['/mcp', '']) { const m = await (await site('/.well-known/oauth-protected-resource' + p)).json(); assert.equal(m.resource, 'https://notepia.frenchfries777.com/mcp'); assert.deepEqual(m.authorization_servers, ['https://taloric-knowledge.frenchfries777mc.workers.dev/notepia']); }
 assert.equal((await worker.fetch(new Request('https://w.test/notepia/notes'), {}, { waitUntil() {} })).status, 503);
 console.log('notepia ok');
