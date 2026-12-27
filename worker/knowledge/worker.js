@@ -2004,7 +2004,9 @@ export default {
     if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) ctx.waitUntil(pushTick(env, githubDeps).catch((e) => console.log(JSON.stringify({ push: 'tick', msg: String((e && e.message) || e).slice(0, 120) }))));   // 지켜보기·예약·감시 알림을 잠금화면으로(지켜보기 확인이 방금 만든 알림도 다음 10분에 나간다)
   },
   async fetch(req, env, ctx) {
-    const parts = new URL(req.url).pathname.split('/').filter(Boolean);
+    const url = new URL(req.url), parts = url.pathname.split('/').filter(Boolean);
+    // notepia.frenchfries777.com/mcp: Cloudflare 의 Workers 경로가 /mcp 와 /.well-known/oauth-protected-resource 만 여기로 보낸다. 나머지는 Notepia 화면(ff-domain)이다
+    if (url.hostname === 'notepia.frenchfries777.com' && parts[0] !== 'notepia') { if (parts[0] === '.well-known') parts.splice(2, 0, 'notepia'); else parts.unshift('notepia'); }
     if (parts[0] === 'v1') {   // 키로 부르는 길: 누구의 앱에서든 오므로 origin 검사 대신 키로 확인한다(위 「API 키」)
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: apiCors() });
       try { return await v1Api(req, env, ctx, parts); } catch (e) { return apiReply({ error: 'busy' }, 503); }
@@ -2015,10 +2017,6 @@ export default {
     }
     if (isMcpPath(parts)) {   // 서고 MCP 커넥터: 누구의 앱에서든 오므로 origin 검사 대신 키 또는 허브 로그인으로 확인한다(mcp.js)
       try { return await mcpApi(req, env, ctx, parts, mcpDeps); } catch (e) { return new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } }); }
-    }
-    if (parts[0] === 'notepia') {   // Notepia 커넥터의 메모 API: 누구의 앱에서든 오므로 origin 대신 Notepia 가 준 토큰으로 확인한다. 커서(600KB) 부를 때만 읽는다
-      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response(JSON.stringify({ error: 'unavailable' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
-      return (await import('./notepia.js')).notepiaApi(req, env, parts);
     }
     if (parts[0] === 'github' && isNavigation(req, parts)) {   // GitHub 가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });
