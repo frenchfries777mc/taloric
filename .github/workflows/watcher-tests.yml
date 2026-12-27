@@ -235,6 +235,8 @@ jobs:
           node test/todoist.test.js
           node worker/knowledge/nameconn.test.mjs
           node test/chess.test.js
+          node worker/knowledge/notepiaconn.test.mjs
+          node test/notepia.test.js
           node test/social.test.js
           node worker/knowledge/pubconn.test.mjs
           node test/pubapps.test.js

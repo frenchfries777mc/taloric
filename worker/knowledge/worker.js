@@ -46,6 +46,7 @@ import './spotifyconn.js';   // Spotify 연결(지금 듣는 곡)
 import './slackconn.js';   // Slack 연결(채널 읽기)
 import './todoistconn.js';   // Todoist 연결(할 일 보기·추가)
 import './nameconn.js';   // Chess.com·Lichess 연결(계정 이름만, 등록 필요 없음)
+import './notepiaconn.js';   // Notepia 연결(같은 로그인으로 내 메모 읽기)
 import { followTick } from './follow.js';   // 지켜보기(채팅으로 건 알림): 길(/connections/follow*)과 10분 크론 확인
 import { pushTick } from './push.js';   // 앱을 닫아도 오는 알림(웹 푸시): 길(/connections/push*)과 10분 크론에서 안 보낸 알림 보내기
 import './pubconn.js';   // solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy·Lobsters·PokeAPI(공개 정보, 등록 필요 없음)
