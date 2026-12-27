@@ -2695,3 +2695,21 @@ Notion에서 최근에 고친 페이지예요.‖These are your recently edited 
 앱을 닫아도 받기‖Receive when the app is closed‖Recibir con la app cerrada‖アプリを閉じても受け取る‖Recevoir app fermée
 화면 안 띵!‖On-screen ding!‖¡Ding en pantalla!‖画面内のピコン!‖Ding à l’écran !
 브라우저에서 막혀 있어요‖Blocked in the browser‖Bloqueado en el navegador‖ブラウザでブロックされています‖Bloqué dans le navigateur
+Notepia 연결이 풀려 있어요. 연결 페이지에서 다시 연결해 주세요.‖The Notepia connection has lapsed. Please connect again on the connections page.‖La conexión con Notepia se ha perdido. Vuelve a conectar en la página de conexiones.‖Notepiaとの連携が切れています。連携ページでもう一度連携してください。‖La connexion à Notepia est interrompue. Reconnectez-la sur la page des connexions.
+Notepia 를 연결해 주세요.‖Please connect Notepia.‖Conecta Notepia, por favor.‖Notepiaを連携してください。‖Connectez Notepia, s’il vous plaît.
+내 메모예요.‖Here are your notes.‖Estas son tus notas.‖あなたのメモです。‖Voici vos notes.
+아직 메모가 없어요.‖You don’t have any notes yet.‖Aún no tienes notas.‖まだメモがありません。‖Vous n’avez pas encore de notes.
+찾을 낱말을 말해 주세요. (예: 노트피아에서 제주도 찾아 줘)‖Tell me what word to look for. (e.g. find Jeju in Notepia)‖Dime qué palabra buscar. (p. ej., busca Jeju en Notepia)‖探す言葉を教えてください。（例：Notepiaで済州島を探して）‖Dites-moi quel mot chercher. (ex. : cherche Jeju dans Notepia)
+「{0}」 이(가) 들어 있는 메모를 찾지 못했어요.‖I couldn’t find a note containing “{0}”.‖No encontré ninguna nota que contenga «{0}».‖「{0}」が入ったメモは見つかりませんでした。‖Je n’ai trouvé aucune note contenant « {0} ».
+(최근 {0}개만 살펴봤어요.)‖(I only checked the latest {0}.)‖(Solo revisé las {0} más recientes.)‖（最近の{0}件だけ確認しました。）‖(Je n’ai vérifié que les {0} plus récentes.)
+「{0}」 메모를 찾지 못했어요.‖I couldn’t find the note “{0}”.‖No encontré la nota «{0}».‖「{0}」というメモは見つかりませんでした。‖Je n’ai pas trouvé la note « {0} ».
+최근 메모는 {0} 이에요.‖Your latest notes are {0}.‖Tus notas más recientes son {0}.‖最近のメモは{0}です。‖Vos notes les plus récentes sont {0}.
+메모 내용이에요.‖Here is the note.‖Esta es la nota.‖メモの内容です。‖Voici la note.
+「{0}」 메모에 읽을 글이 없어요.‖The note “{0}” has no text to read.‖La nota «{0}» no tiene texto que leer.‖「{0}」のメモには読める文章がありません。‖La note « {0} » ne contient aucun texte à lire.
+읽을 수 있는 메모가 아직 없어요.‖There are no notes to read yet.‖Aún no hay notas que leer.‖読めるメモがまだありません。‖Il n’y a pas encore de notes à lire.
+내 메모 {0}개‖My notes ({0})‖Mis notas ({0})‖マイメモ（{0}件）‖Mes notes ({0})
+찾기 · {0}‖Search · {0}‖Búsqueda · {0}‖検索 · {0}‖Recherche · {0}
+· 공유받음‖· Shared with me‖· Compartida conmigo‖· 共有されたメモ‖· Partagée avec moi
+읽은 메모‖Notes read‖Notas leídas‖読んだメモ‖Notes lues
+ 외 {0}개는 읽지 않았어요‖ and {0} more not read‖ y {0} más sin leer‖ ほか{0}件は読んでいません‖ et {0} autres non lues
+연결하는 중이에요…‖Connecting…‖Conectando…‖接続中です…‖Connexion…
