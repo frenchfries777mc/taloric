@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
       url = String(url);
-      if (url === 'https://k.test/pick') { const b = JSON.parse(o.body); picks.push(b.model + ' ' + b.prompt.slice(0, 20)); const t = /어떤 정보를 읽어 달라는/.test(b.prompt) ? '{"kind":"mastery","game":"stickseum","player":"","self":false,"topic":"mastery","char":"","n":1}' : '{"route":"ffplayer"}'; return Promise.resolve(new Response(JSON.stringify({ text: t }))); }
+      if (url === 'https://k.test/pick') { const b = JSON.parse(o.body); picks.push(b.model + ' ' + b.prompt.slice(0, 20)); const t = /어떤 정보를 읽어 달라는/.test(b.prompt) ? (window.__mine ? '{"kind":"player","game":"seumarena","player":"self","topic":"mastery","char":"마술사","n":0}' : '{"kind":"mastery","game":"stickseum","player":"","self":false,"topic":"mastery","char":"","n":1}') : '{"route":"ffplayer"}'; return Promise.resolve(new Response(JSON.stringify({ text: t }))); }
       if (url === 'https://k.test/search') { log.push('search'); return Promise.resolve(new Response(JSON.stringify({ results: [], top: 0.2, min: 0.45 }))); }
       if (url === 'https://k.test/answer') { log.push('answer'); return Promise.resolve(new Response('data: {"t":"자료에 없어요."}\n\ndata: {"done":true}\n\n')); }
       return realFetch(url, o);
@@ -25,9 +25,17 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     const rows = { rpc: null };
     const cl = { rpc: (n) => Promise.resolve({ data: n === 'taloric_seumarena_mastery' ? [{ uid: 'u1', name: '의문의기부천사', best: 22901, total: 30000, mp: { shotgun: 22901 } }] : null, error: null }), from: () => ({ select: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }) };
     F7.withMe = (fn) => Promise.resolve(fn(cl, 'me'));
+    const chain = (rows) => { let one = false; const c = new Proxy(function () {}, { get: (t, k) => k === 'then' ? (f, g) => Promise.resolve({ data: one ? rows[0] || null : rows, error: null }).then(f, g) : k === 'maybeSingle' ? () => { one = true; return c; } : () => c }); return c; };
+    const cl2 = { rpc: (n) => Promise.resolve({ data: n === 'taloric_seumarena_mastery' ? [{ uid: 'me', name: '감자', best: 16359, total: 17000, mp: { magiccard: 16359, pistol: 700 } }, { uid: 'u1', name: '의문의기부천사', best: 22901, total: 30000, mp: { shotgun: 22901 } }] : null, error: null }), from: (tb) => chain(tb === 'profiles' ? [{ id: 'me', username: 'fry', display_name: '감자', stats: null }] : []) };
+    window.__plan2 = true;
     const res = { cards: [], text: '' };
     const ui = { wait() {}, stream(t) { res.text += t; }, endBubble() {}, sources() {}, evidence() {}, approve: async () => false, wrote() {}, persona() {}, ff777(c) { res.cards.push(c); } };
     try { await TaloricAgent.run({ messages: [{ role: 'user', text: '세움아레나에서 마스터리 제일 높은 사람' }], ui, signal: new AbortController().signal }); } catch (e) { res.err = String(e); }
+    const res2 = { cards: [], text: '' };
+    const ui2 = Object.assign({}, ui, { stream(t) { res2.text += t; }, ff777(c) { res2.cards.push(c); } });
+    window.__mine = true; F7.withMe = (fn) => Promise.resolve(fn(cl2, 'me'));
+    try { await TaloricAgent.run({ messages: [{ role: 'user', text: '내 세움아레나 마술사 마스터리' }], ui: ui2, signal: new AbortController().signal }); } catch (e) { res2.err = String(e); }
+    res.mine = res2;
     const host = document.createElement('div'); host.innerHTML = '<div class="msg bot"><div class="bubble">답</div></div>';
     const n1 = TaloricArt.attachPhotos(host.firstChild, [{ src: 'https://frenchfries777.com/games/avatars/stk_pistol.png', name: '다혜' }, { src: 'https://evil.test/x.png', name: 'x' }]);
     const fig = host.querySelector('figure.art-fig.char img');
@@ -40,6 +48,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   assert.ok(!out.log.length, '서고 검색·답으로 넘어가면 안 된다: ' + JSON.stringify(out.log));
   assert.ok(!out.traces.some((t) => /모델 호출 실패/.test(t)), JSON.stringify(out.traces));
   assert.ok(out.photo.n1 === 1 && /stk_pistol/.test(out.photo.src), '프로필 사진은 공개 아바타 주소만, 그림 답변과 같은 figure 로: ' + JSON.stringify(out.photo));
+  assert.ok(/내 마술사 마스터리는 16,359점\(/.test(out.res.mine.text) && !out.res.mine.err, '내 세움아레나 마술사 마스터리를 내 기록에서: ' + JSON.stringify(out.res.mine));
   console.log('ffplayer-flow.test.js 통과(진짜 라우터·고르기 경로, 글 답까지)');
   await browser.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
