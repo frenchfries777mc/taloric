@@ -1,5 +1,6 @@
 /* Notepia 말로 시키기 (TaloricNotepia): "노트피아 메모 목록 보여 줘", "노트피아에서 제주도 찾아 줘", "노트피아 장보기 메모 읽어 줘", "노트피아 장보기 메모 요약해 줘", "노트피아 내 메모 전체에서 이번 주 할 일 정리해 줘".
-   Notepia 는 Taloric 과 같은 로그인이라 연결은 「연결」 한 번이면 된다(토큰·키 없음). 읽기만 한다: 쓰기·지우기는 없다.
+   Notepia 는 Taloric 과 같은 로그인이라 연결은 「연결」 한 번이면 된다(토큰·키 없음). 읽기는 바로 하고, 쓰기(덧붙이기, 글 고치기, 제목 바꾸기, 휴지통에 넣기)는 확인 카드를 눌러야만 한다.
+   완전히 지우는 길은 없다: 휴지통에 넣으면 Notepia 에서 되살릴 수 있다.
    말의 뜻(목록·찾기·읽기·물어보기)은 Ops.ai 가 정하고, AI 가 안 되면 아래 규칙으로 넘어간다. 메모 하나에 대한 질문은 그 메모만, 메모 전체에 대한 질문은 최근 메모를 모아 읽는다.
    서버: worker/knowledge/notepiaconn.js. */
 (function (root) {
@@ -9,9 +10,9 @@
   var NP = /노트\s*피아|notepia/i;
   function classify(q) { q = String(q || ''); return !q.trim() || q.length > 600 || !NP.test(q) ? null : { kind: 'ask' }; }
   function prompt(q) {
-    return /*i18n-skip*/'사용자가 메모 앱 Notepia 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"...","note":"","q":""}\n'
-      + /*i18n-skip*/'- intent: list(내 메모 목록·제목을 보여 달라), find(낱말이 들어 있는 메모를 찾아 달라), read(메모 하나의 글을 그대로 보여 달라), ask(메모 내용을 요약·정리·분석하거나 그 내용에 대해 묻는 말), file(메모에 붙은 파일·PDF 를 달라, 보내 달라, 열어 달라), none(Notepia 가 뭐냐, 쓰는 방법 같은 질문이나 그 밖의 말).\n'
-      + /*i18n-skip*/'- note: 말한 메모 제목(없으면 빈 글. ask 에서 제목이 없으면 메모 전체를 뜻한다). q: find 에서 찾을 낱말.\n말: ' + String(q).slice(0, 600);
+    return /*i18n-skip*/'사용자가 메모 앱 Notepia 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"...","note":"","q":"","text":"","old":"","new":"","title":""}\n'
+      + /*i18n-skip*/'- intent: list(내 메모 목록·제목을 보여 달라), find(낱말이 들어 있는 메모를 찾아 달라), read(메모 하나의 글을 그대로 보여 달라), ask(메모 내용을 요약·정리·분석하거나 그 내용에 대해 묻는 말), file(메모에 붙은 파일·PDF 를 달라, 보내 달라, 열어 달라), append(메모 끝에 글을 덧붙여 달라), edit(메모 안의 어떤 글을 다른 글로 고쳐 달라), rename(메모 제목을 바꿔 달라), trash(메모를 지워 달라·휴지통에 넣어 달라), none(Notepia 가 뭐냐, 쓰는 방법 같은 질문이나 그 밖의 말).\n'
+      + /*i18n-skip*/'- note: 말한 메모 제목(없으면 빈 글. ask 에서 제목이 없으면 메모 전체를 뜻한다). q: find 에서 찾을 낱말. text: append 로 덧붙일 글. old/new: edit 에서 바꿀 글과 바뀔 글(메모에 있는 그대로, 따옴표 「」 안의 글). title: rename 의 새 제목.\n말: ' + String(q).slice(0, 600);
   }
   function rule(q) {   // AI 가 안 될 때: 낱말만 보고 가장 쉬운 것으로
     q = String(q || '');
@@ -24,12 +25,28 @@
   function day(s) { return String(s || '').slice(0, 10); }
   function matLine(x) { return '=== ' + x.title + (x.at ? ' (' + day(x.at) + (x.shared ? /*i18n-skip*/', 공유받은 메모' : '') + ')' : '') + ' ===\n' + x.text; }
 
+  var WHY = { unlinked: 'Notepia 연결이 풀려 있어요. 연결 페이지에서 다시 연결해 주세요.', limit: Ops.LINE.limit, nofound: '그 메모를 찾을 수 없어요. 잠긴 메모는 Taloric 이 건드릴 수 없어요.', readonly: '읽기만 되는 메모라서 고칠 수 없어요.', changed: '카드를 띄운 뒤에 메모가 바뀌었어요. 다시 말해 주세요.', big: '메모가 너무 커요.', bad: '바꿀 글을 Notepia 가 받지 못했어요.', upstream: Ops.LINE.fail };
+  function writePlan(o, note, signal) {
+    var kind = o.intent, text = strv(o.text, 6000), oldT = strv(o.old, 4000), newT = typeof o.new === 'string' ? o.new.slice(0, 4000) : '', title = strv(o.title, 200);
+    if (!note) return Promise.resolve({ lead: '어느 메모인지 제목을 말해 주세요. (예: 노트피아 장보기 메모 끝에 「두부」 추가해 줘)' });
+    if (kind === 'append' && !text) return Promise.resolve({ lead: '덧붙일 글을 「」 안에 적어 주세요.' });
+    if (kind === 'edit' && !oldT) return Promise.resolve({ lead: '바꿀 글을 「」 안에 적어 주세요. (예: 노트피아 장보기 메모의 「우유 2개」를 「우유 3개」로 고쳐 줘)' });
+    if (kind === 'rename' && !title) return Promise.resolve({ lead: '새 제목을 「」 안에 적어 주세요.' });
+    return Ops.post('notepiaplan', { kind: kind, note: note, text: text, old: oldT, new: newT, newTitle: title }, signal).then(function (r) {
+      var j = r.j || {}; if (r.s === 429) return { lead: Ops.LINE.limit };
+      if (j.status === 'blocked') return { lead: j.why };
+      if (j.status === 'nofound') return { lead: '「' + (j.q || note) + '」 메모를 찾지 못했어요.' };
+      if (j.status === 'plan') return { lead: kind === 'trash' ? '이 메모를 휴지통에 넣을까요?' : '이렇게 바꿀게요.', card: { svc: 'notepia', type: 'npplan', kind: kind, plan_id: j.plan_id, hash: j.hash, note: j.note, newTitle: j.newTitle, text: j.text, before: j.before, after: j.after } };
+      return { lead: WHY[j.error] || Ops.LINE.fail };
+    });
+  }
   function flow(q, c, item, signal) {
     return Ops.ai(prompt(q), signal).then(function (t) {
-      var o = Ops.jsonOf(t); if (!o || !/^(list|find|read|ask|file)$/.test(o.intent)) o = rule(q);
+      var o = Ops.jsonOf(t); if (!o || !/^(list|find|read|ask|file|append|edit|rename|trash)$/.test(o.intent)) o = rule(q);
       if (!o || !o.intent) return null;
       if (!item) return { lead: 'Notepia 를 연결해 주세요.', action: 'connect:notepia' };
       var note = strv(o.note, 100), word = strv(o.q, 100) || note;
+      if (/^(append|edit|rename|trash)$/.test(o.intent)) return writePlan(o, note, signal);
       if (o.intent === 'list') return Ops.post('notepiaread', { kind: 'list' }, signal).then(function (r) {
         var j = r.j || {}; if (r.s === 429) return { lead: Ops.LINE.limit }; if (j.error) return { lead: bad(j) };
         return j.items.length ? { lead: '내 메모예요.', card: { svc: 'notepia', type: 'nplist', total: j.total, items: j.items } } : { lead: '아직 메모가 없어요.' };
@@ -87,8 +104,33 @@
     } else if (spec.type === 'npana') {
       O.head(card, 'Notepia', '읽은 메모');
       body.appendChild(O.dl([['메모', spec.titles.join(', ') + (spec.more ? ' 외 ' + spec.more + '개는 읽지 않았어요' : '')]]));
+    } else if (spec.type === 'npplan') {
+      return plan(spec, card, body, O);
     } else return null;
     card.appendChild(body); return { el: card, focus: null };
+  }
+  var KIND = { append: '메모에 덧붙이기', edit: '메모 글 고치기', rename: '메모 제목 바꾸기', trash: '메모를 휴지통에 넣기' };
+  var GO = { append: '덧붙이기', edit: '고치기', rename: '제목 바꾸기', trash: '휴지통에 넣기' };
+  function plan(spec, card, body, O) {
+    function out(text, bad) { var p = O.el('p', 'gh-out' + (bad ? ' bad' : ''), text); body.appendChild(p); return p; }
+    O.head(card, 'Notepia', KIND[spec.kind] || '메모 쓰기');
+    var rows = [['메모', spec.note]];
+    if (spec.kind === 'rename') rows.push(['새 제목', spec.newTitle]);
+    body.appendChild(O.dl(rows));
+    if (spec.kind === 'append') body.appendChild(O.el('pre', 'gh-prompt', spec.text));
+    if (spec.kind === 'edit') { body.appendChild(O.el('pre', 'gh-prompt', '− ' + spec.before)); body.appendChild(O.el('pre', 'gh-prompt', '+ ' + spec.after)); }
+    var btns = O.el('div', 'gh-btns'), go = O.mkBtn(GO[spec.kind] || '하기', 'pri'), no = O.mkBtn('취소'); btns.appendChild(go); btns.appendChild(no); body.appendChild(btns);
+    no.addEventListener('click', function () { btns.remove(); out('취소했어요.'); });
+    go.addEventListener('click', function () {
+      go.disabled = no.disabled = true; go.textContent = '하는 중…';
+      O.post('notepiarun', { kind: spec.kind, plan_id: spec.plan_id, hash: spec.hash }).then(function (r) {
+        btns.remove();
+        if (r.s !== 200 || !r.j.ok) return out(WHY[r.j && r.j.error] || O.errText(r.j && r.j.error, r.j), true);
+        out(spec.kind === 'trash' ? '휴지통에 넣었어요. Notepia 의 휴지통에서 되살릴 수 있어요.' : '메모에 반영했어요.');
+        O.record('notepia.' + spec.kind, '「' + spec.note + '」 ' + (KIND[spec.kind] || ''), { note: spec.note });
+      }, function (e) { btns.remove(); out(O.errText(e && e.code), true); });
+    });
+    card.appendChild(body); return { el: card, focus: no };
   }
 
   Ops.register({ id: 'notepia', name: 'Notepia', classify: classify, noConn: function () { return true; }, flow: flow, build: build });

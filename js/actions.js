@@ -57,6 +57,10 @@
     'google.calevent': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Google 캘린더에 일정 추가' },
     'dropbox.upload': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Dropbox 에 파일 올리기' },   // 확인 카드의 「올리기」가 승인이다(덮어쓰지 않는다)
     'notion.append': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notion 페이지에 글 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다
+    'notepia.append': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notepia 메모에 글 덧붙이기' },   // 확인 카드의 「덧붙이기」가 승인이다
+    'notepia.edit': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notepia 메모 글 고치기' },   // 확인 카드의 「고치기」가 승인이다(Notepia 의 이전 버전에 앞 글이 남는다)
+    'notepia.rename': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notepia 메모 제목 바꾸기' },   // 확인 카드의 「제목 바꾸기」가 승인이다
+    'notepia.trash': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notepia 메모를 휴지통에 넣기' },   // 확인 카드의 「휴지통에 넣기」가 승인이다(완전히 지우지 않고 되살릴 수 있다)
     'notion.create': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Notion 새 페이지 만들기' },   // 확인 카드의 「만들기」가 승인이다
     'huggingface.visibility': { risk: 'files', approve: 'own', undo: false, days: 0, title: 'Hugging Face 공개 범위 바꾸기' },   // 공개로 바꾸는 일은 빨강 카드(이름 입력)가 승인이다
     'ai.delegate':      { risk: 'low',       approve: 'own', undo: false, days: 0,  title: '다른 AI 에게 프롬프트 보내기' },   // 사용자가 시켜 달라고 말한 것이 승인이다(단추 없이 바로 보낸다). 보낸 글과 답은 기록하지 않고 모델과 토큰 수만 남긴다

@@ -44,5 +44,20 @@ ok(Ops.classify('노트피아 장보기 요약해 줘').svc === 'notepia', 'ops 
   const msgs = [{ role: 'user', text: '내 노트피아에 적혀져 있는 거' }, { role: 'bot', text: '레시피 4개', co: 1 }, { role: 'user', text: '그 pdf 여기로 줘' }];
   ok(Ops.wants('그 pdf 여기로 줘', msgs) && Ops.follow('그 pdf 여기로 줘', msgs).svc === 'notepia', '직전 답이 서비스 일이면 짧은 이어 말은 그 서비스로');
   ok(!Ops.wants('그 pdf 여기로 줘', msgs.slice(2)) && !Ops.wants('그 pdf 여기로 줘', [msgs[0], { role: 'bot', text: '평소 답' }, msgs[2]]) && !Ops.wants('오늘 날씨 어때', msgs), '서비스 일 답이 아니거나 이어 말이 아니면 평소 채팅');
+  // 쓰기: 계획 카드까지만 (실제 쓰기는 카드의 단추)
+  posted.length = 0; resp = { status: 'plan', plan_id: 'p1', hash: 'h1', note: '장보기', text: '두부', before: '', after: '', newTitle: '' };
+  reply = '{"intent":"append","note":"장보기","text":"두부"}'; r = await run('노트피아 장보기 메모 끝에 「두부」 추가해 줘');
+  eq([r.card.type, r.card.kind, r.card.plan_id, posted[0][0], posted[0][1].kind, posted[0][1].text], ['npplan', 'append', 'p1', 'notepiaplan', 'append', '두부'], '덧붙이기 계획 카드');
+  resp = { status: 'plan', plan_id: 'p2', hash: 'h2', note: '장보기', before: '우유 2개', after: '우유 3개' };
+  reply = '{"intent":"edit","note":"장보기","old":"우유 2개","new":"우유 3개"}'; r = await run('노트피아 장보기 메모의 「우유 2개」를 「우유 3개」로 고쳐 줘');
+  eq([r.card.kind, posted[1][1].old, posted[1][1].new], ['edit', '우유 2개', '우유 3개'], '글 고치기 계획');
+  reply = '{"intent":"rename","note":"장보기","title":"이번 주"}'; await run('노트피아 장보기 제목을 「이번 주」로 바꿔 줘'); eq(posted[2][1].newTitle, '이번 주', '제목 바꾸기');
+  resp = { status: 'plan', plan_id: 'p3', hash: 'h3', note: '장보기' };
+  reply = '{"intent":"trash","note":"장보기"}'; r = await run('노트피아 장보기 메모 지워 줘'); ok(r.card.kind === 'trash' && /휴지통/.test(r.lead), '휴지통 계획');
+  const np0 = posted.length; reply = '{"intent":"append","note":"","text":"x"}'; ok(/어느 메모/.test((await run('노트피아에 x 추가해 줘')).lead) && posted.length === np0, '메모를 안 말하면 되묻고 서버를 부르지 않는다');
+  reply = '{"intent":"append","note":"장보기","text":""}'; ok(/덧붙일 글/.test((await run('노트피아 장보기에 추가해 줘')).lead) && posted.length === np0, '글이 없으면 되묻는다');
+  reply = '{"intent":"edit","note":"장보기","old":"","new":"x"}'; ok(/바꿀 글/.test((await run('노트피아 장보기 고쳐 줘')).lead), '바꿀 글이 없으면 되묻는다');
+  resp = { status: 'blocked', why: '글이 두 곳에 있어요.' }; reply = '{"intent":"edit","note":"장보기","old":"가","new":"나"}'; eq((await run('노트피아 장보기 가를 나로')).lead, '글이 두 곳에 있어요.', '서버가 거절한 까닭을 그대로');
+  resp = { status: 'nofound', q: '없는' }; reply = '{"intent":"trash","note":"없는"}'; ok(/찾지 못했어요/.test((await run('노트피아 없는 메모 지워 줘')).lead), '없는 메모');
   console.log('notepia.test: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
