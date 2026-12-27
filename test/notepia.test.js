@@ -35,5 +35,14 @@ ok(Ops.classify('노트피아 장보기 요약해 줘').svc === 'notepia', 'ops 
   reply = 'AI 실패'; eq(await run('노트피아 장보기 요약'), null, '규칙으로도 모르면 평소 채팅으로');
   reply = '{"intent":"list"}'; eq((await run('노트피아 메모 목록', null)).action, 'connect:notepia', '연결 안내');
   resp = { error: 'unlinked' }; ok(/연결이 풀려/.test((await run('노트피아 메모 목록')).lead), '연결이 풀렸을 때');
+  // 붙은 파일 받기와 이어 말하기(Dec 27 오너 화면: 「내 노트피아에 적혀져 있는 거」 다음 「그 pdf 여기로 줘」가 평소 채팅으로 가 「확인되는 내용이 없어요」)
+  posted.length = 0; resp = { items: [{ memo: '레시피', name: 'recipe_01.pdf', size: 928107, url: 'https://x.test/a.pdf?token=T' }] }; reply = '{"intent":"file","note":""}';
+  r = await run('노트피아 그 pdf 여기로 줘');
+  ok(posted[0][1].kind === 'files' && r.card.type === 'npfile' && /recipe_01\.pdf/.test(r.lead), '파일 달라는 말은 파일 주소 카드로');
+  reply = 'AI 실패'; r = await run('노트피아 pdf 보내 줘'); ok(r && r.card.type === 'npfile', 'AI 가 안 되면 규칙으로도 파일');
+  resp = { items: [] }; reply = '{"intent":"file","note":""}'; ok(/찾지 못했어요/.test((await run('노트피아 pdf 줘')).lead), '파일이 없으면 그렇게 말해요');
+  const msgs = [{ role: 'user', text: '내 노트피아에 적혀져 있는 거' }, { role: 'bot', text: '레시피 4개', co: 1 }, { role: 'user', text: '그 pdf 여기로 줘' }];
+  ok(Ops.wants('그 pdf 여기로 줘', msgs) && Ops.follow('그 pdf 여기로 줘', msgs).svc === 'notepia', '직전 답이 서비스 일이면 짧은 이어 말은 그 서비스로');
+  ok(!Ops.wants('그 pdf 여기로 줘', msgs.slice(2)) && !Ops.wants('그 pdf 여기로 줘', [msgs[0], { role: 'bot', text: '평소 답' }, msgs[2]]) && !Ops.wants('오늘 날씨 어때', msgs), '서비스 일 답이 아니거나 이어 말이 아니면 평소 채팅');
   console.log('notepia.test: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

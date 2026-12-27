@@ -745,7 +745,7 @@ function llamaFirst(q, results, prev, fixTone) {
     }
     // Supabase SQL · Cloudflare: "어제 가입한 사람 몇 명이야 (Supabase)", "이 코드를 my-worker 에 올려 줘", "blog.example.com 을 연결해 줘"는 Worker 의 /connections/* 로 한다(js/ops.js). 읽기는 바로, 쓰는 일은 확인 카드를 눌러야만 한다. 카드는 프롬프트 대행과 같은 길(ui.delegate)로 붙이고 같이 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var OP = window.TaloricOps, opsFell = false;
-    if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('ops') && OP.wants(String(last.text || ''))) {
+    if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('ops') && OP.wants(String(last.text || ''), opts.messages)) {
       var ores = await OP.answer(String(last.text), opts.signal, opts.messages);
       if (ctx.cancelled) throw agentError('stop');
       if (ores && ores.lead) { ui.stream(ores.lead); ui.delegate({ card: ores.card || null, action: ores.action || '', q: String(last.text) }); ui.endBubble(); return { text: ores.lead, steps: 1 }; }

@@ -1,14 +1,14 @@
 // Notepia 연결 (/connections/notepiaread). Notepia(메모 앱)는 Taloric 과 같은 로그인(같은 Supabase)이라서 토큰도 개발자 앱도 필요 없고,
 // 「연결」을 누르면 이 사람의 메모를 Taloric 이 읽어도 된다는 표시만 남는다(표 taloric_connections 의 한 줄, 비밀 없음).
 // 읽는 것: 내가 만든 메모와 나에게 공유된 메모 중 휴지통에 없는 것. 서비스 키로 읽지만 항상 이 사람 번호(uid)로 걸러서 남의 메모는 못 본다.
-// 하는 일: 메모 목록, 메모 하나 읽기(제목 또는 번호), 낱말로 찾기, 최근 메모 여러 개를 한꺼번에 읽기. 쓰기·지우기는 없다(읽기만).
+// 하는 일: 메모 목록, 붙은 파일 받는 주소(kind files, 비공개 저장소 notepia 의 1시간 주소), 메모 하나 읽기(제목 또는 번호), 낱말로 찾기, 최근 메모 여러 개를 한꺼번에 읽기. 쓰기·지우기는 없다(읽기만).
 // 메모 본문은 Yjs 문서라서 vendor/yjs-note.js(Yjs 와 글 바꾸기를 한 파일로 묶은 것, tools/yjs-note/)로 글로 바꾼다. 사진·파일은 이름만 나온다.
 // 읽은 내용은 저장하지 않는다(Worker 메모리에도 남기지 않는다). 확인 못 한 것: 실제 Notepia 메모로 시험(가짜 문서로만 시험했다).
 import { registerProvider, registerRoute, loadToken } from './connections.js';
 import { noteText } from './vendor/yjs-note.js';
 import { limiter } from './oaref.js';
 
-export const NOTEPIA_LIMITS = { list: 40, shared: 30, textMax: 12000, allNotes: 12, allEach: 3000, allTotal: 24000, findScan: 40, findHits: 8, snippet: 160, readMin: 20, updates: 400 };
+export const NOTEPIA_LIMITS = { list: 40, shared: 30, textMax: 12000, allNotes: 12, allEach: 3000, allTotal: 24000, findScan: 40, findHits: 8, snippet: 160, readMin: 20, updates: 400, files: 6, fileMax: 30 * 1024 * 1024 };
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ok = limiter(NOTEPIA_LIMITS.readMin);
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -87,6 +87,28 @@ async function read(env, d, uid, b) {
     let used = 0; const items = [];
     scan.forEach((n, i) => { const t = texts[i]; if (t == null || used >= NOTEPIA_LIMITS.allTotal) return; const cut = t.slice(0, Math.min(t.length, NOTEPIA_LIMITS.allTotal - used)); used += cut.length; items.push({ ...item(n), text: cut }); });
     return { body: { total: notes.length, items } };
+  }
+  if (kind === 'files') {   // 메모에 붙은 파일(PDF 등)을 1시간짜리 받는 주소로 준다. 메모를 말했으면 그 메모, 아니면 최근 메모 12개 안에서 찾는다
+    const base = String(env.SUPABASE_URL || '').replace(/\/+$/, ''), hd = { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' };
+    const pick = q ? [pickByTitle(notes, q)].filter(Boolean) : notes.slice(0, NOTEPIA_LIMITS.allNotes);
+    if (q && !pick.length) return { body: { error: 'nofound', items: notes.slice(0, 8).map(item) } };
+    const out = [];
+    for (const n of pick) {
+      if (out.length >= NOTEPIA_LIMITS.files) break;
+      let list; try { const r = await fetch(base + '/storage/v1/object/list/notepia', { method: 'POST', headers: hd, body: JSON.stringify({ prefix: n.id, limit: 20, sortBy: { column: 'created_at', order: 'asc' } }) }); list = r.ok ? await r.json() : null; } catch (e) { list = null; }
+      list = (Array.isArray(list) ? list : []).filter((o) => o && o.name && o.metadata);
+      if (!list.length) continue;
+      const text = await textOfNote(env, d, n, NOTEPIA_LIMITS.textMax).catch(() => '') || '';
+      const names = [...text.matchAll(/\[파일: ([^\]]+)\]/g)].map((m) => m[1]);
+      for (let i = 0; i < list.length && out.length < NOTEPIA_LIMITS.files; i++) {
+        const o = list[i], size = Number(o.metadata && o.metadata.size) || 0;
+        if (size > NOTEPIA_LIMITS.fileMax) { out.push({ memo: item(n).title, name: names.length === list.length ? names[i] : o.name, size, tooBig: true }); continue; }
+        let url = '';
+        try { const r = await fetch(base + '/storage/v1/object/sign/notepia/' + n.id + '/' + encodeURIComponent(o.name), { method: 'POST', headers: hd, body: JSON.stringify({ expiresIn: 3600 }) }); const j = r.ok ? await r.json() : null; if (j && j.signedURL) url = base + '/storage/v1' + j.signedURL; } catch (e) { url = ''; }
+        if (url) out.push({ memo: item(n).title, name: names.length === list.length ? names[i] : o.name, size, url });
+      }
+    }
+    return { body: { items: out } };
   }
   return { s: 400, body: { error: 'bad' } };
 }
