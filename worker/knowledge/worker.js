@@ -2007,12 +2007,12 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: apiCors() });
       try { return await v1Api(req, env, ctx, parts); } catch (e) { return apiReply({ error: 'busy' }, 503); }
     }
-    if (isMcpPath(parts)) {   // 서고 MCP 커넥터: 누구의 앱에서든 오므로 origin 검사 대신 키 또는 허브 로그인으로 확인한다(mcp.js)
-      try { return await mcpApi(req, env, ctx, parts, mcpDeps); } catch (e) { return new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } }); }
-    }
-    if (parts[0] === 'notepia') {   // Notepia 커넥터의 메모 API: 누구의 앱에서든 오므로 origin 대신 Notepia 가 준 토큰으로 확인한다. 커서(600KB) 부를 때만 읽는다
+    if (parts[0] === 'notepia' || (parts[0] === '.well-known' && parts[2] === 'notepia')) {   // Notepia 커넥터의 메모 API 와 MCP(/notepia/mcp, 로그인 길을 알려 주는 /.well-known/…/notepia 는 서고 MCP 것과 따로다): 누구의 앱에서든 오므로 origin 대신 Notepia 가 준 토큰으로 확인한다. 커서(600KB) 부를 때만 읽는다
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response(JSON.stringify({ error: 'unavailable' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
       return (await import('./notepia.js')).notepiaApi(req, env, parts);
+    }
+    if (isMcpPath(parts)) {   // 서고 MCP 커넥터: 누구의 앱에서든 오므로 origin 검사 대신 키 또는 허브 로그인으로 확인한다(mcp.js)
+      try { return await mcpApi(req, env, ctx, parts, mcpDeps); } catch (e) { return new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } }); }
     }
     if (parts[0] === 'github' && isNavigation(req, parts)) {   // GitHub 가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });

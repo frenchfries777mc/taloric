@@ -14,5 +14,11 @@ r = await go('/notes', { headers: { authorization: 'Bearer ' + token } }); asser
 assert.equal(calls[0][0], 'https://db.test/rest/v1/rpc/notepia_api_list'); assert.deepEqual(JSON.parse(calls[0][1].body), { p_token: token });   // 앱의 토큰은 DB 가 확인한다
 r = await go('/token', { method: 'POST', body: new URLSearchParams({ client_id: 'x' }) }); assert.equal(r.status, 401); assert.equal((await r.json()).error, 'invalid_client');
 assert.equal((await go('/nope')).status, 404);
+// MCP: 토큰이 없으면 Notepia 의 로그인 길을 알려 주고, 서고 MCP(/mcp)의 길은 그대로다
+const root = async (path) => (await worker.fetch(new Request('https://w.test' + path), env, { waitUntil() {} })).json();
+r = await go('/mcp', { method: 'POST', body: '{}' }); assert.equal(r.status, 401); assert.match(r.headers.get('www-authenticate'), /resource_metadata="https:\/\/w\.test\/\.well-known\/oauth-protected-resource\/notepia\/mcp"/);
+assert.equal((await root('/.well-known/oauth-protected-resource/notepia/mcp')).resource, 'https://w.test/notepia/mcp'); assert.equal((await root('/.well-known/oauth-authorization-server/notepia')).issuer, 'https://w.test/notepia');
+assert.equal((await root('/.well-known/oauth-protected-resource/mcp')).resource, 'https://w.test/mcp'); assert.equal((await root('/.well-known/oauth-authorization-server')).issuer, 'https://w.test');
+r = await go('/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + token }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_notes', arguments: {} } }) }); assert.match((await r.json()).result.content[0].text, /메모/);
 assert.equal((await worker.fetch(new Request('https://w.test/notepia/notes'), {}, { waitUntil() {} })).status, 503);
 console.log('notepia ok');
