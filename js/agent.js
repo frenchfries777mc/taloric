@@ -586,20 +586,27 @@ function llamaFirst(q, results, prev, fixTone) {
     return kept;
   }
 
+  // 서고에서 못 찾아 웹으로 넘어가기 전에: 이 말이 인터넷에서 찾아볼 사실·소식을 묻는 말인지 고른 모델이 정한다(인사·감탄·푸념·잡담, 앞 대화에 대한 반응·되묻기는 검색하지 않는다). 못 읽거나 늦으면 검색하지 않는다.
+  async function webWanted(q, list, signal) {
+    var prev = [];
+    for (var i = list.length - 2; i >= 0 && prev.length < 2; i--) if (String(list[i].text || '').trim()) prev.unshift((list[i].role === 'bot' ? '답: ' : '사용자: ') + String(list[i].text).replace(/\s+/g, ' ').slice(0, 120));
+    var ask = '사용자의 마지막 말이 인터넷에서 찾아볼 사실·정보·소식을 묻는 말이면 search, 아니면 chat 이라고 한 단어로만 답하세요. 인사, 감탄, 푸념, 불평, 농담, 앞선 대화에 대한 반응이나 되묻기(「왜 안 오냐」「그래서?」「짜증나」), 앞선 말 없이는 무엇을 찾으라는 건지 알 수 없는 말은 chat 이에요. 무엇인지 설명해 달라거나 방법·사실을 묻는 말은 search 예요.'
+      + (prev.length ? '\n앞선 대화:\n' + prev.join('\n') : '') + '\n마지막 말: ' + String(q).replace(/\s+/g, ' ').slice(0, 300);
+    try { return /^\W*search\b/i.test(String(await pickLimited(ask, 4000, signal) || '')); } catch (e) { if (e && e.code === 'stop') throw e; return false; }
+  }
+
   // 웹 검색어: 방금 말과 바로 앞 사용자 말들을 서버 AI(Haiku)가 보고 인터넷 검색에 알맞은 검색어 한 줄로 바꾼다. 실패하거나 빈 글이면 ''(원래 말로 검색).
-  async function webQuery(q, list, signal, fallback) {   // fallback: 서고에서 못 찾아 넘어온 길(웹을 직접 부탁한 말이 아님)
+  async function webQuery(q, list, signal) {
     var prev = [];
     for (var i = list.length - 2; i >= 0 && prev.length < 3; i--) if (list[i].role !== 'bot' && String(list[i].text || '').trim()) prev.unshift(String(list[i].text).replace(/\s+/g, ' ').slice(0, 200));
     var ask = '다음 말을 인터넷 검색창에 넣을 검색어 한 줄로만 바꿔 쓰세요. 설명 없이 검색어만 쓰세요. 「다시 검색해 봐」처럼 무엇을 찾을지 빠진 말이면 앞선 말에서 찾던 대상을 넣으세요. 말에 이미 찾을 대상이 있으면 앞선 말은 쓰지 말고, 말 속 이름·닉네임·게임 이름 같은 고유명사를 한 글자도 바꾸지 말고 그대로 쓰세요(없는 낱말을 덧붙이지 마세요). ' +
       '단, 말이 이 사이트(FF777, 세움아레나·스틱세움 같은 FF777 게임)의 사용자나 플레이어 닉네임, 그 사람의 플레이 기록·순위·게시물을 묻는 것이면 검색어 대신 SITE 라고만 쓰세요(그런 정보는 인터넷에 없어요).' +
-      (fallback ? ' 또 말이 인사·감탄·푸념·불평 같은 잡담이거나, 앞선 대화에 대한 반응·되묻기라서 앞선 말 없이는 무엇을 찾으라는 건지 알 수 없거나, 인터넷에서 찾을 사실을 묻는 게 아니면 CHAT 이라고만 쓰세요. ' : '') +
       (prev.length ? '\n앞선 말:\n' + prev.join('\n') : '') + '\n방금 말: ' + q.slice(0, 300);
     try {
       var out = { text: await pick(ask, signal) };   // 고른 모델이 풀어 쓴다. 실패하면 ''(원래 말로 검색)
       if (!out.text) return '';
       var one = String(out.text || '').split('\n')[0].replace(/^[\s"'「『]+|[\s"'」』.]+$/g, '').slice(0, 200);
       if (/^SITE$/i.test(one)) return WEB_SITE;
-      if (fallback && /^CHAT$/i.test(one)) return WEB_CHAT;
       return one.length >= 2 ? one : '';
     } catch (e) { if (e && e.code === 'stop') throw e; return ''; }
   }
@@ -800,8 +807,9 @@ function llamaFirst(q, results, prev, fixTone) {
     if (WB && (RT ? (route === 'web' || noHit || (opsFell && WB.wanted(String(last.text || '')))) : noHit) && WB.enabled() && !local && !pj && !opts.skill && !opts.room && !F.connected() && last && last.role !== 'bot' && !last.quote && !(last.files && last.files.length)) {
       if (ui.wait) ui.wait();
       if (ui.webwait) ui.webwait();   // 상태줄: 웹 검색 중
-      var wq = WB.urls(String(last.text || '')).length ? '' : await webQuery(String(last.text || ''), opts.messages, opts.signal, !(RT && route === 'web'));   // 주소를 읽는 말이 아니면 검색어를 앞 대화까지 보고 풀어 쓴다(「다시 검색해 봐」를 그대로 검색하면 엉뚱한 글이 온다)
-      if (!wq && !WB.urls(String(last.text || '')).length && !(RT && route === 'web')) wq = WEB_CHAT;   // 서고에서 못 찾아 넘어온 길인데 검색어를 못 받았으면(모델 실패) 아무 말이나 검색하지 않는다
+      var fbOnly = !(RT && route === 'web') && !WB.urls(String(last.text || '')).length;   // 서고에서 못 찾아 넘어온 길(웹을 직접 부탁한 말도, 주소를 읽는 말도 아님)
+      var wq = fbOnly && !(await webWanted(String(last.text || ''), opts.messages, opts.signal)) ? WEB_CHAT : WB.urls(String(last.text || '')).length ? '' : await webQuery(String(last.text || ''), opts.messages, opts.signal);   // 주소를 읽는 말이 아니면 검색어를 앞 대화까지 보고 풀어 쓴다(「다시 검색해 봐」를 그대로 검색하면 엉뚱한 글이 온다)
+      if (fbOnly && !wq) wq = WEB_CHAT;   // 검색어를 못 받았으면(모델 실패) 아무 말이나 검색하지 않는다
       var wres = null;
       if (wq === WEB_CHAT) trace('step', { text: '잡담이나 앞 대화에 이어지는 말이라 웹 검색은 건너뜀' });   // 서고에 자료가 없다고 아무 말이나 인터넷에 묻지 않는다(「왜 안 오냐」에 보이스피싱 기사가 붙던 길)
       else if (wq === WEB_SITE) trace('step', { text: '이 사이트 사용자·플레이어 질문이라 웹 검색은 건너뜀' });   // 사이트 안 사람·기록은 인터넷에 없다(조회는 FF777 읽기 길이 한다)
