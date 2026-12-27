@@ -1,7 +1,7 @@
 // 실행: node worker/knowledge/notepiaconn.test.mjs   (Notepia 메모는 가짜 Yjs 문서)
 // 연결 표시만으로 연결, 남의 메모는 안 읽힘, 휴지통 제외, 공유받은 메모 포함, 제목으로 읽기, 찾기, 전체 읽기, 연결 없으면 거절, 쓰기 길 없음.
 import assert from 'node:assert';
-import { db, call, install, uid } from './connfake.mjs';
+import { db, call, install, uid, json } from './connfake.mjs';
 import { Y } from './vendor/yjs-note.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const el = (name, at, kids) => { const e = new Y.XmlElement(name); for (const k in at || {}) e.setAttribute(k, at[k]); if (kids) e.insert(0, kids); return e; };
@@ -20,7 +20,13 @@ db.notepia_members.push({ note_id: mid(5), user_id: uid, role: 'view' });
 // 여행 계획: 저장된 합본 없이 변경만 있다. 합본(seq 3 이하)에 든 변경은 다시 읽지 않는다
 db.notepia_updates.push({ note_id: mid(2), seq: 1, data: doc([para('제주도 3박 4일')]) });
 db.notepia_updates.push({ note_id: mid(5), seq: 2, data: doc([para('이미 합본에 든 변경')]) });
-install(async () => null);
+db.notepia_updates.push({ note_id: mid(1), seq: 1, data: doc([el('attachment', { name: 'recipe_01.pdf' })]) });
+const storeCalls = [];
+install(async (url, init, body) => {   // 가짜 비공개 저장소: 장보기 메모에 파일 하나
+  if (url.endsWith('/storage/v1/object/list/notepia')) { storeCalls.push(body.prefix); return json(body.prefix === mid(1) ? [{ name: 'abc.pdf', metadata: { size: 928107, mimetype: 'application/pdf' } }, { name: '.emptyFolderPlaceholder' }] : []); }
+  if (url.includes('/storage/v1/object/sign/notepia/')) return json({ signedURL: '/object/sign/notepia/' + url.split('/notepia/')[1] + '?token=T' });
+  return null;
+});
 
 let r = await call('/connections/notepiaread', { kind: 'list' }); ok(r.j.error === 'unlinked', '연결 전에는 읽을 수 없어요');
 r = await call('/connections/put', { service: 'notepia', token: 'abc' }); ok(r.j.error === 'token', '이상한 값');
@@ -53,6 +59,11 @@ r = await call('/connections/notepiaread', { kind: 'find', q: '' }); ok(r.j.erro
 
 r = await call('/connections/notepiaread', { kind: 'all' });
 ok(r.j.items.length === 3 && r.j.items.every((x) => typeof x.text === 'string') && !/비밀|휴지통/.test(JSON.stringify(r.j)), '전체 읽기');
+r = await call('/connections/notepiaread', { kind: 'files', q: '장보기' });
+ok(r.j.items.length === 1 && r.j.items[0].name === 'recipe_01.pdf' && r.j.items[0].memo === '장보기' && /^https:\/\/kebsbuvuutilitwlvxzv\.supabase\.co\/storage\/v1\/object\/sign\/notepia\/00000001-0000-4000-8000-000000000000\/abc\.pdf\?token=T$/.test(r.j.items[0].url), '메모에 붙은 파일 주소: ' + JSON.stringify(r.j));
+r = await call('/connections/notepiaread', { kind: 'files' });
+ok(r.j.items.length === 1 && !storeCalls.includes(mid(3)) && !storeCalls.includes(mid(4)), '메모를 안 말하면 내 메모에서 찾고, 휴지통·남의 메모 저장소는 안 봐요: ' + storeCalls.join());
+r = await call('/connections/notepiaread', { kind: 'files', q: '없는 제목' }); ok(r.j.error === 'nofound', '없는 메모');
 r = await call('/connections/notepiaread', { kind: 'write' }); ok(r.s === 400, '쓰는 길은 없어요');
 
 // 잠근 메모(여기까지는 잠금 표가 없는 DB 였다): 내 메모든 공유받은 메모든 어떤 길로도 안 나온다. 남이 잠근 것은 나와 상관없다
@@ -61,6 +72,8 @@ r = await call('/connections/notepiaread', { kind: 'list' }); ok(r.j.total === 1
 for (const b of [{ q: '장보기' }, { id: mid(1) }, { id: mid(5) }]) { r = await call('/connections/notepiaread', { kind: 'note', ...b }); ok(r.j.error === 'nofound' && !/장보기|우유/.test(JSON.stringify(r.j)), '잠근 메모는 못 읽어요'); }
 r = await call('/connections/notepiaread', { kind: 'find', q: '우유' }); ok(r.j.items.length === 0, '잠근 메모 글은 안 걸려요');
 r = await call('/connections/notepiaread', { kind: 'all' }); ok(r.j.items.length === 1 && !/우유|공유 내용/.test(JSON.stringify(r.j)), '전체 읽기에도 없어요');
+storeCalls.length = 0; r = await call('/connections/notepiaread', { kind: 'files' }); ok(r.j.items.length === 0 && !storeCalls.includes(mid(1)) && !storeCalls.includes(mid(5)), '잠근 메모의 파일 주소도 안 줘요: ' + JSON.stringify(r.j));
+r = await call('/connections/notepiaread', { kind: 'files', q: '장보기' }); ok(r.j.error === 'nofound', '이름을 말해도 안 줘요');
 const real = globalThis.fetch; globalThis.fetch = async (url, init) => (/notepia_locks/.test(String(url)) ? new Response('x', { status: 500 }) : real(url, init));
 r = await call('/connections/notepiaread', { kind: 'list' }); ok(r.j.error === 'upstream', '잠금을 확인하지 못하면 아무것도 읽지 않아요'); globalThis.fetch = real;
 db.notepia_locks = [];

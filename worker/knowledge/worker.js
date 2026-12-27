@@ -22,6 +22,7 @@ import { githubApi, githubNav, isNavigation } from './github.js';
 import { wikiApi } from './wiki.js';
 import { runApi } from './coderun.js';   // 코드 실행 확인(/run): 코딩 답의 짧은 코드를 Oracle 샌드박스에서 돌려 결과만 돌려준다
 import { webReadApi } from './webread.js';   // 웹 검색·링크 읽기(/webread): 하이쿠가 고른 말에서 주소를 읽고, 검색 키가 있으면 검색한다
+import { clipApi } from './clip.js';   // 웹페이지 원문 가져오기(/clip): Notepia 의 「웹페이지 담기」
 import { imageApi } from './imagegen.js';   // 그림 만들기(/image): Workers AI flux-1-schnell 한 장
 import { webApi } from './webrun.js';   // 서버 브라우저(/web/*): 설치 없이 Taloric 이 사이트를 열고 누르고 입력한다
 import { pickApi } from './pick.js';   // 고르기 한 번(/pick): 사용자가 고른 모델이 짧은 판정에 답한다
@@ -2011,6 +2012,10 @@ export default {
     if (isMcpPath(parts)) {   // 서고 MCP 커넥터: 누구의 앱에서든 오므로 origin 검사 대신 키 또는 허브 로그인으로 확인한다(mcp.js)
       try { return await mcpApi(req, env, ctx, parts, mcpDeps); } catch (e) { return new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } }); }
     }
+    if (parts[0] === 'notepia') {   // Notepia 커넥터의 메모 API: 누구의 앱에서든 오므로 origin 대신 Notepia 가 준 토큰으로 확인한다. 커서(600KB) 부를 때만 읽는다
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response(JSON.stringify({ error: 'unavailable' }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+      return (await import('./notepia.js')).notepiaApi(req, env, parts);
+    }
     if (parts[0] === 'github' && isNavigation(req, parts)) {   // GitHub 가 브라우저를 돌려보내는 길(origin 없음): 서명된 state 로 확인한다
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('off', { status: 503 });
       try { return await githubNav(req, env, parts, githubDeps); } catch (e) { return new Response('github', { status: 502 }); }
@@ -2022,6 +2027,9 @@ export default {
     if (parts[0] === 'site') {   // 도구 속 질문창: frenchfries777.com 계열 출처에서 허브 계정 토큰으로 부른다(siteask.js)
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || !env.AI) return new Response(JSON.stringify({ error: 'off' }), { status: 503, headers: { 'content-type': 'application/json' } });
       try { return await siteApi(req, env, parts, siteDeps); } catch (e) { return new Response(JSON.stringify({ error: 'busy' }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if (parts.length === 1 && parts[0] === 'clip') {   // Notepia 에서만 부른다. 출처·로그인·한도는 clip.js 가 확인한다
+      try { return await clipApi(req, env, { authUser: (r, e) => authUser(r, e) }); } catch (e) { console.log(JSON.stringify({ clip: 'crash', msg: errMsg(e) })); return new Response(JSON.stringify({ error: 'network' }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
     const origin = req.headers.get('origin') || '';
     if (req.method === 'OPTIONS') return new Response(null, { status: originOk(origin, env) ? 204 : 403, headers: cors(req) });
@@ -2180,6 +2188,7 @@ export default {
       // 질문을 숫자로 바꾸는 AI 가 안 될 때(하루 무료 한도 등): 제목 글자로 찾는 비상 길로 자료를 돌려준다. 이것도 안 되면 예전처럼 오류.
       try {
         console.log(JSON.stringify({ search: 'fallback', msg: errMsg(e) }));
+        if (!titleWords(q).length) throw e;   // 찾을 낱말이 없는 짧은 말: DB 를 부르지도 않고 빈 목록이 나와 '자료 없음' 으로 잘못 답한다
         const results = await titleSearch(env, q, rest, k);
         return reply(req, { results, top: 0, min: 0, scope: 'title', ms: {}, fallback: 1 });
       } catch (e2) { return reply(req, { error: 'search' }, 502); }

@@ -2710,5 +2710,10 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "· 공유받음": "· Partagée avec moi",
   "읽은 메모": "Notes lues",
   " 외 {0}개는 읽지 않았어요": " et {0} autres non lues",
-  "연결하는 중이에요…": "Connexion…"
+  "연결하는 중이에요…": "Connexion…",
+  "파일이 너무 커서 여기로 줄 수 없어요.": "Le fichier est trop volumineux pour être envoyé ici.",
+  "붙은 파일을 찾지 못했어요.": "Je n’ai trouvé aucun fichier joint.",
+  "」 파일이에요. 1시간 동안 열려요.": "» Le lien reste valable 1 heure.",
+  "붙은 파일이에요. 1시간 동안 열려요.": "Voici les fichiers joints. Les liens restent valables 1 heure.",
+  "붙은 파일": "Fichiers joints"
 });

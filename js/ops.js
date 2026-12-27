@@ -27,7 +27,18 @@
     for (var i = 0; i < extras.length; i++) { var c = extras[i].classify(q); if (c) { c.svc = extras[i].id; return c; } }   // 다른 서비스 파일(hf.js 등)이 register 로 더한 것
     return null;
   }
-  function wants(q) { return !!classify(q); }
+  // 이어 말하기: 직전 답이 서비스 일(co 표시)이고 이번 말이 짧은 지시어 말(「그 pdf 여기로 줘」)이면, 그 앞 질문의 서비스 일로 본다. 서비스 이름이 없어서 평소 채팅으로 가던 문제.
+  var FOLLOW = /(?:^|\s)(?:그|이|저|방금|아까|위의?)\s*\S|거기|여기로|그거|이거|그것/;
+  function follow(q, messages) {
+    q = String(q || '').trim(); if (!q || q.length > 60 || !FOLLOW.test(q) || !Array.isArray(messages)) return null;
+    var n = messages.length - 1;   // 마지막은 지금 말
+    if (n < 2) return null;
+    var bot = messages[n - 1], prev = messages[n - 2];
+    if (!bot || !bot.co || bot.role !== 'bot' || !prev || prev.role === 'bot') return null;
+    var c = classify(prev.text); if (c) c.follow = true;
+    return c;
+  }
+  function wants(q, messages) { return !!classify(q) || !!follow(q, messages); }
 
   // ---------- 서버 ----------
   function cfg() { return root.TALORIC_CONFIG || {}; }
@@ -111,7 +122,7 @@
   // ---------- 대답 ----------
   // 돌려주는 값: { lead, card?, action? } 또는 null(이 기능의 말이 아님)
   function answer(q, signal, messages) {
-    var c = classify(q); if (!c) return Promise.resolve(null);
+    var c = classify(q) || follow(q, messages); if (!c) return Promise.resolve(null);
     return post('list', {}, signal).then(function (r) {
       if (r.s === 401) return loginFirst(c, q, signal, messages);
       if (r.s !== 200) return { lead: LINE.fail };
@@ -381,7 +392,7 @@
     if (!mod || !/^[a-z]+$/.test(String(mod.id || '')) || typeof mod.classify !== 'function' || typeof mod.flow !== 'function') return;
     extras = extras.filter(function (x) { return x.id !== mod.id; }); extras.push(mod); NAMES[mod.id] = String(mod.name || mod.id);
   }
-  var api = { register: register, post: post, ai: ai, el: el, mkBtn: mkBtn, dl: dl, head: head, table: table, record: record, copy: copy, errText: errText, lineFor: lineFor, askAbout: askAbout, analyzeThen: analyzeThen, askPrompt: askPrompt, eul: eul, LINE: LINE, diffBox: diffBox, classify: classify, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
+  var api = { register: register, post: post, ai: ai, el: el, mkBtn: mkBtn, dl: dl, head: head, table: table, record: record, copy: copy, errText: errText, lineFor: lineFor, askAbout: askAbout, analyzeThen: analyzeThen, askPrompt: askPrompt, eul: eul, LINE: LINE, diffBox: diffBox, classify: classify, follow: follow, wants: wants, answer: answer, attach: attach, attachAction: attachAction, build: build, codeFrom: codeFrom, findCode: findCode, pickWorker: pickWorker, pickProject: pickProject, jsonOf: jsonOf };
   root.TaloricOps = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
