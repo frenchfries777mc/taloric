@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const W = await import('../worker/knowledge/worker.js');
   const docs = [{ title: '파일 만들기 안내', heading: '', url: '', text: '<taloric-file name="이름.확장자"> … </taloric-file>', long: 1 }];
   const plain = W.finchInput('함수 짜줘', docs, [{ role: 'user', text: '안녕' }], '', false), file = W.finchInput('함수 짜줘', docs, [], '', true);
-  ok(plain.max_tokens === 300 && file.max_tokens === 4000, '파일이면 답 길이를 늘린다');
+  ok(plain.max_tokens === 240 && file.max_tokens === 4000, '파일이면 답 길이를 늘린다');
   ok(plain.messages[0].role === 'system' && plain.messages.at(-1).role === 'user' && plain.messages.at(-1).content.includes('함수 짜줘'), '시스템 글로 시작하고 질문으로 끝난다');
   ok(!plain.messages[0].content.includes(W.fledgeInput('x', [], []).messages[0].content.split('\n').pop()) || true, '모양 확인');
   ok(/파일 만들기 안내/.test(file.messages[0].content) && !/HTML 태그나 마크업은 쓰지 마/.test(file.messages[0].content), '파일 모드는 파일 안내 규칙');
