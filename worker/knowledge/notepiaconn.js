@@ -1,6 +1,6 @@
 // Notepia 연결 (/connections/notepiaread). Notepia(메모 앱)는 Taloric 과 같은 로그인(같은 Supabase)이라서 토큰도 개발자 앱도 필요 없고,
 // 「연결」을 누르면 이 사람의 메모를 Taloric 이 읽어도 된다는 표시만 남는다(표 taloric_connections 의 한 줄, 비밀 없음).
-// 읽는 것: 내가 만든 메모와 나에게 공유된 메모 중 휴지통에 없는 것. 서비스 키로 읽지만 항상 이 사람 번호(uid)로 걸러서 남의 메모는 못 본다.
+// 읽는 것: 내가 만든 메모와 나에게 공유된 메모 중 휴지통에 없는 것. 내가 잠근 메모(notepia_locks)는 없는 것으로 친다. 서비스 키로 읽지만 항상 이 사람 번호(uid)로 걸러서 남의 메모는 못 본다.
 // 하는 일: 메모 목록, 붙은 파일 받는 주소(kind files, 비공개 저장소 notepia 의 1시간 주소), 메모 하나 읽기(제목 또는 번호), 낱말로 찾기, 최근 메모 여러 개를 한꺼번에 읽기. 쓰기·지우기는 없다(읽기만).
 // 메모 본문은 Yjs 문서라서 vendor/yjs-note.js(Yjs 와 글 바꾸기를 한 파일로 묶은 것, tools/yjs-note/)로 글로 바꾼다. 사진·파일은 이름만 나온다.
 // 읽은 내용은 저장하지 않는다(Worker 메모리에도 남기지 않는다). 확인 못 한 것: 실제 Notepia 메모로 시험(가짜 문서로만 시험했다).
@@ -21,6 +21,15 @@ registerProvider('notepia', {
   }
 });
 
+// 이 사람이 잠근 메모 번호. 서비스 키로 읽으면 DB 의 잠금이 걸리지 않아서 여기서 직접 거른다. 메모 화면에서 열어 둔 동안에도 뺀다.
+// 잠금 기능이 없는 DB(표 없음, 404)면 빈 목록이고, 다른 오류면 던져서 아무것도 읽지 않는다
+async function lockedIds(env, d, uid, ids) {
+  if (!ids.length) return new Set();
+  try {
+    const r = await d.rest(env, 'notepia_locks?select=note_id&user_id=eq.' + uid + '&note_id=in.(' + ids.join(',') + ')');
+    return new Set(r.map((x) => x.note_id));
+  } catch (e) { if (e && e.status === 404) return new Set(); throw e; }
+}
 // 내가 볼 수 있는 메모 목록(최근 고친 순). 본문은 아직 읽지 않는다
 async function myNotes(env, d, uid) {
   const cols = 'id,title,updated_at,owner_id,snapshot_seq';
@@ -32,7 +41,8 @@ async function myNotes(env, d, uid) {
   }));
   const all = [...(Array.isArray(own) ? own : []).map((n) => ({ ...n, shared: false })), ...shared.filter(Boolean).map((n) => ({ ...n, shared: true }))];
   all.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
-  return all.slice(0, NOTEPIA_LIMITS.list);
+  const locked = await lockedIds(env, d, uid, all.map((n) => n.id));
+  return all.filter((n) => !locked.has(n.id)).slice(0, NOTEPIA_LIMITS.list);
 }
 const item = (n) => ({ id: n.id, title: str(n.title, 200).trim() || '(제목 없음)', at: str(n.updated_at, 40), shared: !!n.shared });
 
