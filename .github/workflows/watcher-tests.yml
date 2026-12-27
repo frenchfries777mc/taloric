@@ -76,6 +76,7 @@ jobs:
       - name: 웹 검색·링크 읽기 시험 (주소 거르기, robots, 이동 검사, 검색 키·로그인·하루 한도, 출처와 근거 보기의 웹 표시, 라우터 후보)
         run: |
           node worker/knowledge/webread.test.mjs
+          node worker/knowledge/clip.test.mjs
           node test/web.test.js
           node test/web-browser.test.js
       - name: Notepia 메모 API 길 시험 (다른 출처에서도 토큰으로만 확인, DB 로 그대로 넘기기)
@@ -237,6 +238,8 @@ jobs:
           node test/todoist.test.js
           node worker/knowledge/nameconn.test.mjs
           node test/chess.test.js
+          node worker/knowledge/notepiaconn.test.mjs
+          node test/notepia.test.js
           node test/social.test.js
           node worker/knowledge/pubconn.test.mjs
           node test/pubapps.test.js

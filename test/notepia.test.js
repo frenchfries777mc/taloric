@@ -1,0 +1,48 @@
+'use strict';
+// 실행: node test/notepia.test.js   (바깥에 접속하지 않는다) Notepia 말 알아보기(js/notepia.js)
+const assert = require('assert');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
+require('../js/ops.js'); const NP = require('../js/notepia.js'), Ops = globalThis.TaloricOps;
+ok(NP.classify('노트피아 메모 목록') && NP.classify('notepia notes') && NP.classify('노트 피아에서 찾아 줘') && !NP.classify('메모 목록') && !NP.classify(''), '말 알아보기');
+ok(Ops.classify('노트피아 장보기 요약해 줘').svc === 'notepia', 'ops 에 등록돼 있다');
+(async () => {
+  let reply = '', posted = [], resp, prompts = [];
+  Ops.ai = async (p) => { prompts.push(p); return /^사용자가 메모 앱/.test(p) ? reply : '분석 답'; };
+  Ops.post = async (p, b) => { posted.push([p, b]); return { s: 200, j: typeof resp === 'function' ? resp(b) : resp }; };
+  const run = (q, item) => NP.flow(q, NP.classify(q), item === undefined ? {} : item);
+  resp = { total: 2, items: [{ id: 'a', title: '장보기', at: '2026-12-26T10:00:00Z', shared: false }, { id: 'b', title: '같이', at: '2026-12-25T10:00:00Z', shared: true }] };
+  reply = '{"intent":"list"}'; let r = await run('노트피아 메모 목록 보여 줘');
+  eq([r.card.type, r.card.items.length, posted[0]], ['nplist', 2, ['notepiaread', { kind: 'list' }]], '목록 카드');
+  resp = { total: 5, scanned: 5, items: [{ id: 'a', title: '여행 계획', at: '2026-12-20T10:00:00Z', snippet: '제주도 3박 4일' }] };
+  reply = '{"intent":"find","q":"제주도"}'; r = await run('노트피아에서 제주도 찾아 줘');
+  eq([r.card.type, posted[1]], ['npfind', ['notepiaread', { kind: 'find', q: '제주도' }]], '찾기');
+  resp = { total: 5, scanned: 5, items: [] }; ok(/찾지 못했어요/.test((await run('노트피아에서 제주도 찾아 줘')).lead), '못 찾았을 때');
+  reply = '{"intent":"find"}'; ok(/찾을 낱말/.test((await run('노트피아에서 찾아 줘')).lead), '낱말이 없을 때');
+  resp = { id: 'a', title: '장보기', text: '우유 2개' };
+  reply = '{"intent":"read","note":"장보기"}'; r = await run('노트피아 장보기 메모 읽어 줘');
+  eq([r.card.type, r.card.text, posted.pop()], ['npread', '우유 2개', ['notepiaread', { kind: 'note', q: '장보기' }]], '메모 읽기');
+  prompts.length = 0;
+  reply = '{"intent":"ask","note":"장보기"}'; r = await run('노트피아 장보기 메모 요약해 줘');
+  ok(r.lead === '분석 답' && r.card.type === 'npana' && /=== 장보기/.test(prompts[1]) && /우유 2개/.test(prompts[1]), '메모 하나 요약은 그 메모만 AI 에게');
+  resp = { error: 'nofound', items: [{ title: '장보기' }] }; reply = '{"intent":"read","note":"없는거"}';
+  ok(/찾지 못했어요/.test((await run('노트피아 없는거 메모 읽어 줘')).lead), '없는 메모');
+  prompts.length = 0; posted.length = 0;
+  resp = { total: 15, items: [{ id: 'a', title: '장보기', at: '2026-12-26T10:00:00Z', text: '우유 2개' }, { id: 'b', title: '빈 메모', text: '  ' }] };
+  reply = '{"intent":"ask","note":""}'; r = await run('노트피아 내 메모 전체에서 이번 주 할 일 정리해 줘');
+  ok(posted[0][1].kind === 'all' && r.card.titles.length === 1 && r.card.more === 13 && !/빈 메모/.test(prompts[1]), '전체 질문은 최근 메모를 모아서(빈 메모 뺌)');
+  reply = '{"intent":"none"}'; eq(await run('노트피아가 뭐야'), null, '질문은 평소 채팅으로');
+  reply = 'AI 실패'; r = await run('노트피아 메모 목록'); ok(r && r.card.type === 'nplist', 'AI 가 안 되면 규칙(목록)으로');
+  reply = 'AI 실패'; eq(await run('노트피아 장보기 요약'), null, '규칙으로도 모르면 평소 채팅으로');
+  reply = '{"intent":"list"}'; eq((await run('노트피아 메모 목록', null)).action, 'connect:notepia', '연결 안내');
+  resp = { error: 'unlinked' }; ok(/연결이 풀려/.test((await run('노트피아 메모 목록')).lead), '연결이 풀렸을 때');
+  // 붙은 파일 받기와 이어 말하기(Dec 27 오너 화면: 「내 노트피아에 적혀져 있는 거」 다음 「그 pdf 여기로 줘」가 평소 채팅으로 가 「확인되는 내용이 없어요」)
+  posted.length = 0; resp = { items: [{ memo: '레시피', name: 'recipe_01.pdf', size: 928107, url: 'https://x.test/a.pdf?token=T' }] }; reply = '{"intent":"file","note":""}';
+  r = await run('노트피아 그 pdf 여기로 줘');
+  ok(posted[0][1].kind === 'files' && r.card.type === 'npfile' && /recipe_01\.pdf/.test(r.lead), '파일 달라는 말은 파일 주소 카드로');
+  reply = 'AI 실패'; r = await run('노트피아 pdf 보내 줘'); ok(r && r.card.type === 'npfile', 'AI 가 안 되면 규칙으로도 파일');
+  resp = { items: [] }; reply = '{"intent":"file","note":""}'; ok(/찾지 못했어요/.test((await run('노트피아 pdf 줘')).lead), '파일이 없으면 그렇게 말해요');
+  const msgs = [{ role: 'user', text: '내 노트피아에 적혀져 있는 거' }, { role: 'bot', text: '레시피 4개', co: 1 }, { role: 'user', text: '그 pdf 여기로 줘' }];
+  ok(Ops.wants('그 pdf 여기로 줘', msgs) && Ops.follow('그 pdf 여기로 줘', msgs).svc === 'notepia', '직전 답이 서비스 일이면 짧은 이어 말은 그 서비스로');
+  ok(!Ops.wants('그 pdf 여기로 줘', msgs.slice(2)) && !Ops.wants('그 pdf 여기로 줘', [msgs[0], { role: 'bot', text: '평소 답' }, msgs[2]]) && !Ops.wants('오늘 날씨 어때', msgs), '서비스 일 답이 아니거나 이어 말이 아니면 평소 채팅');
+  console.log('notepia.test: ' + n + ' ok');
+})().catch((e) => { console.error(e); process.exit(1); });

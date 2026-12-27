@@ -1,11 +1,11 @@
 // 연결 시험용 가짜 서버(시험 파일이 함께 쓴다). 가짜 Supabase REST(연결·계획·기록 표)와 로그인을 만들고, 서비스별 가짜 API 는 시험이 넘긴 함수로 처리한다.
 import w from './worker.js';
 export const uid = '11111111-2222-3333-4444-555555555555';
-export const db = { taloric_connections: [], taloric_plans: [], taloric_conn_log: [] };
+export const db = { taloric_connections: [], taloric_plans: [], taloric_conn_log: [], notepia_notes: [], notepia_members: [], notepia_updates: [] };
 export const env = { SUPABASE_URL: 'https://kebsbuvuutilitwlvxzv.supabase.co', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY' };
 export const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json' } });
 let planSeq = 0;
-const matchRow = (row, q) => { for (const [k, v] of q) { if (['select', 'limit', 'order', 'on_conflict'].includes(k)) continue; if (v === 'is.null') { if (row[k] != null) return false; continue; } const inn = /^in\.\((.*)\)$/.exec(v); if (inn) { if (!inn[1].split(',').includes(String(row[k]))) return false; continue; } const m = /^(eq|gte)\.(.*)$/.exec(v); if (!m) continue; const val = String(row[k]); if (m[1] === 'eq' && val !== m[2]) return false; if (m[1] === 'gte' && !(val >= m[2])) return false; } return true; };
+const matchRow = (row, q) => { for (const [k, v] of q) { if (['select', 'limit', 'order', 'on_conflict'].includes(k)) continue; if (v === 'is.null') { if (row[k] != null) return false; continue; } const inn = /^in\.\((.*)\)$/.exec(v); if (inn) { if (!inn[1].split(',').includes(String(row[k]))) return false; continue; } const m = /^(eq|gte|gt)\.(.*)$/.exec(v); if (!m) continue; const val = String(row[k]); if (m[1] === 'eq' && val !== m[2]) return false; if (m[1] === 'gte' && !(val >= m[2])) return false; if (m[1] === 'gt' && !(Number(val) > Number(m[2]))) return false; } return true; };
 export function install(service) {   // service(url, init, body, headers) → Response | null
   globalThis.fetch = async (url, init) => {
     url = String(url); const method = (init && init.method) || 'GET', h = (init && init.headers) || {};

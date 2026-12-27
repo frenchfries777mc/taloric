@@ -64,6 +64,7 @@
     "js/mcp.js",
     "js/todoist.js",
     "js/chess.js",
+    "js/notepia.js",
     "js/voice.js",
     "js/social.js",
     "js/pubapps.js",
