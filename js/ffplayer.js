@@ -43,7 +43,7 @@
       + /*i18n-skip*/'game 은 ' + Object.keys(GAMES).join(', ') + /*i18n-skip*/' 중 하나 또는 빈 글. topic 은 ' + TOPICS.join(', ') + /*i18n-skip*/' 중 하나(player 일 때만, 모르면 all). n 은 몇 개를 보여 줄지(1~10, 모르면 0). 말에 게임 이름이 있으면 game 은 반드시 그 게임입니다(세움아레나=seumarena, 스틱세움=stickseum). 오타가 있어도 뜻으로 읽으세요.\n'
       + /*i18n-skip*/'예: 「세움아레나에서 마스터리가 가장 높은 플레이어는 누구야?」 → {"kind":"mastery","game":"seumarena","player":"","self":false,"topic":"mastery","char":"","n":1}\n'
       + /*i18n-skip*/'예: 「마스터리 제일 높은 사람」 → {"kind":"mastery","game":"","player":"","self":false,"topic":"mastery","char":"","n":1}\n'
-      + /*i18n-skip*/'예: 「다혜 숙련도 어때」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"mastery","char":"","n":0}\n'
+      + /*i18n-skip*/'예: 「내 세움아레나 마술사 마스터리」 → {\"kind\":\"player\",\"game\":\"seumarena\",\"player\":\"\",\"self\":true,\"topic\":\"mastery\",\"char\":\"마술사\",\"n\":0}\n예: 「다혜 숙련도 어때」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"mastery","char":"","n":0}\n'
       + /*i18n-skip*/'예: 「다혜가 가장 많이 플레이한 게임은?」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"played","char":"","n":0}\n예: 「스틱세움 랭킹 1위」 → {"kind":"top","game":"stickseum","player":"","self":false,"topic":"all","char":"","n":1}\n'
       + /*i18n-skip*/'답은 JSON 한 줄만.\n\n'
       + /*i18n-skip*/'사용자 말: ' + oneLine(text, 300);
@@ -62,7 +62,10 @@
     var player = String(o.player || '').trim().replace(/님$/, ''); if (!NAMEOK.test(player)) player = '';
     var n = parseInt(o.n, 10); if (!isFinite(n) || n < 1) n = 0; if (n > 10) n = 10;
     var ch = String(o.char || '').trim(); if (!NAMEOK.test(ch)) ch = '';
-    return { kind: kind, game: game, player: player, self: o.self === true || o.self === 'true', topic: topic, char: ch, n: n };
+    var self = o.self === true || o.self === 'true';
+    if (/^(self|me|my|i|내|나|나의|제|저|내가|본인)$/i.test(player)) { self = true; player = ''; }   // 작은 모델이 「나」를 이름 칸에 적는 일이 있다
+    if (self && player) { if (!ch) ch = player; player = ''; }   // 본인 말이면 이름 칸의 글은 캐릭터 이름
+    return { kind: kind, game: game, player: player, self: self, topic: topic, char: ch, n: n };
   }
 
   // ---------- 읽기 도구 ----------
@@ -207,12 +210,15 @@
         all || topic === 'mastery' ? rpc(cl, 'taloric_seumarena_mastery') : Promise.resolve(null),
         all || topic === 'played' ? rpc(cl, 'taloric_player_public', { p_user: uid }) : Promise.resolve(null)
       ]).then(function (R) {
+        var charLead = '';
         var pr = R[0], played = R[1], pt = R[2], ct = R[3], posts = R[4], RK = R[5], arena = Array.isArray(R[6]) ? R[6] : [], pub = R[7];
         if (!pr) return { lead: '그 사용자의 정보를 읽지 못했어요.' };
         var nm = label(pr), rows = [[/*i18n-skip*/'닉네임', nm + ' (@' + pr.username + ')']];
         if (all && pr.created_at) rows.push(['가입', kstDay(pr.created_at)]);
         if (all && ct[0] && ct[0].title) rows.push([/*i18n-skip*/'칭호', cut(ct[0].title, 20)]);
-        if (all || topic === 'mastery') {
+        if (p.char && (all || topic === 'mastery')) {   // 캐릭터를 말했으면 그 캐릭터의 숙련만(내 기록에서)
+          var cr = charMasteryRows(pr, arena, uid, p); cr.rows.forEach(function (r) { rows.push(r); }); charLead = cr.lead;
+        } else if (all || topic === 'mastery') {
           var mm = [], hasM = masteryRows(pr.stats, mm), ar = arena.filter(function (x) { return x && x.uid === uid; })[0];
           if (ar && ar.mp && typeof ar.mp === 'object') { var ids = Object.keys(ar.mp).filter(function (k) { return /^[a-z0-9_]{1,30}$/.test(k) && num(ar.mp[k]) > 0; }).sort(function (a, b) { return num(ar.mp[b]) - num(ar.mp[a]); }).slice(0, 3); if (ids.length) { mm.push([/*i18n-skip*/'SeumArena 숙련', ids.map(function (k) { return heroName(k) + ' ' + fmt(ar.mp[k]) + /*i18n-skip*/'점(' + arenaTier(ar.mp[k]) + ')'; }).join(', ')]); hasM = true; } }
           if (!hasM) rows.push(['숙련도', '아직 올라온 기록이 없어요']); else mm.forEach(function (r) { rows.push(r); });
@@ -242,6 +248,7 @@
         if ((all || topic === 'played') && most) rows.push([/*i18n-skip*/'가장 많이 한 게임', gname(most.game) + ' ' + num(most.plays) + /*i18n-skip*/'번']);
         var out = info((p.self ? /*i18n-skip*/'내' : nm) + ' ' + (TOPIC_NAME[topic] || /*i18n-skip*/'정보'), rows, p.self ? /*i18n-skip*/'내 ' + TOPIC_NAME[topic] + /*i18n-skip*/'이에요.' : nm + /*i18n-skip*/' 님의 ' + TOPIC_NAME[topic] + /*i18n-skip*/'이에요.');
         if (topic === 'played' && most) out.lead = (p.self ? /*i18n-skip*/'내가' : nm + /*i18n-skip*/' 님이') + /*i18n-skip*/' 가장 많이 한 게임은 ' + gname(most.game) + /*i18n-skip*/'예요 (' + num(most.plays) + /*i18n-skip*/'번).' + out.lead.slice(out.lead.indexOf('\n\n'));
+        if (charLead && topic === 'mastery') out.lead = charLead + out.lead.slice(out.lead.indexOf('\n\n'));
         out.uid = uid; return out;
       });
     });
@@ -314,6 +321,23 @@
   }
   function heroName(id, extra) { return PERSONA[id] || (extra && extra[id]) || id; }
   function charMatch(id, want, extra) { want = String(want || '').toLowerCase().replace(/\s+/g, ''); if (!want) return true; return id.toLowerCase() === want || String(heroName(id, extra)).toLowerCase().replace(/\s+/g, '').indexOf(want) >= 0; }
+  // 한 사람의 한 캐릭터 숙련: 세움아레나는 mp(점수 → 단계), 스틱세움은 stats.cp(점수)에서 읽는다. 게임을 말했으면 그 게임만.
+  function charMasteryRows(pr, arena, uid, p) {
+    var rows = [], found = [], who = p.self ? /*i18n-skip*/'내' : label(pr) + /*i18n-skip*/' 님의', want = cut(p.char, 20);
+    if (p.game !== 'stickseum') {
+      var ar = arena.filter(function (x) { return x && x.uid === uid; })[0], mp = ar && ar.mp && typeof ar.mp === 'object' ? ar.mp : {};
+      Object.keys(mp).filter(function (k) { return /^[a-z0-9_]{1,30}$/.test(k) && num(mp[k]) > 0 && charMatch(k, p.char); }).sort(function (a, b) { return num(mp[b]) - num(mp[a]); }).forEach(function (k) { found.push({ g: 'seumarena', name: heroName(k), v: num(mp[k]), tier: arenaTier(num(mp[k])) }); });
+    }
+    if (p.game !== 'seumarena') {
+      var st = pr.stats && typeof pr.stats === 'object' ? pr.stats : {}, cp = st.cp && typeof st.cp === 'object' && !Array.isArray(st.cp) ? st.cp : {}, extra = {};
+      var t0 = Array.isArray(st.tp) && Array.isArray(st.tp[0]) ? st.tp[0] : null; if (t0 && /^[A-Za-z0-9_\-]{1,30}$/.test(String(t0[0])) && t0[1]) extra[t0[0]] = cut(t0[1], 20);
+      Object.keys(cp).filter(function (k) { return /^[A-Za-z0-9_\-]{1,30}$/.test(k) && num(cp[k]) > 0 && charMatch(k, p.char, extra); }).sort(function (a, b) { return num(cp[b]) - num(cp[a]); }).forEach(function (k) { found.push({ g: 'stickseum', name: heroName(k, extra), v: num(cp[k]), tier: t0 && t0[0] === k && t0[2] ? cut(t0[2], 20) : '' }); });
+    }
+    found.forEach(function (f) { rows.push([f.name + ' (' + gname(f.g) + ')', fmt(f.v) + /*i18n-skip*/'점' + (f.tier ? ' · ' + f.tier : '')]); });
+    if (!found.length) rows.push([want, /*i18n-skip*/'올라온 숙련 기록이 없어요']);
+    var lead = found.length ? who + ' ' + found[0].name + /*i18n-skip*/' 마스터리는 ' + fmt(found[0].v) + /*i18n-skip*/'점' + (found[0].tier ? '(' + found[0].tier + ')' : '') + /*i18n-skip*/'이에요.' : who + ' ' + want + /*i18n-skip*/' 마스터리 기록은 아직 없어요.';
+    return { rows: rows, lead: lead };
+  }
   function top3(list) { return list.slice(0, 3); }
 
   function arenaBoard(cl, p) {   // → { rows:[{name, text, v}], err } 
