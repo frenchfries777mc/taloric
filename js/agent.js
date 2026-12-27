@@ -318,7 +318,19 @@
     }, function (e) { if ((signal && signal.aborted) || (e && e.code === 'stop')) throw agentError('stop'); return out; });
   }
   // 라마를 먼저 부르고, 실패하면 같은 대화를 Haiku 로 보내는 transport
-  function llamaFirst(q, results, prev, fixTone) {
+    // 답 상한에서 문장 중간에 끊긴 글은 마지막 온전한 문장까지만 남긴다(「…이」로 끝나는 답이 어색해서). 잘리는 양이 40%를 넘으면 그대로 둔다.
+  function trimTail(t) {
+    t = String(t || '');
+    if (/[.!?。…)\]"'」』”’]\s*$/.test(t) || t.length < 60) return t;
+    var m = null, re = /[.!?。…](?=["'」』”’)\]]*(?:\s|$))/g, x;
+    while ((x = re.exec(t))) m = x;
+    if (!m) return t;
+    var cut = t.slice(0, m.index + 1).replace(/\s+$/, '');
+    var tail = /^["'」』”’)\]]+/.exec(t.slice(m.index + 1));
+    if (tail) cut += tail[0];
+    return cut.length >= t.length * 0.6 ? cut : t;
+  }
+function llamaFirst(q, results, prev, fixTone) {
     return function (messages, onText, signal) {
       var shown = false, foreign = foreignQ(q), MPf = window.TaloricModelPick, finch = !!MPf && MPf.get() === 'finch';
       // Finch(Oracle 모델)는 글자가 덩어리로 드문드문 와서 그대로 그리면 끊겨 보인다. 받은 글을 40ms 마다 남은 양에 맞춰 고르게 타이핑하듯 보여 준다.
@@ -328,7 +340,7 @@
       function drain() { return new Promise(function (res) { var t0 = Date.now(); (function wait() { if (cur >= target.length || Date.now() - t0 > 4000) { clearInterval(tmr); tmr = 0; return res(); } setTimeout(wait, 40); })(); }); }
       return llamaAnswer(q, results, function (t) { emit(t); if (t && !finch) shown = true; }, signal, prev).then(function (out) {
         out.text = metaScrub(out.text); if (!out.text.trim()) { if (tmr) { clearInterval(tmr); tmr = 0; } throw agentError('empty'); }
-        if (finch) { target = out.text; return drain().then(function () { onText(out.text); return out; }); }   // Finch 는 답을 한 번 더 쓰게(말투·새는 글 고치기) 하지 않는다: 한 번 쓰는 데 1~2분이라 화면이 그동안 멈춘 듯 보인다
+        if (finch) { out.text = trimTail(out.text); target = out.text; return drain().then(function () { onText(out.text); return out; }); }   // Finch 는 답을 한 번 더 쓰게(말투·새는 글 고치기) 하지 않는다: 한 번 쓰는 데 1~2분이라 화면이 그동안 멈춘 듯 보인다
         return leakFixed(q, results, prev, signal, out).then(function (lo) {
           if (lo !== out) onText(lo.text);
           if (!fixTone) return lo;
