@@ -7,7 +7,12 @@ export async function titleSearch(env, q, rest, k) {
   const words = titleWords(q);
   if (!words.length) return [];
   const or = words.map((w) => 'title.ilike.*' + encodeURIComponent(w.replace(/[*%,()]/g, '')) + '*').join(',');
-  const docs = await rest(env, 'kb_docs?select=id,category,title,url,lang,license&visibility=eq.public&category=in.(' + OWN + ')&or=(' + or + ')&limit=60');
+  const sel = 'kb_docs?select=id,category,title,url,lang,license&visibility=eq.public&category=in.(' + OWN + ')';
+  const pat = (w) => 'title.ilike.*' + encodeURIComponent(w.replace(/[*%,()]/g, '')) + '*';
+  // 낱말이 둘 이상이면 모두 제목에 든 글을 따로 먼저 찾는다(「세움아레나」가 든 제목이 백 개가 넘어 한 번에 60개만 받으면 정작 「세움아레나 마술사」 글이 잘린다).
+  const [all, some] = await Promise.all([words.length > 1 ? rest(env, sel + '&and=(' + words.map(pat).join(',') + ')&limit=20').catch(() => []) : Promise.resolve([]), rest(env, sel + '&or=(' + or + ')&limit=60')]);
+  const seen = new Set(), docs = [];
+  for (const d of [].concat(all || [], some || [])) if (d && !seen.has(d.id)) { seen.add(d.id); docs.push(d); }
   const hits = (t) => words.filter((w) => String(t).includes(w)).length;
   const top = (docs || []).map((d) => ({ d, h: hits(d.title) })).sort((a, b) => b.h - a.h || (RANK[a.d.category] ?? 9) - (RANK[b.d.category] ?? 9) || String(a.d.title).length - String(b.d.title).length).slice(0, Math.min(k || 3, 5));
   const out = [];
