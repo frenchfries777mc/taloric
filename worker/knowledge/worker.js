@@ -2188,6 +2188,7 @@ export default {
       // 질문을 숫자로 바꾸는 AI 가 안 될 때(하루 무료 한도 등): 제목 글자로 찾는 비상 길로 자료를 돌려준다. 이것도 안 되면 예전처럼 오류.
       try {
         console.log(JSON.stringify({ search: 'fallback', msg: errMsg(e) }));
+        if (!titleWords(q).length) throw e;   // 찾을 낱말이 없는 짧은 말: DB 를 부르지도 않고 빈 목록이 나와 '자료 없음' 으로 잘못 답한다
         const results = await titleSearch(env, q, rest, k);
         return reply(req, { results, top: 0, min: 0, scope: 'title', ms: {}, fallback: 1 });
       } catch (e2) { return reply(req, { error: 'search' }, 502); }
