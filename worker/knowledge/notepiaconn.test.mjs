@@ -67,6 +67,7 @@ r = await call('/connections/notepiaread', { kind: 'files', q: '없는 제목' }
 r = await call('/connections/notepiaread', { kind: 'write' }); ok(r.s === 400, '쓰는 길은 없어요');
 
 // 잠근 메모(여기까지는 잠금 표가 없는 DB 였다): 내 메모든 공유받은 메모든 어떤 길로도 안 나온다. 남이 잠근 것은 나와 상관없다
+const clock = Date.now; Date.now = () => clock() + 61000;   // 1분 20번 한도가 다시 찬 뒤
 db.notepia_locks = [{ user_id: uid, note_id: mid(1) }, { user_id: uid, note_id: mid(5) }, { user_id: other, note_id: mid(2) }];
 r = await call('/connections/notepiaread', { kind: 'list' }); ok(r.j.total === 1 && r.j.items[0].title === '여행 계획', '잠근 메모는 목록에 없어요: ' + JSON.stringify(r.j));
 for (const b of [{ q: '장보기' }, { id: mid(1) }, { id: mid(5) }]) { r = await call('/connections/notepiaread', { kind: 'note', ...b }); ok(r.j.error === 'nofound' && !/장보기|우유/.test(JSON.stringify(r.j)), '잠근 메모는 못 읽어요'); }
