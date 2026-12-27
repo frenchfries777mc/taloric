@@ -66,7 +66,7 @@ export function robotsAllows(groups, path, token = 'taloricreader') {
 }
 
 // 한 번 가져온다(이동은 직접 따라가며 매번 검사). 돌려주는 값: {ok:true, status, finalUrl, ctype, bytes} | {ok:false, reason}
-async function fetchOnce(url, deps, o = {}) {
+export async function fetchOnce(url, deps, o = {}) {
   const f = deps.fetch || fetch;
   let cur = url;
   for (let hop = 0; hop <= HOPS; hop++) {
@@ -110,7 +110,7 @@ function decode(bytes, ctype) {
 }
 
 // robots.txt 확인(같은 요청 안에서 호스트별로 한 번). 없으면(404 등) 허용, 못 읽으면(5xx·연결 실패) 안전하게 거절.
-async function robotsOk(url, deps, cache) {
+export async function robotsOk(url, deps, cache) {
   const x = new URL(url);
   let ent = cache.get(x.origin);
   if (!ent) {
