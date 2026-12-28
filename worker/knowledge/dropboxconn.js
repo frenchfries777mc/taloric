@@ -20,7 +20,10 @@ async function access(token) {   // 리프레시 모양이면 매번 새 액세�
   return r.s === 200 && r.j && typeof r.j.access_token === 'string' ? r.j.access_token : '';
 }
 const rpc = (at, path, body) => call(RPC + path, { method: 'POST', headers: { authorization: 'Bearer ' + at, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
-const failOf = (r) => (r.s === 401 ? 'denied' : r.s === 403 ? 'denied' : r.s === 409 ? 'nofound' : r.s === 429 ? 'limit' : r.s === 0 ? 'net' : 'upstream');
+// Dropbox 는 권한이 모자라면 401 + {error:{'.tag':'missing_scope', required_scope}}, 토큰이 만료·취소됐으면 401 + expired_access_token / invalid_access_token 을 준다. 둘을 구분해야 사용자가 맞는 일을 한다.
+const tagOf = (r) => { const e = r && r.j && r.j.error; return e && typeof e === 'object' ? str(e['.tag'], 40) : str(e, 40); };
+const scopeOf = (r) => { const e = r && r.j && r.j.error; return e && typeof e === 'object' ? str(e.required_scope, 60) : ''; };
+const failOf = (r) => (r.s === 401 || r.s === 403 ? (tagOf(r) === 'missing_scope' ? 'scope' : /expired_access_token|invalid_access_token|invalid_grant/.test(tagOf(r)) ? 'relink' : 'denied') : r.s === 400 && /invalid_grant|invalid_client/.test(tagOf(r)) ? 'relink' : r.s === 409 ? 'nofound' : r.s === 429 ? 'limit' : r.s === 0 ? 'net' : 'upstream');
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 // Dropbox-API-Arg 는 HTTP 머리글이라 한글 같은 글자는 \uXXXX 로 적어야 한다(그대로 두면 fetch 가 머리글을 거절한다). Dropbox 가 주는 dropbox-api-result 도 같은 모양이다.
 const argHeader = (o) => JSON.stringify(o).replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -56,7 +59,7 @@ async function guard(env, d, uid) {
   const now = Date.now(), hits = (recent.get(uid) || []).filter((t) => now - t < 60000);
   if (hits.length >= DBX_LIMITS.readMin) return { out: { s: 429, body: { error: 'limit' } } };
   hits.push(now); recent.set(uid, hits); if (recent.size > 2000) recent.clear();
-  const at = await access(c.token); if (!at) return { out: { body: { error: 'denied' } } };
+  const at = await access(c.token); if (!at) return { out: { body: { error: 'relink' } } };
   return { c, at };
 }
 async function list(env, d, uid, b) {
@@ -111,9 +114,13 @@ async function run(env, d, uid, b) {
   const p = t.payload, fail = async (e) => { await finishPlan(env, d, t.id, false, { error: e }).catch(() => null); return { body: { error: e } }; };
   const c = await loadToken(env, d, uid, 'dropbox');
   if (!c || c.rev !== p.rev || !cleanPath(p.path)) return fail('changed');
-  const at = await access(c.token); if (!at) return fail('denied');
+  const at = await access(c.token); if (!at) return fail('relink');   // 새 액세스 토큰을 못 받음 = 리프레시 토큰이 취소됐거나 앱 키·시크릿이 바뀜
   const r = await call(CONTENT + '/2/files/upload', { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/octet-stream', 'dropbox-api-arg': argHeader({ path: p.path, mode: 'add', autorename: true, mute: false }) }, body: new TextEncoder().encode(p.text) });
-  if (r.s < 200 || r.s >= 300 || !r.j) return fail(failOf(r));
+  if (r.s < 200 || r.s >= 300 || !r.j) {
+    const e = failOf(r), why = e === 'scope' ? scopeOf(r) || 'files.content.write' : '', detail = tagOf(r) || String(r.s);
+    await finishPlan(env, d, t.id, false, { error: e, status: r.s, tag: detail, ...(why ? { scope: why } : {}) }).catch(() => null);
+    return { body: { error: e, ...(why ? { scope: why } : {}) } };
+  }
   await logAct(env, d, uid, 'dropbox', 'write', 'upload ' + p.path).catch(() => null);
   const saved = str(r.j.path_display, 300) || p.path;
   await finishPlan(env, d, t.id, true, { path: saved }).catch(() => null);

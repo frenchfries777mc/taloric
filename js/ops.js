@@ -73,7 +73,7 @@
     if (i < 0 || j <= i) return null;
     try { var o = JSON.parse(t.slice(i, j + 1)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; }
   }
-  var LINE = { login: '먼저 로그인해 주세요.', net: '인터넷 연결이 끊겼어요. 다시 해 주세요.', denied: '토큰 권한이 모자라요. 연결 페이지에서 토큰을 다시 만들어 연결해 주세요.', limit: '오늘 한도를 다 썼어요. 내일 다시 해 주세요.', upstream: '서비스가 잠깐 응답하지 않아요. 잠시 뒤에 다시 해 주세요.', fail: '하지 못했어요. 다시 해 주세요.' };
+  var LINE = { login: '먼저 로그인해 주세요.', net: '인터넷 연결이 끊겼어요. 다시 해 주세요.', denied: '토큰 권한이 모자라요. 연결 페이지에서 토큰을 다시 만들어 연결해 주세요.', relink: '연결이 풀렸어요. 연결 페이지에서 다시 연결해 주세요.', limit: '오늘 한도를 다 썼어요. 내일 다시 해 주세요.', upstream: '서비스가 잠깐 응답하지 않아요. 잠시 뒤에 다시 해 주세요.', fail: '하지 못했어요. 다시 해 주세요.' };
   // 이름 뒤 「을/를」: 한글은 받침으로, 영어 이름은 우리말로 읽을 때 끝소리로 정한다(Steam→스팀 을, Slack→슬랙 을, GitHub→깃허브 를). 예외만 적는다
   var EUL_E = /^(kaggle|google)$/i;
   function eul(name) {
@@ -258,6 +258,7 @@
       case 'changed': return '카드를 띄운 뒤 연결이나 대상이 바뀌었어요. 다시 말해 주세요.';
       case 'confirm': return '프로젝트 이름이 맞지 않아요.';
       case 'sql': return 'SQL 오류가 났어요' + (j && j.msg ? ': ' + j.msg : '.');
+      case 'scope': return (j && j.scope ? '「' + j.scope + '」' : '필요한') + ' 권한이 없어요. 그 권한을 앱에서 켠 다음 연결 페이지에서 다시 연결해 주세요.';
       case 'unlinked': return '연결이 풀려 있어요. 연결 페이지에서 다시 연결해 주세요.';
       default: return LINE[code] || ((j && j.msg) ? j.msg : LINE.fail);
     }

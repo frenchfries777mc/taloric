@@ -2715,5 +2715,7 @@ window.TaloricI18n && window.TaloricI18n.add("fr", {
   "붙은 파일을 찾지 못했어요.": "Je n’ai trouvé aucun fichier joint.",
   "」 파일이에요. 1시간 동안 열려요.": "» Le lien reste valable 1 heure.",
   "붙은 파일이에요. 1시간 동안 열려요.": "Voici les fichiers joints. Les liens restent valables 1 heure.",
-  "붙은 파일": "Fichiers joints"
+  "붙은 파일": "Fichiers joints",
+  "연결이 풀렸어요. 연결 페이지에서 다시 연결해 주세요.": "La connexion a été coupée. Reconnectez-la sur la page des connexions.",
+  "권한이 없어요. 그 권한을 앱에서 켠 다음 연결 페이지에서 다시 연결해 주세요.": "n’est pas activée. Activez cette autorisation dans l’app, puis reconnectez-vous sur la page des connexions."
 });
