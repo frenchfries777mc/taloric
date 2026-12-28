@@ -2717,5 +2717,6 @@ window.TaloricI18n && window.TaloricI18n.add("en", {
   "붙은 파일이에요. 1시간 동안 열려요.": "Here are the attached files. The links work for 1 hour.",
   "붙은 파일": "Attached files",
   "연결이 풀렸어요. 연결 페이지에서 다시 연결해 주세요.": "The connection was dropped. Reconnect it on the connections page.",
-  "권한이 없어요. 그 권한을 앱에서 켠 다음 연결 페이지에서 다시 연결해 주세요.": "is missing. Turn that permission on in the app, then reconnect on the connections page."
+  "권한이 없어요. 그 권한을 앱에서 켠 다음 연결 페이지에서 다시 연결해 주세요.": "is missing. Turn that permission on in the app, then reconnect on the connections page.",
+  "(내용 없음)": "(empty)"
 });

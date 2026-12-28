@@ -54,6 +54,8 @@ await call('/connections/put', { service: 'dropbox', token: AT });
 r = await call('/connections/dropboxrun', { plan_id: planL.plan_id, hash: planL.hash }); ok(r.j.error === 'changed' && dbx.uploads.length === 2, '그새 연결을 바꿨으면 계획은 못 쓴다');
 r = await call('/connections/dropboxplan', { path: '/s.txt', text: '권한' }); const planS = r.j; dbx.noScope = true;
 r = await call('/connections/dropboxrun', { plan_id: planS.plan_id, hash: planS.hash }); dbx.noScope = false; ok(r.j.error === 'scope' && r.j.scope === 'files.content.write' && JSON.stringify(db.taloric_plans).includes('missing_scope'), '권한 모자람은 scope 로 구분(무슨 권한인지, 기록에 원인)');
+r = await call('/connections/dropboxplan', { path: '/빈.txt', text: '' }); ok(r.j.status === 'plan' && r.j.size === 0 && r.j.empty === true, '빈 글 파일도 계획이 선다');
+const planE = r.j; r = await call('/connections/dropboxrun', { plan_id: planE.plan_id, hash: planE.hash }); ok(r.j.ok && dbx.uploads[dbx.uploads.length - 1].text === '' && dbx.uploads[dbx.uploads.length - 1].arg.path === '/빈.txt', '빈 파일 올리기(0바이트)');
 r = await call('/connections/dropboxread', { path: '/메모/notes.txt' }); ok(r.j.status === 'ok' && r.j.name === 'notes.txt' && r.j.text.includes('장보기') && !r.j.cut, '경로로 글 파일 읽기');
 r = await call('/connections/dropboxread', { q: 'notes' }); ok(r.j.status === 'ok' && r.j.path === '/메모/notes.txt' && dbx.downloads.includes('/메모/notes.txt'), '이름으로 찾아 읽기: 글이 아닌 파일(png)은 건너뛴다');
 r = await call('/connections/dropboxread', { q: '없는파일' }); ok(r.j.status === 'nofound', '이름으로 못 찾음');

@@ -20,11 +20,12 @@
   function prompt(q, hasText, messages) {
     var arr = Array.isArray(messages) ? messages.slice(0, -1).filter(function (m) { return m && m.text && !m.co; }).slice(-4) : [], ctx = arr.map(function (m) { return (m.role === 'bot' ? 'Taloric: ' : '사용자: ') + String(m.text).replace(/\s+/g, ' ').slice(0, 300); }).join('\n');
     var body = hasText ? q.replace(FENCE, ' [내용] ').replace(QUOTE, ' [내용] ') : q;
-    return '사용자가 Dropbox 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"upload 또는 list 또는 read 또는 analyze 또는 none","path":"","text":"","name":""}\n'
+    return '사용자가 Dropbox 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"upload 또는 list 또는 read 또는 analyze 또는 none","path":"","text":"","name":"","empty":false}\n'
       + /*i18n-skip*/'- upload: 글(텍스트) 파일을 Dropbox 에 올리거나 새로 만들어 달라는 말. list: 폴더 안 파일 이름을 보여 달라는 말. read: 글 파일 하나의 내용을 보여 달라는 말. analyze: 글 파일 하나를 읽어서 요약·분석·정리·검토하거나 그 내용에 대해 묻는 말. none: 그 밖의 말(질문, 설명, 사용법, 가격, 다른 일).\n'
       + '- 말은 한국어나 영어, 어떤 어순이어도 돼요(예: "upload a note named test.txt to Dropbox with the text hello" 는 path /test.txt, text hello).\n'
       + '- upload 의 path: /폴더/이름.확장자 모양. 사용자가 말한 이름과 확장자는 글자 그대로 쓰세요(README.text 면 /README.text). 이름을 안 줬으면 내용에 어울리는 짧은 이름을 직접 정하고 확장자는 .txt (예: /note.txt). 폴더를 안 말했으면 맨 위 폴더에 두세요.\n'
       + '- upload 의 text: 올릴 글. 따옴표 같은 겉 표시는 벗기고 사용자가 준 글자 그대로 쓰세요. ' + (hasText ? '이번 말의 내용은 [내용] 이라고 가려져 있으니 text 는 빈 글로 두세요. ' : '') + '내용을 아무거나 정하라고 맡겼으면 한두 줄짜리 무난한 글을 직접 쓰세요. 내용을 말하지도 맡기지도 않았으면 빈 글.\n'
+      + '- upload 의 empty: 사용자가 내용 없는 빈 파일을 만들어 달라고 했으면 true, 아니면 false. 글자가 틀려도(예: "빈 판일") 앞 대화와 이어서 뜻으로 판단하세요. 빈 파일이면 text 는 빈 글이고 이름을 안 줬으면 /new.txt 처럼 정하세요. 앞 대화에서 Taloric 이 올릴 내용이나 이름을 물었고 이번 말이 그 대답이나 정정이면 이번 말도 upload 예요.\n'
       + /*i18n-skip*/'- list 의 path: 볼 폴더(없으면 /). read·analyze 의 path: 파일 경로를 말했으면 /폴더/이름.확장자, name: 경로 없이 파일 이름이나 낱말만 말했으면 그 이름(확장자까지 말했으면 같이).\n'
       + (ctx ? '- 마지막 말만 시키는 일이에요. 앞 대화는 빠진 이름이나 내용을 채울 때만 참고하세요.\n\n앞 대화:\n' + ctx + '\n' : '\n')
       + '말: ' + body.slice(0, 3000);
@@ -39,7 +40,7 @@
       if (!item) return { lead: 'Dropbox를 연결해 주세요.', action: 'connect:dropbox' };
       var path = String(o.path == null ? '' : o.path).trim();
       if (o.intent === 'read' || o.intent === 'analyze') return readFlow(q, o.intent, path, String(o.name == null ? '' : o.name).trim().slice(0, 100), signal);
-      return run(o.intent === 'list' ? { kind: 'list', path: path ? path.replace(/\/+$/, '') || '/' : '/' } : { kind: 'upload', path: path, text: fixed || String(o.text == null ? '' : o.text) }, signal);
+      return run(o.intent === 'list' ? { kind: 'list', path: path ? path.replace(/\/+$/, '') || '/' : '/' } : { kind: 'upload', path: path, text: fixed || String(o.text == null ? '' : o.text), empty: o.empty === true }, signal);
     }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return null; });
   }
   // 글 파일 하나를 읽는다. path 가 있으면 그 파일, 없으면 이름으로 찾은 첫 글 파일. analyze 면 읽은 글을 AI 가 요청에 맞게 답한다.
@@ -71,12 +72,12 @@
       });
     }
     if (!c.path) return Promise.resolve({ lead: '올릴 파일 이름을 말해 주세요.' });
-    if (!c.text) return Promise.resolve({ lead: '올릴 내용을 말해 주세요.' });
+    if (!c.text && !c.empty) return Promise.resolve({ lead: '올릴 내용을 말해 주세요.' });
     return P('dropboxplan', { path: c.path, text: c.text }, signal).then(function (r) {
       var j = r.j || {};
       if (r.s === 429) return { lead: Ops.LINE.limit };
       if (j.status === 'blocked') return { lead: '할 수 없어요. ' + j.why };
-      if (j.status === 'plan') return { lead: '올릴 파일이에요.', card: { svc: 'dropbox', type: 'dbxplan', plan_id: j.plan_id, hash: j.hash, path: j.path, size: j.size, preview: j.preview, more: !!j.more } };
+      if (j.status === 'plan') return { lead: '올릴 파일이에요.', card: { svc: 'dropbox', type: 'dbxplan', plan_id: j.plan_id, hash: j.hash, path: j.path, size: j.size, preview: j.preview, more: !!j.more, empty: !!j.empty } };
       return { lead: Ops.lineFor(j.error) };
     });
   }
@@ -99,7 +100,7 @@
     if (spec.type !== 'dbxplan') return null;
     O.head(card, 'Dropbox', '파일 올리기');
     body.appendChild(O.dl([['위치', spec.path], ['크기', size(spec.size)]]));
-    body.appendChild(O.el('pre', 'gh-prompt', spec.preview + (spec.more ? '\n…' : '')));
+    body.appendChild(O.el('pre', 'gh-prompt', spec.empty ? '(내용 없음)' : spec.preview + (spec.more ? '\n…' : '')));
     var btns = O.el('div', 'gh-btns'), go = O.mkBtn('올리기', 'pri'), no = O.mkBtn('취소'); btns.appendChild(go); btns.appendChild(no); body.appendChild(btns);
     no.addEventListener('click', function () { btns.remove(); out('취소했어요.'); });
     go.addEventListener('click', function () {
@@ -114,7 +115,16 @@
     card.appendChild(body); return { el: card, focus: no };
   }
 
-  Ops.register({ id: 'dropbox', name: 'Dropbox', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
+  // 이어 말하기: 직전 답이 Taloric 이 Dropbox 올리기에서 되물은 말(올릴 내용·이름)이나 올리기 카드 안내였으면, Dropbox 라는 낱말이 없는 짧은 대답(「빈 파일」, 「아니 이름은 a.txt」)도 이 기능으로 보낸다. 뜻은 flow 의 하이쿠가 앞 대화를 보고 판단한다.
+  var ASKED = ['올릴 내용을 말해 주세요.', '올릴 파일 이름을 말해 주세요.', '올릴 파일이에요.'];
+  function follow(q, messages) {
+    q = String(q || '').trim(); if (!q || q.length > 200 || !Array.isArray(messages)) return null;
+    var n = messages.length - 1, bot = messages[n - 1];
+    if (n < 1 || !bot || bot.role !== 'bot' || messages[n].role === 'bot') return null;
+    var t = String(bot.text || '').trim();
+    return ASKED.indexOf(t) >= 0 ? { kind: 'ask' } : null;
+  }
+  Ops.register({ id: 'dropbox', name: 'Dropbox', classify: classify, follow: follow, noConn: function () { return true; }, flow: flow, build: build });
   var api = { classify: classify, flow: flow, prompt: prompt };
   root.TaloricDropbox = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
