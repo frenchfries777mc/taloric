@@ -15,6 +15,7 @@ install(async (url, init, body, h) => {
   if (p === '/2/users/get_current_account') return json({ name: { display_name: '프라이' }, email: 'secret@example.com' });
   if (p === '/2/files/list_folder') return body.path === '/nope' ? json({ error: 'path/not_found' }, 409) : json({ entries: [{ '.tag': 'folder', name: '메모' }, { '.tag': 'file', name: 'a.txt', size: 12, server_modified: '2026-11-30T00:00:00Z' }, { '.tag': 'file' }], has_more: false });
   if (p === '/2/files/upload' || p === '/2/files/download') { if (/[^\x00-\xff]/.test(h['dropbox-api-arg'] || '')) return json({ error: 'bad header' }, 400); }   // 진짜 HTTP 머리글처럼 한글이 그대로 들어 있으면 거절
+  if (p === '/2/files/upload' && dbx.noScope) return json({ error_summary: 'missing_scope/', error: { '.tag': 'missing_scope', required_scope: 'files.content.write' } }, 401);
   if (p === '/2/files/upload') {
     const arg = JSON.parse(h['dropbox-api-arg']); const dup = dbx.taken.has(arg.path.toLowerCase());
     dbx.uploads.push({ arg, text: new TextDecoder().decode(raw) });
@@ -51,6 +52,8 @@ r = await call('/connections/dropboxrun', { plan_id: planT.plan_id, hash: planT.
 r = await call('/connections/dropboxplan', { path: '/a.txt', text: '나중에' }); const planL = r.j;
 await call('/connections/put', { service: 'dropbox', token: AT });
 r = await call('/connections/dropboxrun', { plan_id: planL.plan_id, hash: planL.hash }); ok(r.j.error === 'changed' && dbx.uploads.length === 2, '그새 연결을 바꿨으면 계획은 못 쓴다');
+r = await call('/connections/dropboxplan', { path: '/s.txt', text: '권한' }); const planS = r.j; dbx.noScope = true;
+r = await call('/connections/dropboxrun', { plan_id: planS.plan_id, hash: planS.hash }); dbx.noScope = false; ok(r.j.error === 'scope' && r.j.scope === 'files.content.write' && JSON.stringify(db.taloric_plans).includes('missing_scope'), '권한 모자람은 scope 로 구분(무슨 권한인지, 기록에 원인)');
 r = await call('/connections/dropboxread', { path: '/메모/notes.txt' }); ok(r.j.status === 'ok' && r.j.name === 'notes.txt' && r.j.text.includes('장보기') && !r.j.cut, '경로로 글 파일 읽기');
 r = await call('/connections/dropboxread', { q: 'notes' }); ok(r.j.status === 'ok' && r.j.path === '/메모/notes.txt' && dbx.downloads.includes('/메모/notes.txt'), '이름으로 찾아 읽기: 글이 아닌 파일(png)은 건너뛴다');
 r = await call('/connections/dropboxread', { q: '없는파일' }); ok(r.j.status === 'nofound', '이름으로 못 찾음');

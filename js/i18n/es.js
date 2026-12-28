@@ -2715,5 +2715,7 @@ window.TaloricI18n && window.TaloricI18n.add("es", {
   "붙은 파일을 찾지 못했어요.": "No encontré ningún archivo adjunto.",
   "」 파일이에요. 1시간 동안 열려요.": "». El enlace funciona durante 1 hora.",
   "붙은 파일이에요. 1시간 동안 열려요.": "Aquí están los archivos adjuntos. Los enlaces funcionan durante 1 hora.",
-  "붙은 파일": "Archivos adjuntos"
+  "붙은 파일": "Archivos adjuntos",
+  "연결이 풀렸어요. 연결 페이지에서 다시 연결해 주세요.": "Se perdió la conexión. Vuelve a conectarla en la página de conexiones.",
+  "권한이 없어요. 그 권한을 앱에서 켠 다음 연결 페이지에서 다시 연결해 주세요.": "no está activado. Actívalo en la app y vuelve a conectar en la página de conexiones."
 });
