@@ -20,4 +20,15 @@ ok(!T.toneMixed('코드는 `x = 1 한다.` 이에요. 주소는 https://a.com/�
 ok(!T.toneMixed('짧아요. 네. 좋다.'), '아주 짧은 조각은 안 셈');
 ok(!T.toneMixed('') && !T.toneMixed(null), '빈 글');
 ok(T.toneMinor(bad) === 2 && T.toneMinor('가나다라마바요. 사아자차카타요.') === 0, '덜 섞인 정도(많은 쪽을 뺀 문장 수)');
+// 답에 새는 내부 말 [자료] 점검
+const src = s, a2 = s.indexOf('var REF_LEAK'), b2 = s.indexOf('var LEAK_FIX');
+const R = new Function(s.slice(a2, b2) + '; return { refLeak: refLeak, refScrub: refScrub, echoed: echoed, fixDoc: fixDoc };')();
+ok(R.refLeak('[자료]에는 네팔의 인구 정보가 없습니다.') && R.refLeak('제공된 자료에서는 확인되지 않아요.') && R.refLeak('자료에는 그런 내용이 없어요.'), '자료를 언급하는 말을 잡음');
+ok(!R.refLeak('네팔은 남아시아의 나라예요. 수도는 카트만두예요.') && !R.refLeak('학습 자료를 만들 때는 출처를 써요.') && !R.refLeak('확인되는 내용이 없어요.'), '평범한 답은 통과');
+ok(R.refScrub('네팔은 나라예요. [자료]에는 인구가 없습니다. 수도는 카트만두예요.') === '네팔은 나라예요. 수도는 카트만두예요.', '새는 문장만 뺌');
+// 안내문을 따라 말한 답(오너가 올린 「노트피아 연결 [표현 점검]에 대해 자료를 언급하지 않고 답변을 드리겠습니다」)은 버린다
+ok(R.echoed('노트피아 연결 [표현 점검]에 대해 자료를 언급하지 않고 답변을 드리겠습니다.') && R.echoed('[말투 점검] 해요체로 다시 써 드릴게요') && R.echoed('[끝말잇기 점검] 다시 써 주세요'), '안내문을 따라 한 답을 잡음');
+ok(!R.echoed('노트피아는 메모 앱이에요. 설정에서 연결 한 번이면 돼요.') && !R.echoed('점검 결과 이상 없어요.') && !R.echoed(''), '평범한 답은 통과');
+const fd = R.fixDoc('\n[표현 점검] 앞서 쓴 답에 문제가 있어요.');
+ok(fd.category === '첨부' && !/^\s*\[/.test(fd.text) && !/\[표현 점검\]/.test(fd.text), '안내문은 자료 칸 「쓰는 법」으로, 질문에는 안 붙임');
 console.log('tone: ' + n + ' checks ok');

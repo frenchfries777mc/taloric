@@ -10,7 +10,7 @@
   var IMP = /(?:줘|주세요|줄래|해\s*봐|해봐|해라|부탁|해요)\s*[.!]?$/;
   var STATUS_KO = { queued: '대기 중', running: '실행 중', complete: '끝났어요', error: '실패', cancelacknowledged: '취소됨', cancelrequested: '취소 중' };
 
-  function classify(q) {
+  function rule(q) {   // AI 가 안 될 때만 쓰는 옛 글자 규칙
     q = String(q || '');
     if (!q.trim() || q.length > 400 || !KG.test(q)) return null;
     if (INFO_STRONG.test(q) || (INFO.test(q) && !IMP.test(q.replace(INFO, '')))) return null;
@@ -21,7 +21,27 @@
     return null;
   }
 
+  // Kaggle 낱말이 있으면 일단 후보로 하고, 노트북 목록인지 실행 상태인지 아닌지는 하이쿠가 정한다.
+  function classify(q) { q = String(q || ''); return !q.trim() || q.length > 400 || !KG.test(q) ? null : { kind: 'ask' }; }
+  function prompt(q) {
+    return '사용자가 Kaggle 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"list 또는 status 또는 none","slug":""}\n'
+      + /*i18n-skip*/'- list: 내 노트북(커널) 목록을 보여 달라는 말. status: 노트북의 실행 상태(돌아가는지, 끝났는지, 실패했는지)를 알려 달라는 말. none: 그 밖의 말(질문, 설명, 사용법, 대회·데이터셋 이야기, 노트북 올리기·실행 부탁).\n'
+      + /*i18n-skip*/'- slug: 상태를 물은 노트북의 이름(영문 소문자·숫자·-). 말에 없으면 빈 글.\n말은 한국어나 영어, 어떤 어순이어도 돼요.\n말: ' + String(q).slice(0, 400);
+  }
+  function fromAi(o) {
+    if (!o) return undefined;
+    if (o.intent === 'list') return { kind: 'list' };
+    if (o.intent === 'status') return { kind: 'status', slug: typeof o.slug === 'string' && /^[a-z0-9][a-z0-9-]{2,99}$/i.test(o.slug.trim()) ? o.slug.trim().toLowerCase() : '' };
+    return null;
+  }
   function flow(q, c, item, signal) {
+    return Ops.ai(prompt(q), signal).then(function (t) { var x = fromAi(Ops.jsonOf(t)); return x === undefined ? rule(q) : x; }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return rule(q); }).then(function (cc) {
+      if (!cc) return null;
+      if (!item) return { lead: 'Kaggle을 연결해 주세요.', action: 'connect:kaggle' };
+      return act(cc, signal);
+    });
+  }
+  function act(c, signal) {
     var P = Ops.post;
     return P('kagglelist', {}, signal).then(function (r) {
       if (r.s === 429) return { lead: Ops.LINE.limit };
@@ -61,8 +81,8 @@
     card.appendChild(body); return { el: card, focus: null };
   }
 
-  Ops.register({ id: 'kaggle', name: 'Kaggle', classify: classify, flow: flow, build: build });
-  var api = { classify: classify };
+  Ops.register({ id: 'kaggle', name: 'Kaggle', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
+  var api = { classify: classify, rule: rule, prompt: prompt, fromAi: fromAi, flow: flow };
   root.TaloricKaggle = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

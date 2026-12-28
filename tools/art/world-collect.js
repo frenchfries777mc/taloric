@@ -47,6 +47,11 @@ function judge(title, ent, info) {
   const name = norm(imgs[0]), n = displayName(title);
   if (!n) return { ok: false, why: 'name' };
   if (!info) return { ok: false, why: 'noinfo' };
+  const f = fileCheck(name, info); if (!f.ok) return f;
+  return { ok: true, entry: { t: title, n, u: f.u, c: f.c } };
+}
+// 공용 파일 한 개를 쓸 수 있는지: 허용 라이선스(CC BY, CC BY-SA, CC0, 공개 도메인, NC·ND 제외), 사용 제한 없음, jpg·png, 가로 500px 이상. 쓸 수 있으면 화면이 받는 경로 u 와 출처 글 c 를 함께 돌려준다.
+function fileCheck(name, info) {
   const m = info.extmetadata || {}, val = (k) => stripTags(m[k] && m[k].value);
   const lic = val('LicenseShortName');
   if (!LICENSE_OK.test(lic) || /(?:^|[ -])N[CD](?:[ -]|$)/.test(lic)) return { ok: false, why: 'license' };
@@ -56,8 +61,7 @@ function judge(title, ent, info) {
   let artist = val('Artist').slice(0, 50).replace(/\s*[,;].*$/, '').trim();
   if (!artist || /^(?:unknown|anonymous|not provided|uploaded by)/i.test(artist)) artist = '위키미디어 공용';
   const lic2 = /^public domain$/i.test(lic) ? '공개 도메인' : lic.replace(/^cc0.*/i, 'CC0');
-  const e = { t: title, n, u, c: artist + (lic2 === '공개 도메인' ? ', ' + lic2 : ', ' + lic2) };
-  return { ok: true, entry: e };
+  return { ok: true, u, c: artist + ', ' + lic2 };
 }
 
 // 표 파일 읽기·쓰기: 글 제목으로 256칸(shardOf)에 나눈다.
@@ -141,4 +145,4 @@ if (require.main === module) {
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
   }).catch((e) => { console.error(e); process.exit(1); });
 }
-module.exports = { run, judge, filePath, displayName, claimsOf, readShards, writeShards, LICENSE_OK };
+module.exports = { run, judge, fileCheck, BLOCK, KO, WD, CM, norm, stripTags, filePath, displayName, claimsOf, readShards, writeShards, LICENSE_OK };

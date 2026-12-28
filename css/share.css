@@ -58,8 +58,8 @@
   .share-btn, #projBanner .pb-r .btn { width: 88px; min-width: 88px; padding: 0; }
   .share-btn:not([hidden]) ~ #projBanner { margin: 9px 108px 0 20px; min-height: var(--ctl); padding: 0; border: 0; }
 }
-/* 공유 버튼(위 9~49px)이 있는 넓은 화면에서는 첫 말풍선이 버튼 밑으로 올라오지 않게 대화 위쪽을 비운다. 머리띠가 있으면 머리띠가 자리를 대신한다 */
-@media (min-width: 761px) { .share-btn:not([hidden]) ~ .stage .thread { padding-top: 60px; } .share-btn:not([hidden]) ~ .proj-banner:not([hidden]) ~ .stage .thread { padding-top: 28px; } }
+/* 공유 버튼(위 9~49px)이 있는 넓은 화면에서는 대화가 스크롤되는 칸 자체를 버튼 밑에서 시작하게 한다(맨 위에서만 비우면 내려 읽을 때 말풍선이 버튼 밑을 지난다). 머리띠가 있으면 머리띠 줄이 그 자리를 대신한다 */
+@media (min-width: 761px) { .share-btn:not([hidden]) ~ .stage { margin-top: 58px; } .share-btn:not([hidden]) ~ .stage .thread { padding-top: 12px; } .share-btn:not([hidden]) ~ .proj-banner:not([hidden]) ~ .stage { margin-top: 0; } .share-btn:not([hidden]) ~ .proj-banner:not([hidden]) ~ .stage .thread { padding-top: 28px; } }
 
 /* 같이 쓰기 방 (js/room.js): 링크를 연 화면 틀(.sh-view)을 그대로 쓰고, 사람 이름표와 아래 입력창만 더한다 */
 .sh-lab[hidden], .sh-prev[hidden], .sh-foot [hidden] { display: none; }

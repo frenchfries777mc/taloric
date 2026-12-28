@@ -11,6 +11,7 @@ const env = {
   SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', MIN_SCORE: '0.45', RATE_PER_MIN: '5'
 };
 globalThis.fetch = async (url, init) => {
+  if (/\/rest\/v1\/kb_docs\?select=id,category,title/.test(String(url))) return new Response('[]', { status: 200 });   // 제목 글자로 찾기(titlesearch.js)는 따로 시험한다
   dbCalls.push({ url: String(url), init });
   return dbStatus === 200 ? new Response(JSON.stringify(dbRows), { status: 200 }) : new Response('x', { status: dbStatus });
 };
@@ -28,11 +29,14 @@ ok(originOk('http://localhost:8000', {}), 'localhost');
 ok(!originOk('https://evil.example', {}) && !originOk('', {}), '나쁜 출처');
 ok(detectLang('스틱세움 어떻게 해?') === 'ko' && detectLang('how to play') === 'en' && detectLang('これは') === 'ja' && detectLang('123') === null, '언어 감지');
 
-// pick: 기준선, 번역본 하나만, 글당 2조각, 점수순
+// pick: 기준선, 번역본 하나만, 글당 3조각, 점수순
 {
   const rows = [row('wiki/a@en', 0.80), row('wiki/a', 0.79), row('wiki/a@de', 0.70), row('wiki/b', 0.60), row('wiki/b', 0.59), row('wiki/b', 0.58), row('wiki/c', 0.40)];
   const ko = pick(rows, { minScore: 0.45, lang: 'ko', k: 8 });
-  ok(ko.map((r) => r.id).join() === 'wiki/a,wiki/b,wiki/b', '한국어 질문: 번역 묶음 a 는 ko 를 고르고(점수 차 0.01), b 는 2조각까지, c 는 기준선 아래: ' + ko.map((r) => r.id));
+  ok(ko.map((r) => r.id).join() === 'wiki/a,wiki/b,wiki/b,wiki/b', '한국어 질문: 번역 묶음 a 는 ko 를 고르고(점수 차 0.01), b 는 3조각까지, c 는 기준선 아래: ' + ko.map((r) => r.id));
+  // 기준선을 넘은 글의 다른 조각은 0.1 낮은 점수까지 받고, 기준선을 못 넘은 글의 조각은 그대로 버린다(낱말 하나 질문의 한 문장 답 고침)
+  const sib = pick([row('wiki/n', 0.82), row('wiki/n', 0.75), row('wiki/n', 0.60), row('wiki/z', 0.75)], { minScore: 0.8, lang: 'ko', k: 8 });
+  ok(sib.map((r) => r.id).join() === 'wiki/n,wiki/n', '기준선을 넘은 글의 다른 조각은 받고 넘지 못한 글은 버림: ' + sib.map((r) => r.id));
   const en = pick(rows, { minScore: 0.45, lang: 'en', k: 8 });
   ok(en[0].id === 'wiki/a@en', '영어 질문은 en 번역');
   const far = pick([row('wiki/a@en', 0.80), row('wiki/a', 0.60)], { minScore: 0.45, lang: 'ko', k: 8 });
@@ -339,7 +343,7 @@ console.log('worker/knowledge: ' + n + ' ok');
   ok(cr.j.scope === 'code' && !calls.some((m) => m.includes('granite')) && JSON.parse(dbCalls[0].init.body).p_categories[0] === 'code', '요청이 scope code 를 주면 AI 범위 고르기 없이 코딩 묶음');
   ok((await call({ q: 'fetch response ok status', scope: 'site' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.8' })).j.scope === 'site', 'code 아닌 값은 평소대로 AI 가 고른다');
   const real = globalThis.fetch;
-  globalThis.fetch = async (url, init) => { dbCalls.push({ url: String(url), init }); return String(url).includes('kb_match256s') ? new Response('nope', { status: 404 }) : new Response(JSON.stringify(dbRows), { status: 200 }); };
+  globalThis.fetch = async (url, init) => { if (/kb_docs\?select=id,category,title/.test(String(url))) return new Response('[]', { status: 200 }); dbCalls.push({ url: String(url), init }); return String(url).includes('kb_match256s') ? new Response('nope', { status: 404 }) : new Response(JSON.stringify(dbRows), { status: 200 }); };
   dbCalls = []; pick = 'code';
   const fb = await call({ q: 'useEffect cleanup 함수는 언제 돌아' }, { e: mk({ SEARCH_SCOPE: 'on' }), ip: '7.0.0.7' });
   ok(fb.s === 200 && fb.j.results.length === 1 && dbCalls.map((c) => c.url.split('/rpc/')[1]).slice(0, 2).join() === 'kb_match256s,kb_match256', '함수가 없으면 전체 검색으로: ' + dbCalls.map((c) => c.url));

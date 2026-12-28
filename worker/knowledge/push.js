@@ -98,6 +98,10 @@ export async function sendOne(env, keys, sub, payloadObj, now) {
   } catch (e) { return 'fail'; }
 }
 
+// 알림 종류 묶음(설정 「알림」 화면과 같은 표: js/notify.js). 사람이 끈 묶음의 알림은 잠금화면으로 보내지 않는다(알림함에는 그대로 쌓인다).
+export const KIND_GROUP = { created: 'watch', change: 'watch', unreadable: 'watch', schedule: 'sched', schedule_fail: 'sched', follow: 'follow', site: 'site' };
+export function mutedBy(off, kind) { return Array.isArray(off) && off.indexOf(KIND_GROUP[kind] || kind) >= 0; }
+
 // 알림 한 줄 → 잠금화면에 뜰 글. 눌렀을 때 열 곳은 늘 알림함이다(u).
 export function payloadFor(rows) {
   if (rows.length === 1) { const r = rows[0]; return { t: clip(r.title, PUSH_LIMITS.titleMax) || 'Taloric', b: clip(r.body, PUSH_LIMITS.bodyMax), u: 'inbox', g: String(r.id || '') }; }
@@ -150,10 +154,14 @@ export async function pushTick(env, d, now) {
   st.picked = claimed.length;
   const targets = users.filter((u) => by.has(u) && by.get(u).length);
   if (!targets.length) return st;
+  // 종류를 끈 사람(열이 아직 없으면 아무도 안 끈 것으로 본다)
+  const offBy = new Map();
+  const prefs = (await d.rest(env, 'taloric_settings?select=user_id,notify_off&user_id=in.(' + targets.join(',') + ')&limit=500').catch(() => null)) || [];
+  for (const p of prefs) offBy.set(p.user_id, p.notify_off);
   const keys = await loadKeys(env, d).catch(() => null);
   if (!keys) return st;
   for (const u of targets) {
-    const mine = claimed.filter((r) => r.user_id === u);
+    const mine = claimed.filter((r) => r.user_id === u && !mutedBy(offBy.get(u), r.kind));
     if (!mine.length) continue;
     const msgs = mine.length > PUSH_LIMITS.perUserTick ? [payloadFor(mine)] : mine.map((r) => payloadFor([r]));
     for (const sub of by.get(u)) {

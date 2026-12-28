@@ -64,4 +64,18 @@ eq(A.toBlocks(null), '', '없으면 빈 글');
 // 설정과 안내
 ok(A.enabled() === true, '저장소가 없으면 켜짐');
 ok(A.instruction().includes('<taloric-file name=') && A.instruction().includes('md, txt, csv'), '안내 글');
+// 코딩·파일 부탁 후보(고른 모델에게 파일 안내를 자료로 넣을지)
+eq(A.wants('계산기 코드 짜줘', false), 'code', '코드 부탁');
+eq(A.wants('HTML로 할 일 앱 만들어 줘', false), 'code', '앱 만들기');
+eq(A.wants('파이썬으로 피보나치 함수 작성해 줘', false), 'code', '함수 작성');
+eq(A.wants('BeaconScript 로 총 모드 짜 줘', false), 'code', '비콘스크립트도 코드 부탁');
+ok(A.instructionFor('code').includes('.bs 파일') && A.safeName('총.bs') === '총.bs' && A.safeName('x.exe') === 'x.exe.txt', 'bs 파일 이름');
+eq(A.wants('이걸 html 파일로 줘', false), 'file', '파일 형식을 말함');
+eq(A.wants('보고서 워드로 만들어 줘', false), 'file', '워드');
+eq(A.wants('자바스크립트 함수가 뭐야?', false), '', '그냥 질문은 아님');
+eq(A.wants('오늘 날씨 어때', false), '', '상관없는 말');
+eq(A.wants('버튼 색을 파랗게 바꿔', true), 'file', '앞서 만든 파일이 있으면 고치는 말도 후보');
+eq(A.wants('', true), '', '빈 말');
+ok(A.instructionFor('code').includes('<taloric-file name=') && A.instructionFor('code').includes('코드를 쓰지 말고'), '코드면 파일로 주라는 줄이 붙음');
+ok(A.instructionFor('file') === A.instruction(), '파일이면 기본 안내만');
 console.log('artifact ok:', n);

@@ -12,7 +12,7 @@
   var URLS = { model: '', dataset: 'datasets/', space: 'spaces/' };
 
   function typeOf(q) { return /데이터\s*셋|dataset/i.test(q) ? 'dataset' : /스페이스|space/i.test(q) ? 'space' : 'model'; }
-  function classify(q) {
+  function rule(q) {   // AI 가 안 될 때만 쓰는 옛 글자 규칙
     q = String(q || '');
     if (!q.trim() || q.length > 600 || !HF.test(q)) return null;
     if (INFO_STRONG.test(q) || (INFO.test(q) && !IMP.test(q.replace(INFO, '')))) return null;
@@ -30,7 +30,33 @@
     return String(q).replace(HF, ' ').replace(/(?:에서|의|에)\s+/g, ' ').replace(/(?:좋은|인기|쓸\s*만한|괜찮은)/g, ' ').replace(/(?:^|\s)중(?:에서|에|의)?(?=\s|$)/g, ' ').replace(/모델|데이터\s*셋|dataset|model|스페이스|space/gi, ' ').replace(/(?:을|를|좀)?\s*(?:찾아|검색|추천|알려|보여)[^\s]*/g, ' ').replace(/(?:있어|있나|줘|주세요|줄래|해\s*줘|해줘).*$/, ' ').replace(/[「」"'“”\[\]()<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
   }
 
+  // Hugging Face 낱말이 있으면 일단 후보로 하고, 모델 찾기·내 저장소 보기·만들기·공개 범위 바꾸기인지 아닌지는 하이쿠가 정한다.
+  function classify(q) { q = String(q || ''); return !q.trim() || q.length > 600 || !HF.test(q) ? null : { kind: 'ask' }; }
+  function prompt(q) {
+    return '사용자가 Hugging Face 에 시키려는 일을 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"search 또는 mine 또는 create 또는 visibility 또는 none","type":"model 또는 dataset 또는 space","q":"","name":"","repo":"","private":true}\n'
+      + /*i18n-skip*/'- search: 모델·데이터셋·스페이스를 찾아 달라거나 추천해 달라는 말. q 는 찾을 낱말(영어 키워드가 더 잘 찾아져요. 예: 한국어 요약 모델이면 korean summarization). mine: 내 계정의 저장소 목록을 보여 달라는 말.\n'
+      + /*i18n-skip*/'- create: 새 저장소를 만들어 달라는 말. name 은 말한 저장소 이름(영문·숫자·-_.), 없으면 빈 글. private 은 공개로 하라고 했을 때만 false.\n'
+      + /*i18n-skip*/'- visibility: 저장소의 공개 범위를 바꿔 달라는 말. repo 는 사용자이름/저장소이름, private 은 비공개로 바꾸면 true, 공개로 바꾸면 false.\n'
+      + /*i18n-skip*/'- none: 그 밖의 말(질문, 설명, 사용법, 가격, 지우기·파일 올리기 부탁).\n말은 한국어나 영어, 어떤 어순이어도 돼요.\n말: ' + String(q).slice(0, 600);
+  }
+  function kindType(t, q) { return t === 'dataset' || t === 'space' || t === 'model' ? t : typeOf(q); }
+  function fromAi(o, q) {
+    if (!o) return undefined;
+    var it = o.intent, type = kindType(o.type, q);
+    if (it === 'search') return { kind: 'search', type: type, q: typeof o.q === 'string' ? o.q.trim().slice(0, 100) : '' };
+    if (it === 'mine') return { kind: 'mine' };
+    if (it === 'create') return { kind: 'create', type: type, name: typeof o.name === 'string' && /^[A-Za-z0-9][\w.-]{1,94}$/.test(o.name.trim()) ? o.name.trim() : '', priv: o.private !== false };
+    if (it === 'visibility') { var m = typeof o.repo === 'string' ? REPO.exec(o.repo) : null; return m ? { kind: 'visibility', repo: m[0], type: type, priv: o.private !== false } : { kind: 'visibility', repo: '', type: type, priv: o.private !== false }; }
+    return null;
+  }
   function flow(q, c, item, signal) {
+    return Ops.ai(prompt(q), signal).then(function (t) { var x = fromAi(Ops.jsonOf(t), q); return x === undefined ? rule(q) : x; }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return rule(q); }).then(function (cc) {
+      if (!cc) return null;
+      if (cc.kind !== 'search' && !item) return { lead: Ops.eul('Hugging Face') + ' 연결해 주세요.', action: 'connect:huggingface' };
+      return act(q, cc, signal);
+    });
+  }
+  function act(q, c, signal) {
     var P = Ops.post;
     if (c.kind === 'search') {
       if (!c.q) return Promise.resolve({ lead: '어떤 모델을 찾을지 말해 주세요. (예: 한국어 요약 모델)' });
@@ -47,6 +73,7 @@
         return { lead: r.j.user + ' 계정의 저장소예요.', card: { svc: 'huggingface', type: 'hfmine', user: r.j.user, models: r.j.models, datasets: r.j.datasets, spaces: r.j.spaces } };
       });
     }
+    if (c.kind === 'visibility' && !c.repo) return Promise.resolve({ lead: '저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.' });
     if (c.kind === 'create' && !c.name) return Promise.resolve({ lead: '저장소 이름을 말해 주세요. (예: my-model 이라는 이름으로 만들어 줘)' });
     var body = c.kind === 'create' ? { kind: 'create', type: c.type, name: c.name, private: c.priv } : { kind: 'visibility', type: c.type, repo: c.repo, private: c.priv };
     return P('hfplan', body, signal).then(function (r) {
@@ -114,8 +141,8 @@
     card.appendChild(body); return { el: card, focus: spec.red ? no : null };
   }
 
-  Ops.register({ id: 'huggingface', name: 'Hugging Face', classify: classify, noConn: function (c) { return c.kind === 'search'; }, flow: flow, build: build });
-  var api = { classify: classify, query: query };
+  Ops.register({ id: 'huggingface', name: 'Hugging Face', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
+  var api = { classify: classify, rule: rule, query: query, prompt: prompt, fromAi: fromAi, flow: flow };
   root.TaloricHF = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

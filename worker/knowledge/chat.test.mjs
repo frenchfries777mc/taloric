@@ -67,7 +67,7 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   // 시작 전 오류(무료 한도 등)는 502 + 코드
   impl = async () => { throw new Error('4006: you have used up your daily free allocation 429'); };
   res = await call(env(), { q: '질문', results: R });
-  ok(res.status === 502 && (await res.json()).error === 'limit', '한도는 502 limit');
+  ok(res.status === 502 && (await res.json()).error === 'aidaily', '하루 한도(4006)는 502 aidaily');
   impl = async () => { throw new Error('boom'); };
   res = await call(env(), { q: '질문', results: R });
   ok(res.status === 502 && (await res.json()).error === 'fail', '그 밖의 오류는 502 fail');
@@ -144,7 +144,7 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   ok(errMsg(new Error('a '.repeat(200))).length <= 160 && !errMsg(new Error('key sk-abcdefghijklmnopqrstuvwxyz0123456789ABCD')).includes('sk-abcdefghijklmnopqrstuvwxyz'), '오류 문구는 짧게, 긴 키 모양은 가림');
   impl = async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); };
   res = await call(env(), { q: '질문', results: R });
-  ok(res.status === 502 && (await res.json()).error === 'limit', '4006(무료 하루 한도)은 limit');
+  ok(res.status === 502 && (await res.json()).error === 'aidaily', '4006(무료 하루 한도)은 aidaily');
 
   // Fledge(Granite): 사용자가 모델을 Fledge 로 골랐을 때만 먼저 답한다. 실패하면 Metis(라마) 길로 이어진다
   ok(FLEDGE_NAME === 'Taloric Fledge 1.0' && FLEDGE_MODEL === '@cf/ibm-granite/granite-4.0-h-micro', 'Fledge 이름과 모델');

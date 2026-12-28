@@ -94,6 +94,15 @@ const api = (body, env, extra = {}, raw) => webReadApi(new Request('https://w.te
   r = await api({ q: 'x' }, env, { ip: '2.2.2.10', deps: { fetch: async () => { throw new Error('down'); } } }); eq(r.j.notes, ['api'], '검색 서비스 실패');
   let body; r = await api({ q: 'x' }, env, { ip: '2.2.2.11', admin: true, deps: { fetch: searchFetch }, rest: async (e, p, init) => { body = init.body; return { ok: true }; } }); ok(body.p_user_max >= 100000 && body.p_total_max === 30, '관리자는 사람 한도에서 빠진다, 전체는 30');
   r = await api({ q: 'x' }, { ...env, WEBSEARCH_USER_DAY: '3', WEBSEARCH_DAY_MAX: '7' }, { ip: '2.2.2.12', deps: { fetch: searchFetch }, rest: async (e, p, init) => { body = init.body; return { ok: true }; } }); ok(body.p_user_max === 3 && body.p_total_max === 7, '변수로 바꾼다');
+  { // 같은 검색어는 캐시에서: 검색 서비스도 한도 횟수도 쓰지 않는다
+    const store = new Map(); globalThis.caches = { default: { match: async (rq) => { const v = store.get(rq.url); return v ? v.clone() : undefined; }, put: async (rq, rs) => { store.set(rq.url, rs); } } };
+    const n0 = calls.length; let hits = 0; const rest2 = async () => { hits++; return { ok: true }; };
+    const a1 = await api({ q: '캐시 시험 검색어' }, env, { ip: '2.2.3.1', deps: { fetch: searchFetch }, rest: rest2 });
+    const a2 = await api({ q: ' 캐시  시험 검색어 ' }, env, { ip: '2.2.3.2', deps: { fetch: searchFetch }, rest: rest2 });
+    eq(calls.length - n0, 1, '두 번째는 검색 서비스를 안 부른다'); eq(hits, 1, '한도 횟수도 한 번만'); eq(a2.j.results[0].url, a1.j.results[0].url, '같은 결과'); eq(a2.j.results[0].mode, 'search');
+    const a3 = await api({ q: '캐시 시험 검색어' }, env, { ip: '2.2.3.3', uid: null, deps: { fetch: searchFetch }, rest: rest2 }); eq(a3.j.notes, ['login'], '로그인 안 한 사람은 캐시도 못 쓴다');
+    delete globalThis.caches;
+  }
   eq((await api({}, {}, { ip: '2.2.2.13' })).j.status, 'none', '빈 요청'); eq((await api(null, {}, { ip: '2.2.2.14' }, 'zzz')).status, 400, '깨진 요청');
   eq((await api({ q: 'x' }, { WEBREAD: 'off' }, { ip: '2.2.2.15' })).status, 503, 'WEBREAD=off');
   let last; for (let i = 0; i < 14; i++) last = await api({ urls: ['https://good.example.com/patch'] }, {}, { ip: '3.3.3.3' }); eq(last.status, 429, '같은 IP 분당 12번');

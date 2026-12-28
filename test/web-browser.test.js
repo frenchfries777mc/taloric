@@ -17,7 +17,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await new Promise((r) => srv.listen(0, r));
   const base = 'http://localhost:' + srv.address().port + '/';
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1000, height: 1000 } });
-  const errors = [], chat = [], webCalls = []; let routerMode = 'web', webReply = null;
+  const errors = [], chat = [], webCalls = []; let routerMode = 'web', webReply = null, wikiEmpty = false;
   ctx.on('page', (p) => { p.on('pageerror', (e) => errors.push(String(e))); });
   const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   const WIKI = { results: [{ id: 'wikipedia/ko/1', title: '검', url: 'https://ko.wikipedia.org/wiki/%EA%B2%80', category: 'wikipedia', text: '검은 날이 있는 무기이다. 서고에 있는 문장입니다.', score: 0.9 }], top: 0.9, min: 0.5 };
@@ -26,11 +26,11 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     if (/\/answer$/.test(req.url())) return route.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
     if (/\/pick$/.test(req.url())) {   // 자료 판단은 고른 모델(서고 Worker /pick)이 한다: 검색어 풀어 쓰기(js/agent.js webQuery)는 말 끝에 낱말을 붙여 돌려줘서, 서버가 받은 검색어가 풀어 쓴 것인지 아래에서 본다
       const pr = String(JSON.parse(req.postData() || '{}').prompt || '');
-      const text = pr.indexOf('검색창에 넣을 검색어 한 줄로만') >= 0 ? pr.split('방금 말: ').pop().trim() + ' 패치노트' : 'yes';
+      const text = pr.indexOf('인터넷에서 찾아볼 사실') >= 0 ? 'search' : pr.indexOf('사용자 말이 아래 기능') >= 0 ? '{"route":"' + routerMode + '"}' : pr.indexOf('검색창에 넣을 검색어 한 줄로만') >= 0 ? pr.split('방금 말: ').pop().trim() + ' 패치노트' : 'yes';
       return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ text }) });
     }
     if (/\/webread$/.test(req.url())) { webCalls.push(JSON.parse(req.postData() || '{}')); return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(webReply) }); }
-    return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(WIKI) });
+    return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify(wikiEmpty ? { results: [], top: 0.3, min: 0.5 } : WIKI) });
   });
   const sse = (t, stop) => 'data: ' + JSON.stringify({ t }) + '\n\ndata: ' + JSON.stringify({ done: true, stop: stop || 'end_turn' }) + '\n';
   await ctx.route('https://ff-ai.frenchfries777mc.workers.dev/**', (route) => {
@@ -87,6 +87,15 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/webread', (route) => route.abort());
   await say('어제 나온 소식 알려 줘'); await idle();
   ok(chat.length === 1 && !/\[웹\]/.test(chat[0]), '웹이 실패해도 답은 나온다');
+
+  // 6) 서고에서 못 찾았으면(chat 이어도) 「자료 없음」으로 끝내지 않고 웹에서 찾아 본다. 서고에서 찾았으면 웹을 안 부른다(위 4번)
+  await fresh(); routerMode = 'chat'; wikiEmpty = true; await ctx.unroute('https://taloric-knowledge.frenchfries777mc.workers.dev/webread');
+  webReply = { status: 'ok', results: [{ title: '스틱세움 소개', url: 'https://news.example.com/stick', text: '스틱세움에는 하랄드라는 인물이 나옵니다.', mode: 'search' }], notes: [] };
+  await say('스틱세움 하랄드 알려 줘'); await idle();
+  ok(webCalls.length === 1 && /하랄드/.test(webCalls[0].q), '서고에 없으면 웹을 읽는다: ' + JSON.stringify(webCalls));
+  ok(/\[웹\]/.test(chat[chat.length - 1]) && /하랄드/.test(chat[chat.length - 1]), '웹 글이 AI 에게 간다');
+  ok(/자료 얘기는 하지/.test(chat[chat.length - 1]) && /근거로 답하세요/.test(chat[chat.length - 1]) && /추측으로 채우지 말고/.test(chat[chat.length - 1]), '자료 없음 안내가 웹 근거를 먼저 쓰고 추측으로 채우지 않게 한다');
+  wikiEmpty = false;
 
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
   await browser.close(); srv.close();

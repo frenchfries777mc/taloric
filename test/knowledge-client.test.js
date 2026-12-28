@@ -19,7 +19,7 @@ const R = (o) => Object.assign({ title: '스틱세움 시작하기', url: 'https
   ok(K.block([R({ title: '수학', heading: '', url: 'https://ko.wikipedia.org/wiki/%EC%88%98%ED%95%99' })]).includes('title="수학" url="https://ko.wikipedia.org/wiki/'), '위키백과는 주소를 같이 준다');
   ok(b.includes('지어내지 말고'), '주소를 지어내지 말라는 안내');
   ok(!/끝\.<\/doc>/.test(b) && b.includes('끝.<\\/doc>'), '닫는 표시 무력화');
-  ok(K.block([]).includes('찾지 못했어요') && K.block(null).includes('거절하지 말고'), '결과 없음 안내');
+  ok(K.block([]).includes('찾지 못했어요') && K.block(null).includes('거절하지 마세요'), '결과 없음 안내');
   ok(K.block([R({ title: 'a"b<c>\nd', heading: '' })]).includes('title="a b c d"'), '제목 속 따옴표와 줄바꿈 정리');
   const many = Array.from({ length: 20 }, (_, i) => R({ title: 't' + i, text: 'x'.repeat(700) }));
   ok(K.block(many).length <= 6000, '자료 글자 수 상한');

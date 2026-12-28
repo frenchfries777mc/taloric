@@ -3,7 +3,7 @@
 const assert = require('assert');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 require('../js/ops.js'); const T = require('../js/translate.js'), Ops = globalThis.TaloricOps;
-const c = (q) => T.classify(q);
+const c = (q) => T.rule(q);   // AI 가 안 될 때의 옛 규칙
 eq(c('영어로 번역해 줘 「안녕하세요」'), { kind: 'translate', engine: '', target: 'en', text: '안녕하세요' }, '따옴표');
 eq(c('파파고로 일본어 번역: 오늘 날씨 좋다'), { kind: 'translate', engine: 'papago', target: 'ja', text: '오늘 날씨 좋다' }, '엔진과 콜론');
 eq(c('한국어로 번역해 줘\n```\nHello world\n```'), { kind: 'translate', engine: '', target: 'ko', text: 'Hello world' }, '코드 블록');

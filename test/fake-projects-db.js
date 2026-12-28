@@ -1,5 +1,5 @@
 'use strict';
-// 시험용 가짜 Supabase: 프로젝트 표 둘과 설정, 서버 함수 하나를 메모리에서 흉내 낸다(실제 서버의 한도와 같은 5개, 8개, 12,000자).
+// 시험용 가짜 Supabase: 프로젝트 표 둘과 설정, 서버 함수 하나를 메모리에서 흉내 낸다(실제 서버의 한도와 같은 자료 8개, PDF 를 뺀 글자 12,000자, PDF 하나 40,000자. 프로젝트 개수 제한은 없다).
 // Node 에서는 require 로, 브라우저 시험에서는 <script> 로 올려 쓴다(window.FakeProjectsDb).
 (function (root) {
   function makeDb(opts) {
@@ -23,13 +23,13 @@
           const now = new Date().toISOString();
           const r = Object.assign({ id: uuid(), created_at: now, updated_at: now }, q.row);
           if (table === 'taloric_projects') {
-            if (list.length >= 5) return resolve({ data: null, error: err('taloric_project_limit') });
             Object.assign(r, { instructions: '', use_wiki: true, use_memory: false, color: '#b5e61d' }, q.row, { id: r.id, created_at: now, updated_at: now });
           }
           if (table === 'taloric_project_items') {
             const mine = list.filter((x) => x.project_id === r.project_id);
             if (mine.length >= 8) return resolve({ data: null, error: err('taloric_item_limit') });
-            if (mine.reduce((n, x) => n + x.text.length, 0) + r.text.length > 12000) return resolve({ data: null, error: err('taloric_item_chars') });
+            if (r.kind === 'pdf') { if (r.text.length > 40000) return resolve({ data: null, error: err('taloric_pdf_chars') }); }
+            else if (mine.filter((x) => x.kind !== 'pdf').reduce((n, x) => n + x.text.length, 0) + r.text.length > 12000) return resolve({ data: null, error: err('taloric_item_chars') });
           }
           db.bodies.push({ table, row: q.row });
           list.push(r); return resolve({ data: q.one ? { id: r.id } : r, error: null });

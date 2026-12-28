@@ -11,7 +11,6 @@
       burger = $('burger'), stage = $('stage'), empty = $('empty'), thread = $('thread'),
       composer = $('composer'), newBtn = $('newBtn'), input = $('input'), sendBtn = $('sendBtn');
 
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---- 저장소 (localStorage가 막혀 있어도 이 탭에서는 동작) ----
   var convos = [];
@@ -40,6 +39,7 @@
           projectId: typeof c.projectId === 'string' && GOAL_ID.test(c.projectId) ? c.projectId : undefined,   // 프로젝트 안의 대화(프로젝트 id 만 붙는다. 자료 글은 대화에 없다)
           updated: Number(c.updated) || 0,
           memN: Number(c.memN) || 0,   // 기억 추출을 마친 메시지 수
+          cuN: Number(c.cuN) || 0,   // 자주 찾는 자료 뽑기를 마친 메시지 수
           messages: c.messages.filter(function (m) {
             return m && (m.role === 'user' || m.role === 'bot') && typeof m.text === 'string';
           }).map(function (m) {
@@ -293,6 +293,7 @@
     var b = m.firstChild;
     var phase = m.getAttribute('data-phase');
     if (phase === 'code') return 'code';
+    if (phase === 'web' && m.classList.contains('typing')) return 'web';   // 웹에서 찾거나 링크를 읽는 동안 캐릭터 화면에 지구
     if (m.querySelector && m.querySelector('.snd-card.playing')) return 'sound';
     var typing = m.classList.contains('typing') && b && !b.textContent;
     if (typing && phase === 'search') return 'search';
@@ -307,13 +308,33 @@
     if (face && !(mc && mc.meeting) && window.TaloricSprite && TaloricSprite.STATES.indexOf(face) >= 0 && E && E.faceOn && E.faceOn()) return face;   // AI 회의에는 표정을 넣지 않는다(회의 답에는 AI마다 근거가 없다)
     return 'idle';
   }
+  // 일하는 모습(자료 검색·코드 실행·웹 검색·맡긴 일)이 나오는 동안 걸린 시간을 캐릭터 아래에 초 단위로 올리고, 끝나면 총 시간으로 멈춘다.
+  var WORKING = { search: 1, code: 1, web: 1, bg: 1 };
+  function isRun(m) { return m.classList.contains('typing') || m.classList.contains('live') || m.getAttribute('data-phase') === 'code'; }
+  function trackTime(m, av, st) {
+    var run = isRun(m), now = Date.now();
+    if (!m._t0) { if (!(run && WORKING[st])) return; m._t0 = now; m._t1 = 0; }
+    if (!m._t1 && !run) m._t1 = now;
+    var sec = m._sec;
+    if (!sec) {
+      sec = m._sec = document.createElement('span');
+      sec.className = 'spr-sec';
+      sec.setAttribute('aria-hidden', 'true');
+      m.classList.add('has-sec');
+      m.appendChild(sec);
+    }
+    var t = TaloricSprite.fmtSec((m._t1 || now) - m._t0);
+    if (sec.textContent !== t) sec.textContent = t;
+  }
   function addAvatar(m) {
     if (!window.TaloricSprite) return;
     var av = document.createElement('span');
     av.className = 'spr sm';
     m.classList.add('has-spr');
     m.appendChild(av);
-    TaloricSprite.mount(av, function () { return avatarState(m); }, 2.45);   // 1.4배(답을 읽기 전에 표정이 눈에 들어오게)
+    // 끝난 때를 캐릭터 그림 갱신에 맡기면 탭이 뒤에 가 있는 동안 멈춰서, 돌아온 때가 끝난 시각이 된다(1분 답이 5분 25초로 보였다). 클래스가 바뀌는 순간에 끝 시각을 적는다.
+    if (window.MutationObserver) new MutationObserver(function () { if (m._t0 && !m._t1 && !isRun(m)) m._t1 = Date.now(); }).observe(m, { attributes: true, attributeFilter: ['class', 'data-phase'] });
+    TaloricSprite.mount(av, function () { var st = avatarState(m); trackTime(m, av, st); return st; }, 2.45);   // 1.4배(답을 읽기 전에 표정이 눈에 들어오게)
   }
   // 근거를 못 찾아 "모르겠어요"라고 답한 짧은 답: 점선 말풍선과 ? 표정. 출처가 붙은 답이나 긴 답은 해당하지 않는다.
   function unknownLike(text, hasSources) {
@@ -498,7 +519,6 @@
       renderHistory();
       scrollDown();
     };
-    if (reduceMotion) { finish(); return; }
     node.classList.add('live');   // 글을 쓰는 동안은 끝에 깜빡이는 블록 커서가 붙는다
     var shown = '', k = 0;
     (function next() {
@@ -538,7 +558,18 @@
 
   // ---- 대화 기억 저장: 새 대화로 옮기거나 30분 쉬면, 아직 안 본 말이 사용자 말 2번 이상일 때 한 번 뽑는다(기억을 켠 로그인 사용자만) ----
   var memTimer = null;
+  // 자주 찾는 자료(js/custommat.js): 같은 때에, 아직 안 본 말에 사용자 질문과 AI 답이 있으면 한 번 뽑는다(켜 둔 로그인 사용자만, 기본 켜짐). 저장했다고 알리지 않는다.
+  function custExtract(c) {
+    var Cu = window.TaloricCustom;
+    if (!Cu || !c || !Cu.want() || busyNow) return;
+    var fresh = c.messages.slice(c.cuN || 0).filter(function (m, i, a) { return !(m.act) && !(m.ba) && !(m.co) && !(m.role === 'user' && a[i + 1] && (a[i + 1].act || a[i + 1].ba || a[i + 1].co)); });
+    var from = c.cuN || 0;
+    if (!fresh.some(function (m) { return m.role === 'user'; }) || !fresh.some(function (m) { return m.role === 'bot'; })) return;
+    c.cuN = c.messages.length; save();
+    Cu.extract(fresh).then(function (r) { if (r === null) { c.cuN = from; save(); } }).catch(function () { c.cuN = from; save(); });
+  }
   function memExtract(c) {
+    custExtract(c);
     var M = window.TaloricMemory;
     if (!M || !c || !M.canSave() || busyNow) return;
     var pc = window.TaloricProjects && TaloricProjects.forConv(c);
@@ -563,7 +594,7 @@
     text = text.slice(0, MAX_TEXT);
     // "게임 곁에서 훈수해 줘" 같은 말은 AI 를 부르지 않고 게임 곁 판을 연다(js/gamebuddy.js)
     var GB = window.TaloricGameBuddy;
-    if (GB && GB.enabled() && !att.length && GB.intent(text)) { input.value = ''; autosize(); GB.open(GB.gameOf(text)); return; }
+    if (GB && GB.enabled() && !att.length && GB.intent(text)) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); autosize(); if (window.TaloricAsk) TaloricAsk.drop(); GB.open(GB.gameOf(text)); return; }
     var c = activeId && find(activeId);
     if (!c) {
       c = { id: uid(), title: '', updated: Date.now(), messages: [] };
@@ -592,6 +623,7 @@
     }
     // 사이트에서 고른 글이 카드로 붙어 있으면 이 말에 싣는다(이 탭의 메모리에만, 저장 안 함)
     var pickQ = window.TaloricAsk && !att.length ? (TaloricAsk.enabled() ? TaloricAsk.take() : (TaloricAsk.drop(), null)) : null;
+    if (window.TaloricAsk && att.length) TaloricAsk.drop();   // 파일을 붙여 보낸 말에는 고른 글 카드를 싣지 않으니, 남지 않게 지운다
     if (pickQ) Object.defineProperty(msg, 'quote', { value: pickQ, writable: true, enumerable: false });
     c.messages.push(msg);
     c.updated = Date.now();
@@ -599,6 +631,7 @@
     clearTimeout(memTimer);
     memTimer = setTimeout(function () { memExtract(find(c.id)); }, 30 * 60 * 1000);
     input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));   // 서고 자동완성 목록 등 입력창 곁에 떠 있던 것도 함께 닫힌다
     autosize();
     empty.hidden = true;
     thread.hidden = false;
@@ -640,6 +673,7 @@
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       if (!att.length && window.TaloricImage && (r === 'image' || ((r === 'chat' || r === 'wiki' || r === 'web' || r === 'smalltalk') && TaloricImage.insist && TaloricImage.insist(text, c.messages)))) { runImage(c, text); return; }   // 분명한 그림 부탁("그리라고", 그림 이야기 중 "픽셀아트로")은 라우터가 잘못 골라도 그림으로
       if (r === 'research' && !att.length && window.TaloricResearch) { runResearch(c, text); return; }
+      if (r === 'projstate' && !att.length && window.TaloricProjState) { runProjState(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
       go();
@@ -659,7 +693,7 @@
       if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
       renderHistory();
     };
-    if (!wait || reduceMotion) { finish(); return; }
+    if (!wait) { finish(); return; }
     busyNow = true; autosize();
     wait.classList.add('typing');
     var K = window.TaloricKnowledge, kb = !!(K && K.enabled());
@@ -682,6 +716,16 @@
   function runFollow(c, text) {
     busyNow = true; autosize();
     TaloricFollow.run(c, text).then(function (reply) {
+      busyNow = false; autosize();
+      var m = persist(c, 'bot', reply);
+      if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
+      renderHistory();
+    });
+  }
+  // ---- 프로젝트 상태판(js/projstate.js): 프로젝트 안 대화에서 "여기까지 정리해 줘"라고 하면 상태판에 적고 한 줄로 알린다 ----
+  function runProjState(c, text) {
+    busyNow = true; autosize();
+    TaloricProjState.run(c, text).then(function (reply) {
       busyNow = false; autosize();
       var m = persist(c, 'bot', reply);
       if (activeId === c.id) { addBubble('bot', m.text, m); scrollDown(); }
@@ -739,7 +783,7 @@
   }
   function runBrowser(c, p) {
     var B = window.TaloricBrowserActions, fired = false;
-    var host = { scroll: function (to) { stage.scrollTo ? stage.scrollTo({ top: to === 'top' ? 0 : stage.scrollHeight, behavior: reduceMotion ? 'auto' : 'smooth' }) : (stage.scrollTop = to === 'top' ? 0 : stage.scrollHeight); },
+    var host = { scroll: function (to) { stage.scrollTo ? stage.scrollTo({ top: to === 'top' ? 0 : stage.scrollHeight, behavior: 'smooth' }) : (stage.scrollTop = to === 'top' ? 0 : stage.scrollHeight); },
       newChat: function () { fired = true; newConvo(); }, panel: openPanel };
     if (p.info || p.immediate) {   // 카드 없이 바로 답한다(안내, 이미 그런 상태, 읽기 멈추기)
       (p.info ? Promise.resolve({ ok: true, text: p.info }) : B.exec(p.plan, {}, host)).then(function (r) {
@@ -929,8 +973,9 @@
       var cur = find(cc.id);
       if (cur && cur.id === activeId && busyNow) { skipped.push(cc.id); return; }
       cc.memN = cc.messages.length;   // 받은 대화는 이 기기에서 기억으로 다시 뽑지 않는다
+      cc.cuN = cc.messages.length;   // 자주 찾는 자료도 같은 이유로
       if (cur) {
-        cur.title = cc.title; cur.meeting = cc.meeting; cur.projectId = cc.projectId; cur.updated = cc.updated; cur.memN = cc.memN;
+        cur.title = cc.title; cur.meeting = cc.meeting; cur.projectId = cc.projectId; cur.updated = cc.updated; cur.memN = cc.memN; cur.cuN = cc.cuN;
         cur.messages = TaloricChatSync.mergeMessages(cur.messages, cc.messages);
         if (cur.id === activeId) reshow = true;
       } else convos.push(cc);
@@ -1058,7 +1103,7 @@
     importConv: function (o) {
       var c = cleanConvo({ id: uid(), title: String((o && o.title) || '공유된 대화').slice(0, 60), updated: Date.now(), messages: (o && o.messages) || [] });
       if (!c.messages.length) return false;
-      c.memN = c.messages.length;
+      c.memN = c.messages.length; c.cuN = c.messages.length;
       if (activeId) memExtract(find(activeId));
       convos.unshift(c);
       activeId = c.id;
@@ -1075,10 +1120,9 @@
     persistNote: function (text) { var c = activeId && find(activeId); if (c) persist(c, 'bot', text); }
   };
 
-  if (window.TaloricSpinner) TaloricSpinner.watch(thread, reduceMotion);
+  if (window.TaloricSpinner) TaloricSpinner.watch(thread, false);
   if (window.TaloricSprite) {
-    TaloricSprite.setReduce(reduceMotion);
-    var emptyChar = $('emptyChar');   // 빈 화면의 큰 캐릭터도 가끔 눈을 깜빡인다(모션 줄이기면 가만히)
+    var emptyChar = $('emptyChar');   // 빈 화면의 큰 캐릭터도 가끔 눈을 깜빡인다
     if (emptyChar) TaloricSprite.mount(emptyChar, function () { return TaloricSprite.greeting(); }, 16);   // 아침·밤에는 시간대 인사 모습
   }
 

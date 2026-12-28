@@ -8,7 +8,8 @@ export const TOOLS = {
   ping: { label: '연결 확인', timeoutMs: 4000 },
   browser: { label: '서버 브라우저', timeoutMs: 10000 },
   run: { label: '코드 실행 확인', timeoutMs: 6500 },
-  acct: { label: '전용 계정', timeoutMs: 8000 }
+  acct: { label: '전용 계정', timeoutMs: 8000 },
+  llm: { label: 'Oracle 모델', timeoutMs: 290000 }   // Taloric Finch: 답이 스트림으로 오는 동안 이 시간까지 기다린다
 };
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');

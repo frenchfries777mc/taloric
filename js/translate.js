@@ -17,7 +17,7 @@
     var m = QUOTE.exec(q); if (m) return m[1];
     var i = q.search(/[:：\n]/); return i >= 0 ? q.slice(i + 1).trim() : '';
   }
-  function classify(q) {
+  function rule(q) {   // AI 가 안 될 때만 쓰는 옛 글자 규칙
     q = String(q || '');
     if (!q.trim() || q.length > 5400 || !TR.test(q)) return null;
     var head = q.replace(FENCE, ' ').replace(new RegExp(QUOTE.source, 'g'), ' ').split(/[:：\n]/)[0];
@@ -26,7 +26,30 @@
     var target = langOf(head) || '';
     return { kind: 'translate', engine: engine, target: target, text: textOf(q) };
   }
+  // 번역 낱말이 있으면 일단 후보로 하고, 번역을 시키는 말인지와 어느 말로·어느 글을 옮길지는 하이쿠가 정한다.
+  // 따옴표·코드 블록·「:」 뒤의 글은 AI 를 거치지 않고 글자 그대로 쓴다(길어도 바뀌지 않게). 그런 표시가 없는 짧은 말은 AI 가 번역할 글을 골라낸다.
+  function classify(q) { q = String(q || ''); return !q.trim() || q.length > 5400 || !TR.test(q) ? null : { kind: 'ask' }; }
+  var CODES = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'vi', 'th', 'id', 'fr', 'es', 'ru', 'de', 'it'];
+  function fixed(q) { var f = FENCE.exec(q); if (f) return f[1].replace(/\n$/, ''); var m = QUOTE.exec(q); return m ? m[1] : ''; }
+  function prompt(q, hasText) {
+    var body = hasText ? String(q).replace(FENCE, /*i18n-skip*/' [글] ').replace(new RegExp(QUOTE.source, 'g'), /*i18n-skip*/' [글] ').slice(0, 600) : String(q).slice(0, 1500);
+    return '사용자가 번역을 시키는 말인지 읽고 JSON 한 줄로만 답하세요(설명·코드 울타리 금지): {"intent":"translate 또는 none","target":"","engine":"","text":""}\n'
+      + /*i18n-skip*/'- translate: 어떤 글을 다른 말로 옮겨 달라는 말. none: 그 밖의 말(번역 방법·가격·API 키 질문, 낱말 뜻 묻기, 번역 서비스 설명).\n'
+      + /*i18n-skip*/'- target: 옮길 말의 코드 하나(' + CODES.join(', ') + /*i18n-skip*/'). 말에 없으면 빈 글. engine: deepl 또는 papago 를 골라서 말했을 때만, 아니면 빈 글.\n'
+      + '- text: ' + (hasText ? /*i18n-skip*/'번역할 글은 [글] 로 가려져 있으니 빈 글로 두세요.' : '번역할 글만 사용자가 쓴 글자 그대로(부탁 말투는 빼고). 말에 번역할 글이 없으면 빈 글.') + /*i18n-skip*/'\n말: ' + body;
+  }
+  function fromAi(o, q) {
+    if (!o) return undefined;
+    if (o.intent !== 'translate') return null;
+    var t = typeof o.target === 'string' ? o.target.trim() : '', code = CODES.filter(function (x) { return x.toLowerCase() === t.toLowerCase(); })[0] || langOf(t) || langOf(q) || '';
+    var fx = fixed(q), e = typeof o.engine === 'string' ? o.engine.toLowerCase() : '';
+    return { kind: 'translate', engine: e === 'deepl' || e === 'papago' ? e : /파파고|papago/i.test(q) ? 'papago' : /딥엘|디플|deepl/i.test(q) ? 'deepl' : '', target: code, text: fx || textOf(q) || (typeof o.text === 'string' ? o.text.trim() : '') };
+  }
   function flow(q, c, item, signal) {
+    var hasText = !!fixed(String(q || ''));
+    return Ops.ai(prompt(q, hasText), signal).then(function (t) { var x = fromAi(Ops.jsonOf(t), String(q || '')); return x === undefined ? rule(q) : x; }, function (e) { if (e && (e.name === 'AbortError' || e.message === 'stop')) throw e; return rule(q); }).then(function (cc) { return cc ? act(cc, signal) : null; });
+  }
+  function act(c, signal) {
     if (!c.target) return Promise.resolve({ lead: '어느 말로 번역할지 알려 주세요. (예: 영어로 번역해 줘 「안녕」)' });
     if (!c.text.trim()) return Promise.resolve({ lead: '번역할 글을 「」 안이나 코드 블록, 또는 「:」 뒤에 적어 주세요.' });
     if (c.text.length > 5000) return Promise.resolve({ lead: '한 번에 5000자까지 번역해요. 나눠서 보내 주세요.' });
@@ -51,7 +74,7 @@
   }
   Ops.register({ id: 'deepl', name: 'DeepL', classify: classify, noConn: function () { return true; }, flow: flow, build: build });
   Ops.register({ id: 'papago', name: 'Papago', classify: function () { return null; }, flow: function () { return Promise.resolve(null); } });   // 「Papago 연결」 단추 이름용
-  var api = { classify: classify };
+  var api = { classify: classify, rule: rule, prompt: prompt, fromAi: fromAi, flow: flow };
   root.TaloricTranslate = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

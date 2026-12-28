@@ -31,6 +31,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
         if (answerMode === 'ok') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"입장권은 "}\n\ndata: {"t":"4,000원이에요."}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
         if (answerMode === 'stray') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"골렘이된 것으로 보여요."}\n\ndata: {"stray":["新增"]}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
         if (answerMode === 'limit') return Promise.resolve(new Response(JSON.stringify({ error: 'limit' }), { status: 502 }));
+        if (answerMode === 'aidaily') return Promise.resolve(new Response(JSON.stringify({ error: 'aidaily' }), { status: 502 }));
         if (answerMode === 'empty') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"err":"empty"}\n\n'));
         if (answerMode === 'cut') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"' + '가'.repeat(80) + '"}\n\ndata: {"err":"limit"}\n\n'));
         return Promise.reject(new TypeError('offline'));
@@ -65,10 +66,14 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     };
     const r = {};
     r.ok = await run('ok');
+    // 코드를 짜 달라는 말: 고른 모델 길에도 파일 카드 안내가 자료로 가고, 서버에 file 이 붙는다(답 길이 한도를 늘리려고). 그냥 질문에는 안 붙는다.
+    TaloricAgent._llamaReset(); TaloricRouter._set(function () { return 'chat'; });   // 기능 고르기가 평소 대화로 골랐을 때
+    r.fileAsk = await run('ok', { role: 'user', text: '버블 정렬 함수 코드 짜줘' }); r.fileAskOff = await run('ok', { role: 'user', text: '입장권 얼마예요?' }); TaloricRouter._legacy();
     r.stray = await run('stray'); r.strayBody = rbody; TaloricAgent._llamaReset();
     repMode = 'fail'; r.strayFail = await run('stray'); TaloricAgent._llamaReset();
     repMode = 'han'; r.strayHan = await run('stray'); TaloricAgent._llamaReset(); repMode = 'ok';
     r.limit = await run('limit');          // 한도 → Haiku, 그리고 잠시 라마를 건너뜀
+    r.daily = await run('aidaily'); TaloricAgent._llamaReset();   // 하루 한도 → 긴 안내 없이 한 줄
     r.paused = await run('ok');
     TaloricAgent._llamaReset();
     r.empty = await run('empty');
@@ -147,6 +152,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.ok.model === null && o.limit.model == null, '화면에 답한 AI 표시용 값을 남기지 않는다');
   ok(o.ok.body.q === '입장권 얼마예요?' && o.ok.body.results.length === 1 && o.ok.body.results[0].text.includes('4,000원'), '질문과 검색 자료를 보낸다');
   ok(o.limit.calls.join() === 'search,answer' && o.limit.err.includes('고른 모델'), '한도면 하이쿠로 넘기지 않고 안내만 한다: ' + JSON.stringify(o.limit));
+  ok(o.daily.calls.join() === 'search,answer' && o.daily.err === '오늘 AI 한도가 찼어요. 내일 오전 9시에 다시 열려요.', '하루 한도면 짧은 한 줄만 보인다: ' + JSON.stringify(o.daily));
   ok(o.paused.calls.join() === 'search,answer', '한도 뒤에도 다음 질문은 다시 라마에게 묻는다: ' + o.paused.calls);
   ok(o.pRows.length === 7 && String(o.pRows[0]).indexOf('Lunes') === 0 && String(o.pRows[6]).indexOf('Domingo') === 0 && o.pSaved === null, '말투 7개가 같은 팝업에 있고 아직 저장 안 됨: ' + o.pRows);
   ok(o.pDefault.body && o.pDefault.body.persona === undefined && !String(o.pDefault.hbody).includes('[말투'), '기본 말투는 서버 몸이 예전과 같다');
@@ -174,7 +180,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.fresh.sbody.q === '주차장은 어디예요?' && o.first.sbody.q === '입장권 얼마예요?', '새 질문의 검색은 그대로');
   ok(o.follow.body.q === '그거 학생은요?' && JSON.stringify(o.follow.body.prev) === JSON.stringify([{ role: 'user', text: '입장권 얼마예요?' }, { role: 'assistant', text: '입장권은 4,000원이에요.' }]), '라마 길에 앞 두 턴을 같이 보낸다: ' + JSON.stringify(o.follow.body));
   ok(!('prev' in o.first.body), '첫 질문에는 prev 가 없다');
-  ok(o.pickDefault.get === 'metis' && o.pickDefault.name === 'Taloric Metis 1.0' && o.pickDefault.saved === null && o.pickDefault.title === 'Taloric Metis 1.0' && o.pickDefault.opts.join() === 'Taloric Metis 1.0,Taloric Fledge 1.0' && !('model' in o.first.body), '기본은 Metis, 몸에 model 없음: ' + JSON.stringify(o.pickDefault));
+  ok(o.pickDefault.get === 'metis' && o.pickDefault.name === 'Taloric Metis 1.0' && o.pickDefault.saved === null && o.pickDefault.title === 'Taloric Metis 1.0' && o.pickDefault.opts.join() === 'Taloric Metis 1.0,Taloric Fledge 1.0,Taloric Finch 1.0' && !('model' in o.first.body), '기본은 Metis, 몸에 model 없음: ' + JSON.stringify(o.pickDefault));
   ok(o.pickOpen && o.pickClosed && o.pickFledge.body.model === 'fledge' && o.pickSaved === 'fledge' && o.pickTitle === 'Taloric Fledge 1.0', 'Fledge 를 고르면 model:fledge 를 보내고 저장: ' + JSON.stringify(o.pickFledge.body));
   ok(!('model' in o.pickMetis.body), 'Metis 로 되돌리면 model 없음');
   ok(o.hist.calls.join() === 'search,answer' && o.hist.body.prev.length === 2 && o.hist.err.includes('고른 모델'), '라마 실패해도 하이쿠로 넘기지 않고 앞 대화는 라마에게 간다');
@@ -185,5 +191,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(o.meta[0] === '뭐라 묻고 있어?' && o.meta[1] === '프롬프트 작성법을 알려 줄게요.', '지침 혼잣말 문장은 지우고 보통 말은 그대로: ' + JSON.stringify(o.meta));
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
   await browser.close(); srv.close();
+  ok(out.fileAsk.body && out.fileAsk.body.file === 1 && out.fileAsk.body.results.some((x) => x.title === '파일 만들기 안내' && /코드를 쓰지 말고/.test(x.text) && /taloric-file/.test(x.text)), '코드 부탁이면 파일 안내가 자료로 가고 file 이 붙는다: ' + JSON.stringify([out.fileAsk.calls, out.fileAsk.err, out.fileAsk.text]).slice(0, 300));
+  ok(out.fileAskOff.body && !out.fileAskOff.body.file && !out.fileAskOff.body.results.some((x) => x.title === '파일 만들기 안내'), '그냥 질문에는 안 붙는다');
   console.log('chat-llama: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

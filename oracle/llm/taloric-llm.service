@@ -1,0 +1,19 @@
+[Unit]
+Description=Taloric 코딩 모델 서버 (llama.cpp)
+After=network-online.target
+[Service]
+User=taloric-llm
+WorkingDirectory=/opt/taloric-llm
+ExecStart=/bin/bash -c 'exec /opt/taloric-llm/llama.cpp/build/bin/llama-server $(cat /opt/taloric-llm/run.args)'
+Restart=on-failure
+RestartSec=10
+# 같은 서버의 서고·도구 서버를 해치지 않게 낮은 우선순위, 코어 3개와 메모리 7GB 상한
+Nice=19
+CPUQuota=300%
+MemoryMax=7G
+TasksMax=128
+ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+name: oracle-tools-check
+# Oracle 도구 서버(oracle/tools)가 켜져 있는지 본다. 읽기만 하고 아무것도 바꾸지 않는다. 직접 실행만(workflow_dispatch).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 도구 서버 상태
+        env:
+          TOOLS_URL: ${{ secrets.ORACLE_TOOLS_URL || 'https://tkit.frenchfries777.com' }}
+        run: |
+          code=$(curl -s -m 15 -o /tmp/h -w '%{http_code}' "$TOOLS_URL/health" || true)
+          echo "도구 서버 /health: HTTP $code $(cat /tmp/h 2>/dev/null)"
+          [ "$code" = 200 ] || { echo "::error::도구 서버가 응답하지 않아요(setup.sh 와 터널 호스트 tkit 확인)"; exit 1; }
+          code2=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "$TOOLS_URL/t" || true)
+          echo "토큰 없이 도구 목록: HTTP $code2 (401 이어야 정상)"

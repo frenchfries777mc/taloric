@@ -53,7 +53,7 @@
   // 1등과 점수 차가 SCORE_GAP 보다 큰 약한 결과는 빼고, 최대 3개. 점수가 없는 결과는 점수로 거르지 않는다.
   var BUILTIN = { site: 1, game: 1, tool: 1, help: 1 };
   function sources(results) {
-    var seen = {}, seenTitle = {}, out = [], list = (results || []).filter(function (r) { return r && typeof r === 'object'; }), top = -1;
+    var seen = {}, seenTitle = {}, out = [], list = (results || []).filter(function (r) { return r && typeof r === 'object' && !r.mine; }), top = -1;   // mine: 자주 찾는 자료(보이지 않는 개인 자료)는 출처로 안 보인다
     list.forEach(function (r) { if (typeof r.score === 'number' && r.score > top) top = r.score; });
     list.forEach(function (r) {
       var url = safeUrl(r.url), tk = attr(r.title).toLowerCase();
@@ -107,15 +107,18 @@
     // 기억을 켠 로그인 사용자면 로그인 토큰을 같이 보낸다(서버가 사용자를 확인하고, 기억이 꺼져 있으면 아무것도 붙이지 않는다)
     var M = root.TaloricMemory, A = root.TaloricAuth, body = { q: String(q).trim().slice(0, 300), k: 5 }, withMem = !!(M && M.want && M.want()) && !(o && o.memory === false);
     var Fb = root.TaloricFeedback, withLes = !!(Fb && Fb.enabled && Fb.enabled()) && !(o && o.lessons === false);   // 지난 실수(실수 장부): 로그인하고 평가를 켠 사용자면 같이 묻는다
+    // 자주 찾는 자료(js/custommat.js): 켜 둔(기본 켜짐) 로그인 사용자면 서버가 그 사람 자료를 결과 맨 앞에 붙인다. 같이 쓰기 방(activity === false)과 코드 리뷰 검색에는 붙이지 않는다.
+    var Cu = root.TaloricCustom, withCus = !!(Cu && Cu.want && Cu.want()) && !(o && (o.custom === false || o.activity === false || o.scope === 'code'));
     if (withMem) body.memory = true;
     if (withLes) body.lessons = true;
+    if (withCus) body.custom = true;
     if (o && o.scope === 'code') body.scope = 'code';   // 코드 리뷰: 코딩 문서 묶음에서만 찾는다(Worker 가 SEARCH_SCOPE 를 켰을 때 좁혀지고, 아니면 전체 검색)
     var go = function (tok) {
       var h = { 'content-type': 'application/json' };
-      if (tok) h.authorization = 'Bearer ' + tok; else { delete body.memory; delete body.lessons; }
+      if (tok) h.authorization = 'Bearer ' + tok; else { delete body.memory; delete body.lessons; delete body.custom; }
       return fetch(base + '/search', { method: 'POST', headers: h, signal: ctl.signal, body: JSON.stringify(body) });
     };
-    return ((withMem || withLes) && A && A.token ? A.token().then(go) : Promise.resolve(go('')))
+    return ((withMem || withLes || withCus) && A && A.token ? A.token().then(go) : Promise.resolve(go('')))
       .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
       .then(function (j) { return { results: Array.isArray(j.results) ? j.results : [], memories: Array.isArray(j.memories) ? j.memories : [], lessons: Array.isArray(j.lessons) ? j.lessons : [], top: num01(j.top), min: num01(j.min), failed: false }; })
       .catch(function () { return { results: [], failed: true }; })

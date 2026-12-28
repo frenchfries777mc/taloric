@@ -4,7 +4,7 @@ const assert = require('assert');
 const S = require('../js/sprite.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy,search,code,sound,morning,night,ding,guide,quiz,sum,celebrate', '표정 7종(기본 4 + 신뢰도 3) + 일하는 상태 3종 + 시간대 인사 2종 + 알림 띵 + 스킬 의상 3벌');
+ok(S.STATES.join() === 'idle,wait,think,unknown,happy,tilt,shy,search,code,bg,web,sound,morning,night,ding,guide,quiz,sum,celebrate', '표정 7종(기본 4 + 신뢰도 3) + 일하는 상태 5종(검색·코드·맡긴 일·웹 검색·소리, 앞의 셋은 오너가 그린 큰 그림) + 시간대 인사 2종 + 알림 띵 + 스킬 의상 3벌');
 ok(S.BASE.length === 16 && S.BASE.every((r) => r.length === 16), '16x16');
 const diff = (a, b) => { let d = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (a[y][x] !== b[y][x]) d++; return d; };
 const idle = S.grid('idle', 'o');
@@ -13,7 +13,7 @@ ok(diff(S.grid('idle', 'b'), S.BASE) === 4 && S.grid('idle', 'b')[2].slice(2, 4)
 const wait = S.grid('wait', 'oc');
 ok(diff(wait, S.BASE) === 4 && wait[7][7] === 'B' && wait[8][8] === 'B' && diff(S.grid('wait', 'o-'), S.BASE) === 0, '대기: 가운데 커서가 깜빡');
 // 일하는 상태 4가지(search, think, code, sound): 각각 서로 다른 4프레임이고, 16x16에 들어가는 글자만 쓴다
-const work = ['search', 'think', 'code', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum', 'celebrate'];
+const work = ['search', 'think', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum', 'celebrate'];
 work.forEach((st) => {
   const N = st === 'celebrate' ? 3 : ['morning', 'night', 'ding', 'guide', 'quiz', 'sum'].includes(st) ? 2 : 4;
   const fr = Array.from({ length: N }, (_, i) => S.grid(st, String(i)));
@@ -29,7 +29,28 @@ work.forEach((st) => {
   ok(still.size === 1, st + ': 모션 줄이기면 한 장');
 });
 ok(S.grid('think', '1').join('') !== S.grid('think', '0').join('') && S.grid('think', '0')[7][6] === 'B', '생각 중: 화면에서 - \\ | / 가 도는 것은 그대로');
-ok(S.grid('code', '0')[6][9] === 'L' && S.grid('code', '0')[6][6] === 'K', '코드 실행 중: 검은 화면에 라임 코드 줄');
+// 오너가 그린 32x32 그림(코드 실행=노트북, 맡긴 일=폴더, 웹 검색=화면 속 지구): 줄 수가 32이고, 쓰는 글자마다 색이 있고, 16칸 화면에 줄여서 그린다
+const big = { code: 3, bg: 4, web: 4 };
+Object.keys(big).forEach((st) => {
+  const fr = Array.from({ length: big[st] }, (_, i) => S.grid(st, String(i)));
+  ok(fr.every((g) => g.length === 32 && g.every((r) => r.length === 32)), st + ': 32x32');
+  ok(fr.every((g) => g.join('').split('').every((c) => c === '.' || S.COL[c])), st + ': 쓰는 글자마다 색이 있음');
+  ok(new Set(fr.map((g) => g.join(''))).size === (st === 'bg' ? 2 : big[st]), st + ': 프레임이 다름(맡긴 일은 눈 뜬 모습 3장 + 깜빡 1장)');
+  const seq = []; for (let f = 0; f < 60; f++) seq.push(S.variant(st, f, false));
+  ok(new Set(seq).size === big[st], st + ': 프레임 순서대로 반복');
+  const svg = S.svgInner(st, '1', true);
+  ok(svg.includes('<rect') && !svg.includes('undefined') && rects16(svg).every(([x, y]) => x < 16 && y < 16), st + ': 16칸 화면 안에 줄여 그림');
+});
+function rects16(svg) { return (svg.match(/<rect x="([\d.]+)" y="([\d.]+)"/g) || []).map((m) => m.match(/[\d.]+/g).map(Number)); }
+// 코드 실행: 노트북 뚜껑 뒷면이 캐릭터 왼쪽, 화면은 캐릭터를 향함. 글자는 두 배 크기로 화면 자리(15,12)에서 돈다.
+ok(S.grid('code', '0')[10].slice(2, 5) === 'LLL' && S.grid('code', '0')[17][9] === '9', '코드 실행 중: 왼쪽에 노트북(회색 자판 칸)');
+ok(!S.glyphSvg('code', '0', '-').includes('undefined') && rects16(S.glyphSvg('code', '0', '|')).every(([x, y]) => x >= 7.4 && x <= 10.1 && y >= 5.9 && y <= 9.1), '코드 실행 중: 글자가 화면 자리에서 돎');
+// 맡긴 일(폴더): 글자는 폴더 밖으로 나온 입 자리 위에서만, 앞면(노랑)에 가려지는 칸은 그리지 않는다
+ok(new Set(['-', '\\', '|', '/'].map((f) => S.glyphSvg('bg', '0', f))).size === 4 && ['-', '\\', '|', '/'].every((f) => rects16(S.glyphSvg('bg', '0', f)).every(([x, y]) => S.grid('bg', '0')[Math.round(y * 2)][Math.round(x * 2)] === '2')), '맡긴 일: 글자는 입 자리(주황)에서만 보임');
+ok(S.grid('bg', '3')[15].slice(2, 4) === 'GG' && S.grid('bg', '0')[15].slice(2, 4) === 'LL', '맡긴 일: 가끔 눈을 깜빡');
+// 웹 검색: 화면을 지구가 차지해서 글자는 없고, 땅이 2칸씩 돌아 네 장이 모두 다름
+ok(S.glyphSvg('web', '0', '|') === '' && S.SPIN.web === undefined, '웹 검색: 글자 없음');
+ok(S.fmtSec(0) === '0초' && S.fmtSec(12999) === '12초' && S.fmtSec(60000) === '1분 00초' && S.fmtSec(125000) === '2분 05초' && S.fmtSec(-5) === '0초' && S.fmtSec('x') === '0초', '걸린 시간 글: 12초, 1분 05초');
 const at = (h) => S.greeting(new Date(2026, 10, 29, h));
 ok(at(4) === 'night' && at(5) === 'morning' && at(10) === 'morning' && at(11) === 'idle' && at(20) === 'idle' && at(21) === 'night' && at(0) === 'night', '시간대 인사: 5~10시 아침, 21~4시 밤, 그 밖은 기본');
 ok(S.costumeOf('b:guide') === 'guide' && S.costumeOf('b:quiz') === 'quiz' && S.costumeOf('b:sum') === 'sum' && S.costumeOf('b:idea') === null && S.costumeOf('abc') === null, '스킬 의상: 공략·퀴즈·요약만, 그 밖의 스킬은 의상 없음');
@@ -103,5 +124,5 @@ const rects = (svg) => (svg.match(/<rect x="(\d+)" y="(\d+)"/g) || []).map((m) =
 ok(new Set(F4.map((f) => S.glyphSvg('think', '0', f))).size === 4, '글자 4개는 서로 다른 모양');
 for (let v = 0; v < 4; v++) ok(!/[HJabcde]/.test(S.grid('search', String(v)).join('')), '검색 중 ' + v + ': 돋보기 색 없음');
 ok(new Set([0, 1, 2, 3].map((v) => S.grid('search', String(v)).slice(6, 10).join())).size >= 3, '검색 중: 입 모양이 바뀜');
-ok(S.glyphSvg('idle', '0', '-') === '' && S.glyphSvg('code', '0', '-') === '' && S.glyphSvg('think', '0', 'x') === '', '자리가 없는 상태나 모르는 글자는 그리지 않음');
+ok(S.glyphSvg('idle', '0', '-') === '' && S.glyphSvg('think', '0', 'x') === '', '자리가 없는 상태나 모르는 글자는 그리지 않음');
 console.log('sprite: ' + n + ' ok');

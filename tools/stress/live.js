@@ -17,7 +17,17 @@ function kind(url, body) {
     if (/"task":"agent.step"/.test(body)) return 'haiku';
     return 'ff-ai:' + (body.match(/"task":"([^"]+)"/) || [])[1];
   }
-  if (/taloric-knowledge/.test(url)) return 'kb' + u;
+  if (/taloric-knowledge/.test(url)) {
+    if (u === '/pick') {   // 고르기 한 번(/pick)은 글 내용으로 어느 단계인지 나눈다(질문 하나에 AI 를 몇 번 부르는지 세는 용도)
+      if (/기능 중 어느 것/.test(body)) return 'pick:route';
+      if (/자료를 찾아봐야 하는지/.test(body)) return 'pick:judge';
+      if (/가장 최근에 나온/.test(body)) return 'pick:fresh';
+      if (/다른 표기로도/.test(body)) return 'pick:alt';
+      if (/직접 답이 되는 자료의 번호/.test(body)) return 'pick:choose';
+      return 'pick:other';
+    }
+    return 'kb' + u;
+  }
   return null;
 }
 (async () => {

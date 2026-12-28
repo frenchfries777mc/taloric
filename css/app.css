@@ -146,7 +146,6 @@ button { font: inherit; color: inherit; }
 .empty-hello.rise { animation: hello-rise .6s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes hello-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @media (max-width: 600px) { .empty-hello { font-size: 20px; } }
-@media (prefers-reduced-motion: reduce) { .empty-hello.rise { animation: none; } }
 .thread { width: min(calc(var(--col) + 2 * var(--gut)), 100%); margin: 0 auto; padding: 28px var(--gut) 12px; }   /* 대화 글의 바깥 가장자리 = 입력창 가장자리(--col) */
 .msg { display: flex; margin: 14px 0; }
 .msg.user { justify-content: flex-end; }
@@ -245,10 +244,6 @@ button { font: inherit; color: inherit; }
   .burger { top: 9px; border: 0; }
   .empty .spr.big { width: min(80vw, 272px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .sidebar { transition: none !important; }
-  .msg.bot.live .bubble::after, .msg.bot.live .bubble > :last-child::after, .msg.bot.live .bubble > :last-child > li:last-child::after, .spr .q { animation: none !important; }
-}
 
 /* 폴더 연결 */
 .icon-btn.folder { color: var(--muted); }
@@ -316,6 +311,9 @@ button { font: inherit; color: inherit; }
 /* 말풍선 옆 작은 캐릭터(js/sprite.js). 말풍선은 그대로 두고 왼쪽 칸에 얹는다 */
 .msg.bot.has-spr { position: relative; padding-left: 54px; min-height: 47px; }
 .msg.bot.has-spr > .spr { position: absolute; left: 0; top: 0; }
+.msg.bot.has-sec { min-height: 68px; }
+.spr-sec { font-size: .75rem; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; }   /* 일하는 동안 걸린 시간(캐릭터 아래) */
+.msg.bot.has-spr > .spr-sec { position: absolute; left: 0; top: 50px; width: 45px; }
 .spr { display: inline-block; line-height: 0; background: var(--plate); outline: 1px solid var(--plate-edge); border-radius: 12%; flex: none; }
 .spr svg { display: block; image-rendering: pixelated; }
 .spr.sm { border-radius: var(--r-1); }
@@ -426,7 +424,6 @@ a.btn { color: inherit; text-decoration: none; }
   .pane { padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
   .row { flex-wrap: wrap; }
 }
-@media (prefers-reduced-motion: reduce) { .sw::after { transition: none; } }
 
 /* 내 기억 */
 .mem-toggle { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; cursor: pointer; }
@@ -646,7 +643,6 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .ding-toast { position: fixed; left: 16px; bottom: 16px; z-index: 30; display: flex; gap: 8px; align-items: center; padding: 6px 14px 6px 6px; border: 1px solid var(--lime); border-radius: var(--r-2); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; animation: ding-in .25s steps(3); }
 .ding-toast:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 @keyframes ding-in { from { transform: translateY(10px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ding-toast { animation: none; } }
 
 /* 답 아래 작은 단추와 칩의 공통 모양 (근거 보기, 신뢰도, AI 회의, 👍/👎와 이유, 파일 카드, 코드 복사).
    높이, 안쪽 여백, 모서리, 글자 크기, 정렬을 여기 한 곳에서 정하고, 개별 규칙에는 색과 테두리만 둔다.
@@ -711,7 +707,6 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .pill .send.mic > svg:not(.ic-mic), .pill .send.stop > svg:not(.ic-stop) { display: none; }
 .pill .send.listening { animation: mic-pulse 1.2s ease-in-out infinite; }
 @keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(181, 230, 29, .55); } 50% { box-shadow: 0 0 0 8px rgba(181, 230, 29, 0); } }
-@media (prefers-reduced-motion: reduce) { .pill .send.listening { animation: none; box-shadow: 0 0 0 3px rgba(181, 230, 29, .55); } }
 
 /* 출력 블록(js/trace.js): 설정에서 켠 때만 생긴다. 새 답 말풍선 안 맨 위에 놓이고, 일하는 동안 열려 있다가 끝나면 한 줄로 접힌다 */
 .live-trace { order: -1; box-sizing: border-box; width: min(100%, 520px); margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); color: var(--text); font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; }
@@ -720,3 +715,9 @@ a.ev-ttl { text-decoration: underline; text-decoration-color: rgba(34, 177, 76, 
 .live-trace[open] summary { margin-bottom: 4px; }
 .live-trace pre { margin: 0 0 6px; max-height: min(50vh, 26em); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 .live-trace p { margin: 0; color: var(--muted); font-size: .6875rem; overflow-wrap: anywhere; }
+
+/* 팝업 안 스크롤바는 숨긴다(스크롤은 그대로 됨) */
+.tabs, .panes, .modal, .dlg, .folder-panel, .model-panel, .act-card, .pj-dlg, .sc-dlg, .sh-back, .sh-sheet, .sh-prev, .lg-back, .ap-back, .cs-card, .sk-pick, .gb-panel, .gb-log, .watch-panel {
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.tabs::-webkit-scrollbar, .panes::-webkit-scrollbar, .modal::-webkit-scrollbar, .dlg::-webkit-scrollbar, .folder-panel::-webkit-scrollbar, .model-panel::-webkit-scrollbar, .act-card::-webkit-scrollbar, .pj-dlg::-webkit-scrollbar, .sc-dlg::-webkit-scrollbar, .sh-back::-webkit-scrollbar, .sh-sheet::-webkit-scrollbar, .sh-prev::-webkit-scrollbar, .lg-back::-webkit-scrollbar, .ap-back::-webkit-scrollbar, .cs-card::-webkit-scrollbar, .sk-pick::-webkit-scrollbar, .gb-panel::-webkit-scrollbar, .gb-log::-webkit-scrollbar, .watch-panel::-webkit-scrollbar { display: none; }

@@ -4,7 +4,7 @@
    서버 표가 없거나(SQL 적용 전) 로그인하지 않았거나 꺼져 있으면 항목도 묶음도 나오지 않는다. 기본은 꺼짐이다. */
 (function () {
   'use strict';
-  var P = window.TaloricProjects, A = window.TaloricAuth, S = window.TaloricSettings;
+  var P = window.TaloricProjects, A = window.TaloricAuth;
   if (!P || !A) return;
   var $ = function (id) { return document.getElementById(id); };
   var nav = $('projNav'), sideBox = $('sideProjects'), view = $('projView'), main = document.querySelector('.main'), banner = $('projBanner'), chipBar = $('projChipBar');
@@ -25,8 +25,8 @@
   function convsOf(id) { var a = App(); return a && a.convs ? a.convs().filter(function (c) { return c.projectId === id && c.n > 0; }).sort(function (x, y) { return y.updated - x.updated; }) : []; }
   function ctxId() { var a = App(), c = a && a.activeConv && a.activeConv(); return mode === 'page' ? pageId : (c && c.projectId) || ''; }
 
-  var mode = '', pageId = '';
-  var ui = { confirm: '', tm: null, note: false, edit: '', drafts: {}, open: {}, msg: '', bad: false, wipe: false };
+  var mode = '', pageId = '', SIDE_N = 8;   // 사이드바에는 최근 프로젝트 8개까지(프로젝트 개수 제한은 없다. 나머지는 목록에서)
+  var ui = { confirm: '', tm: null, note: false, edit: '', drafts: {}, open: {}, msg: '', bad: false };
 
   function on() { return P.on(); }
   function say(t, bad) { ui.msg = t || ''; ui.bad = !!bad; var m = view.querySelector('.pj-msg'); if (m) { m.textContent = ui.msg; m.classList.toggle('bad', ui.bad); } }
@@ -47,7 +47,9 @@
     var plus = btn('＋', 'pj-plus', function () { openEditor(null); }, '새 프로젝트'); h.appendChild(plus);
     sideBox.appendChild(h);
     var cur = ctxId();
-    P.state().projects.slice(0, P.LIMITS.projects).forEach(function (p) {
+    var all = P.state().projects, shown = all.slice(0, SIDE_N);
+    if (cur && !shown.some(function (p) { return p.id === cur; })) shown = shown.concat(all.filter(function (p) { return p.id === cur; }));   // 지금 보고 있는 프로젝트는 늘 보인다
+    shown.forEach(function (p) {
       var cs = convsOf(p.id), b = el('button', 'pj' + (cur === p.id ? ' active' : '')); b.type = 'button';
       if (cur === p.id) b.setAttribute('aria-current', 'true');
       b.appendChild(square(p));
@@ -62,6 +64,7 @@
         sideBox.appendChild(cb);
       });
     });
+    if (all.length > shown.length) { var more = btn('프로젝트 모두 보기 (' + all.length + '개)', 'conv pj-more', function () { showList(); closeDrawer(); }); sideBox.appendChild(more); }
     if (!P.state().projects.length && P.state().loaded) sideBox.appendChild(el('p', 'none', '아직 프로젝트가 없어요.'));
   }
   function closeDrawer() { var a = $('app'); if (a) a.classList.remove('drawer'); var s = $('scrim'); if (s) s.hidden = true; }
@@ -142,7 +145,7 @@
     t.appendChild(el('h1', null, '프로젝트'));
     t.appendChild(el('p', 'pj-lead', '자주 하는 일마다 지침과 자료를 한 번 적어 두면, 그 안의 질문은 항상 그 내용을 알고 답해요.'));
     head.appendChild(t);
-    var nb = btn('＋ 새 프로젝트', 'btn pri', function () { openEditor(null); }); nb.disabled = st.projects.length >= P.LIMITS.projects; head.appendChild(nb);
+    var nb = btn('＋ 새 프로젝트', 'btn pri', function () { openEditor(null); }); head.appendChild(nb);
     wrap.appendChild(head);
     var g = el('div', 'pj-grid');
     st.projects.forEach(function (p) {
@@ -154,13 +157,13 @@
       c.addEventListener('click', function () { showPage(p.id); });
       g.appendChild(c);
     });
-    if (st.projects.length < P.LIMITS.projects) {
+    {
       var n = el('button', 'pj-card new'); n.type = 'button'; n.appendChild(el('b', 'pj-plus-big', '＋')); n.appendChild(document.createTextNode('새 프로젝트'));
       n.addEventListener('click', function () { openEditor(null); }); g.appendChild(n);
     }
     if (!st.loaded) g.appendChild(el('p', 'pj-lead', '불러오는 중이에요…'));
     wrap.appendChild(g);
-    wrap.appendChild(el('p', 'pj-lead pj-foot', st.projects.length + ' / ' + P.LIMITS.projects + '개 · 내용은 나만 볼 수 있어요'));
+    wrap.appendChild(el('p', 'pj-lead pj-foot', st.projects.length + '개 · 내용은 나만 볼 수 있어요'));
   }
 
   // =========================== 프로젝트 페이지 ===========================
@@ -179,11 +182,11 @@
   function page(wrap) {
     var p = P.find(pageId);
     if (!p) { showList(); return false; }
-    var cs = convsOf(p.id), chars = P.charsOf(p.items);
+    var cs = convsOf(p.id), chars = P.charsOf(p.items), pdfChars = P.pdfCharsOf(p.items);   // chars: 질문마다 전부 붙는 자료(메모·글자 파일·사진 글), pdfChars: PDF(질문마다 가까운 부분만)
     var head = el('div', 'pj-head');
     head.appendChild(square(p, true));
     var t = el('div', 'pj-title'); t.appendChild(el('h1', null, p.name));
-    t.appendChild(el('p', 'pj-lead', '자료 ' + p.items.length + '개 · 대화 ' + cs.length + '개 · 질문당 약 ' + won(P.perQuestionWon(chars)) + '원'));
+    t.appendChild(el('p', 'pj-lead', '자료 ' + p.items.length + '개 · 대화 ' + cs.length + '개 · 질문당 약 ' + won(P.perQuestionWon(P.sendChars(p.items))) + '원'));
     head.appendChild(t);
     head.appendChild(btn('편집', 'btn', function () { openEditor(p); }));
     wrap.appendChild(head);
@@ -196,6 +199,19 @@
     ib.appendChild(el('p', 'pj-sub', num(p.instructions.length) + ' / ' + num(P.LIMITS.instructions) + '자 · 사이트 안전 규칙을 바꿀 수는 없어요'));
     left.appendChild(ib);
 
+    // 상태판(js/projstate.js): 비어 있으면 보이지 않는다. 읽기만 한다(채우는 건 대화에서 「여기까지 정리해 줘」)
+    var PS = window.TaloricProjState, stateLines = PS && PS.available() ? PS.lines(PS.get(p.id)) : [];
+    if (stateLines.length) {
+      var sc = card('상태');
+      stateLines.forEach(function (g) {
+        sc.appendChild(el('p', 'pj-sub', g.h));
+        var gl = el('ul', 'pj-items');
+        g.items.slice(0, 12).forEach(function (t) { gl.appendChild(el('li', 'pj-sub', t)); });
+        sc.appendChild(gl);
+      });
+      left.appendChild(sc);
+    }
+
     // 설정
     var sb = card('설정'), M = window.TaloricMemory, memOk = !!(M && M.want && M.want());
     sb.appendChild(toggle('사이트 위키·위키백과도 같이 찾기', '켜면 자료에 없는 질문도 찾아서 답해요', p.use_wiki, false, function () {
@@ -206,22 +222,23 @@
     left.appendChild(sb);
 
     // 자료
-    var full = p.items.length >= P.LIMITS.items || chars >= P.LIMITS.chars;
-    var addN = btn('＋ 메모', 'btn small', function () { ui.note = !ui.note; renderView(); var n = view.querySelector('.pj-note-name'); if (n) n.focus(); }); addN.disabled = full;
+    var full = p.items.length >= P.LIMITS.items;
+    var addN = btn('＋ 메모', 'btn small', function () { ui.note = !ui.note; renderView(); var n = view.querySelector('.pj-note-name'); if (n) n.focus(); }); addN.disabled = full || chars >= P.LIMITS.chars;
     var fileIn = el('input'); fileIn.type = 'file'; fileIn.hidden = true; fileIn.tabIndex = -1; fileIn.setAttribute('aria-hidden', 'true');
-    fileIn.accept = window.TaloricAttach && window.TaloricAttach.ACCEPT ? window.TaloricAttach.ACCEPT.split(',').filter(function (x) { return x !== 'image/*'; }).join(',') : '.txt,.md,.csv,.json';
+    fileIn.accept = window.TaloricAttach && window.TaloricAttach.ACCEPT ? window.TaloricAttach.ACCEPT.split(',').filter(function (x) { return !/^\.(xlsx|docx|pptx)$/.test(x); }).join(',') : 'image/*,application/pdf,.pdf,.txt,.md,.csv,.json';   // 글자 파일, PDF, 사진
     fileIn.addEventListener('change', function () { var f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (f) addFile(p, f); });
-    var addF = btn('＋ 파일', 'btn small', function () { fileIn.click(); }); addF.disabled = full;
+    var addF = btn(ui.busy ? '읽는 중…' : '＋ 파일·PDF·사진', 'btn small', function () { fileIn.click(); }); addF.disabled = full || !!ui.busy;
     var xb = card('자료', [addN, addF]); xb.appendChild(fileIn);
     var ul = el('ul', 'pj-items pj-mats');
     p.items.forEach(function (it) { ul.appendChild(itemRow(p, it)); });
-    if (!p.items.length && !ui.note) ul.appendChild(el('li', 'pj-sub', '아직 자료가 없어요. 메모를 쓰거나 글자 파일(txt, md, csv …)을 넣어 보세요. 사진과 PDF는 아직 안 돼요.'));
+    if (!p.items.length && !ui.note) ul.appendChild(el('li', 'pj-sub', '아직 자료가 없어요. 메모를 쓰거나 글자 파일(txt, md, csv …), PDF, 사진을 넣어 보세요.'));
     xb.appendChild(ul);
     if (ui.note) xb.appendChild(noteForm(p));
     var bar = el('div', 'pj-bar'), fill = el('i'); fill.style.width = Math.min(100, Math.round(chars / P.LIMITS.chars * 100)) + '%'; bar.appendChild(fill);
     bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', '자료 글자 ' + num(chars) + ' / ' + num(P.LIMITS.chars) + '자');
     xb.appendChild(bar);
-    xb.appendChild(el('p', 'pj-sub', num(chars) + ' / ' + num(P.LIMITS.chars) + '자 · ' + p.items.length + ' / ' + P.LIMITS.items + '개 · 글자 파일만'));
+    xb.appendChild(el('p', 'pj-sub', num(chars) + ' / ' + num(P.LIMITS.chars) + '자 · ' + p.items.length + ' / ' + P.LIMITS.items + '개'));
+    if (pdfChars) xb.appendChild(el('p', 'pj-sub', 'PDF ' + num(pdfChars) + '자는 따로 저장되고, 질문마다 가까운 부분만 붙어요.'));
     var pii = {}; p.items.forEach(function (it) { P.piiKinds(it.text).forEach(function (k) { pii[k] = 1; }); }); P.piiKinds(p.instructions).forEach(function (k) { pii[k] = 1; });
     if (Object.keys(pii).length) xb.appendChild(el('p', 'pj-sub bad', '개인정보로 보이는 글이 있어요(' + Object.keys(pii).join(', ') + ').'));
     right.appendChild(xb);
@@ -273,8 +290,8 @@
 
   function itemRow(p, it) {
     var li = el('li', 'pj-item' + (ui.open[it.id] ? ' open' : '')), top = el('div', 'pj-item-top');
-    top.appendChild(el('span', 'ic', it.kind === 'file' ? '▤' : '✎'));
-    var nm = el('button', 'pj-open', it.name + (it.kind === 'note' ? ' (메모)' : '')); nm.type = 'button'; nm.title = '내용 보기'; nm.setAttribute('aria-expanded', String(!!ui.open[it.id]));
+    top.appendChild(el('span', 'ic', it.kind === 'pdf' ? '▣' : it.kind === 'photo' ? '▨' : it.kind === 'file' ? '▤' : '✎'));
+    var nm = el('button', 'pj-open', it.name + (it.kind === 'note' ? ' (메모)' : it.kind === 'pdf' ? ' (PDF)' : it.kind === 'photo' ? ' (사진)' : '')); nm.type = 'button'; nm.title = '내용 보기'; nm.setAttribute('aria-expanded', String(!!ui.open[it.id]));
     nm.addEventListener('click', function () { ui.open[it.id] = !ui.open[it.id]; renderView(); });
     top.appendChild(nm); top.appendChild(el('span', 'sz', num(it.text.length) + '자'));
     var del = btn('삭제', 'btn small', function () { P.removeItem(it.id).catch(fail); }, '자료 삭제: ' + it.name); top.appendChild(del);
@@ -305,8 +322,10 @@
   }
 
   function addFile(p, file) {
-    var Att = window.TaloricAttach;
-    if (!Att || !Att.classify(file.name, file.type) || Att.classify(file.name, file.type) !== 'text') { say('글자 파일(txt, md, csv …)만 넣을 수 있어요. 사진과 PDF는 아직 안 돼요.', true); return; }
+    var Att = window.TaloricAttach, kind = Att && Att.classify(file.name, file.type);
+    if (kind === 'pdf') return addPdf(p, file);
+    if (kind === 'image') return addPhoto(p, file);
+    if (kind !== 'text') { say('글자 파일(txt, md, csv …), PDF, 사진만 넣을 수 있어요.', true); return; }
     if (file.size > 1048576) { say('1MB가 넘는 파일은 못 읽어요.', true); return; }
     file.arrayBuffer().then(function (buf) {
       var r = Att.decodeText(new Uint8Array(buf));
@@ -315,6 +334,53 @@
         var k = P.piiKinds(r.text); say('"' + file.name + '"을 넣었어요.' + (k.length ? ' 개인정보로 보이는 글이 있어요(' + k.join(', ') + ').' : ''), false);
       });
     }).catch(function (e) { say(e && e.code && /^p_/.test(e.code) ? e.message : P.errText(e), true); });
+  }
+
+  // 읽는 동안 단추를 막고 「읽는 중」을 보인다. job: () => Promise
+  function reading(name, job) {
+    ui.busy = true; say('"' + name + '"을 읽는 중이에요…'); renderView();
+    return Promise.resolve().then(job).then(function (m) { ui.busy = false; renderView(); if (m) say(m, false); }, function (e) {
+      ui.busy = false; renderView(); say(e && e.code && /^p_/.test(e.code) ? e.message : e && e.userMsg ? e.userMsg : P.errText(e), true);
+    });
+  }
+  function userErr(m) { return Object.assign(new Error(m), { userMsg: m }); }
+
+  // PDF: 이 브라우저에서 쪽별 글을 뽑아(js/pdfread.js) 쪽 표시를 붙인 글만 저장한다. PDF 파일은 서버로 가지 않는다.
+  function addPdf(p, file) {
+    var PDF = window.TaloricPdf, Att = window.TaloricAttach, name = Att.cleanName ? Att.cleanName(file.name) : file.name;
+    if (!PDF || !PDF.load) { say('PDF 읽기 도구가 아직 없어요.', true); return; }
+    return reading(file.name, function () {
+      return PDF.load(file, name).catch(function (e) { throw userErr(e && e.message ? String(e.message) : '이 PDF는 열 수 없어요'); }).then(function (doc) {
+        try { if (doc.pdf && doc.pdf.destroy) doc.pdf.destroy(); } catch (e) { /* 정리 실패는 무시 */ }
+        var r = P.pdfText(doc.raw, doc.total);
+        if (!r.text.trim()) throw userErr('PDF에서 읽은 글이 없어요.');
+        return P.addItem(p.id, { kind: 'pdf', name: name, text: r.text }).then(function () {
+          var k = P.piiKinds(r.text);
+          return (r.cut ? '"' + file.name + '"은 앞 ' + r.pages + '쪽만 넣었어요(전체 ' + r.total + '쪽).' : '"' + file.name + '"을 넣었어요.') + (k.length ? ' 개인정보로 보이는 글이 있어요(' + k.join(', ') + ').' : '');
+        });
+      });
+    });
+  }
+
+  // 사진: 입력창 사진과 같이 줄여서(js/attach.js) 사진 읽기(js/photoread.js)로 글로 옮기고, 그 글만 저장한다. 사진 자체는 저장하지 않는다.
+  var PHOTO_PROMPT = /*i18n-skip*/'이 사진을 나중에 질문의 자료로 쓰려고 해요. 사진 속 글은 빠짐없이 그대로 옮기고, 표는 줄과 칸을 살려 옮기고, 글이 아닌 부분(그림, 도표, 사람, 물건, 장면)은 무엇이 보이는지 자세히 적어 주세요.';
+  function addPhoto(p, file) {
+    var Att = window.TaloricAttach, AG = window.TaloricAgent, name = Att.cleanName ? Att.cleanName(file.name) : file.name;
+    if (!Att.readImage || !AG || !AG.readPhotos) { say('사진 읽기 도구가 아직 없어요.', true); return; }
+    if (p.items.length >= P.LIMITS.items) { say('한 프로젝트의 자료는 ' + P.LIMITS.items + '개까지예요.', true); return; }
+    if (!P.fits(p.items, 'x'.repeat(200)).ok) { say('남은 글자가 거의 없어서 사진 글을 넣을 수 없어요.', true); return; }
+    return reading(file.name, function () {
+      return Att.readImage(file, name).catch(function (e) { throw userErr(e && e.message ? String(e.message) : '이 사진은 열 수 없어요'); }).then(function (it) {
+        return AG.readPhotos([it], PHOTO_PROMPT).then(function () {
+          if (it.readErr || !String(it.read || '').trim()) throw userErr(it.readErr || '사진에서 읽은 내용이 없어요');
+          var f = P.fits(p.items, ''), text = String(it.read).slice(0, Math.min(P.LIMITS.photoChars, f.room));
+          return P.addItem(p.id, { kind: 'photo', name: name, text: text }).then(function () {
+            var k = P.piiKinds(text);
+            return '"' + file.name + '"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요.' + (k.length ? ' 개인정보로 보이는 글이 있어요(' + k.join(', ') + ').' : '');
+          });
+        });
+      });
+    });
   }
 
   function download(p) {
@@ -339,7 +405,6 @@
   }
   function openEditor(p, focus) {
     if (!on() || modal) return;
-    if (!p && P.state().projects.length >= P.LIMITS.projects) { say(P.errText(new Error('taloric_project_limit')), true); return; }
     lastFocus = document.activeElement;
     var color = p ? p.color : P.COLORS[0];
     modal = el('div', 'pj-modal');
@@ -374,62 +439,28 @@
     (focus === 'ins' ? ins : name).focus();
   }
 
-  // =========================== 설정의 "프로젝트" 탭 ===========================
-  var box = null, sw, note, wipeBtn, smsg;
-  function drawSettings() {
-    if (!box) return;
-    var e = P.enabled();
-    sw.setAttribute('aria-checked', String(e));
-    note.textContent = e ? '켜져 있어요. 왼쪽 메뉴에 「프로젝트」가 보여요. 지침과 자료는 내 계정에만 저장돼요.' : '꺼져 있어요.';
-    wipeBtn.hidden = !e;
-    wipeBtn.textContent = ui.wipe ? '정말 모두 지울까요? 한 번 더 누르세요' : '내 프로젝트 모두 지우기';
-    wipeBtn.classList.toggle('confirm', ui.wipe);
-  }
-  function build() {
-    box = S.addSection('프로젝트');
-    box.appendChild(el('p', null, '지침과 글자 자료를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 ' + P.LIMITS.projects + '개까지, 한 프로젝트에 자료 ' + P.LIMITS.items + '개 · 합쳐서 ' + num(P.LIMITS.chars) + '자까지예요. 기본은 꺼짐이에요.'));
-    var row = el('div', 'row'), t = el('div', 't');
-    t.appendChild(el('b', null, '프로젝트 쓰기')); note = el('span'); t.appendChild(note);
-    sw = el('button', 'sw'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', '프로젝트 쓰기');
-    sw.addEventListener('click', function () {
-      var want = !P.enabled(); sw.disabled = true; smsg.textContent = '';
-      P.setEnabled(want).then(function () { return want ? P.load() : null; }).catch(function (e) { smsg.textContent = P.errText(e); smsg.classList.add('bad'); }).then(function () { sw.disabled = false; if (!want) leave(); drawSettings(); renderNav(); });
-    });
-    row.appendChild(t); row.appendChild(sw); box.appendChild(row);
-    box.appendChild(el('p', 'pj-sub', '질문 하나 값이 평소 약 0.7원에서 자료가 가득 차면 약 ' + won(P.perQuestionWon(P.LIMITS.chars)) + '원이 돼요.'));
-    smsg = el('p', 'wp-msg'); smsg.setAttribute('role', 'status'); box.appendChild(smsg);
-    wipeBtn = btn('내 프로젝트 모두 지우기', 'btn danger small', function () {
-      if (!ui.wipe) { ui.wipe = true; clearTimeout(ui.tm); ui.tm = setTimeout(function () { ui.wipe = false; drawSettings(); }, 3000); drawSettings(); return; }
-      ui.wipe = false; P.removeAll().then(function () { smsg.textContent = '모두 지웠어요.'; smsg.classList.remove('bad'); leave(); }, function (e) { smsg.textContent = P.errText(e); smsg.classList.add('bad'); }).then(function () { drawSettings(); renderNav(); });
-    });
-    var w = el('div', 'g-wipe'); w.appendChild(wipeBtn); box.appendChild(w);
-    drawSettings();
-  }
-  function teardown() { if (box && S) S.removeSection(box); box = null; }
-
   // =========================== 로그인 상태 따라가기 ===========================
   var starting = false;
   function start() {
-    if (starting || box) return;
+    if (starting) return;
     starting = true;
     P.probe().then(function (ok) {
       starting = false;
-      if (!ok || box) return;
-      if (S) build();
-      if (P.enabled()) P.load().catch(function () {});
+      if (!ok) return;
+      P.load().catch(function () {});
       renderNav();
     });
   }
   P.onChange(function () {
-    drawSettings(); renderNav(); sync();
+    renderNav(); sync();
     if (mode === 'page' && !P.find(pageId)) { showList(); return; }
     if (mode && !on()) { leave(); return; }
     if (mode) { var y = view.scrollTop, a = document.activeElement, k = a && view.contains(a) && a.className ? a.className : ''; if (!modal && !(a && /pj-note-name|pj-ta/.test(k))) { renderView(); view.scrollTop = y; } }
   });
-  A.onChange(function (s) { if (s.signedIn) start(); else { leave(); teardown(); P.reset(); renderNav(); } });
+  A.onChange(function (s) { if (s.signedIn) start(); else { leave(); P.reset(); renderNav(); } });
   document.addEventListener('taloric:history', function () { renderSide(); if (mode === 'page') { /* 대화 수가 바뀌었을 수 있다 */ var y = view.scrollTop; if (!modal && !ui.note) { renderView(); view.scrollTop = y; } } });
   if (P.signedIn()) start();
   renderNav();
 
-  window.TaloricProjectsUI = { leave: leave, sync: sync, owns: owns, showList: showList, showPage: showPage, mode: function () { return mode; }, pageId: function () { return pageId; } };
+  window.TaloricProjectsUI = { refresh: function () { if (mode === 'page' && !modal) { var y = view.scrollTop; renderView(); view.scrollTop = y; } }, leave: leave, sync: sync, owns: owns, showList: showList, showPage: showPage, mode: function () { return mode; }, pageId: function () { return pageId; } };
 })();

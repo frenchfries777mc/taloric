@@ -19,8 +19,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     TALORIC_CONFIG.knowledgeUrl = 'https://k.test'; TALORIC_CONFIG.panel = { enabled: true };
     try { localStorage.setItem('taloric.v1.panel.consent', '1'); } catch (e) { /* 이 탭에서는 동작 */ }
     TaloricAuth.token = () => Promise.resolve('tok');
-    const lines = [{ meta: { results: [], seats: [{ id: 'gemma', label: 'Gemma 4' }, { id: 'taloric', label: 'taloric' }, { id: 'llm7', label: 'LLM7' }, { id: 'gemini', label: 'Gemini' }] } },
-      { id: 'gemma', ok: true, text: '젬마 답' }, { id: 'taloric', err: 'limit' }, { id: 'llm7', err: 'fail' }, { id: 'gemini', err: 'private' }, { done: 1 }];
+    const lines = [{ meta: { results: [], seats: [{ id: 'gemma', label: 'Gemma 4' }, { id: 'metis', label: 'Taloric Metis 1.0' }, { id: 'llm7', label: 'LLM7' }, { id: 'gemini', label: 'Gemini' }] } },
+      { id: 'gemma', ok: true, text: '젬마 답' }, { id: 'metis', err: 'limit' }, { id: 'llm7', err: 'fail' }, { id: 'gemini', err: 'private' }, { done: 1 }];
     window.fetch = () => Promise.resolve(new Response(lines.map((l) => JSON.stringify(l)).join('\n') + '\n', { status: 200, headers: { 'content-type': 'application/x-ndjson' } }));
     const host = document.createElement('div'); document.body.appendChild(host);
     TaloricPanel.attach(host, { q: '아이디어 줘', answer: '답' });

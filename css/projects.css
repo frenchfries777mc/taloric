@@ -71,7 +71,7 @@
 .proj-banner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 20px 0; padding: 6px 10px; border: 1px solid var(--green); border-radius: var(--r-1); font-size: .75rem; color: var(--muted); }
 .proj-banner .pb-t b { color: var(--lime); font-weight: 600; }
 .proj-banner .pb-r { margin-left: auto; }
-.proj-chip-bar { padding: 0 4px 6px; }
+.proj-chip-bar { width: min(var(--col), 100%); margin: 0 auto; padding: 0 0 6px; }   /* 입력창(.pill)과 같은 폭·같은 가장자리 */
 .proj-chip { display: inline-block; max-width: 100%; padding: 4px 12px; border: 1px solid var(--green); border-radius: var(--r-2); color: var(--lime); font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
 /* 새 프로젝트 / 편집 창 */
@@ -85,6 +85,9 @@
 .pj-swb { width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-1); cursor: pointer; }
 .pj-swb[aria-checked="true"] { outline: 2px solid var(--lime); outline-offset: 2px; }
 .pj-swb:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+/* AI 회의 머리띠: 입력창·맡긴 일 카드와 같은 폭(--col), 가운데 */
+@media (min-width: 761px) { #meetBanner { width: min(var(--col), calc(100% - 2 * var(--gut))); margin-left: auto; margin-right: auto; } }
 
 @media (max-width: 760px) {
   .pj-wrap { padding: 60px 14px 20px; }

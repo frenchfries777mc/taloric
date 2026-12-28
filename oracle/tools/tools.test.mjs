@@ -69,7 +69,7 @@ eq((await call('POST', '/t/slow/', { body: {} })).status, 504, '도구 시간 �
   const f = await call('POST', '/t/hold/', { user: U1, body: {} }); eq(f.status, 200); hold.shift().release();
   const g = await call('POST', '/t/hold/', { user: U1, body: {} }); eq([g.status, g.body.error], [429, 'limit'], '하루 한도(3번 뒤 막힘)'); }
 { let last; for (let i = 0; i < 40; i++) last = await call('POST', '/t/ping/', { body: {} }); eq(last.status, 429, '분당 한도'); }
-eq((await loadTools({}, new URL('./tools/', import.meta.url).pathname)).map((t) => t.name), ['acct', 'browser', 'ping', 'run'], 'tools/ 폴더의 파일이 모두 도구로 올라온다');
+eq((await loadTools({}, new URL('./tools/', import.meta.url).pathname)).map((t) => t.name), ['acct', 'browser', 'llm', 'ping', 'run'], 'tools/ 폴더의 파일이 모두 도구로 올라온다');
 
 // ── run 도구 (코드 실행 확인 샌드박스) ──
 {

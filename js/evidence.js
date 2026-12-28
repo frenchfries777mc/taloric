@@ -154,9 +154,9 @@
   function build(found, opts) {
     opts = opts || {};
     if (!found || typeof found !== 'object' || !Array.isArray(found.results)) return null;
-    var kn = K(), top = num01(found.top), min = num01(found.min), sent = Math.max(0, parseInt(found.sent, 10) || 0);
+    var kn = K(), top = num01(found.top), min = num01(found.min), mineN = found.results.filter(function (r) { return r && r.mine; }).length, sent = Math.max(0, (parseInt(found.sent, 10) || 0) - mineN);   // 맨 앞의 자주 찾는 자료(mine)는 근거 목록에서 빠지니 넣은 수에서도 뺀다
     if (found.failed) return { v: 1, state: 'failed', top: null, min: null, sent: 0, items: [] };
-    var all = found.results.filter(function (r) { return r && typeof r === 'object'; }), webs = all.filter(function (r) { return r.web; }).slice(0, 3);   // 웹에서 읽은 글(js/web.js)은 서고 글 뒤에 따로 붙고, 서고 글이 많아도 밀려나지 않는다
+    var all = found.results.filter(function (r) { return r && typeof r === 'object' && !r.mine; }), webs = all.filter(function (r) { return r.web; }).slice(0, 3);   // 웹에서 읽은 글(js/web.js)은 서고 글 뒤에 따로 붙고, 서고 글이 많아도 밀려나지 않는다
     var list = all.filter(function (r) { return !r.web; }).slice(0, MAX_ITEMS - webs.length).concat(webs);
     var said = opts.answer ? link(opts.answer, list.map(function (r) { return String(r.text || ''); })) : [];
     var isSent = function (i) { return list[i].web || i < sent || !sent && !('sent' in found); };
@@ -360,6 +360,8 @@
     ev = sanitize(ev);
     if (ev && root.TaloricArt) root.TaloricArt.apply(node, ev);   // 게임 자료로 답한 글에 이름 앞 그림(js/art.js). 근거 보기를 이미 붙인 답이어도 한 번만 붙는다
     if (!ev || !enabled() || !node || node.querySelector(':scope > .evidence')) return null;
+    // 서고에서 찾은 자료가 없으면(자료 없이 아는 대로 답한 글) 「자료 없이 답함 · 근거 보기」 띠와 「모름」 표시를 아예 붙이지 않고, 표정은 자신 있는 쪽으로 둔다(오너 Dec 25).
+    if (ev.state === 'none' || ev.state === 'failed') { node.setAttribute('data-face', FACE.high); return null; }
     var box = el('div', 'evidence'), id = 'ev' + Math.random().toString(36).slice(2, 8), none = ev.state === 'none' || ev.state === 'failed';
     var btn = el('button', 'ev-btn'), panel = el('div', 'ev-panel'), row = el('div', 'ev-row'), cf = confOn() ? confidence(ev) : null;
     btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', id);

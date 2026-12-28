@@ -65,7 +65,7 @@
   function extras() { return [root.TaloricPatchFx, root.TaloricRecap].filter(Boolean); }   // 내 기록 포스터, 패치 영향 카드(js/recap.js, js/patchfx.js)
   // 계정 연동 부탁("frenchfries777 계정 연동해 줘", "연동 버튼 줘", "마스터리 보려면 연동 어떻게 해?"): AI 를 거치지 않고 연동 단추를 바로 준다.
   // 다른 서비스 연결(GitHub, Google, Discord 같은 것)을 말한 말은 아니다. 해제는 설정 > 계정에서 한다.
-  var LINK_OTHER = /github|깃허브|google|구글|gmail|discord|디스코드|notion|노션|steam|스팀|dropbox|드롭박스|kaggle|캐글|hugging|허깅|cloudflare|클라우드플레어|youtube|유튜브|spotify|스포티파이|chess|체스|lichess|naver|네이버|kakao|카카오|supabase|확장|extension|api\s*키|폴더/i;
+  var LINK_OTHER = /github|깃허브|google|구글|gmail|discord|디스코드|notion|노션|steam|스팀|dropbox|드롭박스|kaggle|캐글|hugging|허깅|cloudflare|클라우드플레어|youtube|유튜브|spotify|스포티파이|chess|체스|notepia|노트피아|lichess|naver|네이버|kakao|카카오|supabase|확장|extension|api\s*키|폴더/i;
   var LINK_FF = /frenchfries\s*777|french\s*fries\s*777|프렌치\s*프라이\S{0,2}\s*777|ff\s*777|스틱세움|stickseum|마스터리|mastery/i;
   var LINK_WORD = /연동|link/i;
   var LINK_ASK = /(계정|아이디|기록|마스터리)\s*(을|를|이|가|도|좀)?\s*연동|연동\s*(을|를|이|가|좀)?\s*(단추|버튼|해제|끊|해\s*줘|해\s*주|해\s*봐|하고\s*싶|하자|할래|할게|하기|해야|하려면|하는\s*(법|방법)|어떻게|어케|방법|시켜|좀|부탁|ㄱ|가\s*안|이\s*안|안\s*돼|안\s*되|\?|$)|^\s*연동\s*[?!.~]*\s*$|\blink\s+(my\s+)?(account|ff777|frenchfries)/i;

@@ -9,7 +9,7 @@
   var FR = (typeof module === 'object' && module.exports) ? require('./sprite-frames.js') : (root.TaloricSpriteFrames || { COL: {}, TICKS: {}, STILL: {}, FRAMES: {} });
   var BASE = ['...GGG....GGG...', '...GGG....GGG...', '..LLKG....GKLL..', 'GGLLKGGGGGGKLLGG', 'GGKKKKKKKKKKKKKG', 'GGGGKLLLLLLKGGGG', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', '...GKL....LKG...', 'GGGGKLLLLLLKGGGG', 'GGKKKKKKKKKKKKKG', 'GGGGKGGGGGGKGGGG', '...GKG....GKG...', '...GKG....GKG...', '...GGG....GGG...'];
   var COL = { G: '#22b14c', K: '#b5e61d', L: '#000000', B: '#0f7a2f', R: '#ff8fa3' };
-  var STATES = ['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy', 'search', 'code', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum', 'celebrate'];
+  var STATES = ['idle', 'wait', 'think', 'unknown', 'happy', 'tilt', 'shy', 'search', 'code', 'bg', 'web', 'sound', 'morning', 'night', 'ding', 'guide', 'quiz', 'sum', 'celebrate'];
   // 기본 스킬 의상(스킬로 답하는 동안 말풍선 옆 캐릭터가 입는다): 공략 정리=공략가(모자와 깃발), 복습 퀴즈=복습 선생님(사각모와 막대), 글 요약=요약가(연필과 글줄)
   var COSTUME = { 'b:guide': 'guide', 'b:quiz': 'quiz', 'b:sum': 'sum' };
   function costumeOf(id) { return COSTUME[id] || null; }
@@ -25,8 +25,15 @@
   var WAVE = [[6, 8], [7, 9], [8, 8], [9, 9]];
 
   // 기다리는 글자 - \ | / 를 캐릭터 안에 그린다. screen: 가운데 화면 4x4 칸(6~9열, 6~9행)의 스마일·생각 글자를 비우고 그 자리에, 검색 중도 같은 입 자리.
-  var SPIN = { think: 'screen', guide: 'screen', quiz: 'screen', sum: 'screen', search: 'screen' };
+  // 32x32 그림은 입(화면) 자리가 그림마다 다르다: gx, gy 는 글자 4x4 칸의 왼쪽 위 칸, k 는 한 점의 크기(칸 수), mask 가 있으면 그 글자 칸 위에서만 글자가 보인다(폴더 앞면에 가려지는 부분은 안 그린다). 웹 검색은 화면을 지구가 차지해서 글자가 없다.
+  var SPIN = { think: 'screen', guide: 'screen', quiz: 'screen', sum: 'screen', search: 'screen', code: { gx: 15, gy: 12, k: 2 }, bg: { gx: 6, gy: 18, k: 1, mask: '12' } };
   var G4 = { '-': [[6, 7], [7, 7], [8, 7], [9, 7], [6, 8], [7, 8], [8, 8], [9, 8]], '\\': [[6, 6], [6, 7], [7, 7], [7, 8], [8, 8], [8, 9], [9, 9]], '|': [[7, 6], [8, 6], [7, 7], [8, 7], [7, 8], [8, 8], [7, 9], [8, 9]], '/': [[9, 6], [8, 7], [9, 7], [7, 8], [8, 8], [6, 9], [7, 9]] };
+
+  // 걸린 시간(밀리초)을 「12초」「1분 05초」 로
+  function fmtSec(ms) {
+    var s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    return s < 60 ? s + '초' : Math.floor(s / 60) + '분 ' + ('0' + (s % 60)).slice(-2) + '초';
+  }
 
   function okState(s) { return STATES.indexOf(s) >= 0 || FR.FRAMES[s] ? s : 'idle'; }   // 회의 자리(m-haiku 등)처럼 그림 파일에만 있는 상태도 받는다
 
@@ -74,17 +81,20 @@
     return g.map(function (r) { return r.join(''); });
   }
 
-  // 도는 글자 칸을 비운 그림(스마일과 baked 글자는 지운다)
-  function clearHole(g) {
-    return g.map(function (r, y) { return y >= 6 && y <= 9 ? r.slice(0, 6) + '....' + r.slice(10) : r; });
+  // 도는 글자 칸을 비운 그림(스마일과 baked 글자는 지운다). 32x32 그림 중 mask 가 있는 것(폴더)은 칸 아래 그림이 그대로 보여야 해서 비우지 않는다.
+  function clearHole(g, c) {
+    if (c === 'screen') return g.map(function (r, y) { return y >= 6 && y <= 9 ? r.slice(0, 6) + '....' + r.slice(10) : r; });
+    if (c && !c.mask) return g.map(function (r, y) { return y >= c.gy && y < c.gy + 4 * c.k ? r.slice(0, c.gx) + new Array(4 * c.k + 1).join('.') + r.slice(c.gx + 4 * c.k) : r; });
+    return g;
   }
 
+  // 그림 줄 수가 16 이 아니면(32x32) 16칸 화면에 맞게 줄여서 그린다
   function svgInner(state, v, hole) {
-    var g = grid(state, v), s = '';
-    if (hole && SPIN[okState(state)] === 'screen') g = clearHole(g);
-    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+    var g = grid(state, v), s = '', n = g.length, u = 16 / n;
+    if (hole && SPIN[okState(state)]) g = clearHole(g, SPIN[okState(state)]);
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
       var c = g[y].charAt(x);
-      if (c !== '.') s += '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + COL[c] + '"/>';
+      if (c !== '.') s += '<rect x="' + (x * u) + '" y="' + (y * u) + '" width="' + (u * 1.02) + '" height="' + (u * 1.02) + '" fill="' + COL[c] + '"/>';
     }
     return s;
   }
@@ -92,10 +102,16 @@
   // 도는 글자 한 장(점 목록 → rect). f 는 - \ | / 중 하나. 이 상태에 글자 자리가 없으면 빈 글자열.
   function glyphSvg(state, v, f) {
     state = okState(state);
-    var kind = SPIN[state], pts, col, o = [0, 0];
-    if (kind === 'screen') { pts = G4[f]; col = COL.B; }
-    if (!pts) return '';
-    return pts.map(function (p) { return '<rect x="' + (p[0] + o[0]) + '" y="' + (p[1] + o[1]) + '" width="1.02" height="1.02" fill="' + col + '"/>'; }).join('');
+    var kind = SPIN[state], pts, col = COL.B, o = [0, 0], w = 1.02;
+    if (!kind || !G4[f]) return '';
+    if (kind === 'screen') pts = G4[f];
+    else {
+      var g = grid(state, v), n = g.length, u = 16 / n;
+      pts = G4[f].map(function (p) { return [kind.gx + (p[0] - 6) * kind.k, kind.gy + (p[1] - 6) * kind.k]; });
+      if (kind.mask) pts = pts.filter(function (p) { return kind.mask.indexOf((g[p[1]] || '').charAt(p[0])) >= 0; });
+      return pts.map(function (p) { return '<rect x="' + (p[0] * u) + '" y="' + (p[1] * u) + '" width="' + (kind.k * u + .02) + '" height="' + (kind.k * u + .02) + '" fill="' + col + '"/>'; }).join('');
+    }
+    return pts.map(function (p) { return '<rect x="' + (p[0] + o[0]) + '" y="' + (p[1] + o[1]) + '" width="' + w + '" height="' + w + '" fill="' + col + '"/>'; }).join('');
   }
 
   var cache = {};
@@ -158,6 +174,6 @@
 
   function setReduce(r) { reduce = !!r; }
 
-  var api = { STATES: STATES, greeting: greeting, costumeOf: costumeOf, FACE_OF: FACE_OF, FACE_LABEL: FACE_LABEL, COL: COL, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, glyphSvg: glyphSvg, glyph: glyph, SPIN: SPIN, mount: mount, setReduce: setReduce };
+  var api = { fmtSec: fmtSec, STATES: STATES, greeting: greeting, costumeOf: costumeOf, FACE_OF: FACE_OF, FACE_LABEL: FACE_LABEL, COL: COL, MS: MS, BASE: BASE, variant: variant, grid: grid, svgInner: svgInner, glyphSvg: glyphSvg, glyph: glyph, SPIN: SPIN, mount: mount, setReduce: setReduce };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.TaloricSprite = api;
 })(typeof window !== 'undefined' ? window : this);

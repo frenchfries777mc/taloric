@@ -29,6 +29,7 @@ const FIND = JSON.stringify({ findings: [
   const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   await ctx.route('https://taloric-knowledge.frenchfries777mc.workers.dev/**', (route) => {
     const req = route.request(); if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+    if (/\/pick$/.test(req.url()) && String(req.postData() || '').indexOf('사용자 말이 아래 기능') >= 0) { return route.fulfill({ status: 200, headers: H, contentType: 'application/json', body: JSON.stringify({ text: '{"route":"' + routerMode + '"}' }) }); }   // 기능 고르기는 고른 모델(Metis)이 한다
     if (/\/answer$/.test(req.url())) return route.fulfill({ status: 404, headers: H, contentType: 'application/json', body: '{"error":"off"}' });
     const b = JSON.parse(req.postData() || '{}');
     if (b.scope === 'code') {

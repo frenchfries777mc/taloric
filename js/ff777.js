@@ -17,6 +17,8 @@
   var ASK = /줘|주세요|줄래|주라|해\s*봐|해봐|해라|부탁|해요|하자|please|보내|올려|바꿔|꺼|켜|수락|신청|지급|선물|읽어|보여|알려|확인|있어|몇|얼마|\?/i;
   var QUOTE = /[“"‘'「『`]([^”"’'」』`]{1,2000})[”"’'」』`]/g;
 
+  var MINECHAT = /(?:내|나의)\s*(?:챗|채팅)(?:방)?(?!봇|창|앱)/;
+  var SENDV = /(보내|전해|남겨|전달)/;
   var BESTW = /(이득|이익|최적|효율|가성비|본전|뭐\s*(?:사|살|쓸|써|하면|바꿀)|뭘\s*(?:사|살|쓸|써|바꿀)|어디에?\s*(?:쓰|써|쓸)|뭐에\s*(?:쓰|써|쓸)|(?:살|쓸)\s*만)/;
   var BESTNO = /(내역|기록|벌었|썼|어디서|흐름|선물|지급)/;
   function noName(q) { return String(q || '').replace(/ff\s?777\+?|에프\s?에프\s?777|프렌치\s?프라이즈?|frenchfries777?/ig, ' '); }
@@ -31,7 +33,10 @@
     if (!q || q.length > 700) return null;
     var has = FFW.test(q) || HUBCOIN.test(q);
     if (/코인/.test(q) && BESTW.test(q) && !BESTNO.test(q) && (has || /(내|나의)\s*코인/.test(q))) return { kind: 'best', q: q };   // "내 코인으로 뭐가 이득이야?": 이름 없이도 내 코인이면 알아본다
-    if (!has) return null;
+    if (!has) {   // FF777 이라는 말이 없어도 "내 챗에서 'OO방'에 "글"이라고 보내줘"는 FF777 챗 보내기다(챗·채팅은 사이트의 내 챗방을 뜻한다)
+      if (MINECHAT.test(q) && SENDV.test(q) && !/(읽|확인|있어|안\s*읽)/.test(q) && !(INFO.test(q) && !quotes(q).length)) return { kind: 'send', q: q, quotes: quotes(q) };
+      return null;
+    }
     if (INFO.test(q) && !quotes(q).length) return null;   // 방법·뜻을 묻는 말은 평소 답으로(따옴표로 내용을 준 시킴은 제외)
     var ask = ASK.test(q), b = noName(q);   // b: FF777 이라는 이름의 숫자(777)가 계산에 끼지 않게 뺀 글
     var qs = quotes(q), amt = (/(\d[\d,]*)\s*(?:코인|개)/.exec(b) || [])[1];
@@ -73,6 +78,11 @@
     var t = PART.exec(q), g = !t ? /([0-9A-Za-z가-힣_\-]{1,20}(?:방|단톡|그룹))\s*(?:에게|에|으로|로)?/.exec(q) : null, body = '';
     qs = qs || quotes(q);
     var m = t || g;
+    // 따옴표가 둘이고 앞의 것 뒤에 「에·에게·한테」가 붙으면 앞은 받는 곳, 뒤는 글: 내 챗에서 '그룹채팅'에 "명령어 다 짬"이라고 보내줘
+    if (qs.length >= 2) {
+      var ti = q.indexOf(qs[0]), after = q.slice(ti + qs[0].length + 1, ti + qs[0].length + 8);
+      if (/^\s*(?:에게|에|한테|께|으로|로)/.test(after)) return { target: cut(qs[0], 40), body: cut(qs[1], 2000) };
+    }
     if (qs.length) body = qs[0];
     else if (m) {
       body = q.slice(q.indexOf(m[0]) + m[0].length).replace(/^\s*(?:서|에서)?\s*/, '');
@@ -358,7 +368,11 @@
   }
 
   // ---- 읽기 ----
-  function info(title, rows, lead) { return { lead: lead, card: { type: 'info', title: title, rows: rows } }; }
+  // 읽은 값은 상자 없이 답 글에 담는다(별도 카드를 만들지 않는다).
+  function info(title, rows, lead) {
+    var lines = (rows || []).map(function (r) { return '- ' + r[0] + ': ' + r[1]; });
+    return { lead: String(lead || title) + (lines.length ? '\n\n' + lines.join('\n') : ''), card: null, title: title, rows: rows || [] };
+  }
   function readMe(cl, me) {
     return Promise.all([cl.from('profiles').select('username,display_name').eq('id', me).maybeSingle().then(ok), cl.from('ff_coins').select('coins,earned,streak,last_day').eq('user_id', me).maybeSingle().then(ok), isAdmin(cl, me)]).then(function (R) {
       var p = R[0] || {}, w = R[1] || { coins: 0, earned: 0, streak: 0 }, claimed = w.last_day === today();
@@ -416,6 +430,31 @@
           });
         });
       });
+    });
+  }
+  // 내 챗 목록(읽기만): 내가 들어간 방을 최근 순으로. 안 읽은 방은 표시한다. 글은 보내지 않는다.
+  function readRooms(cl, me) {
+    return D.rooms(cl, me).then(function (rooms) {
+      rooms = (rooms || []).slice(0, 15);
+      if (!rooms.length) return { lead: '들어가 있는 챗방이 없어요.' };
+      var dmIds = []; rooms.forEach(function (r) { if (r.kind === 'dm' && r.dm_key && !/^news_/.test(r.dm_key)) dmIds.push.apply(dmIds, String(r.dm_key).split('_')); });
+      return D.profiles(cl, dmIds.filter(function (x) { return x !== me; })).then(function (pp) {
+        var names = nameMap(pp), rows = rooms.map(function (r) {
+          var unread = !r.muted && r.last_at && (!r.last_read_at || r.last_at > r.last_read_at);
+          return [D.roomTitle(r, me, names), (r.last_at ? String(r.last_at).slice(5, 10) + ' · ' : '') + cut(String(r.last_text || '').replace(/\s+/g, ' '), 60) + (unread ? /*i18n-skip*/' · 안 읽음' : '')];
+        });
+        return info('내 챗 목록', rows, /*i18n-skip*/'챗방이 ' + rooms.length + /*i18n-skip*/'개예요.');
+      });
+    });
+  }
+  // 로그인한 내 토큰으로 fn(cl, me)를 부른다. 다른 모듈(js/ffplayer.js)이 같은 문(로그인·연결 확인)을 쓰게 한다.
+  function withMe(fn, signal) {
+    var g = gate(); if (g) return Promise.resolve(g);
+    return sb().then(function (cl) {
+      return uidOf(cl).then(function (me) { return me ? fn(cl, me) : { lead: L.login, action: 'login' }; });
+    }).catch(function (e) {
+      if (signal && signal.aborted) return null;
+      return { lead: e && e.message === 'login' ? L.login : errText(e) };
     });
   }
   function readPosts(cl, me) {
@@ -773,7 +812,7 @@
   })();
 
   var api = { classify: classify, wants: wants, answer: answer, attach: attach, build: build, attachAction: attachAction, status: status, calc: calc, bestPlan: bestPlan, daysToReach: daysToReach, dailyTotal: dailyTotal, nextStreak: nextStreak,
-    _reset: function () { adminCache = null; pending = null; }, sendSlots: sendSlots, postSlots: postSlots, nickSlot: nickSlot, matchName: matchName, quotes: quotes, errText: errText, today: today, DAY_LIMIT: DAY_LIMIT };
+    _reset: function () { adminCache = null; pending = null; }, readRooms: readRooms, withMe: withMe, sendSlots: sendSlots, postSlots: postSlots, nickSlot: nickSlot, matchName: matchName, quotes: quotes, errText: errText, today: today, DAY_LIMIT: DAY_LIMIT };
   root.TaloricFF777 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

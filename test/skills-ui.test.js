@@ -36,6 +36,7 @@ const FAKE = fs.readFileSync(path.join(__dirname, 'fake-skills-db.js'), 'utf8');
     await page.goto(url);
     await page.evaluate(() => {
       window.TALORIC_CONFIG.knowledgeUrl = '';
+      TaloricRouter._set(function (c) { for (var i = 0; i < c.length; i++) if (/^skill/.test(c[i])) return c[i]; return 'chat'; });   // 기능 고르기는 고른 모델(Metis)이 한다: 시험은 스킬 후보를 고르는 모델로 바꿔 끼운다
       window.__ai = [];
       TaloricAgent.setTransport(async (msgs, onText) => { window.__ai.push(JSON.parse(JSON.stringify(msgs))); if (onText) onText('스킬 답이에요'); return { text: '스킬 답이에요', tools: [], stop: 'end_turn' }; });
     });

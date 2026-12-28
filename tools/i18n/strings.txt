@@ -838,6 +838,11 @@ AI가 보는 내용 미리보기‖Preview what the AI sees‖Vista previa de lo
 아직 보여 줄 기록이 없어요. 게임이나 교육 앱을 로그인한 채로 하면 쌓여요.‖No records to show yet. They build up when you play games or use the education apps while logged in.‖Aún no hay registros que mostrar. Se acumulan al jugar o usar las apps educativas con la sesión iniciada.‖まだ表示できる記録がありません。ログインしたままゲームや教育アプリを使うとたまります。‖Pas encore de données à afficher. Elles s’accumulent quand vous jouez ou utilisez les applis éducatives en étant connecté.
 바꾸지 못했어요. 조금 뒤에 다시 해 주세요.‖Couldn’t change it. Please try again in a moment.‖No se pudo cambiar. Inténtalo de nuevo en un momento.‖変更できませんでした。少し後でもう一度お試しください。‖Impossible de modifier. Réessayez dans un instant.
 서버에 아직 준비되지 않았을 수 있어요.‖The server may not be ready yet.‖Puede que el servidor aún no esté listo.‖サーバーの準備がまだできていない可能性があります。‖Le serveur n’est peut-être pas encore prêt.
+자주 찾는 자료‖Frequently looked-up info‖Información que consultas a menudo‖よく調べる情報‖Infos souvent consultées
+자주 찾는 자료 쓰기‖Use frequently looked-up info‖Usar la información que consultas a menudo‖よく調べる情報を使う‖Utiliser les infos souvent consultées
+켜져 있어요. 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.‖On. Taloric collects the info you often look up on its own and checks it first when you ask.‖Activado. Taloric guarda por su cuenta la información que consultas a menudo y la revisa primero cuando preguntas.‖オンです。よく調べる情報をTaloricが自動でまとめておき、質問するとまずそこから探します。‖Activé. Taloric rassemble de lui-même les infos que vous consultez souvent et les regarde en premier quand vous posez une question.
+꺼져 있어요. 켜면 자주 찾아보는 정보를 Taloric이 알아서 모아 두고, 질문하면 그것부터 먼저 찾아봐요.‖Off. When on, Taloric collects the info you often look up on its own and checks it first when you ask.‖Desactivado. Si lo activas, Taloric guarda por su cuenta la información que consultas a menudo y la revisa primero cuando preguntas.‖オフです。オンにすると、よく調べる情報をTaloricが自動でまとめておき、質問するとまずそこから探します。‖Désactivé. Une fois activé, Taloric rassemble de lui-même les infos que vous consultez souvent et les regarde en premier quand vous posez une question.
+서버가 꺼져 있어요.‖The server is off.‖El servidor está apagado.‖サーバーが停止しています。‖Le serveur est arrêté.
 공유‖Share‖Compartir‖共有‖Partager
 대화 공유‖Share chat‖Compartir chat‖チャットを共有‖Partager la conversation
 공유 기간‖Share duration‖Duración del enlace‖共有期間‖Durée du partage
@@ -2617,3 +2622,106 @@ PDF로 만들 글이 이 대화에 아직 없어요. 만들 내용을 먼저 보
 방금 읽은 노션 페이지를 PDF로 만들었어요. 「받기」를 누르면 내려받아요.‖Made the Notion page I just read into a PDF. Press Download to save it.‖Convertí en PDF la página de Notion que acabo de leer. Pulsa Descargar para guardarla.‖今読んだNotionページをPDFにしました。「ダウンロード」を押すと保存できます。‖J'ai mis en PDF la page Notion que je viens de lire. Appuyez sur Télécharger pour l'enregistrer.
 앞에서 만든 문서를 PDF로 만들었어요. 「받기」를 누르면 내려받아요.‖Made the document from earlier into a PDF. Press Download to save it.‖Convertí en PDF el documento de antes. Pulsa Descargar para guardarlo.‖先ほど作った文書をPDFにしました。「ダウンロード」を押すと保存できます。‖J'ai mis en PDF le document de tout à l'heure. Appuyez sur Télécharger pour l'enregistrer.
 바로 앞 답을 PDF로 만들었어요. 「받기」를 누르면 내려받아요.‖Made the previous answer into a PDF. Press Download to save it.‖Convertí en PDF la respuesta anterior. Pulsa Descargar para guardarla.‖直前の回答をPDFにしました。「ダウンロード」を押すと保存できます。‖J'ai mis en PDF la réponse précédente. Appuyez sur Télécharger pour l'enregistrer.
+개발 일지‖Dev diary‖Diario de desarrollo‖開発日誌‖Journal de développement
+숙련도‖Mastery‖Maestría‖熟練度‖Maîtrise
+랭킹‖Ranking‖Clasificación‖ランキング‖Classement
+누구의 정보인지 이름을 말해 주세요.‖Tell me whose info you mean (their name).‖Dime de quién quieres la información (su nombre).‖誰の情報か名前を教えてください。‖Dites-moi de qui il s’agit (son nom).
+게임별 랭킹‖Rankings by game‖Clasificaciones por juego‖ゲーム別ランキング‖Classements par jeu
+대표 캐릭터‖Main character‖Personaje principal‖メインキャラクター‖Personnage principal
+숙련 단계‖Mastery tier‖Nivel de maestría‖熟練段階‖Palier de maîtrise
+캐릭터별 숙련 점수‖Mastery points by character‖Puntos de maestría por personaje‖キャラクター別の熟練ポイント‖Points de maîtrise par personnage
+전적‖Record‖Historial‖戦績‖Bilan
+그 사용자의 정보를 읽지 못했어요.‖I couldn’t read that user’s info.‖No pude leer la información de ese usuario.‖そのユーザーの情報を読めませんでした。‖Je n’ai pas pu lire les infos de cet utilisateur.
+가입‖Joined‖Se unió‖登録日‖Inscription
+아직 올라온 기록이 없어요‖No records uploaded yet‖Aún no hay registros‖まだ記録がありません‖Aucun enregistrement pour l’instant
+순위에 오른 게임이 없어요‖Not ranked in any game‖No aparece en ningún ranking‖ランクインしているゲームはありません‖Classé dans aucun jeu
+최근 플레이‖Recently played‖Jugado recientemente‖最近のプレイ‖Joué récemment
+최근 게시물‖Recent posts‖Publicaciones recientes‖最近の投稿‖Publications récentes
+쓴 글이 없어요‖No posts yet‖Aún no hay publicaciones‖投稿はありません‖Aucune publication
+그런 게시물이 아직 없어요.‖There are no such posts yet.‖Todavía no hay publicaciones así.‖該当する投稿はまだありません。‖Il n’y a pas encore de telles publications.
+공개 채팅 글이 아직 없어요.‖No public chat messages yet.‖Aún no hay mensajes en el chat público.‖公開チャットにはまだ書き込みがありません。‖Pas encore de messages dans le chat public.
+커뮤니티 채팅‖Community chat‖Chat de la comunidad‖コミュニティチャット‖Chat de la communauté
+이번 달 출석‖Check-ins this month‖Asistencias este mes‖今月の出席‖Présences ce mois-ci
+최근 출석일‖Recent check-in days‖Días de asistencia recientes‖最近の出席日‖Jours de présence récents
+내 출석‖My check-ins‖Mis asistencias‖私の出席‖Mes présences
+다른 사람의 출석 기록은 사이트에서 본인만 볼 수 있게 잠겨 있어서 읽을 수 없어요.‖Other people’s check-in records are locked so only they can see them on the site, so I can’t read them.‖Los registros de asistencia de otras personas están bloqueados y solo ellas pueden verlos en el sitio, así que no puedo leerlos.‖他の人の出席記録は本人だけが見られるようロックされているため、読めません。‖Les présences des autres sont verrouillées : seul leur propriétaire peut les voir sur le site, donc je ne peux pas les lire.
+내 챗 목록‖My chat list‖Mi lista de chats‖私のチャット一覧‖Ma liste de chats
+들어가 있는 챗방이 없어요.‖You’re not in any chat rooms.‖No estás en ninguna sala de chat.‖参加しているチャットルームはありません。‖Vous n’êtes dans aucune salle de chat.
+분석할 기록이 아직 없어요.‖No records to analyze yet.‖Aún no hay registros que analizar.‖分析できる記録がまだありません。‖Aucun enregistrement à analyser pour l’instant.
+분석할 기록이 없어요.‖There are no records to analyze.‖No hay registros que analizar.‖分析できる記録がありません。‖Il n’y a aucun enregistrement à analyser.
+분석할 만큼 최근에 들은 곡이 없어요.‖There aren’t enough recently played tracks to analyze.‖No hay suficientes canciones recientes para analizar.‖分析できるほどの最近聴いた曲がありません。‖Pas assez de titres écoutés récemment pour une analyse.
+Discord를 연결해 주세요.‖Please connect Discord.‖Conecta Discord, por favor.‖Discord を接続してください。‖Veuillez connecter Discord.
+Kaggle을 연결해 주세요.‖Please connect Kaggle.‖Conecta Kaggle, por favor.‖Kaggle を接続してください。‖Veuillez connecter Kaggle.
+어느 파일인지 이름이나 경로를 말해 주세요. (예: /메모/notes.txt)‖Tell me the file name or path. (e.g. /memo/notes.txt)‖Dime el nombre o la ruta del archivo. (p. ej., /memo/notes.txt)‖ファイル名かパスを教えてください。(例: /memo/notes.txt)‖Indiquez le nom ou le chemin du fichier. (ex. : /memo/notes.txt)
+파일 경로를 알아보지 못했어요. 다시 말해 주세요.‖I couldn’t make out the file path. Please say it again.‖No pude entender la ruta del archivo. Dímela otra vez.‖ファイルのパスを読み取れませんでした。もう一度お願いします。‖Je n’ai pas compris le chemin du fichier. Pouvez-vous le répéter ?
+Dropbox 파일을 읽을 권한이 없어요. Dropbox 앱 설정에서 「files.content.read」 권한을 켜고 연결 페이지에서 다시 연결해 주세요.‖No permission to read Dropbox files. Turn on the “files.content.read” permission in your Dropbox app settings, then reconnect on the Connections page.‖No hay permiso para leer archivos de Dropbox. Activa el permiso «files.content.read» en los ajustes de tu app de Dropbox y vuelve a conectar en la página de conexiones.‖Dropbox のファイルを読む権限がありません。Dropbox アプリの設定で「files.content.read」権限をオンにして、接続ページからもう一度接続してください。‖Pas d’autorisation pour lire les fichiers Dropbox. Activez la permission « files.content.read » dans les paramètres de votre app Dropbox, puis reconnectez-vous depuis la page des connexions.
+파일을 찾지 못했어요.‖Couldn’t find the file.‖No se encontró el archivo.‖ファイルが見つかりませんでした。‖Fichier introuvable.
+「{0}」 글 파일을 찾지 못했어요. 이름을 확인해 주세요.‖Couldn’t find a text file “{0}”. Please check the name.‖No se encontró un archivo de texto «{0}». Revisa el nombre.‖テキストファイル「{0}」が見つかりませんでした。名前を確認してください。‖Fichier texte « {0} » introuvable. Vérifiez le nom.
+글로 읽을 수 없는 형식이에요. (txt, md, csv, json 같은 글 파일만 읽어요)‖This format can’t be read as text. (Only text files like txt, md, csv, json.)‖Este formato no se puede leer como texto. (Solo archivos de texto como txt, md, csv, json.)‖テキストとして読めない形式です。(txt、md、csv、json などのテキストファイルのみ読めます。)‖Ce format ne peut pas être lu comme du texte. (Seuls les fichiers texte comme txt, md, csv, json.)
+파일이 너무 커서(1MB 넘음) 읽지 못해요.‖The file is too large (over 1 MB) to read.‖El archivo es demasiado grande (más de 1 MB) para leerlo.‖ファイルが大きすぎて(1MB 超)読めません。‖Le fichier est trop volumineux (plus de 1 Mo) pour être lu.
+「{0}」 파일에 읽을 글이 없어요.‖There is no text to read in “{0}”.‖El archivo «{0}» no tiene texto que leer.‖「{0}」に読める文章がありません。‖Le fichier « {0} » ne contient aucun texte à lire.
+(길어서 앞부분만 읽었어요)‖(Too long, so only the beginning was read)‖(Es largo, así que solo se leyó el principio)‖(長いので前半のみ読みました)‖(Trop long : seul le début a été lu)
+저장소 이름을 사용자이름/저장소이름 모양으로 말해 주세요.‖Tell me the repository name in the form username/repo-name.‖Dime el nombre del repositorio con el formato usuario/nombre-del-repositorio.‖リポジトリ名を ユーザー名/リポジトリ名 の形で教えてください。‖Indiquez le nom du dépôt sous la forme utilisateur/nom-du-dépôt.
+못 푼 문제‖Open problems‖Problemas sin resolver‖未解決の問題‖Problèmes non résolus
+완성한 것‖Finished‖Terminado‖完成したこと‖Terminé
+결정·설계 바뀜‖Decisions & design changes‖Decisiones y cambios de diseño‖決定・設計の変更‖Décisions et changements de conception
+작업 기록‖Work log‖Registro de trabajo‖作業の記録‖Journal de travail
+지금은 정리할 수 없어요. 잠시 뒤에 다시 말해 주세요.‖I can’t summarize right now. Please try again in a moment.‖Ahora no puedo hacer el resumen. Inténtalo de nuevo en un momento.‖今はまとめられません。少ししてからもう一度お願いします。‖Je ne peux pas faire le point pour l’instant. Réessayez dans un moment.
+오늘 정리할 수 있는 횟수를 다 썼어요. 내일 다시 말해 주세요.‖You’ve used up today’s summaries. Please ask again tomorrow.‖Has usado los resúmenes de hoy. Pídelo de nuevo mañana.‖今日のまとめの回数を使い切りました。明日もう一度お願いします。‖Vous avez utilisé tous les bilans du jour. Redemandez demain.
+정리할 대화가 아직 없어요.‖There’s no conversation to summarize yet.‖Todavía no hay conversación que resumir.‖まとめる会話がまだありません。‖Il n’y a pas encore de conversation à résumer.
+이번에는 정리하지 못했어요. 한 번 더 말해 주세요.‖I couldn’t summarize it this time. Please say it once more.‖Esta vez no pude resumirlo. Dímelo una vez más.‖今回はまとめられませんでした。もう一度お願いします。‖Je n’ai pas pu faire le point cette fois. Dites-le encore une fois.
+새로 적을 게 없었어요. 상태판은 그대로예요.‖There was nothing new to add. The status board is unchanged.‖No había nada nuevo que añadir. El panel de estado sigue igual.‖新しく書くことはありませんでした。状況ボードはそのままです。‖Rien de nouveau à ajouter. Le tableau d’état reste inchangé.
+「{0}」 상태판에 적었어요.‖Added to the status board of “{0}”.‖Anotado en el panel de estado de «{0}».‖「{0}」の状況ボードに書きました。‖Ajouté au tableau d’état de « {0} ».
+상태판을 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.‖Couldn’t save the status board. Please try again in a moment.‖No se pudo guardar el panel de estado. Inténtalo de nuevo en un momento.‖状況ボードを保存できませんでした。少ししてからもう一度お願いします。‖Impossible d’enregistrer le tableau d’état. Réessayez dans un moment.
+PDF 하나는 {#0}자까지 넣을 수 있어요.‖A PDF can hold up to {#0} characters.‖Un PDF puede tener hasta {#0} caracteres.‖PDFは1つにつき{#0}文字まで入れられます。‖Un PDF peut contenir jusqu’à {#0} caractères.
+프로젝트 모두 보기 ({#0}개)‖See all projects ({#0})‖Ver todos los proyectos ({#0})‖プロジェクトをすべて見る({#0}件)‖Voir tous les projets ({#0})
+＋ 파일·PDF·사진‖＋ File · PDF · Photo‖＋ Archivo · PDF · Foto‖＋ ファイル・PDF・写真‖＋ Fichier · PDF · Photo
+아직 자료가 없어요. 메모를 쓰거나 글자 파일(txt, md, csv …), PDF, 사진을 넣어 보세요.‖No materials yet. Write a note or add a text file (txt, md, csv …), a PDF or a photo.‖Aún no hay materiales. Escribe una nota o añade un archivo de texto (txt, md, csv …), un PDF o una foto.‖まだ資料がありません。メモを書くか、テキストファイル(txt、md、csv …)、PDF、写真を入れてみましょう。‖Pas encore de documents. Écrivez une note ou ajoutez un fichier texte (txt, md, csv …), un PDF ou une photo.
+PDF {#0}자는 따로 저장되고, 질문마다 가까운 부분만 붙어요.‖PDF text ({#0} characters) is stored separately, and only the parts closest to each question are added.‖El texto de PDF ({#0} caracteres) se guarda aparte y en cada pregunta solo se añaden las partes más relevantes.‖PDFの文章({#0}文字)は別に保存され、質問ごとに関係の近い部分だけが付きます。‖Le texte des PDF ({#0} caractères) est stocké à part, et seules les parties les plus proches de chaque question sont ajoutées.
+{0} (사진)‖{0} (photo)‖{0} (foto)‖{0}(写真)‖{0} (photo)
+글자 파일(txt, md, csv …), PDF, 사진만 넣을 수 있어요.‖Only text files (txt, md, csv …), PDFs and photos can be added.‖Solo se pueden añadir archivos de texto (txt, md, csv …), PDF y fotos.‖入れられるのはテキストファイル(txt、md、csv …)、PDF、写真だけです。‖Seuls les fichiers texte (txt, md, csv …), PDF et photos peuvent être ajoutés.
+"{0}"을 읽는 중이에요…‖Reading “{0}”…‖Leyendo «{0}»…‖「{0}」を読み込み中です…‖Lecture de « {0} »…
+PDF 읽기 도구가 아직 없어요.‖The PDF reader isn’t available yet.‖El lector de PDF aún no está disponible.‖PDF読み込みツールがまだありません。‖Le lecteur PDF n’est pas encore disponible.
+PDF에서 읽은 글이 없어요.‖No text was found in the PDF.‖No se encontró texto en el PDF.‖PDFから読み取れた文章がありません。‖Aucun texte trouvé dans le PDF.
+"{0}"은 앞 {#1}쪽만 넣었어요(전체 {#2}쪽).‖Added only the first {#1} pages of “{0}” ({#2} pages in total).‖Solo se añadieron las primeras {#1} páginas de «{0}» ({#2} páginas en total).‖「{0}」は最初の{#1}ページだけ入れました(全{#2}ページ)。‖Seules les {#1} premières pages de « {0} » ont été ajoutées ({#2} pages au total).
+"{0}"은 앞 {#1}쪽만 넣었어요(전체 {#2}쪽). 개인정보로 보이는 글이 있어요({3}).‖Added only the first {#1} pages of “{0}” ({#2} pages in total). It looks like it contains personal information ({3}).‖Solo se añadieron las primeras {#1} páginas de «{0}» ({#2} páginas en total). Parece que hay datos personales ({3}).‖「{0}」は最初の{#1}ページだけ入れました(全{#2}ページ)。個人情報らしき内容があります({3})。‖Seules les {#1} premières pages de « {0} » ont été ajoutées ({#2} pages au total). Des informations personnelles semblent présentes ({3}).
+사진 읽기 도구가 아직 없어요.‖The photo reader isn’t available yet.‖El lector de fotos aún no está disponible.‖写真読み取りツールがまだありません。‖Le lecteur de photos n’est pas encore disponible.
+남은 글자가 거의 없어서 사진 글을 넣을 수 없어요.‖There’s almost no room left, so the photo’s text can’t be added.‖Casi no queda espacio, así que no se puede añadir el texto de la foto.‖残りの文字数がほとんどないため、写真の文章を入れられません。‖Il ne reste presque plus de place : le texte de la photo ne peut pas être ajouté.
+사진에서 읽은 내용이 없어요‖Nothing could be read from the photo‖No se pudo leer nada de la foto‖写真から読み取れた内容がありません‖Rien n’a pu être lu sur la photo
+"{0}"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요.‖Read “{0}” and added it as text. The photo itself isn’t saved.‖Se leyó «{0}» y se añadió como texto. La foto en sí no se guarda.‖「{0}」を読み取って文章として入れました。写真そのものは保存しません。‖« {0} » a été lu et ajouté sous forme de texte. La photo elle-même n’est pas enregistrée.
+"{0}"을 읽어서 글로 넣었어요. 사진 자체는 저장하지 않아요. 개인정보로 보이는 글이 있어요({1}).‖Read “{0}” and added it as text. The photo itself isn’t saved. It looks like it contains personal information ({1}).‖Se leyó «{0}» y se añadió como texto. La foto en sí no se guarda. Parece que hay datos personales ({1}).‖「{0}」を読み取って文章として入れました。写真そのものは保存しません。個人情報らしき内容があります({1})。‖« {0} » a été lu et ajouté sous forme de texte. La photo elle-même n’est pas enregistrée. Des informations personnelles semblent présentes ({1}).
+{#0}개 · 내용은 나만 볼 수 있어요‖{#0} · Only you can see the contents‖{#0} · Solo tú puedes ver el contenido‖{#0}件 · 内容は自分だけが見られます‖{#0} · Vous seul voyez le contenu
+지침과 자료(메모, 글자 파일, PDF, 사진)를 한 곳에 모아 두면, 그 프로젝트 안의 질문은 항상 그 내용을 알고 답해요. 프로젝트는 개수 제한 없이 만들 수 있어요. 한 프로젝트에 자료 {#0}개, 메모·글자 파일·사진 글은 합쳐서 {#1}자, PDF는 하나에 {#2}자까지예요. 기본은 꺼짐이에요.‖Keep instructions and materials (notes, text files, PDFs, photos) in one place and every question inside that project is answered with them in mind. You can create as many projects as you like. Each project holds up to {#0} materials: notes, text files and photo text up to {#1} characters in total, and up to {#2} characters per PDF. Off by default.‖Reúne instrucciones y materiales (notas, archivos de texto, PDF, fotos) en un solo lugar y las preguntas de ese proyecto se responderán siempre teniéndolos en cuenta. Puedes crear tantos proyectos como quieras. Cada proyecto admite hasta {#0} materiales: notas, archivos de texto y texto de fotos hasta {#1} caracteres en total, y hasta {#2} caracteres por PDF. Desactivado por defecto.‖指示と資料(メモ、テキストファイル、PDF、写真)を一か所にまとめると、そのプロジェクト内の質問には常にその内容を踏まえて答えます。プロジェクトは数の制限なく作れます。1プロジェクトに資料{#0}件まで、メモ・テキストファイル・写真の文章は合計{#1}文字まで、PDFは1つにつき{#2}文字までです。初期設定はオフです。‖Réunissez consignes et documents (notes, fichiers texte, PDF, photos) au même endroit : chaque question du projet sera traitée en les prenant en compte. Vous pouvez créer autant de projets que vous voulez. Chaque projet peut contenir jusqu’à {#0} documents : notes, fichiers texte et texte des photos jusqu’à {#1} caractères au total, et jusqu’à {#2} caractères par PDF. Désactivé par défaut.
+보이는 페이지가 없어요. 통합에 공유한 페이지만 보여요.‖No pages are visible. Only pages shared with the integration are visible.‖No se ve ninguna página. Solo se ven las páginas compartidas con la integración.‖見えるページがありません。インテグレーションに共有したページだけが見えます。‖Aucune page visible. Seules les pages partagées avec l’intégration sont visibles.
+Notion에서 최근에 고친 페이지예요.‖These are your recently edited Notion pages.‖Estas son tus páginas de Notion editadas recientemente.‖Notionで最近編集したページです。‖Voici vos pages Notion modifiées récemment.
+{0} 다른 AI 답을 읽고 의견 내는 중…‖{0} is reading the other AIs’ answers and replying…‖{0} está leyendo las respuestas de las otras IA y respondiendo…‖{0} が他のAIの答えを読んで意見を出しています…‖{0} lit les réponses des autres IA et répond…
+다른 AI 답을 읽고 의견 내는 중…‖Reading the other AIs’ answers and replying…‖Leyendo las respuestas de las otras IA y respondiendo…‖他のAIの答えを読んで意見を出しています…‖Lecture des réponses des autres IA et réponse…
+앱을 닫아도 받기‖Receive when the app is closed‖Recibir con la app cerrada‖アプリを閉じても受け取る‖Recevoir app fermée
+화면 안 띵!‖On-screen ding!‖¡Ding en pantalla!‖画面内のピコン!‖Ding à l’écran !
+브라우저에서 막혀 있어요‖Blocked in the browser‖Bloqueado en el navegador‖ブラウザでブロックされています‖Bloqué dans le navigateur
+Notepia 연결이 풀려 있어요. 연결 페이지에서 다시 연결해 주세요.‖The Notepia connection has lapsed. Please connect again on the connections page.‖La conexión con Notepia se ha perdido. Vuelve a conectar en la página de conexiones.‖Notepiaとの連携が切れています。連携ページでもう一度連携してください。‖La connexion à Notepia est interrompue. Reconnectez-la sur la page des connexions.
+Notepia 를 연결해 주세요.‖Please connect Notepia.‖Conecta Notepia, por favor.‖Notepiaを連携してください。‖Connectez Notepia, s’il vous plaît.
+내 메모예요.‖Here are your notes.‖Estas son tus notas.‖あなたのメモです。‖Voici vos notes.
+아직 메모가 없어요.‖You don’t have any notes yet.‖Aún no tienes notas.‖まだメモがありません。‖Vous n’avez pas encore de notes.
+찾을 낱말을 말해 주세요. (예: 노트피아에서 제주도 찾아 줘)‖Tell me what word to look for. (e.g. find Jeju in Notepia)‖Dime qué palabra buscar. (p. ej., busca Jeju en Notepia)‖探す言葉を教えてください。（例：Notepiaで済州島を探して）‖Dites-moi quel mot chercher. (ex. : cherche Jeju dans Notepia)
+「{0}」 이(가) 들어 있는 메모를 찾지 못했어요.‖I couldn’t find a note containing “{0}”.‖No encontré ninguna nota que contenga «{0}».‖「{0}」が入ったメモは見つかりませんでした。‖Je n’ai trouvé aucune note contenant « {0} ».
+(최근 {0}개만 살펴봤어요.)‖(I only checked the latest {0}.)‖(Solo revisé las {0} más recientes.)‖（最近の{0}件だけ確認しました。）‖(Je n’ai vérifié que les {0} plus récentes.)
+「{0}」 메모를 찾지 못했어요.‖I couldn’t find the note “{0}”.‖No encontré la nota «{0}».‖「{0}」というメモは見つかりませんでした。‖Je n’ai pas trouvé la note « {0} ».
+최근 메모는 {0} 이에요.‖Your latest notes are {0}.‖Tus notas más recientes son {0}.‖最近のメモは{0}です。‖Vos notes les plus récentes sont {0}.
+메모 내용이에요.‖Here is the note.‖Esta es la nota.‖メモの内容です。‖Voici la note.
+「{0}」 메모에 읽을 글이 없어요.‖The note “{0}” has no text to read.‖La nota «{0}» no tiene texto que leer.‖「{0}」のメモには読める文章がありません。‖La note « {0} » ne contient aucun texte à lire.
+읽을 수 있는 메모가 아직 없어요.‖There are no notes to read yet.‖Aún no hay notas que leer.‖読めるメモがまだありません。‖Il n’y a pas encore de notes à lire.
+내 메모 {0}개‖My notes ({0})‖Mis notas ({0})‖マイメモ（{0}件）‖Mes notes ({0})
+찾기 · {0}‖Search · {0}‖Búsqueda · {0}‖検索 · {0}‖Recherche · {0}
+· 공유받음‖· Shared with me‖· Compartida conmigo‖· 共有されたメモ‖· Partagée avec moi
+읽은 메모‖Notes read‖Notas leídas‖読んだメモ‖Notes lues
+ 외 {0}개는 읽지 않았어요‖ and {0} more not read‖ y {0} más sin leer‖ ほか{0}件は読んでいません‖ et {0} autres non lues
+연결하는 중이에요…‖Connecting…‖Conectando…‖接続中です…‖Connexion…
+파일이 너무 커서 여기로 줄 수 없어요.‖The file is too large to send here.‖El archivo es demasiado grande para enviarlo aquí.‖ファイルが大きすぎて、ここには渡せません。‖Le fichier est trop volumineux pour être envoyé ici.
+붙은 파일을 찾지 못했어요.‖I couldn’t find an attached file.‖No encontré ningún archivo adjunto.‖添付ファイルが見つかりませんでした。‖Je n’ai trouvé aucun fichier joint.
+」 파일이에요. 1시간 동안 열려요.‖” file. The link works for 1 hour.‖». El enlace funciona durante 1 hora.‖」のファイルです。リンクは1時間有効です。‖» Le lien reste valable 1 heure.
+붙은 파일이에요. 1시간 동안 열려요.‖Here are the attached files. The links work for 1 hour.‖Aquí están los archivos adjuntos. Los enlaces funcionan durante 1 hora.‖添付ファイルです。リンクは1時間有効です。‖Voici les fichiers joints. Les liens restent valables 1 heure.
+붙은 파일‖Attached files‖Archivos adjuntos‖添付ファイル‖Fichiers joints
+연결이 풀렸어요. 연결 페이지에서 다시 연결해 주세요.‖The connection was dropped. Reconnect it on the connections page.‖Se perdió la conexión. Vuelve a conectarla en la página de conexiones.‖連携が切れました。連携ページでもう一度連携してください。‖La connexion a été coupée. Reconnectez-la sur la page des connexions.
+권한이 없어요. 그 권한을 앱에서 켠 다음 연결 페이지에서 다시 연결해 주세요.‖is missing. Turn that permission on in the app, then reconnect on the connections page.‖no está activado. Actívalo en la app y vuelve a conectar en la página de conexiones.‖の権限がありません。アプリで権限をオンにしてから、連携ページでもう一度連携してください。‖n’est pas activée. Activez cette autorisation dans l’app, puis reconnectez-vous sur la page des connexions.
+(내용 없음)‖(empty)‖(vacío)‖(内容なし)‖(vide)

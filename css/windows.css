@@ -111,4 +111,3 @@ html:lang(ko) :is(.btn, .fp-btn) { border-width: 2px; font-family: var(--px-ui);
 .pj-dlg label { font-family: var(--px-ui); font-weight: 700; letter-spacing: .03em; }
 .pj-card.new { border-style: dashed; }
 
-@media (prefers-reduced-motion: reduce) { .btn.pri:active, .fp-btn.pri:active { transform: none; } }

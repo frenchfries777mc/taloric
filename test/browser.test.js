@@ -445,8 +445,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   await page.waitForFunction(() => [...document.querySelectorAll('.msg.bot .bubble')].some((b) => b.textContent === '봤어요.'));
   const dl = bodies[bodies.length - 1].messages[bodies[bodies.length - 1].messages.length - 1].content;   // 앞의 개그 부탁도 AI 를 한 번 불렀으니 맨 뒤 요청이 이 말의 것
   ok(dl.includes('검색할 수 없어요') && await page.locator('.msg.bot .source-chip').count() === 0, '검색이 실패해도 답은 가고, 출처는 없다');
-  ok(/자료 없이 답함/.test(await page.locator('.msg.bot .ev-btn').innerText()) && await page.locator('.evidence.none').count() === 1, '검색이 실패하면 "자료 없이 답함"');
-  await page.click('.ev-btn'); ok(/검색|찾는 데 실패/.test(await page.locator('.ev-h').innerText()) && await page.locator('.ev-item').count() === 0, '실패 이유가 보임');
+  ok(await page.locator('.msg.bot .evidence').count() === 0 && (await page.locator('.msg.bot').first().getAttribute('data-face')) === 'happy', '검색이 실패하면 "자료 없이 답함" 띠 없이 자신 있는 표정');
   // 설정 스위치는 없앴다: 예전에 저장된 꺼짐 값이 있어도 새 답에 근거 보기가 그대로 붙는다
   await page.click('#settingsBtn'); await page.click('#tab-g-answer');
   ok(await page.evaluate(() => !document.getElementById('evSw')), '설정: 근거 보기 스위치는 없다');
@@ -515,7 +514,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(await page.locator('#settingsModal').isVisible() && await page.getAttribute('#settingsBtn', 'aria-expanded') === 'true', '톱니를 누르면 창이 뜬다');
   ok(await page.evaluate(() => document.activeElement.id === 'settingsCard' && document.getElementById('app').hasAttribute('inert') && document.documentElement.classList.contains('modal-open')), '창에 포커스, 뒤 화면은 잠김');
   ok(await page.evaluate(() => { const c = document.getElementById('settingsCard'), r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.width === 720; }), '가운데 뜨는 창');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '계정,화면,답변,기억·활동' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 계정, 화면, 답변, 기억·활동(스위치를 줄이면서 도구·감시 탭은 항목이 없어 사라짐. 관리자는 주인만. 탭 묶음 자체는 test/settings-groups.test.js)');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#settingsTabs [role=tab]')].map((h) => h.textContent).join(',') === '계정,화면,답변,기억·활동,감시·알림' && document.querySelectorAll('#settingsPanes .pane:not([hidden])').length === 1), '왼쪽 탭: 계정, 화면, 답변, 기억·활동(도구 탭은 항목이 없어 사라지고 감시·알림 탭에는 「알림」 항목. 관리자는 주인만. 탭 묶음 자체는 test/settings-groups.test.js)');
   await page.focus('#tab-g-look'); await page.keyboard.press('ArrowDown');
   ok(await page.evaluate(() => document.activeElement.id === 'tab-g-answer' && !document.getElementById('paneFeedback').hidden && document.getElementById('paneLook').hidden), '아래 화살표로 다음 탭(그 묶음의 항목들이 이어서 보임)');
   await page.keyboard.press('End'); ok(await page.evaluate(() => document.activeElement === [...document.querySelectorAll('#settingsTabs [role=tab]')].pop()), 'End 로 마지막 탭'); await page.keyboard.press('Home');

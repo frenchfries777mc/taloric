@@ -1,0 +1,66 @@
+name: finch-train
+
+# Finch(LoRA) 학습을 한 번에 돌린다: Run workflow 한 번이면
+#   Kaggle 노트북 제출(공개 API) → 끝날 때까지 기다림 → adapter.gguf 내려받기 → Hugging Face 업로드 → oracle/llm/active.json 갱신 → 버전 올리기 → main 에 반영.
+# 학습 자료와 대상은 train/finch/job.json 에 적는다. 필요한 비밀값: KAGGLE_USERNAME, KAGGLE_KEY, HF_TOKEN.
+# 6시간 안에 안 끝나면(종료 코드 75) 같은 워크플로를 resume 을 켜고 다시 돌리면 이어서 기다린다.
+on:
+  workflow_dispatch:
+    inputs:
+      resume:
+        description: 새로 제출하지 않고 돌고 있는 실행을 이어서 기다리기
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: finch-train
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 도구 설치
+        run: pip install -q kaggle huggingface_hub
+      - name: 학습하고 올리기
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python train/kaggle/finch_run.py train/finch/job.json --max-minutes 340 ${{ inputs.resume && '--resume' || '' }}
+      - name: main 에 반영
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- oracle/llm/active.json; then echo "바뀐 게 없어요"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add oracle/llm/active.json
+          git commit -m "Finch 어댑터 적용"
+          ids=$(node tools/models/auto.js HEAD~1 HEAD)
+          if [ "$ids" != "none" ]; then
+            node tools/bundle/build.js
+            git add data/model-versions.json js/model-versions.js worker/knowledge/model-versions-data.js js/bundle-b.js index.html
+            git commit -m "모델 버전 올리기 ($ids)"
+          fi
+          git pull --rebase origin main
+          if git push origin HEAD:main; then exit 0; fi
+          # main 에 바로 못 올리면 PR 로 올려 합친다
+          br="finch/train-${GITHUB_RUN_ID}"
+          git push origin "HEAD:refs/heads/$br"
+          n=$(gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="Finch 어댑터 적용" -f head="$br" -f base=main --jq .number)
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/pulls/$n/merge" -f merge_method=squash

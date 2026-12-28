@@ -18,11 +18,13 @@
     webact: '사이트를 직접 열어 눌러 보고 입력해 달라는 부탁(내 크롬 확장이 연결돼 있거나 로그인했을 때만 후보): 사이트 이름이나 주소가 나오고 "들어가서 ~ 해 줘, 눌러 줘, 검색해서 담아 줘, 입력해 줘, 신청해 줘" 처럼 화면에서 직접 일을 시키는 말. 그냥 사이트 정보를 묻는 말, 링크만 열어 달라는 말, 이 사이트(Taloric) 화면 조작은 아님. 또 Taloric 전용 계정이 있는 사이트(로그인해야 보이는 화면을 Taloric 이 전용 계정으로 열어 읽어 줌)의 이름이나 주소가 나오고 그 화면을 보고 알려 달라는 말도 이것. 사용자 본인 계정의 것(내 코인, 내 친구, 내 기록)을 묻는 말은 이게 아님',
     follow: '채팅으로 거는 지켜보기: Steam 찜 목록 세일, Codeforces 새 대회·내 레이팅 변화, GitHub 저장소 새 릴리스처럼 연결된 서비스를 계속 지켜보다가 바뀌면 알려 달라는 부탁, 또는 지켜보는 것을 보여 달라·그만하라·프로젝트로 옮겨 달라는 말. 지금 값을 한 번 묻는 말, 웹 페이지 주소를 감시해 달라는 말(confirm), 서비스 기록을 그냥 보여 달라는 말(ops)은 아님',
     research: '깊게 조사해 오기: 한 주제를 서고에서 여러 번 찾아 읽고 출처 달린 보고서로 만들어 달라는 부탁(「~ 깊게 조사해 줘」, 「~ 리서치해서 보고서로 정리해 줘」, 딥 리서치). 한두 가지만 묻는 질문, 한 번에 답할 설명 부탁, 짧은 정리 부탁은 아님',
+    projstate: '프로젝트 상태판 정리: 프로젝트 안 대화에서 지금까지 한 일(목표, 완성한 것, 못 푼 문제, 결정, 다음 할 일)을 프로젝트 상태판에 적어 달라는 부탁(「여기까지 정리해 줘」, 「상태판 갱신해 줘」). 지금 상태가 어떤지 묻는 말, 그냥 요약해 달라는 말은 아님',
     namu: '나무위키 링크 열어 주기',
     music: 'Incompetech(Kevin MacLeod) 무료 배경 음악 곡 찾기·추천(링크와 출처 글을 보여 줌, 음원 파일을 받아 주지는 않음)',
-    ff777: 'FF777 사이트(채팅, 친구, 게시물, 설정, 코인 계산, 내 코인 최적 사용(뭐가 이득인지), 오늘 할 일·출석·퀘스트, 코인 내역, 내 앱 심사, 지금 접속자·랭킹)를 내 계정으로 보거나 하기',
+    ff777: 'FF777 사이트(채팅 읽기와 내 챗방·친구에게 글 대신 보내기, 친구, 게시물, 설정, 코인 계산, 내 코인 최적 사용(뭐가 이득인지), 오늘 할 일·출석·퀘스트, 코인 내역, 내 앱 심사, 지금 접속자)를 내 계정으로 보거나 하기. 다른 플레이어의 정보나 게임 랭킹은 ffplayer',
+    ffplayer: 'FF777 사이트의 지금 공개 정보 읽기: 다른 플레이어(또는 나)의 숙련도·마스터리·레벨·전적·도전과제·플레이 시간·출석·플레이한 날 수, 마스터리가 제일 높은 사람·캐릭터(마스터리 1등, 누가 제일 높아), 게임별 랭킹과 1위, 최근 게시물, 커뮤니티 공개 채팅, 내 챗방 목록 보기(읽기만), 내 출석일. 챗방·친구에게 글을 보내 달라는 말(「내 챗에서 OO방에 "글"이라고 보내줘」)은 ffplayer 가 아니라 ff777. 말에 마스터리·숙련도·레벨·전적·랭킹·순위·출석·게시물 같은 기록 말이 들어 있어야 ffplayer 입니다(캐릭터 이름이 붙어도 「내 세움아레나 마술사 마스터리」는 ffplayer). 캐릭터·기술·아이템·몬스터 이름만 있거나 그것을 알려 달라는 말(「세움아레나 마술사」「스틱세움 탐정」「비콘폴 몬스터」)은 chat, 방법·설명을 묻는 말, 내 기록으로 등급까지 몇 판 남았는지·내 순위 상위 몇 %(coach), 코인 계산·퀘스트·내 코인(ff777)은 아님',
     delegate: '내 요청을 Claude, GPT, Gemini 같은 다른 AI 에게 보낼 프롬프트로 다듬어 대신 보내기',
-    ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간 보기와 게임 추천·코칭, 내가 못 딴 도전과제를 쉬운 순으로, YouTube 영상 링크의 자막으로 요약·질문 답하기, 내 Discord 채널로 글 보내기, Spotify 지금 듣는 곡, Slack 채널 대화 요약, Todoist 할 일 보기·추가, Chess.com·Lichess 내 레이팅·최근 판, Bluesky·Mastodon 내 최근 글 보기와 반응 정리, Hacker News 첫 화면 보기·요약, solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy 내 기록 보기, Lobsters 인기 글, 포켓몬 약점, 오늘 날씨·미세먼지 알려 주기, DeepL·Papago 로 글 번역하기, 내 Google 의 Drive 새 글 파일 만들기, Docs·Sheets 읽기와 덧붙이기, Calendar 일정 보기·추가, Slides 읽기·요약, 내가 연결 화면에서 붙인 MCP 서버의 도구 쓰기(서버 이름이나 도구 설명에 맞는 일, 허용 카드를 누르면 실행. 메일 질문도 여기로 보내면 지금 못 한다고 짧게 답함)',
+    ops: 'Supabase 데이터를 SQL 로 읽기·쓰기, Cloudflare Worker 올리기, DNS·하위 도메인 만들기, Hugging Face·Kaggle 연결로 보기·올리기, Notion 페이지·Dropbox 글 파일 읽기·분석·요약과 덧붙이기·올리기, 내 Steam 게임·플레이 시간 보기와 게임 추천·코칭, 내가 못 딴 도전과제를 쉬운 순으로, YouTube 영상 링크의 자막으로 요약·질문 답하기, 내 Discord 채널로 글 보내기, Spotify 지금 듣는 곡, Slack 채널 대화 요약, Todoist 할 일 보기·추가, Chess.com·Lichess 내 레이팅·최근 판, Notepia 내 메모 목록·찾기·읽기·요약, Bluesky·Mastodon 내 최근 글 보기와 반응 정리, Hacker News 첫 화면 보기·요약, solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy 내 기록 보기, Lobsters 인기 글, 포켓몬 약점, 오늘 날씨·미세먼지 알려 주기, DeepL·Papago 로 글 번역하기, 내 Google 의 Drive 새 글 파일 만들기, Docs·Sheets 읽기·분석과 덧붙이기, Calendar 일정 보기·추가, Slides 읽기·요약, 그 밖에 연결한 서비스(위 목록)의 내 자료를 읽어 와서 분석·요약·정리·평가하거나 그 내용에 대해 묻는 말도 모두 여기, 내가 연결 화면에서 붙인 MCP 서버의 도구 쓰기(서버 이름이나 도구 설명에 맞는 일, 허용 카드를 누르면 실행. 메일 질문도 여기로 보내면 지금 못 한다고 짧게 답함)',
     mytable: '사용자가 앞에서 붙인 CSV/TSV 표 파일의 숫자를 계산: 합계, 평균, 개수, 가장 큰 항목, 월별·분류별 합계 같은 질문. 표와 상관없는 질문이나 그냥 대화는 아님',
     makepdf: '이 대화에 이미 있는 글(바로 앞 AI 답, 앞에서 만든 문서, 방금 읽은 노션 페이지)을 PDF 파일로 만들어 달라는 말(예: "그거 pdf로 만들어줘", "방금 답 PDF 파일로 줘", "노션 원문 pdf로 저장해 줘"). 붙인 PDF 를 읽거나 묻는 말, PDF 가 무엇인지 묻는 말은 아님',
     mypdf: '사용자가 앞에서 붙인 PDF 파일의 내용에 대한 질문: 요약, 어디에 뭐가 적혀 있는지 찾기, 내용 설명, 몇 쪽인지. PDF 와 상관없는 질문이나 그냥 대화는 아님',
@@ -39,7 +41,7 @@
     asof: '시점을 정해 "그때 기준으로, 그때까지 알려진 것만으로" 답해 달라는 말(예: 2015년 기준으로, 패치 전 상태로, 개편 전 제도로). 그냥 과거 사실을 묻는 말, 언제였는지 묻는 말, "이 기준으로 추천해 줘" 같은 말은 아님',
     smalltalk: '자료를 찾을 필요가 없는 짧은 말: 부르는 말("야"), 감탄, 웃음, 인사, 한두 글자, 뜻을 알 수 없는 입력. 찾아볼 대상(낱말, 이름, 질문)이 있으면 이게 아니라 chat'
   };
-  var ORDER = ['browser', 'webact', 'confirm', 'follow', 'research', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'delegate', 'mytable', 'makepdf', 'mypdf', 'calc', 'beacon', 'beaconcheck', 'codereview', 'links', 'wordchain', 'image', 'asof', 'wiki', 'web', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
+  var ORDER = ['browser', 'webact', 'confirm', 'follow', 'research', 'projstate', 'coach', 'ops', 'github', 'namu', 'music', 'ff777', 'ffplayer', 'delegate', 'mytable', 'makepdf', 'mypdf', 'calc', 'beacon', 'beaconcheck', 'codereview', 'links', 'wordchain', 'image', 'asof', 'wiki', 'web', 'smalltalk'];   // 기능이 겹칠 때 예전 규칙이 쓰던 차례(AI 를 못 쓸 때의 시험용 _legacy 가 쓴다)
 
   function safe(f) { try { return !!f(); } catch (e) { return false; } }
   // 글자 규칙으로 후보를 모은다. 규칙이 맞아도 "그 기능으로 간다"가 아니라 "고를 수 있다"일 뿐이다.
@@ -58,11 +60,15 @@
     if (RS && safe(function () { return RS.wanted(t); })) c.push('research');
     var FW = w.TaloricFollow;
     if (FW && safe(function () { return FW.wanted(t); })) c.push('follow');
+    var PS = w.TaloricProjState;
+    if (PS && safe(function () { return PS.available() && PS.wanted(t, conv); })) c.push('projstate');
     if (OP && safe(function () { return OP.wants(t); })) c.push('ops');
     if (GH && safe(function () { return GH.wants(t, !!(w.TaloricFolder && w.TaloricFolder.connected && w.TaloricFolder.connected())); })) c.push('github');
     if (WS && safe(function () { return WS.namuWanted(t); })) c.push('namu');
     if (MU && safe(function () { return MU.wanted(t); })) c.push('music');
     if (FX && safe(function () { return FX.wants(t); })) c.push('ff777');
+    var FPL = w.TaloricFFPlayer;
+    if (FPL && safe(function () { return FPL.wanted(t); })) c.push('ffplayer');
     if (DG && safe(function () { return DG.wants(t); })) c.push('delegate');
     if (CA && safe(function () { return CA.enabled() && CA.wanted(t); })) c.push('calc');
     var CV = w.TaloricCsv;
@@ -152,12 +158,26 @@
       var left = cands.filter(function (c) { return c !== 'image' && c !== 'beacon' && c !== 'beaconcheck'; });
       if (left.length !== cands.length) return left.length ? { cands: left } : { route: 'chat' };
     }
+    // 연결 서비스·실시간 값(2026-12-25): 말에 서비스 이름(노션, 구글 드라이브 …)이나 날씨·시세가 있으면 웹 검색·서버 브라우저·위키로 새지 않게 그 후보를 뺀다.
+    // 작은 모델이 고르면 「서울 날씨」·「비트코인 시세」를 웹 검색으로, 「노션에서 찾아 줘」를 서버 브라우저로 보내 옛 기사·틀린 값이 나왔다. 날씨·시세는 고르기 없이 바로 ops(공개 API)로 간다.
+    // ops 가 시키는 일이 아니라고 보면(서비스 파일의 판정이 null) 평소 채팅으로 가고, 서고에 자료가 없으면 웹 검색도 그대로 한다(agent.js opsFell).
+    if (cands.indexOf('ops') >= 0) {
+      var OP = root.TaloricOps, oc = null;
+      try { oc = OP && OP.classify ? OP.classify(t) : null; } catch (e) { oc = null; }
+      if (oc && oc.svc) {
+        var left = cands.filter(function (c) { return !OPS_SHADOW[c]; });
+        if (LIVE_OPS[oc.svc] && left.every(function (c) { return c === 'ops' || c === 'smalltalk'; })) return { route: 'ops' };
+        if (left.length === 1) return { route: 'ops' };
+        return { cands: left };
+      }
+    }
     return { cands: cands };
   }
+  var LIVE_OPS = { weather: 1, market: 1 }, OPS_SHADOW = { web: 1, webact: 1, wiki: 1, namu: 1, asof: 1, smalltalk: 1 };
 
   // 채팅 AI(마지막에 답하는 모델)에게 붙이는 "이 사이트가 해 주는 일" 목록. AI 가 도구로 직접 쓰는 것이 아니라 사이트가 말을 알아보고 해 준다.
   // 이 목록이 없으면 AI 는 자기 도구(폴더, 위키 검색)만 보고 "GitHub, 음악, FF777, SQL 은 못 한다"고 답한다.
-  var CAP = [['research', '깊게 조사해 오기: 「~ 깊게 조사해 줘」라고 하면 맡겨 두는 일로 서고를 여러 번 찾아 읽고, 확인된 것만 출처 번호와 함께 보고서로 이 대화에 올림. 믿지 않은 것과 이유도 따로 적음. 하루 5번, 서고 자료만 읽음'], ['follow', '채팅으로 거는 지켜보기: 「Steam 찜한 게임 세일하면 알려 줘」, 「Codeforces 대회 열리면 알려 줘」, 「내 Codeforces 레이팅 바뀌면 알려 줘」, 「이 GitHub 저장소 새 릴리스 나오면 알려 줘」처럼 말하면 서버가 6시간마다 확인해서 바뀐 것만 이 대화(프로젝트 안이면 그 프로젝트 대화)로 알려 줌. 지켜보는 것 보기·멈추기·프로젝트로 옮기기도 말로 함(Steam·Codeforces 는 연결 필요)'], ['webact', '사이트를 열어 직접 눌러 보고 입력해 주기(Taloric 손: 확장이 있으면 내 크롬 탭에서, 없으면 로그인한 사람에게 서버 브라우저에서 해 줌. 서버 브라우저는 보통 로그인이 필요한 사이트는 못 하지만, Taloric 전용 계정이 있는 사이트는 연결 없이 그 계정으로 바로 읽음(공용 계정이라 읽기만, 캡차·2단계 인증 사이트는 안 됨). 돈·삭제·전송·가입은 허용 단추를 눌러야만 함)'], ['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기, 코인 계산, 내 코인 최적 사용, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자·랭킹'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
+  var CAP = [['projstate', '프로젝트 상태판: 프로젝트 안 대화에서 「여기까지 정리해 줘」라고 하면 지금까지 한 일(목표, 완성한 것, 못 푼 문제, 결정, 다음 할 일)을 그 프로젝트의 상태판에 적어 둠. 나중에 「어디까지 했지」 하고 물으면 이 글로 이어서 답함. 프로젝트 페이지에서 읽을 수 있음(하루 10번)'], ['research', '깊게 조사해 오기: 「~ 깊게 조사해 줘」라고 하면 맡겨 두는 일로 서고를 여러 번 찾아 읽고, 확인된 것만 출처 번호와 함께 보고서로 이 대화에 올림. 믿지 않은 것과 이유도 따로 적음. 하루 5번, 서고 자료만 읽음'], ['follow', '채팅으로 거는 지켜보기: 「Steam 찜한 게임 세일하면 알려 줘」, 「Codeforces 대회 열리면 알려 줘」, 「내 Codeforces 레이팅 바뀌면 알려 줘」, 「이 GitHub 저장소 새 릴리스 나오면 알려 줘」처럼 말하면 서버가 6시간마다 확인해서 바뀐 것만 이 대화(프로젝트 안이면 그 프로젝트 대화)로 알려 줌. 지켜보는 것 보기·멈추기·프로젝트로 옮기기도 말로 함(Steam·Codeforces 는 연결 필요)'], ['webact', '사이트를 열어 직접 눌러 보고 입력해 주기(Taloric 손: 확장이 있으면 내 크롬 탭에서, 없으면 로그인한 사람에게 서버 브라우저에서 해 줌. 서버 브라우저는 보통 로그인이 필요한 사이트는 못 하지만, Taloric 전용 계정이 있는 사이트는 연결 없이 그 계정으로 바로 읽음(공용 계정이라 읽기만, 캡차·2단계 인증 사이트는 안 됨). 돈·삭제·전송·가입은 허용 단추를 눌러야만 함)'], ['github', '내 GitHub 저장소: PR 만들기·합치기·닫기, 저장소 만들기, 코드 고쳐 PR 열기'], ['ff777', 'FF777 사이트: 채팅·친구·게시물·설정 보기와 하기(내 챗방·친구에게 글 대신 보내기는 확인 카드를 누르면 보냄), 코인 계산, 내 코인 최적 사용, 오늘 할 일·출석·퀘스트 받기, 코인 내역, 내 앱 심사, 지금 접속자'], ['ffplayer', '다른 플레이어(또는 나)의 숙련도·레벨·전적, 게임별 랭킹과 1위, 최근 게시물, 공개 채팅, 내 챗방 목록 보기(읽기만), 내 출석일을 사이트에서 지금 값으로 읽어 카드로 보여 줌. 비공개(다른 사람의 코인·출석·쪽지)는 못 읽음(챗 보내기는 ff777)'], ['delegate', '내 요청을 Claude·GPT·Gemini 에게 보낼 프롬프트로 다듬어 내 API 키로 대신 보내기'],
     ['ops', 'Supabase 데이터를 말로 읽고 쓰기(SQL), Cloudflare Worker 올리기, 하위 도메인 만들기, Hugging Face·Notion·Kaggle·Dropbox 연결로 보기·올리기, 내 Steam 게임·플레이 시간으로 게임 추천·코칭, 내가 못 딴 도전과제 쉬운 순 로드맵, YouTube 영상 링크의 자막으로 요약과 질문 답하기(자막 없으면 없다고 함), 내 Discord 채널로 글 보내기(확인 카드), Spotify 지금 듣는 곡·최근 곡, Slack 채널 대화 요약, Todoist 할 일 보기와 추가(확인 카드), Chess.com·Lichess 내 레이팅과 최근 판, Bluesky·Mastodon 내 공개 글 보기와 반응 정리, Hacker News 첫 화면 보기와 요약(연결 없이), solved.ac·Codeforces·AniList·OpenDota·Speedrun.com·Dev.to·Lemmy 내 기록 보기(계정 이름으로 연결), Lobsters 인기 글과 포켓몬 약점(연결 없이), 오늘 날씨·미세먼지(연결 없이), DeepL·Papago 번역(키 연결), 내가 연결 화면에서 붙인 MCP 서버의 도구 쓰기(말하면 허용 카드가 뜨고 누르면 실행. 서버 3개까지, 도구만, 로그인이 필요한 서버는 아직 안 됨)'], ['google', ''], ['music', 'Incompetech 무료 배경 음악 곡 찾기(링크와 출처 글, 음원 파일을 직접 받아 주지는 않음)'], ['wiki', '위키백과 실시간 검색, 나무위키 열기 링크'], ['web', '웹 검색과 링크 읽기: 최신 소식·방금 나온 정보를 인터넷에서 찾아 서고 글과 구분해서 답하고, 사용자가 준 웹 주소(링크)를 읽어 요약해 줌(robots.txt 로 막은 사이트나 로그인이 필요한 페이지는 못 읽음, 웹 검색은 로그인한 사람만 하루 몇 번)'],
     ['links', 'Google 지도 검색·길찾기 링크, KHInsider 게임 음악 검색 링크, 족보닷컴 검색 링크 열어 주기'], ['coach', 'Frenchfries777 계정 연동(사용자가 「계정 연동」이라고 하면 연동 단추가 나옴), 내 게임 기록으로 등급까지 남은 판 수 같은 계산, 내 기록 포스터(그림), 내 캐릭터에 닿는 새 패치 골라 보기'], ['calc', '게임 표로 확률·평균 횟수·비용 합계 계산'], ['mytable', '붙인 CSV 파일의 합계·평균·월별 합계 계산(숫자는 이 브라우저에서 코드가 계산)'], ['makepdf', 'PDF로 만들기: 「그거 PDF로 만들어 줘」라고 하면 바로 앞 답(앞에서 만든 문서, 방금 읽은 노션 페이지)을 한글이 깨지지 않는 PDF 파일 카드로 만들어 줌. 「받기」를 누르면 이 브라우저에서 만들어 내려받음'], ['mypdf', '붙인 PDF(글이 있는 파일, 30MB까지 2개) 읽고 답하기: 답에 (p.12) 쪽수 인용이 붙고 누르면 그 쪽의 근거 문장이 칠해져 보임. 파일은 이 브라우저에서만 읽고 서버에 저장하지 않음. 스캔한 그림 PDF는 못 읽음'], ['image', '글로 설명한 그림을 새로 그려 주기("~ 그림 그려 줘", 이어서 "더 밝게" 처럼 고치기). 한 사람 하루 5장, 로그인 필요, 그림은 이 브라우저에만 저장됨, 이미지 저장 단추로 내려받음. 실존 인물·성적인 것·잔인한 것은 거절'], ['beacon', 'BeaconScript(.bs) 모드 코드 짜기(명령 목록으로 검사해 틀린 줄을 고치고 통과 줄 수를 알려 줌), 붙여 넣은 코드 검수(틀린 줄 빨간 표시와 고친 코드)'], ['browser', '이 화면 조작: 다크 모드, 글자 크기, 답 복사·내려받기, 설정 창 열기']];
   function note() {
@@ -175,29 +195,21 @@
   }
 
   var MEMO_MS = 600000, picker = null, memo = { text: null, p: null, at: 0 };   // picker: 시험용(후보 → 이름 | Promise)
-  // 먼저 Metis(TaloricAgent.pick). 오류·빈 글·읽을 수 없는 글이거나 9초가 넘으면 null → 하이쿠(TaloricAgent.complete)로 한 번 더.
+  // 먼저 Metis(TaloricAgent.pick). 오류·빈 글·읽을 수 없는 글이거나 9초가 넘으면 null → 평소 채팅('chat').
   function viaMetis(pr, cands, signal) {
     var Ag = root.TaloricAgent;
-    if (!Ag || !Ag.pick || pr.length > PICKMAX) return Promise.resolve(null);   // 너무 긴 글은 /pick 이 뒤를 자르니 쓰지 않는다
+    if (!Ag || !Ag.pick) return Promise.resolve(null);
+    var run = pr.length > PICKMAX && Ag.completeOwn ? Ag.completeOwn : Ag.pick;   // 긴 글은 /pick 이 뒤를 자르니 긴 글용으로 보낸다
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0, onAbort = function () { if (ctl) ctl.abort(); };
     if (signal && ctl) signal.addEventListener('abort', onAbort);
     var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res(''); }, METIS_MS); });
     var done = function () { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); };
-    return Promise.race([Promise.resolve(Ag.pick(pr, ctl ? ctl.signal : signal)), limit]).then(function (out) { done(); return parse(out, cands); }, function () { done(); return null; });
-  }
-  function viaHaiku(pr, cands, signal) {
-    var Ag = root.TaloricAgent;
-    if (!Ag || !Ag.complete) return Promise.resolve('chat');
-    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = 0;
-    if (signal && ctl) signal.addEventListener('abort', function () { ctl.abort(); });
-    var limit = new Promise(function (res) { timer = setTimeout(function () { if (ctl) ctl.abort(); res(''); }, TIMEOUT); });
-    return Promise.race([Ag.complete(pr, ctl ? ctl.signal : signal), limit]).then(function (out) { clearTimeout(timer); return pick(out, cands); },
-      function () { clearTimeout(timer); return 'chat'; });   // 거절·실패·멈춤: 조용히 평소 채팅
+    return Promise.race([Promise.resolve(run(pr, ctl ? ctl.signal : signal)), limit]).then(function (out) { done(); return parse(out, cands); }, function () { done(); return null; });
   }
   function ask(text, cands, prev, signal) {
     if (picker) { try { return Promise.resolve(picker(cands, text)).then(function (r) { return cands.indexOf(r) >= 0 ? r : 'chat'; }); } catch (e) { return Promise.resolve('chat'); } }
     var pr = prompt(text, cands, prev);
-    return viaMetis(pr, cands, signal).then(function (r) { return r || (signal && signal.aborted ? 'chat' : viaHaiku(pr, cands, signal)); });
+    return viaMetis(pr, cands, signal).then(function (r) { return r || 'chat'; });   // 고른 모델이 못 정하면 평소 채팅(Haiku 로 넘기지 않는다)
   }
 
   // 방금 말 앞의 최근 말들을 "사용자: …", "AI: …" 줄로(오래된 것부터). 없으면 ''.

@@ -67,4 +67,3 @@ html.landing-on .landing {
 .ld-go:active { transform: translateY(clamp(5px, calc(1 * var(--u)), 8px)); box-shadow: 0 0 0 #2e8a1f; }
 @keyframes ld-bob { 50% { transform: translateY(-4px); } }
 @keyframes ld-blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ld-logo, .ld-tag::after { animation: none; } }

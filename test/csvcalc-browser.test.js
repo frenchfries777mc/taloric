@@ -40,7 +40,7 @@ const sse = (t) => 'data: ' + JSON.stringify({ t }) + '\n\ndata: {"done":true}\n
   });
   await ctx.addInitScript(() => { try { if (localStorage.getItem('taloric.v1.intent') === null) localStorage.setItem('taloric.v1.intent', '0'); } catch (e) { /* 무시 */ } });
   const page = await ctx.newPage();
-  await page.goto(base); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
+  await page.addInitScript(() => { window.__TALORIC_OWN_LEGACY = true; }); await page.goto(base); await page.evaluate(() => { if (window.TALORIC_CONFIG) window.TALORIC_CONFIG.chatLlama = { enabled: false }; });
   await page.evaluate(() => { TaloricRouter._set(function (c) { return c.indexOf('mytable') >= 0 ? 'mytable' : 'chat'; }); });
   const say = async (t) => { await page.fill('#input', t); await page.click('#sendBtn'); };
 
