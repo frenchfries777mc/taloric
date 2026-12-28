@@ -30,6 +30,7 @@
   // 이어 말하기: 직전 답이 서비스 일(co 표시)이고 이번 말이 짧은 지시어 말(「그 pdf 여기로 줘」)이면, 그 앞 질문의 서비스 일로 본다. 서비스 이름이 없어서 평소 채팅으로 가던 문제.
   var FOLLOW = /(?:^|\s)(?:그|이|저|방금|아까|위의?)\s*\S|거기|여기로|그거|이거|그것/;
   function follow(q, messages) {
+    for (var xi = 0; xi < extras.length; xi++) { if (extras[xi].follow) { var xc = extras[xi].follow(q, messages); if (xc) { xc.svc = extras[xi].id; xc.follow = true; return xc; } } }   // 서비스 파일이 자기가 되물은 말의 대답을 알아본다
     q = String(q || '').trim(); if (!q || q.length > 60 || !FOLLOW.test(q) || !Array.isArray(messages)) return null;
     var n = messages.length - 1;   // 마지막은 지금 말
     if (n < 2) return null;

@@ -2720,3 +2720,4 @@ Notepia 를 연결해 주세요.‖Please connect Notepia.‖Conecta Notepia, po
 붙은 파일‖Attached files‖Archivos adjuntos‖添付ファイル‖Fichiers joints
 연결이 풀렸어요. 연결 페이지에서 다시 연결해 주세요.‖The connection was dropped. Reconnect it on the connections page.‖Se perdió la conexión. Vuelve a conectarla en la página de conexiones.‖連携が切れました。連携ページでもう一度連携してください。‖La connexion a été coupée. Reconnectez-la sur la page des connexions.
 권한이 없어요. 그 권한을 앱에서 켠 다음 연결 페이지에서 다시 연결해 주세요.‖is missing. Turn that permission on in the app, then reconnect on the connections page.‖no está activado. Actívalo en la app y vuelve a conectar en la página de conexiones.‖の権限がありません。アプリで権限をオンにしてから、連携ページでもう一度連携してください。‖n’est pas activée. Activez cette autorisation dans l’app, puis reconnectez-vous sur la page des connexions.
+(내용 없음)‖(empty)‖(vacío)‖(内容なし)‖(vide)

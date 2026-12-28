@@ -12,7 +12,7 @@ ok(Ops.classify('드롭박스 폴더 보여 줘').svc === 'dropbox', 'ops 에 �
 (async () => {
   const sent = []; let reply = '';
   Ops.ai = async (prompt) => { sent.push(prompt); return reply; };
-  Ops.post = async (path, body) => (path === 'dropboxplan' ? { s: 200, j: { status: 'plan', plan_id: 'p1', hash: 'h', path: body.path, size: body.text.length, preview: body.text, more: false } } : { s: 200, j: { path: body.path, items: [{ name: 'a.txt', folder: false, size: 3 }], more: false } });
+  Ops.post = async (path, body) => (path === 'dropboxplan' ? { s: 200, j: { status: 'plan', plan_id: 'p1', hash: 'h', path: body.path, size: body.text.length, preview: body.text, more: false, empty: body.text.length === 0 } } : { s: 200, j: { path: body.path, items: [{ name: 'a.txt', folder: false, size: 3 }], more: false } });
   const run = (q, item, msgs) => D.flow(q, c(q), item === undefined ? {} : item, undefined, msgs);
   reply = '{"intent":"upload","path":"/README.text","text":"그냥 테스트 용"}';
   let r = await run('드롭박스에 README.text파일 넣어줘, 내용은 \'그냥 테스트 용\'');
@@ -42,5 +42,19 @@ ok(Ops.classify('드롭박스 폴더 보여 줘').svc === 'dropbox', 'ops 에 �
   eq(r.action, 'connect:dropbox', '연결 안 됐으면 연결 안내');
   r = await run('드롭박스에 올려 줘', {}, [{ role: 'user', text: '파일 이름은 a.txt' }, { role: 'user', text: '드롭박스에 올려 줘' }]);
   ok(/앞 대화/.test(sent[sent.length - 1]) && /a\.txt/.test(sent[sent.length - 1]), '앞 대화도 하이쿠에게 간다');
+
+  // 빈 파일: 내용이 없어도 「빈 파일」이라고 했으면 확인 카드(이름은 정해서). 말하지도 않았으면 되묻는다.
+  reply = '{"intent":"upload","path":"/new.txt","text":"","empty":true}';
+  r = await run('내 드롭박스에 빈 텍스트 파일 추가 좀');
+  eq([r.card.type, r.card.path, r.card.empty, r.card.size], ['dbxplan', '/new.txt', true, 0], '빈 파일이면 확인 카드');
+  ok(/빈 파일/.test(sent[sent.length - 1]) && /empty/.test(sent[sent.length - 1]), '하이쿠에게 빈 파일 규칙이 간다');
+  // 이어 말하기: 직전 답이 「올릴 내용을 말해 주세요.」일 때 드롭박스라는 말이 없는 대답도 Dropbox 일로 본다(스크린샷 12/28 대화 그대로)
+  let msgs = [{ role: 'user', text: '내 드롭박스에 빈 텍스트 파일을 추가하라고' }, { role: 'bot', text: '올릴 내용을 말해 주세요.' }, { role: 'user', text: '좀 빈 파일로 추가해' }];
+  ok(Ops.wants('좀 빈 파일로 추가해', msgs) && Ops.follow('좀 빈 파일로 추가해', msgs).svc === 'dropbox', '되물은 뒤의 짧은 대답은 Dropbox 일');
+  ok(!Ops.wants('좀 빈 파일로 추가해', [{ role: 'user', text: '안녕' }, { role: 'bot', text: '안녕하세요' }, { role: 'user', text: '좀 빈 파일로 추가해' }]), '되묻지 않았으면 평소 채팅');
+  reply = '{"intent":"upload","path":"/new.txt","text":"","empty":true}';
+  r = await D.flow('좀 빈 파일로 추가해', Ops.follow('좀 빈 파일로 추가해', msgs), {}, undefined, msgs);
+  eq([r.card.type, r.card.path, r.card.empty], ['dbxplan', '/new.txt', true], '대화 전체가 빈 파일 카드로 끝난다');
+  ok(/올릴 내용을 말해 주세요/.test(sent[sent.length - 1]) && /빈 판일|빈 파일/.test(sent[sent.length - 1]), '앞 대화(되물은 말)가 하이쿠에게 간다');
   console.log('dropbox.test: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

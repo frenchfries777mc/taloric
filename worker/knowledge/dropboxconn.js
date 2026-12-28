@@ -102,11 +102,12 @@ async function plan(env, d, uid, b) {
   if ((await countToday(env, d, uid, 'dropbox', 'write')) >= DBX_LIMITS.writeDay) return { s: 429, body: { error: 'limit' } };
   const path = cleanPath(b.path), text = str(b.text, DBX_LIMITS.textMax + 1);
   if (!path || path.endsWith('/') || path === '/') return { body: { status: 'blocked', why: '올릴 파일 이름을 말해 주세요. (예: /메모/notes.txt)' } };
-  if (!text.trim()) return { body: { status: 'blocked', why: '올릴 내용이 비어 있어요.' } };
+  if (text && !text.trim()) return { body: { status: 'blocked', why: '올릴 내용이 공백뿐이에요.' } };
+  // 빈 글 파일도 올릴 수 있다(Dropbox 는 0바이트 파일을 받는다). 빈 파일인지는 화면이 사용자 말로 확인하고 카드에서 보여 준다.
   if (text.length > DBX_LIMITS.textMax) return { body: { status: 'blocked', why: '글 파일은 4만 자까지만 올려요.' } };
   const payload = { path, text, rev: c.rev };
   const pl = await createPlan(env, d, uid, { service: 'dropbox', kind: 'upload', payload });
-  return { body: { status: 'plan', plan_id: pl.id, hash: pl.hash, path, size: new TextEncoder().encode(text).length, preview: text.slice(0, 600), more: text.length > 600 } };
+  return { body: { status: 'plan', plan_id: pl.id, hash: pl.hash, path, size: new TextEncoder().encode(text).length, preview: text.slice(0, 600), more: text.length > 600, empty: text.length === 0 } };
 }
 async function run(env, d, uid, b) {
   const t = await takePlan(env, d, uid, str(b.plan_id, 60), { service: 'dropbox', kind: 'upload', hash: str(b.hash, 80) });
