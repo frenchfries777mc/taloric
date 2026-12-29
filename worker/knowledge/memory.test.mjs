@@ -161,6 +161,10 @@ if (nm.s === 201) {
   ok(s.s === 200 && s.j.memories && s.j.memories[0] && s.j.memories[0].text === '정해성은 바보다', '질문에 나온 이름이 기억에 있으면 점수가 낮아도 붙고 맨 앞: ' + JSON.stringify(s.j.memories));
   s = await call('POST', '/search', { q: '오늘 날씨 어때', memory: true }, TA);
   ok(!(s.j.memories || []).some((m) => m.text === '정해성은 바보다') || (s.j.memories || []).some((m) => m.pinned && m.text === '정해성은 바보다'), '다른 질문에는 안 붙는다(고정이 아니면)');
+  const del = await call('DELETE', '/memory/' + nm.j.item.id, undefined, TA);
+  ok(del.s === 200 || del.s === 204, '이름 기억 지우기: ' + del.s);
+  s = await call('POST', '/search', { q: '정해성이 누구야', memory: true }, TA);
+  ok(!(s.j.memories || []).some((m) => /정해성/.test(m.text)), '지운 기억은 답에 더 안 붙는다');
 }
 s = await call('POST', '/search', { q: '자바를 반복문 알려줘' }, TA);
 ok(s.j.memories === undefined, 'memory:true 가 없으면 기억 없음');
