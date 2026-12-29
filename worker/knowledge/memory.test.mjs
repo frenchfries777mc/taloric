@@ -153,6 +153,19 @@ ok(mem.length > 0, 'B 의 전체 삭제는 A 에 영향 없음');
 s = await call('POST', '/search', { q: '자바를 반복문 알려줘', memory: true }, TA);
 ok(s.s === 200 && s.j.memories.some((m) => m.text.startsWith('자바를')) && s.j.memories.filter((m) => m.pinned).length === 3, '질문과 가까운 기억 + 고정 3개: ' + JSON.stringify(s.j.memories));
 ok(!s.j.memories.some((m) => m.text === '본문'), '관련 없는 기억은 안 붙인다(기준선)');
+// 이름처럼 짧은 낱말은 임베딩 점수가 기준에 못 미쳐도(가짜 임베딩이라 점수는 낮다) 질문에 나온 이름이 기억 글에 있으면 붙이고 맨 앞에 둔다
+const nm = await call('POST', '/memory', { text: '정해성은 바보다', kind: 'fact' }, TA);
+ok(nm.s === 201 || nm.s === 409, '이름 기억 추가: ' + nm.s);
+if (nm.s === 201) {
+  s = await call('POST', '/search', { q: '정해성이 누구야', memory: true }, TA);
+  ok(s.s === 200 && s.j.memories && s.j.memories[0] && s.j.memories[0].text === '정해성은 바보다', '질문에 나온 이름이 기억에 있으면 점수가 낮아도 붙고 맨 앞: ' + JSON.stringify(s.j.memories));
+  s = await call('POST', '/search', { q: '오늘 날씨 어때', memory: true }, TA);
+  ok(!(s.j.memories || []).some((m) => m.text === '정해성은 바보다') || (s.j.memories || []).some((m) => m.pinned && m.text === '정해성은 바보다'), '다른 질문에는 안 붙는다(고정이 아니면)');
+  const del = await call('DELETE', '/memory/' + nm.j.item.id, undefined, TA);
+  ok(del.s === 200 || del.s === 204, '이름 기억 지우기: ' + del.s);
+  s = await call('POST', '/search', { q: '정해성이 누구야', memory: true }, TA);
+  ok(!(s.j.memories || []).some((m) => /정해성/.test(m.text)), '지운 기억은 답에 더 안 붙는다');
+}
 s = await call('POST', '/search', { q: '자바를 반복문 알려줘' }, TA);
 ok(s.j.memories === undefined, 'memory:true 가 없으면 기억 없음');
 s = await call('POST', '/search', { q: '자바를 반복문 알려줘', memory: true });
