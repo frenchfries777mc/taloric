@@ -32,4 +32,8 @@ cat > "$T/srv/o/active.json" <<J
 {"base":{"repo":"x/m","file":"a.gguf"},"lora":{"repo":"x/m","file":"a.gguf","scale":0.8},"ctx":4096,"threads":2}
 J
 run >/dev/null; grep -q -- "--lora-scaled $T/dir/models/x__m__a.gguf 0.8" "$T/dir/run.args"; ok $? "어댑터가 붙는다"
+cat > "$T/srv/o/active.json" <<J
+{"base":{"repo":"x/m","file":"a.gguf"},"lora":null,"ctx":4096,"threads":4,"cpu":400}
+J
+run >/dev/null; grep -q "CPUQuota=400%" "$T/units/taloric-llm.slice" && grep -q -- "-t 4" "$T/dir/run.args"; ok $? "코어 상한 400%와 스레드 4가 적용된다"
 exit $fail
