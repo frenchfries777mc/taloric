@@ -35,6 +35,7 @@
     "js/csvcalc.js",
     "js/pdfread.js",
     "js/office-ui.js",
+    "js/pdfexport.js",
     "js/beacon.js",
     "js/codereview.js",
     "js/coach-calc.js",
