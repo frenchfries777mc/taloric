@@ -608,7 +608,7 @@ function llamaFirst(q, results, prev, fixTone) {
   async function webWanted(q, list, signal) {
     var prev = [];
     for (var i = list.length - 2; i >= 0 && prev.length < 2; i--) if (String(list[i].text || '').trim()) prev.unshift((list[i].role === 'bot' ? '답: ' : '사용자: ') + String(list[i].text).replace(/\s+/g, ' ').slice(0, 120));
-    var ask = '사용자의 마지막 말이 인터넷에서 찾아볼 사실·정보·소식을 묻는 말이면 search, 아니면 chat 이라고 한 단어로만 답하세요. 인사, 감탄, 푸념, 불평, 농담, 앞선 대화에 대한 반응이나 되묻기(「왜 안 오냐」「그래서?」「짜증나」), 앞선 말 없이는 무엇을 찾으라는 건지 알 수 없는 말은 chat 이에요. 무엇인지 설명해 달라거나 방법·사실을 묻는 말은 search 예요.'
+    var ask = '사용자의 마지막 말이 인터넷에서 찾아볼 사실·정보·소식을 묻는 말이면 search, 아니면 chat 이라고 한 단어로만 답하세요. 인사, 감탄, 푸념, 불평, 농담, 앞선 대화에 대한 반응이나 되묻기(「왜 안 오냐」「그래서?」「짜증나」), 앞선 말 없이는 무엇을 찾으라는 건지 알 수 없는 말, 이야기·글·시를 지어 달라는 부탁, 번역·계산·논리 풀이·계획 짜기·조언·의견·추천을 해 달라는 부탁은 chat 이에요. 무엇인지 설명해 달라거나 방법·사실을 묻는 말은 search 예요.'
       + (prev.length ? '\n앞선 대화:\n' + prev.join('\n') : '') + '\n마지막 말: ' + String(q).replace(/\s+/g, ' ').slice(0, 300);
     try { return /^\W*search\b/i.test(String(await pickLimited(ask, 4000, signal) || '')); } catch (e) { if (e && e.code === 'stop') throw e; return false; }
   }
@@ -846,6 +846,7 @@ function llamaFirst(q, results, prev, fixTone) {
         if (wres) wres = await webRelevant(String(last.text || ''), wres, opts.signal, trace);   // 찾아 온 글이 질문과 맞는지 고른 모델이 보고, 안 맞는 글은 카드로도 답에도 안 붙인다
       }
       if (ui.webdone) ui.webdone();
+      if (fbOnly && wres && !(wres.results || []).length) wres = null;   // 서고에서 못 찾아 넘어온 길에서 쓸 웹 글이 없으면 아무것도 붙이지 않는다(「웹 검색은 로그인한 사람만」 같은 안내가 답에 새지 않게)
       if (ctx.cancelled) throw agentError('stop');
       if (wres) { found = WB.merge(found, wres); trace('search', { n: ((found && found.results) || []).length, items: srcItems(found) }); }
     }
