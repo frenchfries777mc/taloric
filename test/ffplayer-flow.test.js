@@ -51,6 +51,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     const ask = async (q, out) => { window.__aiOut = out; const r = { text: '' }; const u = Object.assign({}, ui, { stream(t) { r.text += t; }, ff777() {} }); window.__mine = false; F7.withMe = (fn) => Promise.resolve(fn(cl, 'me')); await TaloricAgent.run({ messages: [{ role: 'user', text: q }], ui: u, signal: new AbortController().signal }); return r.text; };
     res.ai1 = await ask('세움아레나에서 제일 잘하는 사람 칭찬 한마디 해줘', 'SeumArena에서 제일 잘하는 사람은 의문의기부천사예요. 보안관으로 22,901점을 기록해서 1위예요. 정말 대단한 실력이에요.');
     res.ai2 = await ask('세움아레나에서 제일 잘하는 사람 오늘 몇 판 했어', '의문의기부천사 님이 99,999점이에요.');
+    res.ai4 = await ask('세움아레나에서 제일 잘하는 사람 칭찬해줘', '세월아레나에서 제일 잘하는 사람은 의문의기부천사입니다.');
     res.ai3 = await ask('세움아레나에서 제일 잘하는 사람', '감자 님이 22,901점으로 1위예요.');
     const host = document.createElement('div'); host.innerHTML = '<div class="msg bot"><div class="bubble">답</div></div>';
     const n1 = TaloricArt.attachPhotos(host.firstChild, [{ src: 'https://frenchfries777.com/games/avatars/stk_pistol.png', name: '다혜' }, { src: 'https://evil.test/x.png', name: 'x' }]);
@@ -69,6 +70,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   assert.ok(/칭찬|대단한 실력/.test(out.res.ai1) && /22,901/.test(out.res.ai1) && !/^- |끝에서|번째/m.test(out.res.ai1), '질문 전체를 읽고 AI 가 직접 쓴 글이 나온다: ' + out.res.ai1);
   assert.ok(!/99,999/.test(out.res.ai2) && /22,901/.test(out.res.ai2), '조회에 없는 숫자가 든 AI 글은 버리고 조회 글 그대로: ' + out.res.ai2);
   assert.ok(!/^감자 님이 22,901/.test(out.res.ai3) && /의문의기부천사/.test(out.res.ai3), '조회한 1위 이름이 없는 AI 글은 버린다: ' + out.res.ai3);
+  assert.ok(!/세월|입니다/.test(out.res.ai4) && /의문의기부천사/.test(out.res.ai4), '게임 이름이 바뀌거나 말투가 섞인 AI 글은 버리고 조회 글 그대로: ' + out.res.ai4);
   console.log('ffplayer-flow.test.js 통과(진짜 라우터·고르기 경로, 글 답까지)');
   await browser.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
