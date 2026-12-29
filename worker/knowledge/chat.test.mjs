@@ -86,6 +86,7 @@ const R = [{ title: '요금', heading: '입장권', url: 'https://frenchfries777
   { const t0 = Date.now(); fr = await frames(await call(env(), { q: '질문', results: R })); ok(slow === 1 && fr.some((f) => f.t === '빠른 답') && Date.now() - t0 < LORA_TRY_MS + 3000, 'LoRA 가 멈추면 ' + LORA_TRY_MS + 'ms 안에 베이스'); }
   // 한국어 답에 섞인 한자·일본어 글자
   ok(stripStrayCjk('골렘이新增된 것', '1.21.11에 뭐가 추가됐어?', '구리 골렘') === '골렘이된 것', '한국어 질문이면 한자를 지운다');
+  ok(stripStrayCjk("'おはようございます'라고 해요", "'좋은 아침이에요'를 일본어로 말해줘", '') === "'おはようございます'라고 해요" && stripStrayCjk('早上好', '중국어로 번역해 줘', '') === '早上好', '일본어·중국어로 써 달라는 말이면 그 글자를 지우지 않는다')
   ok(stripStrayCjk('漢字는 한자예요', '漢字가 뭐야?', '') === '漢字는 한자예요' && stripStrayCjk('漢字', '질문', '漢字 자료') === '漢字' && stripStrayCjk('新增', 'what is new', '') === '新增', '질문이나 자료에 있거나 한국어 질문이 아니면 그대로');
   ok(stripStrayCjk('한글 창제 자體를 담은 책', '세종대왕이 만든 것들', '훈민정음(訓民正音)') === '한글 창제 자를 담은 책' && stripStrayCjk('훈민정음(訓民正音)이에요', '세종대왕', '훈민정음(訓民正音)') === '훈민정음(訓民正音)이에요', '자료에 한자가 있어도 자료에 없는 덩어리(체)는 지우고 자료에 있는 한자는 둔다');
   calls = []; impl = async () => sse(['data: {"response":"골렘이新"}\n\n', 'data: {"response":"增된 것"}\n\n']);
