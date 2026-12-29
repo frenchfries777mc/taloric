@@ -64,5 +64,14 @@ ok(R.parse('', C) === null && R.parse('음악이요', C) === null && R.parse('{"
   // 둘 다 없으면 chat
   globalThis.TaloricAgent = undefined;
   r = await R.ask('x', C, '', null); ok(r === 'chat', 'AI 없음 → chat');
+  // 플레이어 조회 후보는 앞 대화 없이 먼저 한 번 보고, 기능으로 읽히면 앞 대화를 붙인 두 번째 호출은 하지 않는다(앞 대화가 붙으면 작은 모델이 평소 대화로 끌려간다)
+  { globalThis.TaloricAgent = { pick: (p) => { pickN++; return Promise.resolve(/앞 대화/.test(p) ? '{"route":"chat"}' : '{"route":"ffplayer"}'); }, complete: () => Promise.resolve(''), completeOwn: () => Promise.resolve('') };
+    pickN = 0; let rr = await R.ask('Frenchfries777에서 제일 못하는 사람', ['ffplayer'], ['사용자: 세움아레나에서 마스터리 제일 높은 사람', 'AI: 1위예요'], null);
+    ok(rr === 'ffplayer' && pickN === 1, '앞 대화 없이 먼저 보고 조회로 읽히면 한 번으로 끝: ' + rr + pickN);
+    globalThis.TaloricAgent = { pick: (p) => { pickN++; return Promise.resolve(/앞 대화/.test(p) ? '{"route":"ffplayer"}' : '{"route":"chat"}'); }, complete: () => Promise.resolve(''), completeOwn: () => Promise.resolve('') };
+    pickN = 0; rr = await R.ask('그 사람 레벨은?', ['ffplayer'], ['사용자: 다혜 숙련도 어때', 'AI: 다혜 님의 숙련도예요'], null);
+    ok(rr === 'ffplayer' && pickN === 2, '앞 대화 없이는 chat 이어도 앞 대화를 붙여 다시 본다: ' + rr + pickN);
+    pickN = 0; rr = await R.ask('1234 곱하기 5678은?', C, ['사용자: 안녕', 'AI: 네'], null); ok(pickN === 1, 'ffplayer 후보가 없으면 예전처럼 한 번');
+  }
   console.log('router-metis: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
