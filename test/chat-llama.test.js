@@ -20,12 +20,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const out = await page.evaluate(async () => {
     const calls = [], log = {};
     window.TALORIC_CONFIG.knowledgeUrl = 'https://k.test';
-    let haikuBody = '', searchBody = null, searchEmpty = false, answerMode = 'ok', answerBody = null, transMode = 'ok', tbody = '', rbody = '', repMode = 'ok';
+    let searchMem = null, haikuBody = '', searchBody = null, searchEmpty = false, answerMode = 'ok', answerBody = null, transMode = 'ok', tbody = '', rbody = '', repMode = 'ok';
     const sse = (s) => new Response(s, { status: 200 });
     const realFetch = window.fetch;
     window.fetch = (url, o) => {
       url = String(url);
-      if (url === 'https://k.test/search') { calls.push('search'); searchBody = JSON.parse(o.body); if (searchEmpty) return Promise.resolve(new Response(JSON.stringify({ results: [], top: 0.2, min: 0.45 }))); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '요금', heading: '입장권', url: 'https://frenchfries777.com/wiki/#a', category: '게임', text: '입장권은 4,000원이에요.', score: 0.9 }], top: 0.9, min: 0.45 }))); }
+      if (url === 'https://k.test/search') { calls.push('search'); searchBody = JSON.parse(o.body); if (searchEmpty) return Promise.resolve(new Response(JSON.stringify({ results: [], top: 0.2, min: 0.45 }))); return Promise.resolve(new Response(JSON.stringify({ results: [{ title: '요금', heading: '입장권', url: 'https://frenchfries777.com/wiki/#a', category: '게임', text: '입장권은 4,000원이에요.', score: 0.9 }], top: 0.9, min: 0.45, memories: searchMem || undefined }))); }
       if (url === 'https://k.test/answer') {
         calls.push('answer'); answerBody = JSON.parse(o.body);
         if (answerMode === 'ok') return Promise.resolve(sse('data: {"model":"taloric-v2"}\n\ndata: {"t":"입장권은 "}\n\ndata: {"t":"4,000원이에요."}\n\ndata: {"done":true,"stop":"end_turn"}\n\n'));
@@ -66,6 +66,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     };
     const r = {};
     r.ok = await run('ok');
+    // 사용자가 적어 둔 기억: 고른 모델(라마)은 질문 앞 글을 못 받으니 자료 칸의 첫 자료로 간다(서고 자료보다 앞)
+    TaloricMemory.want = function () { return true; }; TaloricAuth.token = function () { return Promise.resolve('tok'); }; searchMem = [{ id: 'm1', text: '정해성은 바보다', kind: 'fact', pinned: false }];
+    r.mem = await run('ok', { role: 'user', text: '정해성이 누구야?' }); TaloricAgent._llamaReset();
+    searchMem = null; r.noMem = await run('ok', { role: 'user', text: '입장권 얼마예요?' }); TaloricAgent._llamaReset();
     // 코드를 짜 달라는 말: 고른 모델 길에도 파일 카드 안내가 자료로 가고, 서버에 file 이 붙는다(답 길이 한도를 늘리려고). 그냥 질문에는 안 붙는다.
     TaloricAgent._llamaReset(); TaloricRouter._set(function () { return 'chat'; });   // 기능 고르기가 평소 대화로 골랐을 때
     r.fileAsk = await run('ok', { role: 'user', text: '버블 정렬 함수 코드 짜줘' }); r.fileAskOff = await run('ok', { role: 'user', text: '입장권 얼마예요?' }); TaloricRouter._legacy();
@@ -192,6 +196,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(errors.length === 0, '페이지 오류 없음: ' + errors);
   await browser.close(); srv.close();
   ok(out.fileAsk.body && out.fileAsk.body.file === 1 && out.fileAsk.body.results.some((x) => x.title === '파일 만들기 안내' && /코드를 쓰지 말고/.test(x.text) && /taloric-file/.test(x.text)), '코드 부탁이면 파일 안내가 자료로 가고 file 이 붙는다: ' + JSON.stringify([out.fileAsk.calls, out.fileAsk.err, out.fileAsk.text]).slice(0, 300));
+  ok(out.mem.body && out.mem.body.results[0].title === '사용자가 적어 둔 기억' && /- 정해성은 바보다/.test(out.mem.body.results[0].text) && /먼저/.test(out.mem.body.results[0].text) && out.mem.body.results.length > 1 && out.mem.body.results[1].title === '요금', '적어 둔 기억이 자료 칸 첫 자료로 간다(서고 자료는 그 뒤): ' + JSON.stringify(out.mem).slice(0, 900));
+  ok(out.noMem.body && !out.noMem.body.results.some((x) => x.title === '사용자가 적어 둔 기억'), '기억이 없으면 안 붙는다');
   ok(out.fileAskOff.body && !out.fileAskOff.body.file && !out.fileAskOff.body.results.some((x) => x.title === '파일 만들기 안내'), '그냥 질문에는 안 붙는다');
   console.log('chat-llama: ' + n + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

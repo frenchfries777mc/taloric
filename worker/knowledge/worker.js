@@ -395,17 +395,35 @@ async function memEnabled(env, uid) {
   return !!(r && r[0] && r[0].enabled);
 }
 
-// 질문에 붙일 기억: 고정 항목 + 질문과 가까운 항목. 기억을 켜지 않았으면 빈 목록(DB 함수가 거른다).
-export async function recallMemories(env, uid, qVec, minScore) {
+// 질문 낱말이 기억 글에 그대로 들어 있는지(이름 같은 짧은 낱말은 임베딩 점수가 기준에 못 미칠 수 있다: 「정해성이 누구야」 ↔ 「정해성은 바보다」).
+// 낱말 끝의 조사(은·는·이·가·을·를·의·에·도·와·과)는 떼어 보고, 「누구·뭐·알려」 같은 묻는 말은 낱말로 치지 않는다.
+const MEM_ASK = /^(누구|누굴|뭐|무엇|뭔|어디|언제|왜|어떻|어떤|알려|알아|설명|말해|대해|관해|얘기|이야기|있어|없어|해줘|해주|좀|그럼|그리고|아니|근데|사용자|저는|제가|내가)/;
+export function memHit(q, text) {
+  const t = String(text || '').toLowerCase().replace(/\s+/g, '');
+  if (!t) return false;
+  for (const w of String(q || '').toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    if (w.length < 2) continue;
+    const cands = [w];
+    if (w.length >= 3 && /[은는이가을를의에도와과]$/.test(w)) cands.push(w.slice(0, -1));
+    if (w.length >= 4 && /(에게|한테|처럼|이랑|에서|으로|이란|이라)$/.test(w)) cands.push(w.slice(0, -2));
+    if (cands.some((c) => c.length >= 2 && !MEM_ASK.test(c) && t.includes(c))) return true;
+  }
+  return false;
+}
+// 질문에 붙일 기억: 고정 항목 + 질문과 가까운 항목(점수 기준을 넘거나 질문 낱말이 기억 글에 든 것). 기억을 켜지 않았으면 빈 목록(DB 함수가 거른다).
+export async function recallMemories(env, uid, qVec, minScore, q) {
   // 2026-12-25 사장님: 「6개 제한은 없애 줘」 → 고정 + 비슷한 것 3개(최대 6개)가 아니라, 점수 기준을 넘는 기억은 저장 상한(60개)까지 다 붙인다
   const rows = await rest(env, 'rpc/kb_mem_recall', { method: 'POST', body: { p_user: uid, query_embedding: vecText(qVec), p_match: MEM_MAX, p_pinned: MEM_PINS } });
   const seen = new Set(), out = [];
   (Array.isArray(rows) ? rows : []).forEach((r) => {
-    if (!r || seen.has(r.id) || !(r.pinned || (typeof r.score === 'number' && r.score >= minScore))) return;
+    if (!r || seen.has(r.id)) return;
+    const word = memHit(q, r.text);   // 질문에 나온 이름이 기억에 있으면 점수가 낮아도 붙인다(서고 자료가 같은 이름의 다른 것을 말해도 사용자가 적은 쪽이 먼저 읽힌다)
+    if (!(r.pinned || word || (typeof r.score === 'number' && r.score >= minScore))) return;
     seen.add(r.id);
-    out.push({ id: r.id, text: String(r.text || '').slice(0, MEM_TEXT), kind: KINDS.includes(r.kind) ? r.kind : 'fact', pinned: !!r.pinned });
+    out.push({ id: r.id, text: String(r.text || '').slice(0, MEM_TEXT), kind: KINDS.includes(r.kind) ? r.kind : 'fact', pinned: !!r.pinned, w: word });
   });
-  return out.slice(0, MEM_MAX);
+  out.sort((a, b) => (b.w ? 1 : 0) - (a.w ? 1 : 0));   // 낱말이 든 기억이 맨 앞(나머지 순서는 그대로)
+  return out.slice(0, MEM_MAX).map(({ w, ...m }) => m);
 }
 
 // ---- 기억 정리 ----
@@ -1313,9 +1331,10 @@ export function finchDocs(docs, file, q) {
   const words = String(q || '').split(/[\s,.?!]+/).filter((w) => w.length >= 2);
   const hit = (d) => words.filter((w) => (String(d.title || '') + ' ' + String(d.heading || '')).includes(w)).length;
   const guide = (d) => (/파일 만들기 안내/.test(d.title || '') ? 1 : 0);
+  const memo = (d) => (d.title === '사용자가 적어 둔 기억' ? 1 : 0);   // 사용자가 적어 둔 기억은 어느 모드에서나 첫 자료
   const patchAsk = /패치|업데이트|노트/.test(String(q || ''));
   const val = (d) => hit(d) - (!patchAsk && /패치노트/.test(d.title || '') ? 1.5 : 0);   // 패치노트는 패치를 묻는 말일 때만 앞에
-  const list = (Array.isArray(docs) ? docs : []).filter((d) => file || patchAsk || !/패치노트/.test(String(d.title || ''))).map((d, i) => ({ d, i })).sort((a, b) => (file ? guide(b.d) - guide(a.d) : val(b.d) - val(a.d) || String(a.d.title || '').length - String(b.d.title || '').length) || a.i - b.i).map((x) => x.d);
+  const list = (Array.isArray(docs) ? docs : []).filter((d) => file || patchAsk || !/패치노트/.test(String(d.title || ''))).map((d, i) => ({ d, i })).sort((a, b) => memo(b.d) - memo(a.d) || (file ? guide(b.d) - guide(a.d) : val(b.d) - val(a.d) || String(a.d.title || '').length - String(b.d.title || '').length) || a.i - b.i).map((x) => x.d);
   for (const d of list) {
     if (left < 150 || out.length >= (file ? 4 : 3)) break;
     const text = (file ? String(d.text || '') : tableProse(d.text)).slice(0, file ? left : Math.min(left, out.length ? 350 : FINCH_TOP_CHARS));   // 첫(가장 맞는) 자료는 길게, 나머지는 짧게
@@ -2151,7 +2170,7 @@ export default {
         ? (async () => {   // 기억: 로그인했고 기억을 켠 사용자에게만. 실패해도 검색은 그대로 돌려준다.
           try {
             const uid = await authUser(req, env);
-            return uid ? await recallMemories(env, uid, await vec256(), num(env.MEM_MIN_SCORE, 0.55)) : null;
+            return uid ? await recallMemories(env, uid, await vec256(), num(env.MEM_MIN_SCORE, 0.55), q) : null;
           } catch (e) { return null; /* 기억 없이 답한다 */ }
         })() : Promise.resolve(null);
       // 사용자 커스텀 자료(자주 찾는 자료): 켜 둔(기본 켜짐) 로그인 사용자의 자료를 서고보다 먼저 붙인다. 자료가 필요 없는 말이면 찾지 않는다. 실패하면 없이 답한다.
