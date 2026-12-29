@@ -143,7 +143,7 @@
     function good(out) {
       var t = String(out || '').replace(/^\s*답\s*[:：]\s*/, '').replace(/[*#`]/g, '').trim();
       if (t.length < 4 || t.length > 700) return '';
-      if (/[입습]니다|니까[?.]?/.test(t)) return '';   // 말투가 섞이면 다시 쓰게 한다
+      if (/니다(?=[.!?\s]|$)|니까[?.]?/.test(t) || /[\u3400-\u9fff\u0400-\u04ff]/.test(t)) return '';   // 말투(~입니다·~드립니다)가 섞이거나 한자·키릴 글자가 끼면 다시 쓰게 한다
       var nums = norm(t).match(/\d+(?:\.\d+)?/g) || [];
       for (var i = 0; i < nums.length; i++) { if (!okNum(nums[i])) return ''; }
       if (nm && t.indexOf(nm[1].trim()) < 0) return '';
@@ -741,7 +741,7 @@ function llamaFirst(q, results, prev, fixTone) {
     if (CO && ui.coach && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('coach') && CO.wants(String(last.text || ''))) {
       var cres = await CO.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
-      if (cres && cres.lead) { ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', extra: cres.extra || null, q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
+      if (cres && cres.lead) { await aiLead(cres, '내 기록 코치'); ui.stream(cres.lead); ui.coach({ card: cres.card || null, action: cres.action || '', extra: cres.extra || null, q: String(last.text) }); ui.endBubble(); return { text: cres.lead, steps: 1 }; }
     }
     // 내 크롬 탭 조작: "쿠팡에서 생수 찾아서 담아 줘"는 확장(Taloric 손)이 허용한 사이트의 탭을 한 단계씩 누르고 입력한다(js/browse.js). 하이쿠가 고른 경우에만, 시작과 위험한 동작은 확장 화면에서 사용자가 승인한다.
     var WA = window.TaloricBrowse;
@@ -755,7 +755,7 @@ function llamaFirst(q, results, prev, fixTone) {
     if (GH && ui.github && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !(window.TaloricOps && window.TaloricOps.wants(String(last.text || ''))) && R('github') && GH.wants(String(last.text || ''), F.connected())) {
       var gres = await GH.answer(String(last.text), opts.signal);
       if (ctx.cancelled) throw agentError('stop');
-      if (gres && gres.lead) { ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
+      if (gres && gres.lead) { await aiLead(gres, 'GitHub'); ui.stream(gres.lead); ui.github({ card: gres.card || null, action: gres.action || '', q: String(last.text) }); ui.endBubble(); return { text: gres.lead, steps: 1 }; }
     }
     // 나무위키 「열기」 링크, 무료 배경 음악 목록, Google 지도·KHInsider 링크(js/wikisearch.js, js/music.js, js/links.js): 말풍선 하나로 끝난다. 링크와 곡 목록은 이 기기에서 만들고 AI 를 거치지 않는다.
     if (last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected()) {
@@ -767,6 +767,14 @@ function llamaFirst(q, results, prev, fixTone) {
       }
     }
     // FF777 플레이어 조회: "OO 숙련도 어때", "스틱세움 랭킹 1위", "최근 게시물", "내 챗 목록"은 사이트의 지금 공개 값을 읽어 카드로 보여 준다(js/ffplayer.js). 무엇을 읽는 말인지는 Metis 가 읽고, 남이 쓴 글은 AI 에 넘기지 않는다. 읽을 수 없으면 평소 대화로 간다.
+    // 조회·읽기 결과(res.lead)를 정해진 글 그대로 보이지 않고 AI 가 질문 전체를 읽고 쓴 글로 바꾼다(카드·확인 단추가 붙은 결과는 그대로).
+    async function aiLead(res, tag) {
+      if (!res || !res.lead || res.card || res.action || res.extra) return;
+      var w = await lookupAnswer(String(last.text), res.lead, opts.signal);
+      if (ctx.cancelled) throw agentError('stop');
+      trace('step', { text: tag + ' · ' + (w ? 'AI 가 조회 결과를 보고 직접 답 씀' : 'AI 답이 값과 맞지 않거나 비어 조회 글 그대로') });
+      if (w) res.lead = w;
+    }
     var FPL = window.TaloricFFPlayer;
     var fplGate = !!(ui.ff777 && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && !local);
     if (FPL && RT && route === 'ffplayer' && !fplGate) trace('step', { text: '플레이어 조회 · 못 함(폴더 연결·프로젝트·스킬·로컬 모드 중 하나라 평소 대화로 감)' });
@@ -792,14 +800,14 @@ function llamaFirst(q, results, prev, fixTone) {
     if (DG && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('delegate') && DG.wants(String(last.text || ''))) {
       var dres = await DG.answer(String(last.text), opts.signal, opts.messages);
       if (ctx.cancelled) throw agentError('stop');
-      if (dres && dres.lead) { ui.stream(dres.lead); ui.delegate({ card: dres.card || null, action: dres.action || '', q: String(last.text) }); ui.endBubble(); return { text: dres.lead, steps: 1 }; }
+      if (dres && dres.lead) { await aiLead(dres, '프롬프트 대행'); ui.stream(dres.lead); ui.delegate({ card: dres.card || null, action: dres.action || '', q: String(last.text) }); ui.endBubble(); return { text: dres.lead, steps: 1 }; }
     }
     // Supabase SQL · Cloudflare: "어제 가입한 사람 몇 명이야 (Supabase)", "이 코드를 my-worker 에 올려 줘", "blog.example.com 을 연결해 줘"는 Worker 의 /connections/* 로 한다(js/ops.js). 읽기는 바로, 쓰는 일은 확인 카드를 눌러야만 한다. 카드는 프롬프트 대행과 같은 길(ui.delegate)로 붙이고 같이 AI 회의·기억·공유·서버 동기화에서 뺀다.
     var OP = window.TaloricOps, opsFell = false;
     if (OP && ui.delegate && last && last.role !== 'bot' && !(last.files && last.files.length) && !last.quote && !opts.skill && !pj && !F.connected() && R('ops') && OP.wants(String(last.text || ''), opts.messages)) {
       var ores = await OP.answer(String(last.text), opts.signal, opts.messages);
       if (ctx.cancelled) throw agentError('stop');
-      if (ores && ores.lead) { ui.stream(ores.lead); ui.delegate({ card: ores.card || null, action: ores.action || '', q: String(last.text) }); ui.endBubble(); return { text: ores.lead, steps: 1 }; }
+      if (ores && ores.lead) { await aiLead(ores, '연결 서비스'); ui.stream(ores.lead); ui.delegate({ card: ores.card || null, action: ores.action || '', q: String(last.text) }); ui.endBubble(); return { text: ores.lead, steps: 1 }; }
       opsFell = true;   // 서비스가 시키는 일이 아니라고 봤다(예: 「비트코인 전망 뉴스」): 평소 답으로 가고, 최신을 묻는 말이면 아래에서 웹 검색도 한다
     }
     // 숫자 질문(확률, 비용 합계 …)이면 표에서 코드로 계산한 답을 같이 알아본다. 계산이 되면 AI 를 거치지 않고 그 결과를 보여 준다.
