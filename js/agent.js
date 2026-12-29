@@ -608,7 +608,7 @@ function llamaFirst(q, results, prev, fixTone) {
   async function webWanted(q, list, signal) {
     var prev = [];
     for (var i = list.length - 2; i >= 0 && prev.length < 2; i--) if (String(list[i].text || '').trim()) prev.unshift((list[i].role === 'bot' ? '답: ' : '사용자: ') + String(list[i].text).replace(/\s+/g, ' ').slice(0, 120));
-    var ask = '사용자의 마지막 말이 인터넷에서 찾아볼 사실·정보·소식을 묻는 말이면 search, 아니면 chat 이라고 한 단어로만 답하세요. 인사, 감탄, 푸념, 불평, 농담, 앞선 대화에 대한 반응이나 되묻기(「왜 안 오냐」「그래서?」「짜증나」), 앞선 말 없이는 무엇을 찾으라는 건지 알 수 없는 말, 이야기·글·시를 지어 달라는 부탁, 번역·계산·논리 풀이·계획 짜기·조언·의견·추천을 해 달라는 부탁은 chat 이에요. 무엇인지 설명해 달라거나 방법·사실을 묻는 말은 search 예요.'
+    var ask = '사용자의 마지막 말이 인터넷에서 찾아볼 사실·정보·소식을 묻는 말이면 search, 아니면 chat 이라고 한 단어로만 답하세요. 인사, 감탄, 푸념, 불평, 농담, 앞선 대화에 대한 반응이나 되묻기(「왜 안 오냐」「그래서?」「짜증나」), 앞선 말 없이는 무엇을 찾으라는 건지 알 수 없는 말, 이야기·글·시를 지어 달라는 부탁, 번역·계산·논리 풀이·계획 짜기·조언·의견·추천을 해 달라는 부탁은 chat 이에요. 이 사이트(FF777)나 우리 게임(세움아레나·스틱세움 같은 FF777 게임)에 대한 말도 인터넷에는 없으니 chat 이에요. 무엇인지 설명해 달라거나 방법·사실을 묻는 말은 search 예요.'
       + (prev.length ? '\n앞선 대화:\n' + prev.join('\n') : '') + '\n마지막 말: ' + String(q).replace(/\s+/g, ' ').slice(0, 300);
     try { return /^\W*search\b/i.test(String(await pickLimited(ask, 4000, signal) || '')); } catch (e) { if (e && e.code === 'stop') throw e; return false; }
   }
