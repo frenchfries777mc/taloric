@@ -20,7 +20,7 @@
   var TOPIC_NAME = { all: '정보', mastery: '숙련도', rank: '랭킹', ach: '도전과제', playtime: '플레이 시간', played: '플레이 기록', posts: '게시물' };
 
   // 후보를 모으는 글자 규칙(무엇을 읽는 말인지는 정하지 않는다. 그건 Metis 몫)
-  var WANT = /랭킹|순위|랭크|리더\s*보드|leaderboard|\d\s*위|숙련|마스[터타]|mastery|전적|승률|티어|레벨|경험치|게시물|게시글|새\s*글|최근\s*글|올라온\s*글|도전\s*과제|출석|플레이\s*시간|플레이\s*일|플레이한\s*날|(?:가장|제일)\s*많이\s*(?:플레이|한|했)|(?:최근에?|마지막으로)\s*(?:플레이|한|했)|플레이\s*(?:횟수|기록)|챗\s*목록|채팅\s*(?:방\s*)?목록|대화\s*목록|챗방|채팅방|누가\s*(?:제일|가장)|제일\s*잘|가장\s*잘/i;
+  var WANT = /랭킹|순위|랭크|리더\s*보드|leaderboard|\d\s*위|숙련|마스[터타]|mastery|전적|승률|티어|레벨|경험치|게시물|게시글|새\s*글|최근\s*글|올라온\s*글|도전\s*과제|출석|플레이\s*시간|플레이\s*일|플레이한\s*날|(?:가장|제일)\s*많이\s*(?:플레이|한|했)|(?:최근에?|마지막으로)\s*(?:플레이|한|했)|플레이\s*(?:횟수|기록)|챗\s*목록|채팅\s*(?:방\s*)?목록|대화\s*목록|챗방|채팅방|누가\s*(?:제일|가장)|제일\s*잘|가장\s*잘|(?:제일|가장)\s*(?:못|낮|적)|꼴찌|꼴등|최하위/i;
   // 오타가 있어도 후보에서 빠지지 않게: 게임 이름이 말에 있으면 후보(읽어 달라는 말인지, 평소 질문인지는 오타가 있어도 Metis 가 뜻으로 정한다)
   var GAMEWORD = /세움\s*아레나|스틱\s*세움|seum\s*arena|stick\s*seum|크라운\s*엔보이|비콘\s*폴|아일\s*포트|보우\s*킵|더미\s*파티|텀블\s*크라운|게이트\s*크래시|키친\s*디펜스/i;
   function wanted(t) { t = String(t == null ? '' : t); return t.length <= 300 && (WANT.test(t) || GAMEWORD.test(t)); }
@@ -40,10 +40,13 @@
       + /*i18n-skip*/'- attend: 출석일·플레이한 날 수·연속 출석(본인이면 self true, 다른 사람이면 player 이름, 이름이 없이 누가 제일 많냐는 말이면 둘 다 비움).\n'
       + /*i18n-skip*/'- admin: 다른 사람의 코인, 코인 내역, 챗방 목록(player 이름).\n'
       + /*i18n-skip*/'- none: 위에 해당하지 않는 말(방법·설명을 묻는 말, 캐릭터나 낱말 설명, 계산, 그냥 대화, 내 기록으로 등급까지 몇 판 남았는지 같은 코칭).\n'
+      + /*i18n-skip*/'순위·마스터리를 가장 낮은(못하는·꼴찌·제일 적은) 쪽부터 보여 달라는 말이면 order 를 low 로, 아니면 order 는 빈 글(mastery·top 일 때만).\n'
       + /*i18n-skip*/'game 은 ' + Object.keys(GAMES).join(', ') + /*i18n-skip*/' 중 하나 또는 빈 글. topic 은 ' + TOPICS.join(', ') + /*i18n-skip*/' 중 하나(player 일 때만, 모르면 all). n 은 몇 개를 보여 줄지(1~10, 모르면 0). 말에 게임 이름이 있으면 game 은 반드시 그 게임입니다(세움아레나=seumarena, 스틱세움=stickseum). 오타가 있어도 뜻으로 읽으세요.\n'
       + /*i18n-skip*/'예: 「세움아레나에서 마스터리가 가장 높은 플레이어는 누구야?」 → {"kind":"mastery","game":"seumarena","player":"","self":false,"topic":"mastery","char":"","n":1}\n'
+      + /*i18n-skip*/'예: 「세움아레나에서 마스터리 제일 낮은 사람」 → {"kind":"mastery","game":"seumarena","player":"","self":false,"topic":"mastery","char":"","n":1,"order":"low"}\n'
       + /*i18n-skip*/'예: 「마스터리 제일 높은 사람」 → {"kind":"mastery","game":"","player":"","self":false,"topic":"mastery","char":"","n":1}\n'
       + /*i18n-skip*/'예: 「내 세움아레나 마술사 마스터리」 → {\"kind\":\"player\",\"game\":\"seumarena\",\"player\":\"\",\"self\":true,\"topic\":\"mastery\",\"char\":\"마술사\",\"n\":0}\n예: 「다혜 숙련도 어때」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"mastery","char":"","n":0}\n'
+      + /*i18n-skip*/'예: 「스틱세움 랭킹 꼴찌」 → {"kind":"top","game":"stickseum","player":"","self":false,"topic":"all","char":"","n":1,"order":"low"}\n'
       + /*i18n-skip*/'예: 「다혜가 가장 많이 플레이한 게임은?」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"played","char":"","n":0}\n예: 「스틱세움 랭킹 1위」 → {"kind":"top","game":"stickseum","player":"","self":false,"topic":"all","char":"","n":1}\n'
       + /*i18n-skip*/'답은 JSON 한 줄만.\n\n'
       + /*i18n-skip*/'사용자 말: ' + oneLine(text, 300);
@@ -65,7 +68,8 @@
     var self = o.self === true || o.self === 'true';
     if (/^(self|me|my|i|내|나|나의|제|저|내가|본인)$/i.test(player)) { self = true; player = ''; }   // 작은 모델이 「나」를 이름 칸에 적는 일이 있다
     if (self && player) { if (!ch) ch = player; player = ''; }   // 본인 말이면 이름 칸의 글은 캐릭터 이름
-    return { kind: kind, game: game, player: player, self: self, topic: topic, char: ch, n: n };
+    var order = /^(low|asc|worst|last|bottom)$/i.test(String(o.order || '').trim()) ? 'low' : '';
+    return { kind: kind, game: game, player: player, self: self, topic: topic, char: ch, n: n, order: order };
   }
 
   // ---------- 읽기 도구 ----------
@@ -159,12 +163,12 @@
       var games = p.game ? [p.game] : ['stickseum', 'seumarena'].concat(Object.keys(R).filter(function (g) { return g !== 'stickseum' && g !== 'seumarena'; })).filter(function (g) { return R[g] && R[g].length; }).slice(0, 5);
       if (p.game && !(R[p.game] && R[p.game].length)) return { lead: gname(p.game) + /*i18n-skip*/' 랭킹 기록이 아직 없어요.' };
       if (!games.length) return { lead: /*i18n-skip*/'랭킹 기록이 아직 없어요.' };
-      var n = p.n || (p.game ? 3 : 3), ids = [];
-      games.forEach(function (g) { R[g].slice(0, n).forEach(function (x) { ids.push(x.uid); }); });
+      var n = p.n || (p.game ? 3 : 3), ids = [], low = p.order === 'low', lowOf = function (a) { return low ? a.slice().reverse() : a; };
+      games.forEach(function (g) { lowOf(R[g]).slice(0, n).forEach(function (x) { ids.push(x.uid); }); });
       return names(cl, ids).then(function (nm) {
         var rows = [];
-        games.forEach(function (g) { R[g].slice(0, n).forEach(function (x, i) { rows.push([(p.game ? '' : gname(g) + ' ') + (i + 1) + /*i18n-skip*/'위', (nm[x.uid] || '?') + ' · ' + x.text]); }); });
-        var first = R[games[0]][0], lead = p.game && n === 1 ? (nm[first.uid] || '?') + /*i18n-skip*/' 님이 ' + gname(p.game) + /*i18n-skip*/' 1위예요 (' + first.text + ').' : (p.game ? gname(p.game) + /*i18n-skip*/' 상위 ' + Math.min(n, R[p.game].length) + /*i18n-skip*/'명이에요.' : /*i18n-skip*/'게임별 상위 ' + n + /*i18n-skip*/'명이에요.');
+        games.forEach(function (g) { lowOf(R[g]).slice(0, n).forEach(function (x, i) { rows.push([(p.game ? '' : gname(g) + ' ') + (low ? /*i18n-skip*/'끝에서 ' + (i + 1) + /*i18n-skip*/'번째' : (i + 1) + /*i18n-skip*/'위'), (nm[x.uid] || '?') + ' · ' + x.text]); }); });
+        var first = lowOf(R[games[0]])[0], lead = p.game && n === 1 ? (nm[first.uid] || '?') + /*i18n-skip*/' 님이 ' + gname(p.game) + (low ? /*i18n-skip*/' 기록이 있는 사람 중 맨 끝이에요 (' : /*i18n-skip*/' 1위예요 (') + first.text + ').' : (p.game ? gname(p.game) + /*i18n-skip*/' 상위 ' + Math.min(n, R[p.game].length) + /*i18n-skip*/'명이에요.' : /*i18n-skip*/'게임별 상위 ' + n + /*i18n-skip*/'명이에요.');
         return info(p.game ? gname(p.game) + /*i18n-skip*/' 랭킹' : '게임별 랭킹', rows, lead);
       });
     });
@@ -380,15 +384,16 @@
       R.forEach(function (b, i) {
         var g = games[i];
         if (b.err) { failed.push(g); return; }
-        b.rows.slice(0, n).forEach(function (x, k) { rows.push([(games.length > 1 ? gname(g) + ' ' : '') + (k + 1) + /*i18n-skip*/'위', x.name + ' · ' + x.text]); });
-        if (!lead && b.rows.length) lead = x1(b.rows[0], g, p, games.length);
+        var lw = p.order === 'low', br = lw ? b.rows.slice().reverse() : b.rows;
+        br.slice(0, n).forEach(function (x, k) { rows.push([(games.length > 1 ? gname(g) + ' ' : '') + (lw ? /*i18n-skip*/'끝에서 ' + (k + 1) + /*i18n-skip*/'번째' : (k + 1) + /*i18n-skip*/'위'), x.name + ' · ' + x.text]); });
+        if (!lead && b.rows.length) lead = x1(br[0], g, p, games.length);
       });
       if (!rows.length) return { lead: failed.length ? /*i18n-skip*/'세움아레나 마스터리 읽기가 아직 준비되지 않았어요.' : (p.char ? '"' + cut(p.char, 20) + /*i18n-skip*/'" 캐릭터의 마스터리 기록을 찾지 못했어요.' : /*i18n-skip*/'마스터리 기록이 아직 없어요.') };
       var wuid = null; R.forEach(function (b) { if (!wuid && b && b.rows && b.rows[0]) wuid = b.rows[0].uid; });
       return withProfile(cl, info((p.char ? cut(p.char, 20) + ' ' : '') + /*i18n-skip*/'마스터리 순위', rows, lead + (failed.length ? /*i18n-skip*/' (세움아레나는 아직 못 읽었어요.)' : '')), wuid, true);
     });
   }
-  function x1(r, g, p, many) { return r.name + /*i18n-skip*/' 님이 ' + (many > 1 ? gname(g) + ' ' : '') + (p.char ? cut(p.char, 20) + ' ' : '') + /*i18n-skip*/'마스터리 1위예요 (' + r.text + ').'; }
+  function x1(r, g, p, many) { return r.name + /*i18n-skip*/' 님이 ' + (many > 1 ? gname(g) + ' ' : '') + (p.char ? cut(p.char, 20) + ' ' : '') + (p.order === 'low' ? /*i18n-skip*/'마스터리가 가장 낮아요 (기록이 있는 사람 중, ' : /*i18n-skip*/'마스터리 1위예요 (') + r.text + ').'; }
 
   // ---------- 다른 사람 출석·코인(관리자) ----------
   function daysRows(d, rows) {
@@ -451,6 +456,8 @@
   function fixGame(text, plan) {
     var t = String(text || ''), a = /세움\s*아레나|seum\s*arena/i.test(t), k = /스틱\s*세움|stick\s*seum/i.test(t);
     if (plan && a !== k) plan.game = a ? 'seumarena' : 'stickseum';
+    // 말에 두 게임 이름이 없는데 모델이 둘 중 하나로 읽은 것(「Frenchfries777에서 …」의 사이트 이름을 게임으로 읽음)은 버린다
+    else if (plan && !a && !k && /^(seumarena|stickseum)$/.test(plan.game) && !/세움|스틱|seum|stick/i.test(t)) plan.game = '';
     return plan;
   }
   // ask: (글) → Promise<글>. 사용자가 고른 모델(Metis)로 질문을 읽는다. 실패하거나 읽을 수 없으면 null(부르는 쪽이 평소 대화로 간다).

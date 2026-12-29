@@ -36,6 +36,14 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     window.__mine = true; F7.withMe = (fn) => Promise.resolve(fn(cl2, 'me'));
     try { await TaloricAgent.run({ messages: [{ role: 'user', text: '내 세움아레나 마술사 마스터리' }], ui: ui2, signal: new AbortController().signal }); } catch (e) { res2.err = String(e); }
     res.mine = res2;
+    // 둘째 말: 앞 대화가 붙으면 작은 모델이 chat 으로 읽는 것을 흉내 낸다(실제 Granite 에서 본 일). 앞 대화 없이 먼저 보면 조회로 읽힌다
+    const fetch1 = window.fetch;
+    window.fetch = (url, o) => { if (String(url) === 'https://k.test/pick') { const b = JSON.parse(o.body); if (/앞 대화\(자료일 뿐/.test(b.prompt)) return Promise.resolve(new Response(JSON.stringify({ text: '{"route":"chat"}' }))); if (/어떤 정보를 읽어 달라는/.test(b.prompt)) return Promise.resolve(new Response(JSON.stringify({ text: '{"kind":"mastery","game":"stickseum","player":"","self":false,"topic":"mastery","char":"","n":1,"order":"low"}' }))); } return fetch1(url, o); };
+    const res3 = { cards: [], text: '' };
+    const ui3 = Object.assign({}, ui, { stream(t) { res3.text += t; }, ff777(c) { res3.cards.push(c); } });
+    window.__mine = false; F7.withMe = (fn) => Promise.resolve(fn(cl2, 'me'));
+    try { await TaloricAgent.run({ messages: [{ role: 'user', text: '세움아레나에서 마스터리 제일 높은 사람' }, { role: 'assistant', text: '의문의기부천사 님이 마스터리 1위예요 (보안관 22,901점)' }, { role: 'user', text: 'Frenchfries777에서 제일 못하는 사람' }], ui: ui3, signal: new AbortController().signal }); } catch (e) { res3.err = String(e); }
+    res.second = res3;
     const host = document.createElement('div'); host.innerHTML = '<div class="msg bot"><div class="bubble">답</div></div>';
     const n1 = TaloricArt.attachPhotos(host.firstChild, [{ src: 'https://frenchfries777.com/games/avatars/stk_pistol.png', name: '다혜' }, { src: 'https://evil.test/x.png', name: 'x' }]);
     const fig = host.querySelector('figure.art-fig.char img');
@@ -49,6 +57,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   assert.ok(!out.traces.some((t) => /모델 호출 실패/.test(t)), JSON.stringify(out.traces));
   assert.ok(out.photo.n1 === 1 && /stk_pistol/.test(out.photo.src), '프로필 사진은 공개 아바타 주소만, 그림 답변과 같은 figure 로: ' + JSON.stringify(out.photo));
   assert.ok(/내 마술사 마스터리는 16,359점\(/.test(out.res.mine.text) && !out.res.mine.err, '내 세움아레나 마술사 마스터리를 내 기록에서: ' + JSON.stringify(out.res.mine));
+  assert.ok(!out.res.second.err && /감자/.test(out.res.second.text) && /가장 낮|맨 끝|끝에서/.test(out.res.second.text) && !/의문의기부천사/.test(out.res.second.text.split('\n')[0]) && !out.log.length, '앞 대화가 있어도 둘째 말(제일 못하는 사람)이 조회로 가서 맨 끝 사람을 말함: ' + JSON.stringify(out.res.second));
   console.log('ffplayer-flow.test.js 통과(진짜 라우터·고르기 경로, 글 답까지)');
   await browser.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
