@@ -47,6 +47,8 @@
       + /*i18n-skip*/'예: 「마스터리 제일 높은 사람」 → {"kind":"mastery","game":"","player":"","self":false,"topic":"mastery","char":"","n":1}\n'
       + /*i18n-skip*/'예: 「내 세움아레나 마술사 마스터리」 → {\"kind\":\"player\",\"game\":\"seumarena\",\"player\":\"\",\"self\":true,\"topic\":\"mastery\",\"char\":\"마술사\",\"n\":0}\n예: 「다혜 숙련도 어때」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"mastery","char":"","n":0}\n'
       + /*i18n-skip*/'예: 「스틱세움 랭킹 꼴찌」 → {"kind":"top","game":"stickseum","player":"","self":false,"topic":"all","char":"","n":1,"order":"low"}\n'
+      + /*i18n-skip*/'예: 「세움아레나 마술사」(기록을 묻는 말 없이 이름만) → {"kind":"none"}\n'
+      + /*i18n-skip*/'예: 「스틱세움 랭킹 꼴등」 → {"kind":"top","game":"stickseum","player":"","self":false,"topic":"all","char":"","n":1,"order":"low"}\n'
       + /*i18n-skip*/'예: 「다혜가 가장 많이 플레이한 게임은?」 → {"kind":"player","game":"","player":"다혜","self":false,"topic":"played","char":"","n":0}\n예: 「스틱세움 랭킹 1위」 → {"kind":"top","game":"stickseum","player":"","self":false,"topic":"all","char":"","n":1}\n'
       + /*i18n-skip*/'답은 JSON 한 줄만.\n\n'
       + /*i18n-skip*/'사용자 말: ' + oneLine(text, 300);
@@ -460,6 +462,14 @@
     else if (plan && !a && !k && /^(seumarena|stickseum)$/.test(plan.game) && !/세움|스틱|seum|stick/i.test(t)) plan.game = '';
     return plan;
   }
+  // 모델이 읽은 것을 말과 맞춘다. (1) 기록을 묻는 말도 내 이야기도 없이 이름만 있는 말(「세움아레나 마술사」)은 조회가 아니다. (2) 「제일 못하는 사람·꼴찌」는 한 사람 조회가 아니라 순위 끝부터 보는 말이다(모델이 사이트 이름 「Frenchfries777」을 사람 이름으로 읽음).
+  function fixKind(text, plan) {
+    var t = String(text || '');
+    if (!plan) return plan;
+    if (plan.kind === 'player' && plan.self && !plan.player && !WANT.test(t) && !/(^|\s)(내|나의|제|저의)(\s|$)/.test(t)) return null;
+    if (plan.kind === 'player' && !plan.self && /(?:제일|가장)\s*(?:못하는|낮은|적은)\s*(?:사람|플레이어|유저)|꼴찌|꼴등|최하위/.test(t)) { plan.kind = 'mastery'; plan.player = ''; plan.topic = 'mastery'; plan.order = 'low'; plan.n = plan.n || 1; }
+    return plan;
+  }
   // ask: (글) → Promise<글>. 사용자가 고른 모델(Metis)로 질문을 읽는다. 실패하거나 읽을 수 없으면 null(부르는 쪽이 평소 대화로 간다).
   function answer(text, signal, ask, note) {
     if (typeof ask !== 'function') return Promise.resolve(null);
@@ -479,6 +489,8 @@
       if (!r.plan && r.empty) return null;   // 질문 읽기 서비스가 답을 안 줌(꺼짐·시간 초과): 평소 대화로 간다(실시간 보기 줄에 이유가 남는다)
       if (!r.plan) return { lead: /*i18n-skip*/'조회할 내용을 읽지 못했어요. 한 번만 더 말해 주세요.' };   // 조회로 골라 놓고 서고 「자료 없음」으로 넘어가지 않는다
       r.plan = fixGame(text, r.plan);
+      r.plan = fixKind(text, r.plan);
+      if (!r.plan) return null;
       var F = root.TaloricFF777;
       if (!F || !F.withMe) return null;
       return F.withMe(function (cl, me) { return run(cl, me, r.plan); }, signal);
