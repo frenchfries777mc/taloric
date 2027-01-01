@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 let calls = [], impl;
 const enc = new TextEncoder();
 const sse = (parts) => new ReadableStream({ start(c) { parts.forEach((p) => c.enqueue(enc.encode(p))); c.close(); } });
-const env = (extra) => ({ AI: { async run(model, input) { calls.push({ model, input }); return impl(model, input); } }, SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', ...(extra || {}) });
+const env = (extra) => ({ AI: { async run(model, input) { calls.push({ model, input }); return impl(model, input); } }, SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', METIS_MODEL: 'llama', ...(extra || {}) });
 const O = 'https://frenchfries777.com';
 let ipn = 0;
 const call = (e, body, o) => (!(o && o.keepDown) && resetLoraDown(), w.fetch(new Request('https://k.test/answer', { method: (o && o.method) || 'POST', headers: { origin: O, 'content-type': 'application/json', 'cf-connecting-ip': (o && o.ip) || '9.9.9.' + (++ipn) }, body: (o && o.method === 'GET') ? undefined : JSON.stringify(body) }), e, {}));

@@ -63,7 +63,7 @@ const reset = () => {
 };
 reset();
 const vec = Array.from({ length: 1024 }, (_, i) => (i % 7) / 10);
-const env = {
+const env = { METIS_MODEL: 'llama', 
   AI: { async run(model, input) { if (/embedding|bge/.test(model)) return { data: [vec] }; aiCalls.push({ model, input }); return aiImpl(model, input); } },
   SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'sb_secret_TESTKEY', MIN_SCORE: '0.45'
 };
