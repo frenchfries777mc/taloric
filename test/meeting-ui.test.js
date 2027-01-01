@@ -1,6 +1,6 @@
 'use strict';
 // 실행: node test/meeting-ui.test.js   (Playwright 크롬 필요. AI와 서버는 가짜)
-// AI 회의 화면: 메뉴 항목(로그인 + panel.enabled 일 때만), 회의 화면 열기, 회의 대화로 저장, 답 뒤에 자동 회의(종합 = 아이디어), 일반 대화와 프로젝트와 섞이지 않음, 폰.
+// AI 회의: 메뉴 단추 없음, 채팅에서 회의를 시키면 새 회의 대화로 옮겨 시작, 회의 대화로 저장, 답 뒤에 자동 회의(종합 = 아이디어), 일반 대화와 프로젝트와 섞이지 않음, 폰.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
@@ -64,33 +64,44 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   const say = async (page, text) => { await page.fill('#input', text); await page.click('#sendBtn'); };
   const shot = async (page, name) => { if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/' + name + '.png' }); };
 
-  // ===== 항목이 나오는 조건 =====
+  // 회의를 시키는 말이면 고르는 AI 가 meeting 을 고른 것으로 한다(아닌 말은 chat)
+  const pickMeeting = (page) => page.evaluate(() => TaloricRouter._set((c, t) => (c.indexOf('meeting') >= 0 && /AI|회의/.test(t) ? 'meeting' : 'chat')));
+  const MEET_ASK = '여러 AI한테 물어봐서 블로그 첫 글 주제 모아 줘. 영어 공부 기록이 주제야';
+
+  // ===== 메뉴 단추는 없다 =====
   const a = await open({ viewport: { width: 1100, height: 800 } }, { signedIn: false });
   await a.waitForTimeout(300);
-  ok(await a.locator('#meetNav.locked').isVisible(), '로그인 전에는 AI 회의 항목이 잠긴 모습으로 보인다');
+  ok(await a.locator('#meetNav').isHidden() && await a.locator('#sideNav .ni:visible').allTextContents().then((t) => !t.join().includes('AI 회의')), '로그인 전에도 AI 회의 단추가 없다(숨긴 빈 단추만 남음)');
+  await pickMeeting(a); await say(a, MEET_ASK); await a.waitForSelector('.msg.bot .bubble');
+  ok(await a.locator('#history .conv.meet').count() === 0 && a.panelCalls.length === 0, '로그인 전에는 회의 말이어도 회의가 열리지 않고 평소 대화로 간다');
   await a.close();
   const b = await open({ viewport: { width: 1100, height: 800 } }, { panel: false });
   await b.waitForTimeout(300);
-  ok(await b.locator('#meetNav').isHidden(), 'panel.enabled 가 꺼져 있으면 항목이 없다');
+  ok(await b.locator('#meetNav').isHidden(), 'panel.enabled 가 꺼져 있어도 단추는 없다');
   await b.close();
 
-  // ===== 회의 화면 =====
+  // ===== 채팅에서 회의를 시키면 새 대화로 열린다 =====
   const page = await open({ viewport: { width: 1100, height: 800 } });
-  await page.waitForFunction(() => (!document.getElementById('meetNav').hidden && !document.getElementById('meetNav').classList.contains('locked')));
-  const order = await page.evaluate(() => Array.from(document.querySelectorAll('#sideNav .ni')).filter((b) => !b.hidden).map((b) => b.id));
-  ok(order.indexOf('newBtn') < order.indexOf('meetNav'), '메뉴 순서: 새 대화 다음에 AI 회의: ' + order.join(','));
-  await page.click('#meetNav');
-  ok(await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible() && !/전달돼요/.test(await page.textContent('#meetBanner')), '누르면 회의 화면(머리띠). 전달 안내는 없다');
+  await page.waitForTimeout(300);
+  ok(await page.locator('#meetNav').isHidden() && !(await page.locator('#sideNav .ni:visible').allTextContents()).join().includes('AI 회의'), '로그인해도 메뉴에 AI 회의 단추가 없다');
+  await pickMeeting(page);
+  await say(page, '영어 공부 어떻게 해?');
+  await page.waitForSelector('.msg.bot .bubble');
+  ok(page.panelCalls.length === 0 && await page.locator('#meetBanner').isHidden(), '평소 말에는 회의가 안 돈다');
+  const firstId = await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos'))[0].id);
+  let releasePanel;
+  page.holdPanel = new Promise((r) => { releasePanel = r; });
+  await page.evaluate(() => { window.__ai = []; window.__holdHaiku = new Promise((r) => { window.__releaseHaiku = r; }); });
+  await say(page, MEET_ASK);
+  for (let i = 0; i < 50 && page.panelCalls.length < 1; i++) await page.waitForTimeout(100);
+  const convs = await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos')));
+  ok(convs.length === 2 && convs[0].meeting === true && convs[0].id !== firstId && convs[0].messages[0].text === MEET_ASK && convs[1].id === firstId && !convs[1].meeting && convs[1].messages.every((m) => m.text !== MEET_ASK), '회의 말은 지금 대화에 섞이지 않고 새 회의 대화로 옮겨진다. 원래 대화는 그대로다');
+  ok(await page.locator('#meetBanner').isVisible() && !/전달돼요/.test(await page.textContent('#meetBanner')), '새 대화에 회의 머리띠');
   ok(!/정답을 정하지|사실 확인용/.test(await page.textContent('#meetBanner')), '설명 문구 없음(정답/사실 확인 문구 뺌)');
   ok(/아이디어가 필요한 걸/.test(await page.getAttribute('#input', 'placeholder')) && /의견 모으기/.test(await page.textContent('#meetChipBar')), '입력창 안내와 칩');
   await shot(page, 'meeting-empty');
   // 회의 요청에는 Taloric 이 일반 대화처럼 따로 답하지 않는다. 보내자마자 AI들이 회의하고(Haiku 도 한 자리), AI마다 상태 줄이 보인다. Haiku 와 서버 응답을 늦춰 둔다.
-  let releasePanel;
-  page.holdPanel = new Promise((r) => { releasePanel = r; });
-  await page.evaluate(() => { window.__holdHaiku = new Promise((r) => { window.__releaseHaiku = r; }); });
-  await say(page, '블로그 첫 글 주제를 뭘로 하면 좋을까? 영어 공부 기록이 주제야');
-  for (let i = 0; i < 50 && page.panelCalls.length < 1; i++) await page.waitForTimeout(100);
-  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 블로그 첫 글/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q,rounds' && page.panelCalls[0].rounds === 2, '보내자마자(동의 단계 없이) 회의가 시작되고, 회의용 질문은 Taloric(Haiku)이 만든 것이다. 다른 AI에는 질문과 mode, 2차 토론(rounds) 만 간다');
+  ok(page.panelCalls.length === 1 && page.panelCalls[0].mode === 'ideas' && /^\[회의용\] 여러 AI한테/.test(page.panelCalls[0].q) && Object.keys(page.panelCalls[0]).sort().join() === 'mode,q,rounds' && page.panelCalls[0].rounds === 2, '보내자마자(동의 단계 없이) 회의가 시작되고, 회의용 질문은 Taloric(Haiku)이 만든 것이다. 다른 AI에는 질문과 mode, 2차 토론(rounds) 만 간다');
   ok(await page.locator('.panel .panel-btn:has-text("이해했어요")').count() === 0, '전달 동의 단추가 없다');
   ok(await page.locator('.panel-st .spr').count() >= 1 && /Claude 생각하는 중/.test(await page.textContent('.panel-sts')), '기다리는 동안 AI마다(Claude 포함) 캐릭터가 있는 한 줄');
   ok(await page.locator('.panel-tabs').isHidden() && await page.locator('.panel-btn').isHidden(), '기다리는 동안은 탭과 단추 없이 상태 줄만');
@@ -106,7 +117,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   ok(/독자를 먼저 정하기/.test(await page.textContent('.panel-pane')) && /눈에 띄는 아이디어/.test(await page.textContent('.panel-pane')) && /아이디어 2개를 모았어요/.test(await page.textContent('.panel-head')), '종합 = 아이디어 모음, 눈에 띄는 아이디어');
   await shot(page, 'meeting-result');
   ok(await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('taloric.v1.convos'))[0]; return c.meeting === true && !c.projectId; }), '대화에 meeting 표시만 붙는다');
-  ok(await page.locator('#history .conv.meet').count() === 1 && await page.locator('#meetNav.active').count() === 1 && await page.locator('#meetBanner').isVisible(), '지난 대화 목록에 회의 표시, 대화 안에서도 회의 머리띠');
+  ok(await page.locator('#history .conv.meet').count() === 1 && await page.locator('#meetBanner').isVisible(), '지난 대화 목록에 회의 표시, 대화 안에서도 회의 머리띠');
 
   // 두 번째 질문도 보내자마자 시작
   page.holdPanel = null; await page.evaluate(() => { window.__holdHaiku = null; window.__rewriteFail = true; });
@@ -120,7 +131,7 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
 
   // ===== 일반 대화와 섞이지 않는다 =====
   await page.click('#newBtn');
-  ok(await page.locator('#meetBanner').isHidden() && await page.locator('#meetNav.active').count() === 0 && !/아이디어가 필요한/.test(await page.getAttribute('#input', 'placeholder')), '새 대화: 회의 머리띠와 칩이 사라진다');
+  ok(await page.locator('#meetBanner').isHidden() && !/아이디어가 필요한/.test(await page.getAttribute('#input', 'placeholder')), '새 대화: 회의 머리띠와 칩이 사라진다');
   await say(page, '오늘 날씨 어때?');
   await page.waitForSelector('.msg.bot .bubble');
   await page.waitForTimeout(500);
@@ -128,21 +139,26 @@ const SYNTH = JSON.stringify({ summary: '독자와 틀을 먼저 정하자는 �
   ok(await page.evaluate(() => !JSON.parse(localStorage.getItem('taloric.v1.convos'))[0].meeting), '일반 대화에는 meeting 표시가 없다');
   // 회의 대화를 다시 열면 회의 화면
   await page.click('#history .conv.meet .conv-open');
-  ok(await page.locator('#meetBanner').isVisible() && await page.locator('#meetNav.active').count() === 1, '회의 대화를 열면 회의 머리띠');
-  // 회의 자리만 열고 다른 곳으로 가면 사라진다
-  await page.click('#meetNav');
-  ok(await page.locator('#meetBanner').isVisible() && !/전달돼요/.test(await page.textContent('#meetBanner')), '다시 누르면 새 회의 자리');
+  ok(await page.locator('#meetBanner').isVisible(), '지난 회의를 목록에서 열면 회의 머리띠');
   await page.click('#newBtn');
-  ok(await page.locator('#meetBanner').isHidden(), '새 대화를 누르면 회의 자리 닫힘');
+  ok(await page.locator('#meetBanner').isHidden(), '새 대화를 누르면 회의 머리띠 닫힘');
+  // 빈 새 대화에서 회의를 시키면 빈 대화가 남지 않는다
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos')).length);
+  await say(page, 'AI 회의 해 줘: 동아리 이름 후보');
+  await page.waitForSelector('.panel-sum');
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('taloric.v1.convos')));
+  ok(after.length === before + 1 && after.every((c) => c.messages.length > 0) && after[0].meeting === true, '빈 새 대화에서 시켜도 빈 대화가 남지 않고 회의 대화 하나만 생긴다');
   await page.close();
 
   // ===== 폰 =====
   const ph = await open({ viewport: { width: 390, height: 780 } });
-  await ph.waitForFunction(() => (!document.getElementById('meetNav').hidden && !document.getElementById('meetNav').classList.contains('locked')));
   await ph.click('#burger'); await ph.waitForTimeout(350);
-  ok(await ph.locator('#meetNav').isVisible(), '폰: 서랍에 AI 회의');
-  await ph.click('#meetNav'); await ph.waitForTimeout(350);
-  ok(!(await ph.locator('#sidebar').isVisible()) && await ph.locator('#meetBanner').isVisible(), '폰: 누르면 서랍이 닫히고 회의 화면');
+  ok(await ph.locator('#meetNav').isHidden(), '폰: 서랍에도 AI 회의 단추가 없다');
+  await ph.click('#scrim', { position: { x: 380, y: 400 } }).catch(() => {});
+  await pickMeeting(ph);
+  await ph.waitForTimeout(350);
+  await say(ph, MEET_ASK); await ph.waitForSelector('.panel-sum');
+  ok(await ph.locator('#meetBanner').isVisible(), '폰: 회의 대화 머리띠');
   ok(await ph.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '폰: 가로로 넘치지 않는다');
   await shot(ph, 'meeting-phone');
   await ph.close();

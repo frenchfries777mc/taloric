@@ -673,6 +673,7 @@
       if (r === 'follow' && !att.length && window.TaloricFollow) { runFollow(c, text); return; }
       if (!att.length && window.TaloricImage && (r === 'image' || ((r === 'chat' || r === 'wiki' || r === 'web' || r === 'smalltalk') && TaloricImage.insist && TaloricImage.insist(text, c.messages)))) { runImage(c, text); return; }   // 분명한 그림 부탁("그리라고", 그림 이야기 중 "픽셀아트로")은 라우터가 잘못 골라도 그림으로
       if (r === 'research' && !att.length && window.TaloricResearch) { runResearch(c, text); return; }
+      if (r === 'meeting' && !c.meeting && !att.length && window.TaloricMeeting && TaloricMeeting.available()) { moveToMeeting(c, msg, text); return; }   // 회의를 시키는 말은 이 대화에 섞지 않고 새 회의 대화로 옮겨 시작한다
       if (r === 'projstate' && !att.length && window.TaloricProjState) { runProjState(c, text); return; }
       var plan = !att.length && !jokeAsk && (legacy || r === 'confirm') ? planOf(text, c) : null;
       if (plan) { confirmPlan(c, msg, text, plan, go); return; }
@@ -828,6 +829,20 @@
         else go();
       } else if (r === 'edit') editBack(c, msg, text);
     });
+  }
+  // 회의를 시키는 말: 방금 말을 지금 대화에서 빼고(방금 만든 빈 대화면 그 대화도 지우고) 새 회의 대화를 열어 거기서 회의를 시작한다. 지금 대화는 그대로 남는다.
+  function moveToMeeting(c, msg, text) {
+    var i = c.messages.lastIndexOf(msg);
+    if (i >= 0) c.messages.splice(i, 1);
+    if (!c.messages.length) { convos = convos.filter(function (x) { return x !== c; }); if (window.TaloricChatSync) TaloricChatSync.removed(c.id); }
+    var t = String(text).replace(/\s+/g, ' ').trim(), m2 = { id: uid(), title: t.length > 30 ? t.slice(0, 30) + '…' : t, updated: Date.now(), messages: [msg], meeting: true };
+    convos.unshift(m2);
+    if (c.messages.length) memExtract(c);
+    activeId = m2.id;
+    save();
+    showThread();
+    renderHistory();
+    if (window.TaloricFolderUI) TaloricFolderUI.handle(m2); else replyWithJoke(m2, false);
   }
   // [수정]: 방금 보낸 말을 대화에서 빼고 입력창에 되돌려 놓는다
   function editBack(c, msg, text) {

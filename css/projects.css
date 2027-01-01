@@ -97,6 +97,7 @@
 }
 
 /* AI 회의 (js/meeting-ui.js) */
+#meetNav { display: none !important; }
 .meet-star { color: var(--lime); }
 .conv.meet .conv-open::before { content: "★ "; color: var(--lime); }
 
