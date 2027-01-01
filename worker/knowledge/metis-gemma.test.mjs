@@ -55,7 +55,7 @@ const isThinkCall = (i) => i.max_tokens === 3 && i.temperature === 0;
   // 계산·추론이면 생각 켬, 생각 글은 th 로 따로
   calls = []; impl = async (m, i) => (isThinkCall(i) ? { choices: [{ message: { content: '1' } }] } : sse(['data: ' + JSON.stringify({ choices: [{ delta: { reasoning: '3 곱하기 1200…' } }] }) + '\n\n', delta('1,400원이에요.')]));
   fr = await frames(await post('answer', { q: '사과 3개 개당 1,200원, 5,000원 내면 거스름돈은?', results: [] }));
-  ok(calls.filter((c) => !isThinkCall(c.input))[0].input.chat_template_kwargs.enable_thinking === true, '답 호출은 생각 켬');
+  ok(calls.filter((c) => !isThinkCall(c.input)).pop().input.chat_template_kwargs.enable_thinking === true, '마지막 답 호출은 생각 켬(빠른 호출은 버림)');
   ok(fr.some((f) => f.th) && fr.filter((f) => f.t).map((f) => f.t).join('') === '1,400원이에요.', '생각 글은 th, 답은 t: ' + JSON.stringify(fr));
 
   // 파일 모드는 판정 없이 생각 끔

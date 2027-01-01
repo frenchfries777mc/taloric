@@ -15,7 +15,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
     const res = await W.default.fetch(new Request('https://k.test/answer', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://taloric.frenchfries777.com' }, body: JSON.stringify(body) }), env, { waitUntil() {} });
     const j = await res.json().catch(() => ({}));
     ok(res.status === 502 && j.error === 'aidaily', (model || 'metis') + ': 한도면 aidaily 로 끝낸다: ' + res.status + ' ' + JSON.stringify(j));
-    ok(calls.length === 1, (model || 'metis') + ': 같은 한도에 다시 부르지 않는다: ' + calls.join());
+    ok(calls.length === (model ? 1 : 2), (model || 'metis') + ': 같은 한도에 다시 부르지 않는다(Metis 는 답·생각 판정 동시 2번, 그 뒤 재시도 없음): ' + calls.join());
   }
   // Oracle 도구 서버가 켜져 있으면 한도가 찬 날에도 Finch(뉴런 안 씀)가 대신 답한다. 꺼져 있거나 오류면 위처럼 aidaily.
   {
@@ -28,7 +28,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
       if (model) body.model = model;
       const res = await W.default.fetch(new Request('https://k.test/answer', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://taloric.frenchfries777.com' }, body: JSON.stringify(body) }), env2, { waitUntil() {} });
       ok(res.status === 200 && urls.some((u) => u.includes('/t/llm')), (model || 'metis') + ': 한도면 Finch(Oracle)가 답한다: ' + res.status + ' ' + urls.join());
-      ok(calls.length === 1, (model || 'metis') + ': 한도에 다시 부르지 않는다');
+      ok(calls.length === (model ? 1 : 2), (model || 'metis') + ': 한도에 다시 부르지 않는다');
     }
     const off = await W.default.fetch(new Request('https://k.test/answer', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://taloric.frenchfries777.com' }, body: JSON.stringify({ q: '입장권 얼마예요?', results: [{ title: 'a', heading: 'b', url: 'https://x.test', text: '입장권은 4,000원이에요.' }] }) }), { ...env2, FINCH_ON_CAP: 'off' }, { waitUntil() {} });
     ok(off.status === 502, 'FINCH_ON_CAP=off 면 끈다');
