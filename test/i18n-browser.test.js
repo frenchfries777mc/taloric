@@ -32,7 +32,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   const nav = (page) => page.evaluate(() => [...document.querySelectorAll('#sideNav .nm')].map((x) => x.textContent).join('|'));
 
   // 1) 브라우저 언어를 따른다
-  const EXP = { 'en-US': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'], 'fr-FR': ['fr', 'Nouveau chat|Projets|Compétences|Réunion IA|Veille et planning'], 'ja-JP': ['ja', '新しいチャット|プロジェクト|スキル|AI会議|監視と予約'], 'es-ES': ['es', 'Nuevo chat|Proyectos|Habilidades|Reunión de IA|Vigilancia'], 'ko-KR': ['ko', '새 대화|프로젝트|스킬|AI 회의|감시와 예약'], 'de-DE': ['en', 'New chat|Projects|Skills|AI meeting|Watch & schedules'] };
+  const EXP = { 'en-US': ['en', 'New chat|Projects|Skills|Watch & schedules'], 'fr-FR': ['fr', 'Nouveau chat|Projets|Compétences|Veille et planning'], 'ja-JP': ['ja', '新しいチャット|プロジェクト|スキル|監視と予約'], 'es-ES': ['es', 'Nuevo chat|Proyectos|Habilidades|Vigilancia'], 'ko-KR': ['ko', '새 대화|프로젝트|스킬|감시와 예약'], 'de-DE': ['en', 'New chat|Projects|Skills|Watch & schedules'] };
   for (const loc of Object.keys(EXP)) {
     const { ctx, page, errors } = await open(loc);
     ok(await page.evaluate(() => document.documentElement.lang) === EXP[loc][0], loc + ' html lang');
