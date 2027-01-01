@@ -39,8 +39,13 @@ const FAKE_AUTH = `
   await ctx.route('**/js/auth.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_AUTH }));
   const page = await ctx.newPage();
   await page.goto(base, { waitUntil: 'load' });
-  await page.waitForSelector('.att-toast:not([hidden])', { timeout: 5000 });
-  ok((await page.textContent('.att-toast')) === '연속 7일째 출석 보너스 +25 허브코인', '7일째 알림');
+  await page.waitForSelector('.att-toast', { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('.att-n') && document.querySelector('.att-n').textContent === '+25', null, { timeout: 5000 });
+  ok((await page.textContent('.att-s')) === '7일 연속', '7일째 카드');
+  ok(await page.$$eval('.att-days i.on', (a) => a.length) === 7, '7칸 모두 채움');
+  ok(await page.evaluate(() => document.querySelector('.att-toast').parentNode.id === 'composer'), '채팅 입력창 안에 붙음');
+  const tb = await page.$eval('.att-toast', (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }), pb = await page.$eval('.pill', (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; });
+  ok(Math.abs(tb - pb) < 2, '채팅바 가로 가운데: ' + tb + ' / ' + pb);
   ok((await page.textContent('#sideCoin')) === '코인 125 · 연속 7일', '사이드바 표시');
   ok(await page.evaluate(() => __calls()) === 1, '처음 한 번만 호출');
   if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await page.screenshot({ path: path.join(process.env.SHOTS, 'attend-desk.png') }); }
@@ -49,7 +54,7 @@ const FAKE_AUTH = `
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => __calls()) === 1, '같은 날 중복 호출 없음');
   // 알림은 시간이 지나면 사라진다
-  await page.waitForSelector('.att-toast[hidden]', { state: 'attached', timeout: 7000 });
+  await page.waitForSelector('.att-toast', { state: 'detached', timeout: 7000 });
   ok(true, '알림 사라짐');
   // 로그아웃하면 표시가 사라지고, 다시 로그인하면 서버에 한 번 더 물어 본다(이미 받은 날이라 알림 없음)
   await page.evaluate(() => __out());
@@ -57,7 +62,7 @@ const FAKE_AUTH = `
   await page.evaluate(() => { const s = TaloricAuth.state(); s.signedIn = true; __emit(); });
   await page.waitForFunction(() => document.getElementById('sideCoin').textContent === '코인 125 · 연속 7일');
   ok(await page.evaluate(() => __calls()) === 2, '재로그인 뒤 한 번 더');
-  ok(await page.$eval('.att-toast', (e) => e.hidden), '이미 받은 날은 알림 없음');
+  ok(!(await page.$('.att-toast')), '이미 받은 날은 알림 없음');
   ok(errors.length === 0, '페이지 오류 없음: ' + errors.join(' | '));
   await browser.close(); srv.close();
   console.log('attend-browser: ' + n + '개 통과');

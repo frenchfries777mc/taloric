@@ -111,8 +111,27 @@ button { font: inherit; color: inherit; }
 .who-t { display: flex; flex-direction: column; min-width: 0; }
 .who-sub { font-size: .6875rem; color: var(--muted, inherit); opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-sub[hidden] { display: none; }
-.att-toast { position: fixed; z-index: 390; left: 50%; bottom: 84px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 8px 14px; background: var(--surface); border: 1px solid var(--lime); border-radius: var(--r-2); font-size: .8125rem; }
-.att-toast[hidden] { display: none; }
+.att-toast { position: absolute; z-index: 7; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 16px 10px 12px; max-width: calc(100% - 24px); background: var(--surface); border: 1px solid var(--lime); border-radius: var(--r-2); box-shadow: 0 10px 40px rgba(0, 0, 0, .35); white-space: nowrap; pointer-events: none; animation: att-in .32s cubic-bezier(.2, .9, .3, 1) both; }
+.att-toast.att-fix { position: fixed; bottom: 96px; }
+.att-toast.out { animation: att-out .3s both; }
+.att-coin { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+.att-coin svg { width: 40px; height: 40px; animation: att-drop 1s .25s both; }
+.att-coin b { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--lime); opacity: 0; animation: att-burst .7s 1s both; }
+.att-txt { display: flex; flex-direction: column; gap: 6px; }
+.att-n { min-width: 3ch; font-family: "Galmuri11", system-ui, sans-serif; font-weight: 700; font-size: 24px; line-height: 1; color: var(--lime); }
+.att-s { font-size: .75rem; color: var(--muted); }
+.att-days { display: flex; gap: 4px; }
+.att-days i { width: 11px; height: 11px; border: 1px solid var(--line); background: rgba(127, 163, 139, .14); }
+.att-days i.on { background: var(--lime); border-color: var(--lime); animation: att-pop .26s both; }
+.att-days i.now { outline: 2px solid var(--lime); outline-offset: 2px; }
+.att-toast.still, .att-toast.still * { animation: none !important; opacity: 1; }
+.att-toast.still .att-coin b { display: none; }
+@keyframes att-in { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes att-out { to { opacity: 0; } }
+@keyframes att-drop { 0% { transform: translateY(-70px) scaleX(1); opacity: 0; } 35% { transform: translateY(0) scaleX(-1); opacity: 1; animation-timing-function: ease-out; } 55% { transform: translateY(-16px) scaleX(1); animation-timing-function: ease-in; } 75% { transform: translateY(0) scaleX(-1); } 88% { transform: translateY(-4px) scaleX(1); } 100% { transform: none; opacity: 1; } }
+@keyframes att-pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes att-burst { 0% { transform: scale(0); opacity: 1; } 60% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; } 100% { transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) * 1.2)) scale(0); opacity: 0; } }
+@media (max-width: 700px) { .att-toast { gap: 12px; padding: 8px 12px 8px 8px; } .att-n { font-size: 20px; } .att-days i { width: 9px; height: 9px; } }
 .who-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
 .acct-who .av { width: 40px; height: 40px; font-size: 1rem; }
 .acct-who[hidden] + .row { border-top: 0; }
