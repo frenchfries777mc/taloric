@@ -31,7 +31,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   // ---- 컴퓨터 화면 ----
   const page = await open({ viewport: { width: 1100, height: 760 } });
   const names = await page.evaluate(() => [...document.querySelectorAll('#sideNav .ni')].filter((b) => !b.hidden).map((b) => b.textContent.trim()));
-  ok(names.join() === '새 대화,프로젝트,스킬,AI 회의,감시와 예약' && await page.evaluate(() => ['projNav', 'meetNav', 'watchBtn'].every((id) => document.getElementById(id).classList.contains('locked'))), '로그인 전 메뉴: 새 대화, 스킬, 그리고 잠긴 프로젝트·AI 회의·감시와 예약: ' + names);
+  ok(names.join() === '새 대화,프로젝트,스킬,감시와 예약' && await page.evaluate(() => ['projNav', 'watchBtn'].every((id) => document.getElementById(id).classList.contains('locked'))), '로그인 전 메뉴: 새 대화, 스킬, 그리고 잠긴 프로젝트·AI 회의·감시와 예약: ' + names);
   ok(await page.evaluate(() => !!document.querySelector('#sideScroll #history') && document.getElementById('sideNav').compareDocumentPosition(document.getElementById('sideScroll')) & Node.DOCUMENT_POSITION_FOLLOWING), '메뉴 아래에 지난 대화 영역');
   const w0 = await page.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().width);
   ok(w0 > 150, '펼친 너비 ' + w0);

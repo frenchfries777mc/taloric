@@ -9,7 +9,6 @@
   var LOCK = '<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var ITEMS = [
     { id: 'projNav', label: '프로젝트', resume: 'projects', reason: '프로젝트는 로그인하면 쓸 수 있어요.' },
-    { id: 'meetNav', label: 'AI 회의', resume: 'meeting', reason: 'AI 회의는 로그인하면 쓸 수 있어요.', need: function () { return !!(window.TaloricPanel && TaloricPanel.enabled()); } },
     { id: 'watchBtn', label: '감시와 예약', resume: 'watch', reason: '감시와 예약은 로그인하면 쓸 수 있어요.' }
   ];
   var want = {}, forcing = false, locked = false;
