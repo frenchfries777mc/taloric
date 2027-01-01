@@ -8,11 +8,13 @@ eq(A.parse([{ coins: 130, got: 10, streak: 3 }]), { coins: 130, got: 10, streak:
 eq(A.parse({ coins: 5, got: 0, streak: 1 }), { coins: 5, got: 0, streak: 1 });
 eq(A.parse(null), null); eq(A.parse([]), null);
 eq(A.parse([{ coins: -5, got: 'x', streak: 1e9 }]), { coins: 0, got: 0, streak: 0 }, '이상한 값은 0');
-eq(A.toastText({ coins: 10, got: 10, streak: 1 }), '오늘 출석 +10 허브코인');
-eq(A.toastText({ coins: 40, got: 10, streak: 3 }), '오늘 출석 +10 허브코인 · 연속 3일째');
-eq(A.toastText({ coins: 90, got: 25, streak: 7 }), '연속 7일째 출석 보너스 +25 허브코인');
-eq(A.toastText({ coins: 90, got: 25, streak: 14 }), '연속 14일째 출석 보너스 +25 허브코인');
-eq(A.toastText({ coins: 90, got: 0, streak: 4 }), '', '이미 받은 날은 알림 없음');
+eq(A.card({ coins: 10, got: 10, streak: 1 }), { got: 10, bonus: false, days: 1, sub: '연속 1일' });
+eq(A.card({ coins: 40, got: 10, streak: 3 }), { got: 10, bonus: false, days: 3, sub: '연속 3일' });
+eq(A.card({ coins: 90, got: 25, streak: 7 }), { got: 25, bonus: true, days: 7, sub: '7일 연속' });
+eq(A.card({ coins: 90, got: 25, streak: 14 }), { got: 25, bonus: true, days: 7, sub: '14일 연속' });
+eq(A.card({ coins: 90, got: 10, streak: 8 }), { got: 10, bonus: false, days: 1, sub: '연속 8일' }, '8일째는 다시 첫 칸');
+eq(A.card({ coins: 90, got: 0, streak: 4 }), null, '이미 받은 날은 카드 없음');
+eq(A.card(null), null);
 eq(A.sideText({ coins: 120, got: 0, streak: 4 }), '코인 120 · 연속 4일');
 eq(A.sideText(null), '');
 console.log('attend: ' + n + '개 통과');
