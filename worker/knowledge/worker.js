@@ -1544,8 +1544,17 @@ async function chatApi(req, env) {
   }
   if (metisModel(env)) {   // 기본 Metis = Gemma 4. 오류(한도 제외)면 아래 라마 길로 이어간다.
     try {
-      const think = file ? false : await needsThink(env, q);
-      const o = await withTimeout(Promise.resolve(env.AI.run(metisModel(env), metisInput(q, built, b.prev, file, think))), think ? 40000 : 25000);
+      // 빠른 쪽(생각 끔) 답 호출과 「생각이 필요한가」 판정을 동시에 보내 판정 시간을 답 시작과 겹친다. 판정이 「필요」면 빠른 쪽 스트림은 버리고 생각 켠 호출을 다시 보낸다(낭비는 1뉴런 안팎, 계산·추론 질문에서만).
+      const run = (th) => withTimeout(Promise.resolve(env.AI.run(metisModel(env), metisInput(q, built, b.prev, file, th))), th ? 40000 : 25000);
+      let think = false, o;
+      if (file) o = await run(false);
+      else {
+        const [oR, tR] = await Promise.allSettled([run(false), needsThink(env, q)]);
+        if (oR.status === 'rejected') throw oR.reason;
+        if (tR.status === 'rejected') { try { oR.value.cancel(); } catch (e) { /* 이미 끝남 */ } throw tR.reason; }   // 판정 쪽이 던지는 건 한도 오류뿐
+        think = tR.value; o = oR.value;
+        if (think) { try { o.cancel(); } catch (e) { /* 스트림이 아니면 무시 */ } o = await run(true); }
+      }
       return new Response(chatStream(o, METIS_TAG + (think ? '+think' : ''), { max: file ? FILE_OUT_MAX : 0, docs: built.n, t0, q, basis: built.docs.map((d) => d.title + d.heading + d.text).join('\n') }), { headers: { ...cors(req), 'content-type': 'text/event-stream; charset=utf-8' } });
     } catch (e6) {
       console.log(JSON.stringify({ chat: 'fail', lora: METIS_TAG, code: errCode(e6), msg: errMsg(e6), docs: built.n, ms: Date.now() - t0 }));
